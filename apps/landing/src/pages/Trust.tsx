@@ -3,7 +3,7 @@ import { seoFor } from '../lib/routes';
 import { Link } from '../router';
 import { REPO_URL, SITE_NAME } from '../lib/site';
 import { VENDOR_LEGAL_LINE, VENDOR_NAME } from '../lib/licence';
-import { LEGAL_CONTACT_EMAIL } from '../components/legal';
+import { LEGAL_SECURITY_EMAIL } from '../components/legal';
 import { useReveal } from '../components/board/useReveal';
 import './pricing.css';
 
@@ -101,8 +101,8 @@ export default function Trust(): JSX.Element {
         <div className="tile madder rise">
           <h2>Report a security problem</h2>
           <p>
-            Email <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a> with &ldquo;Security&rdquo; in the
-            subject. Please do not open a public issue for it. You get a reply within two working days.
+            Email <a href={`mailto:${LEGAL_SECURITY_EMAIL}`}>{LEGAL_SECURITY_EMAIL}</a>. Please do not open a public issue
+            for it. You get a reply within two working days.
           </p>
         </div>
       </section>

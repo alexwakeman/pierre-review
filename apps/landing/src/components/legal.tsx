@@ -19,13 +19,23 @@ import '../pages/legal.css';
  * that HAS changed is a compliance problem, and three separately-maintained dates
  * is the shape in which one of them gets forgotten.
  *
- * Last moved when the contact address became support@ensemble.ac (Corevo's own domain). Before that:
+ * Last moved when the contact addresses became Corevo's own (support@, privacy@ and security@ensemble.ac). Before that:
  * Corevo Systems Limited became the party behind Ensemble, and the terms corrected what the
  * sandboxed agents can do. */
 export const LEGAL_LAST_UPDATED = '29 November 2026';
 
-/** The controller's contact point, referenced from all three documents. */
+/** The general contact point, referenced from all three documents. */
 export const LEGAL_CONTACT_EMAIL = 'support@ensemble.ac';
+/** Personal-data questions and rights requests (Privacy, Cookies). */
+export const LEGAL_PRIVACY_EMAIL = 'privacy@ensemble.ac';
+/** Private vulnerability reports (Terms, Privacy, the trust page). */
+export const LEGAL_SECURITY_EMAIL = 'security@ensemble.ac';
+
+const MAILBOX: Readonly<Record<'support' | 'privacy' | 'security', string>> = {
+  support: LEGAL_CONTACT_EMAIL,
+  privacy: LEGAL_PRIVACY_EMAIL,
+  security: LEGAL_SECURITY_EMAIL,
+};
 export const LEGAL_CONTROLLER = 'Corevo Systems Limited';
 
 /** The in-copy link style (an underline in the page's ink, gold on hover). */
@@ -157,10 +167,12 @@ export function LegalNote({
   );
 }
 
-export function Mail(): JSX.Element {
+/** A mailto link to one of Corevo's mailboxes (support by default). */
+export function Mail({ to = 'support' }: { to?: 'support' | 'privacy' | 'security' }): JSX.Element {
+  const address = MAILBOX[to];
   return (
-    <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className={LEGAL_LINK}>
-      {LEGAL_CONTACT_EMAIL}
+    <a href={`mailto:${address}`} className={LEGAL_LINK}>
+      {address}
     </a>
   );
 }

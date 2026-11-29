@@ -226,7 +226,7 @@ export default function Terms(): JSX.Element {
 
       <LegalSection id="security" heading="8. Security reports">
         <P>
-          Found a security problem? Report it privately to <Mail /> rather than opening a
+          Found a security problem? Report it privately to <Mail to="security" /> rather than opening a
           public issue. We will not pursue good-faith testing that does not degrade the site
           or touch anyone else&apos;s data.
         </P>
