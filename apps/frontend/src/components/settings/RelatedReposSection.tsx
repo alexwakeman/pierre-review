@@ -148,7 +148,7 @@ export function RelatedReposSection(): JSX.Element {
           <p>From each related repo it reads the first of these that exists:</p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>an open pull request on a branch with the same name;</li>
-            <li>an open pull request that names the same ticket, such as BMD-1048;</li>
+            <li>an open pull request that names the same ticket, such as FIN-1048;</li>
             <li>a branch with the same name, with no pull request;</li>
             <li>the default branch, for reference.</li>
           </ol>

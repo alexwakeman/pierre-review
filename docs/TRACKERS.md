@@ -757,7 +757,7 @@ Sprint → Releases is the reader's press, and it does two tracker things:
   or older than 10 min (`releaseTicketKeysOwed`) through § Batched status reads, into
   `tracker_ticket_status`. A ticket with no read yet is `not_read`: "checking" (its tag waits for it). A
   ticket the tracker could not give NEVER blocks (owner, 2026-11-16 — docs/RELEASES.md § Simple rule):
-  `not_found` / `no_access` are LISTED under the tag ("BMD-123 not found") for the reader to check; a
+  `not_found` / `no_access` are LISTED under the tag ("FIN-123 not found") for the reader to check; a
   batched read that FAILED is retried and stays "checking" until 3 failures in a row
   (`RELEASE_TICKET_FAILS_MAX`), then is listed as "could not be read: the tracker did not answer" and stops
   blocking. A workspace whose tracker cannot read at all (no reader, no credential) lists a `not_read`

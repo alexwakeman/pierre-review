@@ -28,22 +28,22 @@ const keysOf = (url: URL): string[] => (/key in \(([^)]*)\)/.exec(url.searchPara
 
 describe('readJiraStatuses', () => {
   it('600 keys → 6 searches of ≤ 100, status + summary + issuetype only, each answer mapped', async () => {
-    const keys = Array.from({ length: 600 }, (_, i) => `BMD-${i + 1}`);
-    const { call, urls } = callWith((url) => ({ status: 200, body: { issues: keysOf(url).map((k) => issue(k, k === 'BMD-7' ? 'In Progress' : 'Done', k === 'BMD-7' ? 'indeterminate' : 'done')) } }));
+    const keys = Array.from({ length: 600 }, (_, i) => `FIN-${i + 1}`);
+    const { call, urls } = callWith((url) => ({ status: 200, body: { issues: keysOf(url).map((k) => issue(k, k === 'FIN-7' ? 'In Progress' : 'Done', k === 'FIN-7' ? 'indeterminate' : 'done')) } }));
     const r = await readJiraStatuses(call, keys);
     expect(r.calls).toBe(6);
     expect(urls.every((u) => u.pathname === '/rest/api/3/search/jql')).toBe(true);
     expect(urls.every((u) => u.searchParams.get('fields') === 'status,summary,issuetype,assignee')).toBe(true);
     expect(urls.map((u) => keysOf(u).length)).toEqual([100, 100, 100, 100, 100, 100]);
-    expect(r.answers.get('BMD-7')).toEqual({
+    expect(r.answers.get('FIN-7')).toEqual({
       state: 'ok',
-      key: 'BMD-7',
-      title: 'BMD-7 title',
+      key: 'FIN-7',
+      title: 'FIN-7 title',
       status: { name: 'In Progress', category: 'indeterminate' },
       typeName: 'Story',
       assigneeName: null,
     });
-    expect(r.answers.get('BMD-600')).toMatchObject({ state: 'ok', status: { name: 'Done', category: 'done' } });
+    expect(r.answers.get('FIN-600')).toMatchObject({ state: 'ok', status: { name: 'Done', category: 'done' } });
     expect(JIRA_STATUS_BATCH).toBe(100);
   });
 
@@ -57,9 +57,9 @@ describe('readJiraStatuses', () => {
   });
 
   it('one key that does not exist (Jira refuses the whole JQL with 400): split down to it, the rest answered', async () => {
-    const { call } = callWith((url) => (keysOf(url).includes('BMD-13') ? { status: 400, body: { errorMessages: ['nope'] } } : { status: 200, body: { issues: keysOf(url).map((k) => issue(k)) } }));
-    const r = await readJiraStatuses(call, Array.from({ length: 100 }, (_, i) => `BMD-${i + 1}`));
-    expect(r.answers.get('BMD-13')).toEqual({ state: 'not_found', key: 'BMD-13' });
+    const { call } = callWith((url) => (keysOf(url).includes('FIN-13') ? { status: 400, body: { errorMessages: ['nope'] } } : { status: 200, body: { issues: keysOf(url).map((k) => issue(k)) } }));
+    const r = await readJiraStatuses(call, Array.from({ length: 100 }, (_, i) => `FIN-${i + 1}`));
+    expect(r.answers.get('FIN-13')).toEqual({ state: 'not_found', key: 'FIN-13' });
     expect([...r.answers.values()].filter((a) => a.state === 'ok')).toHaveLength(99);
     expect(r.calls).toBeLessThanOrEqual(1 + 2 * 7);
   });

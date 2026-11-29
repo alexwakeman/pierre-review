@@ -22,7 +22,7 @@ import { storyStack, storyStackId } from '../src/lib/openPrsStacks.js';
 import { storyTabLabels } from '../src/lib/ticketTab.js';
 import type { CardTicket } from '../src/lib/cardTickets.js';
 
-const IDENT = 'jira:https://acme.atlassian.net#BMD-7';
+const IDENT = 'jira:https://acme.atlassian.net#FIN-7';
 const BRIEF: SprintBrief = {
   summary: 'Let people save a basket.',
   criteria: [{ n: 1, text: 'The basket survives a reload.' }],
@@ -60,15 +60,15 @@ describe('the Story section fold', () => {
   });
 
   it('the ticket as written comes from the sprint text when there is any', () => {
-    expect(storyFallbackTicket(story(), 'BMD-7', 'https://x/BMD-7')).toMatchObject({
-      key: 'BMD-7',
-      url: 'https://x/BMD-7',
+    expect(storyFallbackTicket(story(), 'FIN-7', 'https://x/FIN-7')).toMatchObject({
+      key: 'FIN-7',
+      url: 'https://x/FIN-7',
       description: 'As a shopper…',
       source: 'jira',
     });
-    expect(storyFallbackTicket(story({ story: { description: ' ', acceptanceCriteria: '' } }), 'BMD-7', null)).toBeNull();
-    expect(storyFallbackTicket(story({ story: null }), 'BMD-7', null)).toBeNull();
-    expect(storyFallbackTicket(undefined, 'BMD-7', null)).toBeNull();
+    expect(storyFallbackTicket(story({ story: { description: ' ', acceptanceCriteria: '' } }), 'FIN-7', null)).toBeNull();
+    expect(storyFallbackTicket(story({ story: null }), 'FIN-7', null)).toBeNull();
+    expect(storyFallbackTicket(undefined, 'FIN-7', null)).toBeNull();
   });
 
   it('the design is offered only with agentic AI and at least one PR', () => {
@@ -80,14 +80,14 @@ describe('the Story section fold', () => {
 
 describe('the header ticket', () => {
   const prs: TicketPrsTicket = {
-    key: 'BMD-7',
+    key: 'FIN-7',
     title: 'Saved basket (PR row)',
-    url: 'https://acme.atlassian.net/browse/BMD-7',
+    url: 'https://acme.atlassian.net/browse/FIN-7',
     provider: 'jira',
     status: { name: 'In Review', category: 'indeterminate' },
   };
   const sprint: TicketStoryTicket = {
-    key: 'BMD-7',
+    key: 'FIN-7',
     title: 'Saved basket (sprint row)',
     url: null,
     provider: 'jira',
@@ -99,12 +99,12 @@ describe('the header ticket', () => {
   };
 
   it('a sprint ticket leads with the sprint row, gaps from the PR row', () => {
-    const t = storyViewTicket(IDENT, { key: 'BMD-7', title: null }, prs, sprint);
+    const t = storyViewTicket(IDENT, { key: 'FIN-7', title: null }, prs, sprint);
     expect(t).toMatchObject({
       ident: IDENT,
-      key: 'BMD-7',
+      key: 'FIN-7',
       title: 'Saved basket (sprint row)',
-      url: 'https://acme.atlassian.net/browse/BMD-7',
+      url: 'https://acme.atlassian.net/browse/FIN-7',
       status: 'PO Review',
       statusCategory: 'indeterminate',
       issueType: 'Story',
@@ -113,12 +113,12 @@ describe('the header ticket', () => {
   });
 
   it('a ticket out of the sprint leads with the PR row; nothing read → the tab’s own meta', () => {
-    const t = storyViewTicket(IDENT, { key: 'BMD-7', title: null }, prs, { ...sprint, inSprint: false });
+    const t = storyViewTicket(IDENT, { key: 'FIN-7', title: null }, prs, { ...sprint, inSprint: false });
     expect(t.title).toBe('Saved basket (PR row)');
     expect(t.status).toBe('In Review');
-    expect(storyViewTicket(IDENT, { key: 'BMD-7', title: 'From the link' }, null, null)).toEqual({
+    expect(storyViewTicket(IDENT, { key: 'FIN-7', title: 'From the link' }, null, null)).toEqual({
       ident: IDENT,
-      key: 'BMD-7',
+      key: 'FIN-7',
       title: 'From the link',
       url: null,
     });
@@ -127,15 +127,15 @@ describe('the header ticket', () => {
   it('the assignee is the lead row’s, null included; an older PR row without it falls back', () => {
     // Out of the sprint: the PR row leads, and its "nobody" is a fact, not a gap.
     const out = { ...sprint, inSprint: false };
-    expect(storyViewTicket(IDENT, { key: 'BMD-7', title: null }, { ...prs, assignee: null }, out).assignee).toBeUndefined();
-    expect(storyViewTicket(IDENT, { key: 'BMD-7', title: null }, { ...prs, assignee: { name: 'Rory', avatarUrl: null } }, out).assignee).toEqual({
+    expect(storyViewTicket(IDENT, { key: 'FIN-7', title: null }, { ...prs, assignee: null }, out).assignee).toBeUndefined();
+    expect(storyViewTicket(IDENT, { key: 'FIN-7', title: null }, { ...prs, assignee: { name: 'Rory', avatarUrl: null } }, out).assignee).toEqual({
       name: 'Rory',
       avatarUrl: null,
     });
     // A PR row from an older server (no field) → the sprint row's.
-    expect(storyViewTicket(IDENT, { key: 'BMD-7', title: null }, prs, out).assignee?.name).toBe('Amy Pond');
+    expect(storyViewTicket(IDENT, { key: 'FIN-7', title: null }, prs, out).assignee?.name).toBe('Amy Pond');
     // A PR-only ticket shows its PR row's assignee.
-    expect(storyViewTicket(IDENT, { key: 'BMD-7', title: null }, { ...prs, assignee: { name: 'Rory', avatarUrl: null } }, null).assignee?.name).toBe(
+    expect(storyViewTicket(IDENT, { key: 'FIN-7', title: null }, { ...prs, assignee: { name: 'Rory', avatarUrl: null } }, null).assignee?.name).toBe(
       'Rory',
     );
   });
@@ -143,34 +143,34 @@ describe('the header ticket', () => {
 
 describe('the story view’s one stack', () => {
   const pr = (id: number, updatedAt: string): TimelinePr => ({ id, updatedAt }) as TimelinePr;
-  const ticket: CardTicket & { ident: string } = { ident: IDENT, key: 'bmd-7', title: 'Saved basket', url: null };
+  const ticket: CardTicket & { ident: string } = { ident: IDENT, key: 'fin-7', title: 'Saved basket', url: null };
 
   it('exists with no PR at all', () => {
     const s = storyStack({ ticket, merged: [] }, [], () => []);
     expect(s.stacks).toHaveLength(1);
-    expect(s.stacks[0]).toMatchObject({ id: storyStackId(IDENT), rows: [], ticket: { key: 'BMD-7' } });
+    expect(s.stacks[0]).toMatchObject({ id: storyStackId(IDENT), rows: [], ticket: { key: 'FIN-7' } });
   });
 
   it('lists every PR handed in (once), with its OTHER tickets, and fills header gaps from the links', () => {
     const links: Record<number, CardTicket[]> = {
-      1: [{ key: 'BMD-7', title: null, url: 'https://acme.atlassian.net/browse/BMD-7', status: 'In Review' }],
-      // Detection never named BMD-7 on this one: it is still a row (membership is the read's).
-      2: [{ key: 'BMD-9', title: 'Other', url: null }],
+      1: [{ key: 'FIN-7', title: null, url: 'https://acme.atlassian.net/browse/FIN-7', status: 'In Review' }],
+      // Detection never named FIN-7 on this one: it is still a row (membership is the read's).
+      2: [{ key: 'FIN-9', title: 'Other', url: null }],
     };
     const s = storyStack({ ticket, merged: [] }, [pr(1, '2026-10-02'), pr(2, '2026-10-03'), pr(1, '2026-10-02')], (p) => links[p.id] ?? []);
     const st = s.stacks[0]!;
     expect(st.rows.map((r) => [r.pr.id, r.alsoIn.map((t) => t.key)])).toEqual([
       [1, []],
-      [2, ['BMD-9']],
+      [2, ['FIN-9']],
     ]);
-    expect(st.ticket).toMatchObject({ key: 'BMD-7', title: 'Saved basket', url: 'https://acme.atlassian.net/browse/BMD-7', status: 'In Review' });
+    expect(st.ticket).toMatchObject({ key: 'FIN-7', title: 'Saved basket', url: 'https://acme.atlassian.net/browse/FIN-7', status: 'In Review' });
     expect(st.latestActivity).toBe('2026-10-03');
   });
 });
 
 describe('the story tab’s words', () => {
   it('names the story, not only its pull requests', () => {
-    expect(storyTabLabels('BMD-7')).toEqual({ chip: 'BMD-7 · Ticket', title: 'BMD-7: ticket and pull requests', closeAria: 'Close ticket tab' });
+    expect(storyTabLabels('FIN-7')).toEqual({ chip: 'FIN-7 · Ticket', title: 'FIN-7: ticket and pull requests', closeAria: 'Close ticket tab' });
     expect(storyTabLabels(null)).toEqual({ chip: 'Ticket', title: 'Ticket and pull requests', closeAria: 'Close ticket tab' });
   });
 });

@@ -32,15 +32,15 @@ const entry = (index: number, t: Partial<ClaudeReviewTicket>): ClaudeReviewTicke
 
 describe('legacyOnlyEntries', () => {
   const legacy = [
-    entry(0, { key: 'bmd-1040', title: 'Engine' }),
+    entry(0, { key: 'fin-1040', title: 'Engine' }),
     entry(1, { title: '  Pasted   story ' }),
-    entry(2, { key: 'BMD-7', title: 'Other' }),
+    entry(2, { key: 'FIN-7', title: 'Other' }),
     entry(3, { title: null }),
   ];
 
   it('drops a story whose key or (keyless) title a ticket review already covers', () => {
     const known = [
-      { ticketKey: 'BMD-1040', ticketTitle: 'Engine' },
+      { ticketKey: 'FIN-1040', ticketTitle: 'Engine' },
       { ticketKey: null, ticketTitle: null, review: { ticket: { key: null, title: 'pasted story' } } },
     ];
     expect(legacyOnlyEntries(legacy, known).map((e) => e.index)).toEqual([2, 3]);
@@ -57,8 +57,8 @@ describe('legacyOnlyEntries', () => {
 
 describe('storySourceOf', () => {
   const ref = (over: Partial<TicketRef> = {}): TicketRef => ({
-    key: 'BMD-1',
-    url: 'https://x.atlassian.net/browse/BMD-1',
+    key: 'FIN-1',
+    url: 'https://x.atlassian.net/browse/FIN-1',
     provider: 'jira',
     ...over,
   });
@@ -76,7 +76,7 @@ describe('storySourceOf', () => {
 
   it('finds the detected tracker link by key, case-insensitive (Linear included since phase 3)', () => {
     const tickets: TicketRef[] = [ref({ key: 'LIN-1', provider: 'linear' }), ref()];
-    expect(jiraRefFor(tickets, ' bmd-1 ')?.key).toBe('BMD-1');
+    expect(jiraRefFor(tickets, ' fin-1 ')?.key).toBe('FIN-1');
     expect(jiraRefFor(tickets, 'LIN-1')?.provider).toBe('linear');
     expect(jiraRefFor(tickets, 'NOPE-1')).toBeNull();
     expect(jiraRefFor(tickets, null)).toBeNull();

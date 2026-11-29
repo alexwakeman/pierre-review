@@ -36,7 +36,7 @@ beforeAll(async () => {
     .onConflictDoNothing()
     .execute();
   const repos: Array<[number, string, string]> = [
-    [1, 'acme', 'bng-library'],
+    [1, 'acme', 'ledger-library'],
     [1, 'acme', 'api'],
     [1, 'beta', 'api'],
     [2, 'secret', 'vault'],
@@ -83,8 +83,8 @@ const resolve = (refs: unknown) => app.inject({ method: 'POST', url: '/api/prs/r
 describe('POST /api/prs/resolve', () => {
   it('resolves full and unambiguous bare names, and nothing else', async () => {
     const res = await resolve([
-      { repo: 'acme/bng-library', number: 66 },
-      { repo: 'BNG-LIBRARY', number: 66 },
+      { repo: 'acme/ledger-library', number: 66 },
+      { repo: 'LEDGER-LIBRARY', number: 66 },
       { repo: 'api', number: 66 },
       { repo: 'beta/api', number: 66 },
       { repo: 'acme/api', number: 999 },
@@ -95,8 +95,8 @@ describe('POST /api/prs/resolve', () => {
     expect(res.statusCode).toBe(200);
     const out = (res.json() as ResolvePrRefsResponse).refs;
     expect(out.map((r) => r.prId)).toEqual([
-      ids['acme/bng-library'],
-      ids['acme/bng-library'],
+      ids['acme/ledger-library'],
+      ids['acme/ledger-library'],
       null, // two of the account's repos are called "api"
       ids['beta/api'],
       null,
@@ -104,8 +104,8 @@ describe('POST /api/prs/resolve', () => {
       null, // another account's PR
       null,
     ]);
-    expect(out[0]).toMatchObject({ repo: 'acme/bng-library', number: 66, repoFullName: 'acme/bng-library', title: 'bng-library fix' });
-    expect(out[1]!.repo).toBe('BNG-LIBRARY');
+    expect(out[0]).toMatchObject({ repo: 'acme/ledger-library', number: 66, repoFullName: 'acme/ledger-library', title: 'ledger-library fix' });
+    expect(out[1]!.repo).toBe('LEDGER-LIBRARY');
   });
 
   it('400s a malformed or over-cap list', async () => {

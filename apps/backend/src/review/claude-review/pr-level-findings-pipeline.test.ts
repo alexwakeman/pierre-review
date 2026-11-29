@@ -105,7 +105,7 @@ beforeAll(async () => {
   me = await user('viewer-me');
   alex = await user('alexwakeman');
   const bot = await user('codecov[bot]', true);
-  const [repo] = await db.insert(schema.repos).values({ accountId: 1, owner: 'DEFRA', name: 'bng-metric-template', githubNodeId: 'R_bng' }).returning().execute();
+  const [repo] = await db.insert(schema.repos).values({ accountId: 1, owner: 'FINCO', name: 'ledger-metric-template', githubNodeId: 'R_ledger' }).returning().execute();
   prId = (
     await db
       .insert(schema.pullRequests)
@@ -189,11 +189,11 @@ describe('a PR-level finding is followed up against the PR conversation', () => 
     expect(blocker.prComment).toEqual({
       findingId: ids.get('Form saves cut an untouched over-long value'),
       commentId: '6739728311',
-      url: 'https://github.com/DEFRA/bng-metric-template/pull/12#issuecomment-6739728311',
+      url: 'https://github.com/FINCO/ledger-metric-template/pull/12#issuecomment-6739728311',
     });
     expect(blocker.reply).toMatchObject({
       author: 'alexwakeman',
-      url: 'https://github.com/DEFRA/bng-metric-template/pull/12#issuecomment-6741829467',
+      url: 'https://github.com/FINCO/ledger-metric-template/pull/12#issuecomment-6741829467',
     });
     expect(byTitle.get('Geometry check misses the parent link')).toMatchObject({
       status: 'reply_accepted',
@@ -263,7 +263,7 @@ describe('the GitHub writes for a PR-level finding', () => {
     expect(comments).toHaveLength(1);
     expect(comments[0]!.how).toBe('reader_pressed');
     expect(comments[0]!.body).toMatch(/^\*\*Still open:\*\* /);
-    expect(comments[0]!.body).toContain('([the finding](https://github.com/DEFRA/bng-metric-template/pull/12#issuecomment-6739728311))');
+    expect(comments[0]!.body).toContain('([the finding](https://github.com/FINCO/ledger-metric-template/pull/12#issuecomment-6739728311))');
     expect(comments[0]!.body).toContain('<!-- pierre:claude-review-followup on=6739728311 act=still_open -->');
     const again = await postFollowUpReply(ctx, { accountId: 1, reviewId: review.id, priorFindingId: ids.get('Form saves cut an untouched over-long value')! });
     expect(again).toMatchObject({ kind: 'conflict', code: 'AlreadyPosted' });

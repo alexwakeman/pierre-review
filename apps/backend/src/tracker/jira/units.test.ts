@@ -155,7 +155,7 @@ describe('ADF flattening', () => {
   });
 });
 
-describe('ADF — a list indented under an EMPTY bullet (BMD-1056: "- - https://…")', () => {
+describe('ADF — a list indented under an EMPTY bullet (FIN-1056: "- - https://…")', () => {
   const li = (text: string) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
   it('prints the inner list in place of the empty item, never a bullet holding a bullet', () => {
     const doc = {

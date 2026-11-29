@@ -29,7 +29,7 @@ export interface SandboxServiceForward {
 export interface SandboxServiceStackStatus {
   /** The name `limn-svc` uses for the file (the repository's name). */
   key: string;
-  /** `bng-metric-backend/compose.yml`. */
+  /** `ledger-metric-backend/compose.yml`. */
   from: string;
   state: SandboxServiceStackState;
   /** Why the file was refused, or why the last command failed: one plain line each. */

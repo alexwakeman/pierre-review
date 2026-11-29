@@ -375,7 +375,7 @@ describe('mergeStandingBlocks', () => {
   });
 });
 
-// PR 221270 (DEFRA/bng-metric-frontend#474): Robin's replies pass APPROVED at 14:05 (marker d=APPROVE),
+// PR 221270 (FINCO/ledger-metric-frontend#474): Robin's replies pass APPROVED at 14:05 (marker d=APPROVE),
 // his auto review withdrew it at 16:41 and posted a Comment 4 seconds later. The approval must not
 // vanish: the standing row keeps a note, and the review list keeps the verdict, withdrawn.
 describe('a withdrawn Limn verdict (migration 0183)', () => {
@@ -448,7 +448,7 @@ describe('a withdrawn Limn verdict (migration 0183)', () => {
       posters: new Map([[2, ROBIN]]),
       ownPosted: new Map([['3', 77]]),
       teammateByNode: new Map([['RV_6', 1364]]),
-      prUrl: 'https://github.com/DEFRA/bng-metric-frontend/pull/474',
+      prUrl: 'https://github.com/FINCO/ledger-metric-frontend/pull/474',
     });
     expect(out.map((d) => [d.key, d.verdict, d.run, d.ref, d.withdrawn?.byLimn ?? null])).toEqual([
       ['RV_1', 'APPROVE', 'replies', null, true],
@@ -458,7 +458,7 @@ describe('a withdrawn Limn verdict (migration 0183)', () => {
     expect(out[0]).toMatchObject({
       poster: { login: 'robin-dunn' },
       headSha: '7f8ea893',
-      githubUrl: 'https://github.com/DEFRA/bng-metric-frontend/pull/474#pullrequestreview-1',
+      githubUrl: 'https://github.com/FINCO/ledger-metric-frontend/pull/474#pullrequestreview-1',
       withdrawn: { reason: '3 warnings found at 951c4aa', at: '2026-11-09T16:41:46.000Z' },
     });
   });

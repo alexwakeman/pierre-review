@@ -7815,7 +7815,7 @@ export async function lastActionClocks(
     // there — the court ledger measures how long a PR sat, and a dependency bump genuinely
     // occupies the clock — and wrong here, where the question is whether a PERSON did something
     // you now owe a response to. Do not "fix" one to match the other. (The automation set is the
-    // GLOBAL one, so a GitHub-typed Bot such as Copilot or cdp-github-action pushing is not a
+    // GLOBAL one, so a GitHub-typed Bot such as Copilot or plat-github-action pushing is not a
     // person either, though `users.isBot` misses both.)
     if (bots.has(c.authorId)) continue;
     if (

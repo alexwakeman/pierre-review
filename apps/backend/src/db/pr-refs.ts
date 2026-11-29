@@ -1,6 +1,6 @@
 // PR REFERENCES → LOCAL PR IDS (CORE, free, both modes, DB-only).
 //
-// The Review tab links every PR reference in its prose ("bng-library#66", "acme/api#12") to that
+// The Review tab links every PR reference in its prose ("ledger-library#66", "acme/api#12") to that
 // PR in Limn. Whatever it cannot resolve from data already on screen it sends here in ONE batch.
 //
 //   • "owner/name#N" resolves by the full name; a bare "name#N" only when EXACTLY ONE of the

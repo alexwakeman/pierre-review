@@ -148,7 +148,7 @@ describe('foldReleaseCheck — the cumulative rule, newest first, per repo', () 
     expect(api.candidatePrIds).toEqual([3, 2, 1]);
   });
 
-  it('THE BNG CASE — the candidate is the tag just below the OLDEST blocked tag, even when newer tags are clear on their own', () => {
+  it('THE LEDGER CASE — the candidate is the tag just below the OLDEST blocked tag, even when newer tags are clear on their own', () => {
     // v1.0.0 T1 · v1.1.0 T2 · v1.2.0 T3 (In Code Review) · v1.3.0 T4 · v1.4.0 (nothing).
     const r = repo(1, 'api', [
       { name: 'v1.0.0', d: 1, prs: [1] },
@@ -407,7 +407,7 @@ describe('foldReleaseCheck — the cumulative rule, newest first, per repo', () 
 
   it('PICKED TOGETHER — never within one repo: later work on a Complete ticket in the same repo does not hold its earlier tag', () => {
     // T1 in v1.0.0 and again in v1.2.0; T2 (v1.1.0) is In Progress, so the candidate is v1.0.0 — it ships
-    // T1's first part, and its v1.2.0 work is the next increment (BNG: BMD-887 pulled every repo back to June).
+    // T1's first part, and its v1.2.0 work is the next increment (LEDGER: FIN-887 pulled every repo back to June).
     const res = run({
       repos: [threeTags()],
       prs: [pr(1, 1, ['T1']), pr(2, 1, ['T2']), pr(3, 1, ['T1'])],

@@ -267,10 +267,10 @@ describe('the landing tail', () => {
   });
 
   it('offers a ticket sibling only when it merged in another repository while this one waited', () => {
-    const held = pr([['reviewer', 1], ['landing', 40]], { ticketKey: 'BMD-1' });
-    const during = pr([['reviewer', 2], ['landing', 10]], { ticketKey: 'BMD-1', repoId: 2, repoFullName: 'acme/web' });
-    const before = pr([['reviewer', 0.2], ['landing', 0.1]], { ticketKey: 'BMD-1', repoId: 3, repoFullName: 'acme/ops' }, -100);
-    const sameRepo = pr([['reviewer', 2], ['landing', 10]], { ticketKey: 'BMD-1' });
+    const held = pr([['reviewer', 1], ['landing', 40]], { ticketKey: 'FIN-1' });
+    const during = pr([['reviewer', 2], ['landing', 10]], { ticketKey: 'FIN-1', repoId: 2, repoFullName: 'acme/web' });
+    const before = pr([['reviewer', 0.2], ['landing', 0.1]], { ticketKey: 'FIN-1', repoId: 3, repoFullName: 'acme/ops' }, -100);
+    const sameRepo = pr([['reviewer', 2], ['landing', 10]], { ticketKey: 'FIN-1' });
     const tail = detail([held, during, before, sameRepo]).landingTail!;
     const row = tail.rows.find((r) => r.prId === held.prId)!;
     expect(row.siblings.map((s) => s.prId)).toEqual([during.prId]);
@@ -405,15 +405,15 @@ describe('the rules the page quotes', () => {
 
 describe('ticket keys', () => {
   it('reads an upper-case key from the title, then any case from the branch', () => {
-    expect(ticketKeyOf('BMD-984 Offer the report as a download', null)).toBe('BMD-984');
-    expect(ticketKeyOf('Offer the report as a download', 'feature/bmd-984-download')).toBe('BMD-984');
-    expect(ticketKeyOf('fix: BMD-919/BMD-921 target shows NaN', null)).toBe('BMD-919');
+    expect(ticketKeyOf('FIN-984 Offer the report as a download', null)).toBe('FIN-984');
+    expect(ticketKeyOf('Offer the report as a download', 'feature/fin-984-download')).toBe('FIN-984');
+    expect(ticketKeyOf('fix: FIN-919/FIN-921 target shows NaN', null)).toBe('FIN-919');
   });
 
   it('ignores look-alikes', () => {
     expect(ticketKeyOf('Switch to UTF-8 and SHA-256', 'upgrade-node-20')).toBeNull();
     expect(ticketKeyOf('Pin to GPT-4 for summaries', null)).toBeNull();
-    expect(ticketKeyOf('bmd-12 lower-case in a title is not a key', null)).toBeNull();
+    expect(ticketKeyOf('fin-12 lower-case in a title is not a key', null)).toBeNull();
   });
 });
 

@@ -239,7 +239,7 @@ describe('Settings → Sandbox form', () => {
     userSkills: false,
     globalProxyEnv: false,
     resources: { cpus: null, memoryGb: 12, diskGb: null },
-    services: [{ repo: 'DEFRA/bng-metric-backend', file: 'compose.yml', egress: [] }],
+    services: [{ repo: 'FINCO/ledger-metric-backend', file: 'compose.yml', egress: [] }],
     alwaysAllowedHosts: ['registry.example.com'],
     fixAllRepos: true,
   };
@@ -261,7 +261,7 @@ describe('Settings → Sandbox form', () => {
       userSkills: false,
       globalProxyEnv: false,
       resources: { cpus: 6, memoryGb: 12, diskGb: null },
-      services: [{ repo: 'DEFRA/bng-metric-backend', file: 'compose.yml', egress: [] }],
+      services: [{ repo: 'FINCO/ledger-metric-backend', file: 'compose.yml', egress: [] }],
       fixAllRepos: true,
     });
     // The removed settings are never sent.
@@ -272,14 +272,14 @@ describe('Settings → Sandbox form', () => {
   it('adds the picked compose files once each, up to the cap', () => {
     const now = saved.services;
     const picks = [
-      { repo: 'DEFRA/bng-metric-backend', file: 'compose.yml' },
-      { repo: 'DEFRA/bng-metric-backend', file: 'docker/compose.dev.yml' },
-      { repo: 'DEFRA/bng-metric-journey-tests', file: 'compose.yml' },
+      { repo: 'FINCO/ledger-metric-backend', file: 'compose.yml' },
+      { repo: 'FINCO/ledger-metric-backend', file: 'docker/compose.dev.yml' },
+      { repo: 'FINCO/ledger-metric-journey-tests', file: 'compose.yml' },
     ];
     expect(addComposePicks(now, picks, 10).map((s) => `${s.repo}:${s.file}`)).toEqual([
-      'DEFRA/bng-metric-backend:compose.yml',
-      'DEFRA/bng-metric-backend:docker/compose.dev.yml',
-      'DEFRA/bng-metric-journey-tests:compose.yml',
+      'FINCO/ledger-metric-backend:compose.yml',
+      'FINCO/ledger-metric-backend:docker/compose.dev.yml',
+      'FINCO/ledger-metric-journey-tests:compose.yml',
     ]);
     expect(addComposePicks(now, picks, 2)).toHaveLength(2);
   });

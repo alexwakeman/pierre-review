@@ -54,7 +54,7 @@ function snapshot(dir: string): string[] {
 
 beforeAll(() => {
   scratch = realpathSync(mkdtempSync(join(tmpdir(), 'limn-store-real-')));
-  reader = join(scratch, 'reader', 'bng-metric-backend');
+  reader = join(scratch, 'reader', 'ledger-metric-backend');
   mkdirSync(reader, { recursive: true });
   git(['init', '-q', '-b', 'main', reader]);
   shas.push(commit(reader, { 'package.json': '{"name":"backend"}\n', 'src/app.js': 'console.log(1)\n', 'big/data.bin': randomBytes(200_000).toString('hex') }, 'one'));
@@ -108,7 +108,7 @@ describe.skipIf(!daemon)('the store on a real daemon', () => {
   const instance = `test-${randomBytes(4).toString('hex')}`;
   const owner = { sessionId: `t${randomBytes(4).toString('hex')}`, accountId: 1 };
   const rt: SandboxRuntime = createDockerRuntime({ instance, extraLabels: { 'limn.test': '1' } });
-  const dir = storeRepoDir('DEFRA', 'bng-metric-backend');
+  const dir = storeRepoDir('FINCO', 'ledger-metric-backend');
   let sandbox = '';
   let before: string[] = [];
   let statusBefore = '';
@@ -164,14 +164,14 @@ describe.skipIf(!daemon)('the store on a real daemon', () => {
   }, 120_000);
 
   it('a repository from an empty store needs the objects; after the copy it is exactly the commit', async () => {
-    expect(await cloneFromStore(rt, sandbox, '/w/bng-metric-backend', 'limn/bmd-1', shas[1]!, dir)).toBe('need');
+    expect(await cloneFromStore(rt, sandbox, '/w/ledger-metric-backend', 'limn/fin-1', shas[1]!, dir)).toBe('need');
     expect((await sh('ls /w')).out).toBe('');
     await transferIntoStore(rt.repoStore!, owner, dir, join(reader, '.git'), shas[1]!);
-    expect(await cloneFromStore(rt, sandbox, '/w/bng-metric-backend', 'limn/bmd-1', shas[1]!, dir)).toBe(shas[1]);
-    const r = await sh('git rev-parse HEAD refs/limn/base; git branch --show-current; git remote; git status --porcelain | wc -l; ls .git/hooks 2>/dev/null | wc -l; cat src/app.js; git log --oneline | wc -l', '/w/bng-metric-backend');
-    expect(r.out.split('\n')).toEqual([shas[1], shas[1], 'limn/bmd-1', '0', '0', 'console.log(2)', '1']); // `git remote` prints nothing
+    expect(await cloneFromStore(rt, sandbox, '/w/ledger-metric-backend', 'limn/fin-1', shas[1]!, dir)).toBe(shas[1]);
+    const r = await sh('git rev-parse HEAD refs/limn/base; git branch --show-current; git remote; git status --porcelain | wc -l; ls .git/hooks 2>/dev/null | wc -l; cat src/app.js; git log --oneline | wc -l', '/w/ledger-metric-backend');
+    expect(r.out.split('\n')).toEqual([shas[1], shas[1], 'limn/fin-1', '0', '0', 'console.log(2)', '1']); // `git remote` prints nothing
     // A commit comes back out as a patch against the base.
-    const p = await sh('echo new > NEW.md && git add NEW.md && git commit -qm "Add NEW" && git format-patch --stdout refs/limn/base..limn/bmd-1 | grep -c "^+new$"', '/w/bng-metric-backend');
+    const p = await sh('echo new > NEW.md && git add NEW.md && git commit -qm "Add NEW" && git format-patch --stdout refs/limn/base..limn/fin-1 | grep -c "^+new$"', '/w/ledger-metric-backend');
     expect(p.out).toBe('1');
     // The store checked every object on the way in, and never collects garbage.
     const cfg = await collect(rt.repoStore!.exec(owner, ['sh', '-c', `git --git-dir=/limn-store/${dir} config --get-regexp '^(fetch.fsckobjects|transfer.fsckobjects|gc.auto)$'`]));
@@ -194,7 +194,7 @@ describe.skipIf(!daemon)('the store on a real daemon', () => {
     expect((await storeObjects()) - had).toBeGreaterThanOrEqual(4);
     expect((await storeObjects()) - had).toBeLessThanOrEqual(5);
     expect((await storeKiB()) - kib).toBeLessThan(16);
-    expect(await cloneFromStore(rt, sandbox, '/w/second', 'limn/bmd-2', shas[2]!, dir)).toBe(shas[2]);
+    expect(await cloneFromStore(rt, sandbox, '/w/second', 'limn/fin-2', shas[2]!, dir)).toBe(shas[2]);
     expect((await sh('cat src/app.js; git status --porcelain | wc -l', '/w/second')).out).toBe('console.log(3)\n0');
     // The same base again: nothing to copy.
     const after = await storeObjects();

@@ -16,7 +16,7 @@
 import { getGraphqlClientFor } from './client.js';
 
 export interface TeamSuggestion {
-  slug: string; // the assign key → sent as `team_reviewers` (e.g. 'bng-metric')
+  slug: string; // the assign key → sent as `team_reviewers` (e.g. 'ledger-metric')
   name: string; // 'org/team' handle (matches CODEOWNERS + how the client renders `@name`)
   count: number; // DISTINCT recent PRs that requested this team (the strength of the signal)
   lastAt: string; // ISO of the most-recent request (freshness / tie-break)

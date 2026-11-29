@@ -68,7 +68,7 @@ const ctx = (over: Partial<HeadingContext> = {}): HeadingContext => ({
   nameOf: (id) => (id == null ? null : (NAMES.get(id) ?? null)),
   tab: 'my_turn',
   viewerId: 1,
-  sharedOwner: 'DEFRA',
+  sharedOwner: 'FINCO',
   now: NOW,
   ...over,
 });
@@ -77,11 +77,11 @@ function prRef(over: Record<string, unknown> = {}) {
   return {
     prId: 352,
     repoId: 6,
-    repoFullName: 'DEFRA/bng-metric-frontend',
+    repoFullName: 'FINCO/ledger-metric-frontend',
     prNumber: 352,
-    prTitle: 'BMD-1043: Open project summary',
+    prTitle: 'FIN-1043: Open project summary',
     authorId: 3,
-    githubUrl: 'https://github.com/DEFRA/bng-metric-frontend/pull/352',
+    githubUrl: 'https://github.com/FINCO/ledger-metric-frontend/pull/352',
     ciStatus: 'success',
     changedFiles: 3,
     additions: 10,
@@ -124,7 +124,7 @@ function trunk(over: Partial<CiFailingCard> = {}): CiFailingCard {
     severity: 'warn',
     arm: 'trunk',
     repoId: 6,
-    repoFullName: 'DEFRA/bng-metric-frontend',
+    repoFullName: 'FINCO/ledger-metric-frontend',
     ciStatus: 'failure',
     headSha: 'f48aec54f7559889',
     prId: 354,
@@ -133,7 +133,7 @@ function trunk(over: Partial<CiFailingCard> = {}): CiFailingCard {
     mergedById: 3,
     viewerMerged: false,
     observedAt: hoursAgo(0.25),
-    githubUrl: 'https://github.com/DEFRA/bng-metric-frontend/commit/f48aec5',
+    githubUrl: 'https://github.com/FINCO/ledger-metric-frontend/commit/f48aec5',
     detail: 'You maintain this repo — main is red at f48aec5',
     authorId: 9,
     authorIsBot: true,
@@ -190,10 +190,10 @@ describe('the small formatters', () => {
   });
 
   it('drops the org prefix only when every repository shares it', () => {
-    expect(sharedRepoOwner(['DEFRA/a', 'DEFRA/b'])).toBe('DEFRA');
-    expect(sharedRepoOwner(['DEFRA/a', 'acme/b'])).toBeNull();
-    expect(repoRef('DEFRA/bng-metric-frontend', 352, 'DEFRA')).toBe('bng-metric-frontend#352');
-    expect(repoRef('acme/x', 3, 'DEFRA')).toBe('acme/x#3');
+    expect(sharedRepoOwner(['FINCO/a', 'FINCO/b'])).toBe('FINCO');
+    expect(sharedRepoOwner(['FINCO/a', 'acme/b'])).toBeNull();
+    expect(repoRef('FINCO/ledger-metric-frontend', 352, 'FINCO')).toBe('ledger-metric-frontend#352');
+    expect(repoRef('acme/x', 3, 'FINCO')).toBe('acme/x#3');
   });
 
   it('joins names, and says how many it left out from the uncapped total', () => {
@@ -426,7 +426,7 @@ describe('My turn — your own PR', () => {
 describe('a red default branch is a repository, not a PR', () => {
   it('heads with the branch, the repo and the first check — and prints no PR title', () => {
     const t = trunk();
-    expect(lead(t)).toBe('main is red in bng-metric-frontend: Run Journey Tests');
+    expect(lead(t)).toBe('main is red in ledger-metric-frontend: Run Journey Tests');
     const line = pendingActionLine(t, ctx());
     expect(line.showTitle).toBe(false);
     expect(line.verb).toBe('Fix it or chase it');
@@ -442,7 +442,7 @@ describe('a red default branch is a repository, not a PR', () => {
       severity: 'warn',
       arm: 'trunk',
       repoId: 6,
-      repoFullName: 'DEFRA/bng-metric-backend',
+      repoFullName: 'FINCO/ledger-metric-backend',
       ciStatus: 'failure',
       prId: null,
       prNumber: null,
@@ -460,7 +460,7 @@ describe('a red default branch is a repository, not a PR', () => {
       failingChecks: null,
       failingCheckTotal: null,
     };
-    expect(lead(c)).toBe('develop is red in bng-metric-backend');
+    expect(lead(c)).toBe('develop is red in ledger-metric-backend');
     expect(pendingActionLine(c, ctx()).showTitle).toBe(false);
     // A direct push: no landing PR, nothing named.
     expect(lastLandedLine(c, ctx().nameOf)).toBeNull();
@@ -482,7 +482,7 @@ describe('a red default branch is a repository, not a PR', () => {
       severity: 'high',
       arm: 'your_pr',
       repoId: 6,
-      repoFullName: 'DEFRA/a',
+      repoFullName: 'FINCO/a',
       ciStatus: 'failure',
       prId: 5,
       prNumber: 5,
@@ -496,7 +496,7 @@ describe('a red default branch is a repository, not a PR', () => {
       automation: null,
       detail: 'You opened this PR — its head commit is red',
       observedAt: hoursAgo(2),
-      githubUrl: 'https://github.com/DEFRA/a/pull/5',
+      githubUrl: 'https://github.com/FINCO/a/pull/5',
       failingChecks: ['build'],
       failingCheckTotal: 1,
     } as CiFailingCard;
@@ -511,11 +511,11 @@ describe('a red default branch is a repository, not a PR', () => {
       severity: 'high',
       arm: 'your_pr',
       repoId: 6,
-      repoFullName: 'DEFRA/bng-metric-frontend',
+      repoFullName: 'FINCO/ledger-metric-frontend',
       ciStatus: 'failure',
       prId: 352,
       prNumber: 352,
-      prTitle: 'BMD-1043: Open project summary',
+      prTitle: 'FIN-1043: Open project summary',
       headSha: null,
       mergedById: null,
       viewerMerged: false,
@@ -525,19 +525,19 @@ describe('a red default branch is a repository, not a PR', () => {
       automation: null,
       detail: 'Your PR is red',
       observedAt: hoursAgo(2),
-      githubUrl: 'https://github.com/DEFRA/bng-metric-frontend/pull/352',
+      githubUrl: 'https://github.com/FINCO/ledger-metric-frontend/pull/352',
       failingChecks: ['lint'],
       failingCheckTotal: 1,
     };
-    expect(pendingCardPrLabel(c, 'DEFRA')).toEqual({
-      title: 'BMD-1043: Open project summary',
-      ref: 'bng-metric-frontend#352',
+    expect(pendingCardPrLabel(c, 'FINCO')).toEqual({
+      title: 'FIN-1043: Open project summary',
+      ref: 'ledger-metric-frontend#352',
     });
     expect(pendingActionLine(c, ctx())).toMatchObject({ verb: 'Fix the build', showTitle: true });
-    expect(pendingCardPrLabel({ ...c, arm: 'trunk', prId: null, prNumber: null, prTitle: null }, 'DEFRA')).toBeNull();
-    expect(pendingCardPrLabel(myTurn({ reason: 'mention' }), 'DEFRA')).toEqual({
-      title: 'BMD-1043: Open project summary',
-      ref: 'bng-metric-frontend#352',
+    expect(pendingCardPrLabel({ ...c, arm: 'trunk', prId: null, prNumber: null, prTitle: null }, 'FINCO')).toBeNull();
+    expect(pendingCardPrLabel(myTurn({ reason: 'mention' }), 'FINCO')).toEqual({
+      title: 'FIN-1043: Open project summary',
+      ref: 'ledger-metric-frontend#352',
     });
   });
 });
@@ -582,8 +582,8 @@ describe('the other tabs', () => {
   });
 
   it('stalled_review names who it waits on, and the wait', () => {
-    const c = { ...prRef(), id: 's', kind: 'stalled_review', severity: 'warn', ageHours: 96, requestedReviewerIds: [4], requestedTeamNames: ['bng-reviewers'] } as StalledReviewCard;
-    expect(lead(c)).toBe('Waiting 4d on Priya Shah and @bng-reviewers');
+    const c = { ...prRef(), id: 's', kind: 'stalled_review', severity: 'warn', ageHours: 96, requestedReviewerIds: [4], requestedTeamNames: ['ledger-reviewers'] } as StalledReviewCard;
+    expect(lead(c)).toBe('Waiting 4d on Priya Shah and @ledger-reviewers');
     expect(pendingHeading(c, ctx()).at).toBeNull();
     expect(lead({ ...c, requestedReviewerIds: [], requestedTeamNames: [] })).toBe('Waiting 4d for a review');
     expect(pendingFactPlan(c)).toBe('review');

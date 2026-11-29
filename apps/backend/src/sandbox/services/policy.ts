@@ -22,7 +22,7 @@
 import { posix } from 'node:path';
 
 export interface ServiceLimits {
-  /** What a service that sets no memory limit gets (spike 4: BNG's largest, localstack, peaked at 406 MiB). */
+  /** What a service that sets no memory limit gets (spike 4: LEDGER's largest, localstack, peaked at 406 MiB). */
   defaultServiceMemoryBytes: number;
   /** The most one service may have. */
   perServiceMemoryBytes: number;

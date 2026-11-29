@@ -563,8 +563,8 @@ logins and prefixes. `getMyTurn` reads it ONCE and hands it to every rule, and t
 builds from the same set, so a mention it stamps is one the ball rule honours. Why not `users.isBot`
 alone: S3d, S5 and S6 read OTHER people's comments, and on the dev DB five accounts GitHub types as
 a Bot but `isBot` misses wrote **112 PR comments on 82 open PRs** (google-cla 73, socket-security
-24, cdp-github-action 12, gitguardian 2, jit-ci 1) — each would have summoned you as "a person
-commented after you". The wider set also stops Copilot and cdp-github-action pushes returning the
+24, plat-github-action 12, gitguardian 2, jit-ci 1) — each would have summoned you as "a person
+commented after you". The wider set also stops Copilot and plat-github-action pushes returning the
 ball (S3c), and stops a PR opened by a GitHub-typed Bot being a "New PR" (S2). `users.isBot` itself
 is unchanged.
 
@@ -919,7 +919,7 @@ Dependencies-tab membership, so the three cannot disagree. It is read ONCE per f
   `trunkHeadFailingChecks` (`db/branch-queries.ts`).
 - ⚠ **Pending and Reports can disagree on an actor.** The kind seed reaches `resolveActorLanes`
   (measured: 7 events moved lane, from ImgBotApp and orbisai0security), but `github_type = 'Bot'`
-  does not, so Copilot's coding agent and `cdp-github-action` are automation on Pending and people
+  does not, so Copilot's coding agent and `plat-github-action` are automation on Pending and people
   in the Reports lanes. `resolveActorLanes` was deliberately left alone.
 
 Two small modules hold what more than one fold asks:
@@ -990,7 +990,7 @@ comment rows of open PRs into live alerts. The rules are the detector's (`evalua
 
 Measured on the dev DB when built (workspaces 1–8): `dependency_bump` 7 / 9 / 0 / 0 / 0 / 3 / 9 / 1
 and `security` 0 / 0 / 1 / 0 / 2 / 0 / 0 / 0, every one a `dependabot[bot]` PR (the three security
-cards are erxes#7874, inferred, and jupyter/notebook #8021 / #8022, proven). CDP's Waiting on review
+cards are erxes#7874, inferred, and jupyter/notebook #8021 / #8022, proven). The platform workspace's Waiting on review
 went from 17 to 8 and Ready to land from 9 to 4. Live comment alerts on active PRs: 0 — the two
 CodeRabbit thread roots naming an advisory sit in resolved threads. No active PR is opened by
 non-dependency automation, so the People / Automation lens is offered on no tab yet.

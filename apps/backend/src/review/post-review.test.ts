@@ -567,7 +567,7 @@ describe('isDiffTooLarge', () => {
     expect(
       isDiffTooLarge(
         new Error(
-          'Command failed: gh pr diff 131 --repo DEFRA/bng-metric-harness\ncould not find pull request diff: HTTP 406: Sorry, the diff exceeded the maximum number of lines (20000) PullRequest.diff too_large',
+          'Command failed: gh pr diff 131 --repo FINCO/ledger-metric-harness\ncould not find pull request diff: HTTP 406: Sorry, the diff exceeded the maximum number of lines (20000) PullRequest.diff too_large',
         ),
       ),
     ).toBe(true);

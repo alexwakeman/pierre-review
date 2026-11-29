@@ -486,7 +486,7 @@ describe('Settings → Releases: the suffix-change warning', () => {
 
 describe("Explain what's blocking: the panel's words", () => {
   const report = {
-    headline: 'BMD-1061 holds back api 0.324.0.',
+    headline: 'FIN-1061 holds back api 0.324.0.',
     steps: [],
     repos: [],
     dropped: 0,

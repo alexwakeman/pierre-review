@@ -26,7 +26,7 @@ process.env.DATABASE_URL = DB_PATH;
 process.env.DISABLE_SCHEDULER = 'true';
 delete process.env.LIMN_AI_DISABLED;
 
-const BRANCH = 'bmd-1048-created-area-edit';
+const BRANCH = 'fin-1048-created-area-edit';
 const HEAD = 'a'.repeat(40);
 const DIFF = 'diff --git a/src/api.ts b/src/api.ts\n--- a/src/api.ts\n+++ b/src/api.ts\n@@ -0,0 +1,1 @@\n+a\n';
 
@@ -114,14 +114,14 @@ beforeAll(async () => {
         .execute()
     )[0].id as number;
 
-  reviewedPr = await pr(1, id.web!, 418, { title: 'BMD-1048: Edit Created area habitat details', headRefName: BRANCH, headSha: HEAD });
+  reviewedPr = await pr(1, id.web!, 418, { title: 'FIN-1048: Edit Created area asset details', headRefName: BRANCH, headSha: HEAD });
   // api: rule 1 (same branch) beats a same-ticket PR and a CLOSED same-branch PR.
-  await pr(1, id.api!, 20, { title: 'BMD-1048 api bits', headRefName: 'other-branch' });
+  await pr(1, id.api!, 20, { title: 'FIN-1048 api bits', headRefName: 'other-branch' });
   id.apiSameBranch = await pr(1, id.api!, 21, { title: 'Backend for created areas', headRefName: BRANCH });
   await pr(1, id.api!, 22, { headRefName: BRANCH, state: 'closed' });
   // docs: rule 2 — a lower-case key in the branch only (case-insensitive).
-  await pr(1, id.docs!, 30, { title: 'Docs for created areas', headRefName: 'feature/bmd-1048-docs' });
-  await pr(1, id.docs!, 31, { title: 'BMD-9 unrelated' });
+  await pr(1, id.docs!, 30, { title: 'Docs for created areas', headRefName: 'feature/fin-1048-docs' });
+  await pr(1, id.docs!, 31, { title: 'FIN-9 unrelated' });
   // infra: no PR; rule 3 — the branch exists. sdk: nothing; rule 4 (default branch unknown → null).
   branches.infra = [BRANCH];
   branches.sdk = [];
@@ -302,8 +302,8 @@ describe('the matching rules, in order', () => {
     const peers = await picker.relatedRepoPeersFor(ctx, 1, reviewedPr);
     expect(peers.map((p) => [p.name, p.match, p.branch, p.pr?.number ?? null, p.ticketKeys])).toEqual([
       // The shared key is still named (the branch carries it), though rule 1 matched first.
-      ['api', 'same_branch', BRANCH, 21, ['BMD-1048']],
-      ['docs', 'same_ticket', 'feature/bmd-1048-docs', 30, ['BMD-1048']],
+      ['api', 'same_branch', BRANCH, 21, ['FIN-1048']],
+      ['docs', 'same_ticket', 'feature/fin-1048-docs', 30, ['FIN-1048']],
       ['infra', 'branch', BRANCH, null, []],
       ['sdk', 'default_branch', null, null, []],
     ]);
@@ -332,24 +332,24 @@ describe('the matching rules, in order', () => {
   });
 
   it('ticket keys are read case-insensitively from the title and the branch', () => {
-    expect(picker.ticketKeysOf('Edit area', 'bmd-1048-created-area-edit')).toEqual(['BMD-1048']);
-    expect(picker.ticketKeysOf('BMD-1048: Edit', null)).toEqual(['BMD-1048']);
+    expect(picker.ticketKeysOf('Edit area', 'fin-1048-created-area-edit')).toEqual(['FIN-1048']);
+    expect(picker.ticketKeysOf('FIN-1048: Edit', null)).toEqual(['FIN-1048']);
     // A title is read as the tracker reads it: a lower-case word-number is not a key there.
     expect(picker.ticketKeysOf('Handle fix-2 names', null)).toEqual([]);
   });
 
   it('⚠ a shared key needs one title to write it in upper case, or the workspace’s project keys', () => {
     const shared = picker.sharedTicketKeys;
-    // The BMD case: the frontend's title names it, the backend only has it in its branch.
-    expect(shared({ title: 'BMD-1048: Edit Created area', branch: BRANCH }, { title: 'Backend', branch: 'bmd-1048-api' })).toEqual([
-      'BMD-1048',
+    // The FIN case: the frontend's title names it, the backend only has it in its branch.
+    expect(shared({ title: 'FIN-1048: Edit Created area', branch: BRANCH }, { title: 'Backend', branch: 'fin-1048-api' })).toEqual([
+      'FIN-1048',
     ]);
     // Two ordinary word-number branches never match each other.
     expect(shared({ title: 'Login fix', branch: 'fix-2-login' }, { title: 'Timeouts', branch: 'fix-2-timeout' })).toEqual([]);
     expect(shared({ title: 'Bump', branch: 'node-18' }, { title: 'Bump too', branch: 'node-18-ci' })).toEqual([]);
     // With project keys, only those prefixes count, branch-only too; others never do.
-    expect(shared({ title: 'Edit', branch: 'bmd-1048-a' }, { title: 'Api', branch: 'bmd-1048-b' }, ['BMD'])).toEqual(['BMD-1048']);
-    expect(shared({ title: 'FIX-2 login', branch: 'fix-2-login' }, { title: 'FIX-2', branch: 'fix-2-timeout' }, ['BMD'])).toEqual([]);
+    expect(shared({ title: 'Edit', branch: 'fin-1048-a' }, { title: 'Api', branch: 'fin-1048-b' }, ['FIN'])).toEqual(['FIN-1048']);
+    expect(shared({ title: 'FIX-2 login', branch: 'fix-2-login' }, { title: 'FIX-2', branch: 'fix-2-timeout' }, ['FIN'])).toEqual([]);
   });
 
   it('the walk stops once the review has no slot left: no GitHub read for a peer the cap drops', async () => {
@@ -377,7 +377,7 @@ describe('the peers of a deep review', () => {
     ).find((r: any) => r.repoId === id.docs && r.number === 31).id as number;
     _overrideTicketSourceForTest({
       ticketsForPr: async () => [
-        { ident: 'jira:x#BMD-9', ticket: { title: 't', description: null, acceptanceCriteria: null, key: 'BMD-9' }, ticketHash: 'h' },
+        { ident: 'jira:x#FIN-9', ticket: { title: 't', description: null, acceptanceCriteria: null, key: 'FIN-9' }, ticketHash: 'h' },
       ],
       ticketMembers: async () => [{ prId: ticketPeerId, workspaceId: ws }],
     });
@@ -450,7 +450,7 @@ describe('a related repo’s ticket peer is never lost to the cap', () => {
     const p2 = await prIn(await mk('w2'), 72);
     _overrideTicketSourceForTest({
       ticketsForPr: async () => [
-        { ident: 'jira:x#BMD-77', ticket: { title: 't', description: null, acceptanceCriteria: null, key: 'BMD-77' }, ticketHash: 'h' },
+        { ident: 'jira:x#FIN-77', ticket: { title: 't', description: null, acceptanceCriteria: null, key: 'FIN-77' }, ticketHash: 'h' },
       ],
       ticketMembers: async () => [p1, p2, p3].map((prId) => ({ prId, workspaceId: ws })),
     });

@@ -445,7 +445,7 @@ schema change; a data correction with the same read-order justification as `0053
 - The `[bot]` strip is the same as `0053`'s.
 
 - **Verified on a live database.** After applying, the only rows left at `in_house` were the ones
-  that should be: four genuinely unknown logins (`cdp-github-action`, `erxes-dev-agent`,
+  that should be: four genuinely unknown logins (`plat-github-action`, `erxes-dev-agent`,
   `tjpeel-ee`, a user literally named `Copilot`) and nine rows a human had named
   (`identity_source: 'manual'`), which the guard is there to protect.
 

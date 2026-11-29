@@ -117,7 +117,7 @@ import {
 //   2. the status chips, LEFT-aligned under the title (right-aligned they read as a separate
 //      column, which the user found harder to scan) — CI, review standing, threads, merge
 //      readiness. Each renders only when it has something true to say (no "no checks", no "—").
-//   3. the TICKET ROW (only when the PR names a ticket): each ticket, "BMD-1043 · <its title>",
+//   3. the TICKET ROW (only when the PR names a ticket): each ticket, "FIN-1043 · <its title>",
 //      wrapping when there are several. A ticket with an ident (Jira, GitHub Issues, Linear) opens
 //      its STORY VIEW in a tab (`TicketKeyButton` → `useOpenStory`); no modal. Below the chips so status is
 //      still the first thing read, above the grey meta line because it says what the PR is FOR.

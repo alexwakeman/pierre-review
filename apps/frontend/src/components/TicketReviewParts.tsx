@@ -784,7 +784,7 @@ export function PrCardDisclosure({
       )}
     </div>
   );
-  // Every PR here is on the same ticket: a title that opens with a ticket key ("BMD-1182 Send…")
+  // Every PR here is on the same ticket: a title that opens with a ticket key ("FIN-1182 Send…")
   // drops it in the row (the full title stays in the tooltip).
   const shortTitle = row.title != null ? row.title.replace(/^\[?[A-Z][A-Z0-9]+-\d+\]?[\s:–—-]*/, '') || row.title : null;
   return (

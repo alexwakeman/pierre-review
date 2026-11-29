@@ -311,7 +311,7 @@ describe('design diagrams on Codex (kind: diagram)', () => {
 describe('sprint critical paths on Codex (kind: sprint_paths)', () => {
   const input = {
     text: 'MAP',
-    keys: ['BMD-1080', 'BMD-1081', 'BMD-1090'],
+    keys: ['FIN-1080', 'FIN-1081', 'FIN-1090'],
     identByKey: {},
     sprintTickets: 3,
     eligible: true,
@@ -334,7 +334,7 @@ describe('sprint critical paths on Codex (kind: sprint_paths)', () => {
     plays('paths-good.jsonl');
     const res = await run();
     expect(res.error).toBeNull();
-    expect(res.accepted?.paths[0]).toMatchObject({ tickets: ['BMD-1080', 'BMD-1081'], risk: 'high' });
+    expect(res.accepted?.paths[0]).toMatchObject({ tickets: ['FIN-1080', 'FIN-1081'], risk: 'high' });
     expect(res).toMatchObject({ provider: 'codex', subtype: 'success', costUsd: 0, inputTokens: 12000, outputTokens: 300 });
     const [call] = calls();
     expect(call.schema).toEqual((await resultJsonSchemas('submit_paths')).strict);

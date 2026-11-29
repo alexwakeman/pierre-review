@@ -2,7 +2,7 @@
 // both manual Post routes and auto-posting share (docs/CLAUDE-REVIEW.md § Auto-posting, "Never twice").
 //
 // A finding's own `posted_at` is not the whole truth. Two real ways it lies (PR 4 of
-// DEFRA/bng-metric-template, 2026-10-14):
+// FINCO/ledger-metric-template, 2026-10-14):
 //   1. A LOST ANSWER. GitHub answered an auto post's review POST with 422 "An internal error
 //      occurred" AND published the review. The run was recorded as failed, the finding stayed
 //      unposted, and the reader posted the same comment again by hand. The seam now reads the

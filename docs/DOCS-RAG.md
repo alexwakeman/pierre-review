@@ -63,7 +63,7 @@ exports.
 
 **The corpus** is the dev library: two documents, 60 sections, 35k words, **210 chunks** of ≤ 220
 words, each prefixed with `Document › trail › section` + the section's stored one-line summary.
-- *The Statutory Biodiversity Metric — User Guide* (37 sections): reference material.
+- *A public government user guide* (37 sections): reference material.
 - *Rules & Flags* (23 sections): the import service's validation spec, from which the stories were
   written.
 
@@ -277,7 +277,7 @@ dropped after 10 idle minutes.
 
 | # | Work | Done when | Effort |
 |---|---|---|---|
-| 0 | **The eval, in repo.** A fixture under `reference-docs/__fixtures__/retrieval/` built from public text (the biodiversity guide is Crown copyright, Open Government Licence; add a second public reference document and a synthetic spec that restates its rules, to reproduce crowding): ≥ 100 paraphrased chat questions, ≥ 30 multi-section story checks with gold across EVERY document, and the stored chat questions with follow-ups. `scripts/docs-rag-bench/` reads it. | `score.mjs` prints the table above from the fixture alone | 1 day |
+| 0 | **The eval, in repo.** A fixture under `reference-docs/__fixtures__/retrieval/` built from public text (a public guide published under the Open Government Licence; add a second public reference document and a synthetic spec that restates its rules, to reproduce crowding): ≥ 100 paraphrased chat questions, ≥ 30 multi-section story checks with gold across EVERY document, and the stored chat questions with follow-ups. `scripts/docs-rag-bench/` reads it. | `score.mjs` prints the table above from the fixture alone | 1 day |
 | 1 | **BUILT 2026-11-01.** **FTS5, no model.** Migration (chunks + FTS5 + triggers, journal, erase, isolation); the chunker; writing chunks next to `saveDocBuilt`; a bounded boot backfill of built documents (DB + disk only); `retrieve` text-only with the per-document cap; both story-docs callers switched; fingerprint `fts-v1`; chat pre-retrieval (k 6, previous turn). | Eval: paraphrased chat R@8 ≥ 0.80 and story R@8 ≥ 0.90; `pnpm test`, `typecheck`, `verify:isolation` green | 3 days |
 | 1b | **Measure the chat** on the stored questions, before and after pre-retrieval: turns, tokens, time to answer, and citations that pass the quote check. | The numbers are written here | 0.5 day |
 | 2 | **Embeddings, gated.** Re-run the phase-0 eval with arctic-embed-m-v2.0 @256. Go only if chat R@8 rises ≥ 0.05 over FTS5. Then: the model entry, the `embed` message and session (3-min unload), the vectors table, the background fill, the hybrid fusion, fingerprint `hybrid-v1:<model>`, and a re-measure on this Mac. | Eval gate met; a 900-chunk document indexes on battery-off background in < 30 min without the machine feeling it | 3 days |

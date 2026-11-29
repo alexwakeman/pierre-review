@@ -8,5 +8,6 @@
 // ⚠ ADD a new signer beside the old one, never replace it: keys already sold stay valid until they
 // expire. Remove a signer only to revoke everything it signed.
 export const LICENCE_PUBLIC_KEYS: Readonly<Record<string, string>> = {
-  // k1: '<x from licence:keygen>',
+  // k1: made 2026-11-29 by the owner with `licence:keygen k1`; its private half is LICENCE_SIGNING_KEY.
+  k1: 'XAMHtuvBvsuwf_FvluXSfMuRRX-8U-3SQRxVP0xo6Go',
 };

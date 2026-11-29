@@ -116,7 +116,7 @@ export interface StoryDependencyLabel {
   what: string;
   /** ≤ STORY_LABEL_TEXT_MAX.owner ("UCD team"); null when the ticket names nobody. */
   owner: string | null;
-  /** A ticket key the text gives for it (`BMD-568`), as written; null when none. */
+  /** A ticket key the text gives for it (`FIN-568`), as written; null when none. */
   ticketKey: string | null;
   /** RUBRIC 3: the passage naming it, verified (`verifyStoryQuote`); null when none. */
   quote?: string | null;
@@ -183,7 +183,7 @@ export const STORY_LABEL_REFERENCES_MAX = 20;
 
 /** RUBRIC 4: one other ticket the TEXT names (by key or browse link), and how it relates. */
 export interface StoryTicketReference {
-  /** The key as written (`BMD-568`); the validator keeps only a key the sent text names. */
+  /** The key as written (`FIN-568`); the validator keeps only a key the sent text names. */
   ticketKey: string;
   relation: StoryReferenceRelation;
   /** The passage showing the relation, verified (`verifyStoryQuote`); null when none held. */
@@ -212,7 +212,7 @@ export const CHANGEPOINT_Z = 3;
 /** Story-issue RATES held back from the story report until their Haiku judgement passes an agreement
  *  test (two independent runs, Cohen's kappa ≥ 0.6, and not saturated). The ticket cards still show
  *  the judgement. Each entry says why.
- *  • spec_gaps — 2026-10-11, 37 BNG tickets labelled twice: every ticket got 3 gaps (saturated: the
+ *  • spec_gaps — 2026-10-11, 37 LEDGER tickets labelled twice: every ticket got 3 gaps (saturated: the
  *    rate is 100% by construction) and gap TYPES agreed at κ 0.13–0.47. */
 export const STORY_ISSUE_RATES_HELD: Readonly<Partial<Record<StoryIssueId, string>>> = {
   spec_gaps: 'every labelled story gets gaps, and two readings disagree on their type',

@@ -24,23 +24,23 @@ const assessment = (...s: TicketCriterion['status'][]): TicketAssessment => ({
 const member = (over: Partial<CriteriaMemberRow> = {}): CriteriaMemberRow => ({
   prId: 7,
   runId: 3,
-  ident: 'jira:x#BMD-7',
+  ident: 'jira:x#FIN-7',
   headSha: 'aaa',
   ...over,
 });
-const run = (a: TicketAssessment | null, id = 3) => ({ id, key: 'BMD-7', title: 'Story', assessment: a, completedAt: new Date(0) });
+const run = (a: TicketAssessment | null, id = 3) => ({ id, key: 'FIN-7', title: 'Story', assessment: a, completedAt: new Date(0) });
 
 describe('latestRunPerTicket', () => {
   it('keeps the newest run per (PR, ticket), never across tickets', () => {
     const m = latestRunPerTicket([
       member({ runId: 3 }),
       member({ runId: 9 }),
-      member({ runId: 5, ident: 'jira:x#BMD-8' }),
+      member({ runId: 5, ident: 'jira:x#FIN-8' }),
       member({ prId: 8, runId: 2 }),
     ]);
-    expect(m.get(7)!.get('jira:x#BMD-7')!.runId).toBe(9);
-    expect(m.get(7)!.get('jira:x#BMD-8')!.runId).toBe(5);
-    expect(m.get(8)!.get('jira:x#BMD-7')!.runId).toBe(2);
+    expect(m.get(7)!.get('jira:x#FIN-7')!.runId).toBe(9);
+    expect(m.get(7)!.get('jira:x#FIN-8')!.runId).toBe(5);
+    expect(m.get(8)!.get('jira:x#FIN-7')!.runId).toBe(2);
   });
 });
 
@@ -71,10 +71,10 @@ describe('criteriaCheckOf', () => {
   });
 
   it('orders by key, numerically, a run with no key last', () => {
-    const a = { ...criteriaCheckOf(member(), run(assessment('met')), 'aaa')!, key: 'BMD-10' };
-    const b = { ...a, key: 'BMD-9' };
+    const a = { ...criteriaCheckOf(member(), run(assessment('met')), 'aaa')!, key: 'FIN-10' };
+    const b = { ...a, key: 'FIN-9' };
     const c = { ...a, key: null };
-    expect([c, a, b].sort(compareCriteriaChecks).map((x) => x.key)).toEqual(['BMD-9', 'BMD-10', null]);
+    expect([c, a, b].sort(compareCriteriaChecks).map((x) => x.key)).toEqual(['FIN-9', 'FIN-10', null]);
   });
 });
 

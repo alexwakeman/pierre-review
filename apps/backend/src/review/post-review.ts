@@ -178,7 +178,7 @@ export const FINDING_COMMENT_MARKER = '<!-- pierre:claude-review-finding v=1 -->
 // and (b) render any suggestion as a PLAIN code block rather than ```suggestion —
 // an applyable suggestion on the wrong line would offer to corrupt that line.
 //
-// `storyLead` is a USER-STORY finding's first line ("BMD-1040 · AC2 (partly met): <criterion>",
+// `storyLead` is a USER-STORY finding's first line ("FIN-1040 · AC2 (partly met): <criterion>",
 // shared `storyCommentLead`). It is not stored in the body — on screen the card sits under its
 // story — so it is added HERE, the one place every story comment is built (single post and Submit
 // review alike), and GitHub still names the story.
@@ -365,7 +365,7 @@ export interface ListedReview {
  * which carries a per-attempt nonce, so an earlier review can never match) and that was submitted no earlier than `sinceMs` less a minute of clock skew. null = not found.
  *
  * ⚠ GitHub can answer a review POST with an error AND create the review: on PR 4 of
- * DEFRA/bng-metric-template a 422 "An internal error occurred, please try again." came back for a
+ * FINCO/ledger-metric-template a 422 "An internal error occurred, please try again." came back for a
  * review GitHub had already published, the run was recorded as a failure, and the reader posted
  * the same comment again by hand.
  */

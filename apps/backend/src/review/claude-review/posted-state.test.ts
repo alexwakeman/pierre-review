@@ -1,5 +1,5 @@
 // "POSTED AUTOMATICALLY, BUT THE TAB SAID NOT POSTED" — the exact timeline of PR 4 of
-// DEFRA/bng-metric-template (local PR 163508), 2026-10-14, replayed over the REAL core client, the
+// FINCO/ledger-metric-template (local PR 163508), 2026-10-14, replayed over the REAL core client, the
 // REAL Claude Review routes and a FAKE GitHub (nothing reaches GitHub):
 //
 //   14:44 run A (auto) posts nit F1 automatically (review 5519791565, comment 4272298808).
@@ -194,7 +194,7 @@ beforeEach(() => {
 
 const F1_TEXT = '`limit_value_map` keeps an entry only when its stored value exactly matches `escape(name)`.';
 const F2_TEXT = 'This was raised in a previous review and is still not fixed. `limit_value_map` keeps an entry only when its value exactly matches.';
-const F3_TEXT = '`_report_manual_steps` still warns that vertical area habitats are empty.';
+const F3_TEXT = '`_report_manual_steps` still warns that vertical area assets are empty.';
 
 describe('the PR 163508 timeline', () => {
   it('a lost auto post is found and stamped; a re-raise of a posted finding reads as posted; neither posts again', async () => {

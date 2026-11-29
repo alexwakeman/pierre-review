@@ -162,7 +162,7 @@ describe('the review’s inline comment ids are read back', () => {
 });
 
 // ⚠ GitHub answered a review POST with 422 "An internal error occurred" AND published the review
-// (PR 4 of DEFRA/bng-metric-template, 2026-10-14) — the run was recorded failed and the reader posted
+// (PR 4 of FINCO/ledger-metric-template, 2026-10-14) — the run was recorded failed and the reader posted
 // the same comment again. The seam now looks before it calls it a failure.
 describe('a failed review POST that landed anyway', () => {
   const args = {

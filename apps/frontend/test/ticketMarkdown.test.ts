@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { flattenEmptyListItems } from '../src/lib/ticketMarkdown.js';
 
 describe('flattenEmptyListItems — "- - a" is a list, not a bullet holding a bullet', () => {
-  it('prints the inner list in the empty item’s place (BMD-1056’s shape)', () => {
+  it('prints the inner list in the empty item’s place (FIN-1056’s shape)', () => {
     const md = 'Enhances:\n\n- - https://x/browse/A-1\n  - https://x/browse/A-2\n  - https://x/browse/A-3\n\nNext';
     expect(flattenEmptyListItems(md)).toBe('Enhances:\n\n- https://x/browse/A-1\n- https://x/browse/A-2\n- https://x/browse/A-3\n\nNext');
   });

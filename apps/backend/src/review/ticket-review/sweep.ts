@@ -52,7 +52,7 @@ import {
 //      once the run has stored its fingerprint; the changes it did not see restart the window then.
 //      NO CI hold.
 //   4. NO DAILY COUNT (the per-workspace cap was removed 2026-11-24) and NO per-ticket limit (removed
-//      2026-11-09: it counted PR joins and story edits as pushes, and held BMD-1175 until midnight).
+//      2026-11-09: it counted PR joins and story edits as pushes, and held FIN-1175 until midnight).
 //      The spend budget's daily and weekly quotas are the money brake.
 //   5. Each queued run stores its CAUSE (`ticket_reviews.cause`).
 //   6. THE STORY CLAIM (story-claim.ts; docs/TEAM-REVIEW.md § The story check's own claim), right before

@@ -145,7 +145,7 @@ export function ClaudeReviewPanel({
   ciState?: CiReviewState;
   onOpenReview: () => void;
   onOpenFix: () => void;
-  // The ticket review's reading of this PR's tickets ("BMD-1 · 4 of 6 met"); [] = none to show.
+  // The ticket review's reading of this PR's tickets ("FIN-1 · 4 of 6 met"); [] = none to show.
   ticketPills?: readonly CardTicketPill[];
 }): JSX.Element {
   const start = useStartReviewFromList(prId);
@@ -443,7 +443,7 @@ export function ClaudeReviewPanel({
 
 
 /**
- * The ticket review's pills ALONE ("BMD-1 · 4 of 6 met") — Merged so far's card, where the code
+ * The ticket review's pills ALONE ("FIN-1 · 4 of 6 met") — Merged so far's card, where the code
  * review panel (Review / Fix) means nothing once a PR has landed. Same pills, same tones.
  */
 export function TicketPillsRow({ ticketPills }: { ticketPills: readonly CardTicketPill[] }): JSX.Element | null {

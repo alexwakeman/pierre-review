@@ -42,7 +42,7 @@ loop while iterating, and the plain form is the check before pushing.
     no daemon: the MERGE item's fetch into a repository that borrows the repo store); `sandbox/workspace/mirror-real` (real git on a
     blobless cache, then the workspace mirror end to end in a real sandbox; its Docker part skips the
     same way); `sandbox/services/services-real` (services on a real daemon: a refused file, a build from
-    the sandbox, `limn-svc` from inside, and the BNG backend file when its clone is on the machine —
+    the sandbox, `limn-svc` from inside, and the LEDGER backend file when its clone is on the machine —
     [SANDBOX.md](SANDBOX.md) § Services).
   - A real microVM: `sandbox/runtime/microsandbox-real` (the docker-real checks on microsandbox; ⚠ never
     run yet). Skipped with its reason wherever `msb doctor` fails (an Intel Mac, Linux without

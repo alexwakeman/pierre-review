@@ -156,7 +156,7 @@ describe('ticketEntriesOf — the stored pair → the wire list', () => {
 // LEGACY story findings. A PR review makes none any more (stories went to the ticket review), but
 // rows written before still read, still render their story line and can still be posted.
 describe('legacy story findings — reading and posting', () => {
-  const jira: ClaudeReviewTicket = { ...ticket, key: 'BMD-1040', source: 'jira', url: null, fetchedAt: null };
+  const jira: ClaudeReviewTicket = { ...ticket, key: 'FIN-1040', source: 'jira', url: null, fetchedAt: null };
   const a1 = reconcileTicketAssessment(jira, {
     alignment: 'partly_aligned',
     summary: 's',
@@ -167,7 +167,7 @@ describe('legacy story findings — reading and posting', () => {
     ],
     missing: [{ title: 'Rate limit resets', explanation: 'Nothing limits it.' }],
   });
-  const entries = [{ index: 0, ref: 'BMD-1040', ticket: jira, assessment: a1 }];
+  const entries = [{ index: 0, ref: 'FIN-1040', ticket: jira, assessment: a1 }];
   const stored = (over: { path: string; line: number | null; title: string; body: string; story: { index: number; ref: string } }) => ({
     side: 'RIGHT' as const,
     suggestion: null,
@@ -180,28 +180,28 @@ describe('legacy story findings — reading and posting', () => {
 
   it("an older row's stored lead is stripped on read; other bodies are untouched", () => {
     const story = { index: 0, ref: 'AC2' };
-    expect(stripStoredStoryLead('BMD-1040 · AC2 (partly met): X\n\nWhy.', story)).toBe('Why.');
+    expect(stripStoredStoryLead('FIN-1040 · AC2 (partly met): X\n\nWhy.', story)).toBe('Why.');
     expect(stripStoredStoryLead('Story 1 · Not done: X', { index: 0, ref: 'M1' })).toBe('');
     expect(stripStoredStoryLead('Why.', story)).toBe('Why.');
-    expect(stripStoredStoryLead('BMD-1040 · AC2 (partly met): X\n\nWhy.', null)).toBe('BMD-1040 · AC2 (partly met): X\n\nWhy.');
+    expect(stripStoredStoryLead('FIN-1040 · AC2 (partly met): X\n\nWhy.', null)).toBe('FIN-1040 · AC2 (partly met): X\n\nWhy.');
   });
 
   it('the story line is built for GitHub, with no mention ping', () => {
-    expect(storyCommentLead(partly, entries)).toBe('BMD-1040 · AC3 (partly met): Ping @\u200balice on reset');
-    expect(storyCommentLead(missing, entries)).toBe('BMD-1040 · Not done: Rate limit resets');
+    expect(storyCommentLead(partly, entries)).toBe('FIN-1040 · AC3 (partly met): Ping @\u200balice on reset');
+    expect(storyCommentLead(missing, entries)).toBe('FIN-1040 · Not done: Rate limit resets');
     // A story the run no longer lists still names itself.
     expect(storyCommentLead(partly, [])).toBe('Story 1 · AC3: Ping @\u200balice on reset');
   });
 
   it('a path-less story finding posts PR-level without a file line or the outside-the-diff note', () => {
     const body = prLevelFindingBody({ ...missing, editedBody: null, storyLead: storyCommentLead(missing, entries) });
-    expect(body).toBe(`BMD-1040 · Not done: Rate limit resets\n\nNothing limits it.\n\n${FINDING_COMMENT_MARKER}`);
+    expect(body).toBe(`FIN-1040 · Not done: Rate limit resets\n\nNothing limits it.\n\n${FINDING_COMMENT_MARKER}`);
     // The off-diff one keeps the file line and the note, after the story line.
     const off = prLevelFindingBody({ ...partly, editedBody: null, storyLead: storyCommentLead(partly, entries) });
-    expect(off.startsWith('BMD-1040 · AC3 (partly met): Ping @\u200balice on reset\n\n**`src/other.ts:9`**\n\nOnly on success.')).toBe(true);
+    expect(off.startsWith('FIN-1040 · AC3 (partly met): Ping @\u200balice on reset\n\n**`src/other.ts:9`**\n\nOnly on success.')).toBe(true);
     // Inline: the story line, then the body (or the reword), then the marker.
     expect(findingCommentBody({ ...partly, editedBody: 'Mine', storyLead: storyCommentLead(partly, entries) })).toBe(
-      `BMD-1040 · AC3 (partly met): Ping @\u200balice on reset\n\nMine\n\n${THREAD_REPLY_NOTE}\n\n${FINDING_COMMENT_MARKER}`,
+      `FIN-1040 · AC3 (partly met): Ping @\u200balice on reset\n\nMine\n\n${THREAD_REPLY_NOTE}\n\n${FINDING_COMMENT_MARKER}`,
     );
     // An explanation-less finding posts the story line alone.
     expect(findingCommentBody({ body: '', editedBody: null, suggestion: null, storyLead: 'Story 2 · AC1 (not met): X' })).toBe(

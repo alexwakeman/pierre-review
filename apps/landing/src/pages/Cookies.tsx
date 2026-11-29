@@ -157,7 +157,7 @@ export default function Cookies(): JSX.Element {
           .
         </P>
         <P>
-          Questions about any of this: <Mail />.
+          Questions about any of this: <Mail to="privacy" />.
         </P>
       </LegalSection>
     </LegalPage>

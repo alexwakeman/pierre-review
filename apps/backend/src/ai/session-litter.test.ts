@@ -20,7 +20,7 @@ const TMP = '/var/folders/ct/x/T';
 const REAL_TMP = '/private/var/folders/ct/x/T';
 
 const LIMN = [
-  '-Users-alex--limn-clones-DEFRA--bng-library--worktrees-00e7333236fbaac67acc0ac15d074ca184577714-7433-112',
+  '-Users-alex--limn-clones-FINCO--ledger-library--worktrees-00e7333236fbaac67acc0ac15d074ca184577714-7433-112',
   '-Users-alex--limn-docs-1-1-library',
   '-Users-alex--pierre-review-clones-acme--web--worktrees-abc',
   '-private-var-folders-ct-x-T-limn-sprint-paths-Ab12Cd',
@@ -31,7 +31,7 @@ const LIMN = [
 const KEPT = [
   '-Users-alex-Projects-pierre-review',
   '-Users-alex-Projects-pierre-review-apps-backend',
-  '-Users-alex-Projects-DEFRA-bng-fe-be-bng-metric-harness',
+  '-Users-alex-Projects-FINCO-ledger-fe-be-ledger-metric-harness',
   '-Users-alex--limnish-notes', // a different directory: ~/.limnish
   '-Users-alex--limn', // the data dir itself, never a Limn run's cwd
   '-private-var-folders-ct-x-T', // the bare temp dir
@@ -64,8 +64,8 @@ const left = (): string[] => readdirSync(places.projectsDir).sort();
 
 describe('projectKey', () => {
   it('replaces every non-alphanumeric character with a dash, as Claude Code does', () => {
-    expect(projectKey('/Users/alex/Projects/DEFRA/bng-fe-be/bng-metric-harness')).toBe(
-      '-Users-alex-Projects-DEFRA-bng-fe-be-bng-metric-harness',
+    expect(projectKey('/Users/alex/Projects/FINCO/ledger-fe-be/ledger-metric-harness')).toBe(
+      '-Users-alex-Projects-FINCO-ledger-fe-be-ledger-metric-harness',
     );
     expect(projectKey('/Users/alex/.limn')).toBe('-Users-alex--limn');
   });

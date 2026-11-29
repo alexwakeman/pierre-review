@@ -62,7 +62,7 @@ export default function Privacy(): JSX.Element {
         <P>
           The data controller is <T>{LEGAL_CONTROLLER}</T>, registered in England and Wales
           (company number {VENDOR_COMPANY_NUMBER}, registered office {VENDOR_REGISTERED_OFFICE}),
-          contactable at <Mail />. The same person who wrote the code answers the
+          contactable at <Mail to="privacy" />. The same person who wrote the code answers the
           email.
         </P>
         <P>
@@ -175,7 +175,7 @@ export default function Privacy(): JSX.Element {
           where we found your address.
         </P>
         <P>
-          Reply &ldquo;no&rdquo;, or email <Mail />, and we stop. That right is absolute. We then keep only your email
+          Reply &ldquo;no&rdquo;, or email <Mail to="privacy" />, and we stop. That right is absolute. We then keep only your email
           address, on a do-not-contact list, so that we never write again. Otherwise we delete your details once a
           conversation has ended.
         </P>
@@ -243,7 +243,7 @@ export default function Privacy(): JSX.Element {
         <P>
           Under UK/EU GDPR you can ask us to give you a copy of your data, correct it, delete
           it, restrict or object to how we use it, and withdraw any consent you have given.
-          Email <Mail /> and we will respond within one month. It never costs anything.
+          Email <Mail to="privacy" /> and we will respond within one month. It never costs anything.
         </P>
         <P>
           If your GitHub activity appears in someone else&apos;s {SITE_NAME}, that copy is on
@@ -266,7 +266,7 @@ export default function Privacy(): JSX.Element {
       <LegalSection id="security" heading="8. Security">
         <P>
           The site is served over HTTPS with HSTS and a strict content security policy. If you
-          find a vulnerability, report it privately to <Mail /> rather than opening a public
+          find a vulnerability, report it privately to <Mail to="security" /> rather than opening a public
           issue.
         </P>
       </LegalSection>
@@ -276,7 +276,7 @@ export default function Privacy(): JSX.Element {
           We do not sell personal information and do not share it for cross-context
           behavioural advertising, as the CCPA/CPRA define those terms. You have the right to
           know what we collect (§2), to delete it, to correct it, and not to be discriminated
-          against for asking. Email <Mail />. We do not knowingly collect data from anyone
+          against for asking. Email <Mail to="privacy" />. We do not knowingly collect data from anyone
           under 16.
         </P>
       </LegalSection>

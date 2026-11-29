@@ -28,7 +28,7 @@ const refs = (t: string) => parsePrRefs(t).map((m) => `${m.repo ?? ''}#${m.numbe
 
 describe('parsePrRefs', () => {
   it('finds the three spellings', () => {
-    expect(refs('Covered by bng-library#66, merged.')).toEqual(['bng-library#66@bng-library#66']);
+    expect(refs('Covered by ledger-library#66, merged.')).toEqual(['ledger-library#66@ledger-library#66']);
     expect(refs('See acme/api#12 and (#352).')).toEqual(['acme/api#12@acme/api#12', '#352@#352']);
     expect(refs('#7 first')).toEqual(['#7@#7']);
   });
@@ -53,17 +53,17 @@ describe('parsePrRefs', () => {
 
 const known: KnownPr[] = [
   { prId: 1, repoFullName: 'acme/web', number: 4, title: 'Web' },
-  { prId: 2, repoFullName: 'acme/bng-library', number: 66, title: 'Engine fix' },
+  { prId: 2, repoFullName: 'acme/ledger-library', number: 66, title: 'Engine fix' },
 ];
 
 describe('resolution', () => {
   const index = buildPrRefIndex('acme/web', known);
 
   it('resolves on-screen PRs without asking the server', () => {
-    expect(resolvePrRef({ repo: 'bng-library', number: 66 }, index, null)?.prId).toBe(2);
+    expect(resolvePrRef({ repo: 'ledger-library', number: 66 }, index, null)?.prId).toBe(2);
     expect(resolvePrRef({ repo: 'ACME/web', number: 4 }, index, null)?.prId).toBe(1);
     expect(resolvePrRef({ repo: null, number: 4 }, index, null)?.prId).toBe(1);
-    expect(refsToResolve(['bng-library#66 and #4'], index)).toEqual([]);
+    expect(refsToResolve(['ledger-library#66 and #4'], index)).toEqual([]);
   });
 
   it('asks for the rest in one sorted, deduplicated batch, qualified where the screen can', () => {

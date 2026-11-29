@@ -1,6 +1,6 @@
 // THE PROSE GUARD (docs/CLAUDE-REVIEW.md § Still-open points → The prose guard, 2026-11-05).
 //
-// A review summary must never name an open point the reader cannot find. PR DEFRA/bng-metric-frontend
+// A review summary must never name an open point the reader cannot find. PR FINCO/ledger-metric-frontend
 // #454: a teammate's Limn posted "The change is sound and close to ready to merge, with one open point
 // from the previous review." with no finding and every earlier comment judged addressed — the author
 // could not find the point anywhere.

@@ -66,7 +66,7 @@ describe('buildTicketReviewPrompt', () => {
   it('fences the ticket and every member title and diff with the nonce', () => {
     const nonce = 'n0nce';
     const p = buildTicketReviewPrompt({
-      ticket: { key: 'BMD-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV' },
+      ticket: { key: 'FIN-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV' },
       members: [member(1), member(2, { checkedOut: false, worktreePath: null })],
       prior: null,
       legacy: [{ prId: 10, ref: 'AC1', title: 'CSV not met', body: 'no' }],
@@ -121,7 +121,7 @@ describe('contribution cards in the prompt', () => {
     member(3, { given: 'unread', diff: null, changedFiles: [] }),
   ];
   const p = buildTicketReviewPrompt({
-    ticket: { key: 'BMD-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV' },
+    ticket: { key: 'FIN-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV' },
     members,
     prior: null,
     legacy: [],

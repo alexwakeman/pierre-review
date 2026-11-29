@@ -17,7 +17,7 @@ import { extractTicketKeys, parseProjectKeys } from '../../tracker/detect.js';
 // only while the review still has a slot for it: `maxChanges`). Never throws: peer context is
 // optional; a failure costs the peer, never the review.
 //
-// ⚠ RULE 2'S KEYS ARE GUARDED (`sharedTicketKeys`). A lower-case branch key (`bmd-1048-…`) is
+// ⚠ RULE 2'S KEYS ARE GUARDED (`sharedTicketKeys`). A lower-case branch key (`fin-1048-…`) is
 // structurally the same as an ordinary `word-number` branch (`fix-2-login`, `node-18`), the tracker's
 // largest false-positive source (tracker/detect.ts). So: with the workspace's project keys set, only
 // those prefixes count (exact, any case, title or branch); without them a shared key counts only when
@@ -50,7 +50,7 @@ export interface RelatedRepoPeer {
 /** Every ticket key a title or branch name carries. With the workspace's project keys
  *  (`allowKeys`), the tracker's exact reading of both (any case). Without them, the title as the
  *  tracker reads it (upper case only) plus the branch read UPPER-CASED, so a lower-case branch key
- *  (`bmd-1048-created-area-edit`) counts — which is why a match also needs `titleTicketKeysOf` on one
+ *  (`fin-1048-created-area-edit`) counts — which is why a match also needs `titleTicketKeysOf` on one
  *  side (`sharedTicketKeys`). */
 export function ticketKeysOf(
   title: string | null | undefined,

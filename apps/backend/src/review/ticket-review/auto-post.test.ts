@@ -79,14 +79,14 @@ async function run(
   items: Item[],
   o: { trigger?: 'auto' | 'cascade' | 'manual'; notRequested?: TicketAssessment['notRequested'] } = {},
 ): Promise<number> {
-  const story = { title: 'Export', description: 'd', acceptanceCriteria: '- CSV', source: 'jira' as const, key: 'BMD-7' };
+  const story = { title: 'Export', description: 'd', acceptanceCriteria: '- CSV', source: 'jira' as const, key: 'FIN-7' };
   const liveMembers = await fp.readLiveMembers(ctx, 1, memberIds);
   const h = fp.ticketHash(story);
   const id = await persist.insertQueuedTicketReview(ctx, {
     accountId: 1,
     workspaceId: wsId,
     ident,
-    ticketKey: 'BMD-7',
+    ticketKey: 'FIN-7',
     ticketTitle: 'Export',
     originPrId: memberIds[0]!,
     trigger: o.trigger ?? 'auto',
@@ -112,7 +112,7 @@ async function run(
   return id;
 }
 
-const newIdent = (): string => `jira:https://acme.atlassian.net/rest/api/3#BMD-${(identSeq += 1)}`;
+const newIdent = (): string => `jira:https://acme.atlassian.net/rest/api/3#FIN-${(identSeq += 1)}`;
 
 beforeAll(async () => {
   for (const x of ['', '-shm', '-wal']) rmSync(DB_PATH + x, { force: true });
@@ -185,7 +185,7 @@ describe('where story gaps go', () => {
     // ONE PR-level comment collating the gaps.
     expect(call.prLevel).toBe(true);
     expect(call.finding.path).toBe('');
-    expect(call.finding.body).toContain('**BMD-7 story check** on');
+    expect(call.finding.body).toContain('**FIN-7 story check** on');
     expect(call.finding.body).toContain('**AC1 · Not met:** CSV export');
     expect(call.finding.body).not.toContain('PDF export');
     const r = (await persist.getTicketReviewById(ctx, 1, id))!;
@@ -394,7 +394,7 @@ describe('one collated comment per target PR', () => {
   it('the body counts what did not fit, and only what fit is stamped', async () => {
     const { storyGapsCommentBody } = await import('./post-item.js');
     const gap = (i: number) => ({ ref: `AC${i}`, status: 'partly_met' as const, title: `T${i}`, body: 'x'.repeat(400), path: null, line: null });
-    const out = storyGapsCommentBody({ ticketName: 'BMD-7', headSha: 'abcdef123', gaps: [gap(1), gap(2), gap(3)], notAsked: [], budget: 1300 });
+    const out = storyGapsCommentBody({ ticketName: 'FIN-7', headSha: 'abcdef123', gaps: [gap(1), gap(2), gap(3)], notAsked: [], budget: 1300 });
     expect(out.gaps).toBe(2);
     expect(out.body).toContain('**AC1 · Partly met:** T1');
     expect(out.body).toContain('1 more did not fit in this comment.');
@@ -410,7 +410,7 @@ describe('one collated comment per target PR', () => {
       { ref: 'AC2', status: 'not_met' as const, title: 'AC2: every error shows mapped copy', body: 'x', path: null, line: null },
     ]);
     expect(gaps.map((g) => g.ref)).toEqual(['AC2', 'M1']);
-    const out = storyGapsCommentBody({ ticketName: 'BMD-1086', headSha: 'abcdef123', gaps, notAsked: [] });
+    const out = storyGapsCommentBody({ ticketName: 'FIN-1086', headSha: 'abcdef123', gaps, notAsked: [] });
     expect(out.gaps).toBe(2);
     // Its own ref dropped, the text never re-cased.
     expect(out.body).toContain('**AC2 · Not met:** every error shows mapped copy');

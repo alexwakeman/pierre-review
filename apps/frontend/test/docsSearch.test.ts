@@ -40,42 +40,42 @@ describe('the search link', () => {
   });
 
   it('round-trips the text, sort and page', () => {
-    writeToUrl(state({ activityRepoId: 'docs-search', docsSearch: { q: '"net gain" hedgerow', sort: 'newest', page: 3 } }));
+    writeToUrl(state({ activityRepoId: 'docs-search', docsSearch: { q: '"late fee" invoice', sort: 'newest', page: 3 } }));
     expect(location.search).toContain('activityRepo=docs-search');
     const back = readFromUrl();
     expect(back.activityRepoId).toBe('docs-search');
-    expect(back.docsSearch).toEqual({ q: '"net gain" hedgerow', sort: 'newest', page: 3 });
+    expect(back.docsSearch).toEqual({ q: '"late fee" invoice', sort: 'newest', page: 3 });
   });
 
   it('omits the defaults, and reads junk as the defaults', () => {
-    writeToUrl(state({ activityRepoId: 'docs-search', docsSearch: { q: 'habitat', sort: 'relevance', page: 1 } }));
-    expect(location.search).toContain('docsQ=habitat');
+    writeToUrl(state({ activityRepoId: 'docs-search', docsSearch: { q: 'asset', sort: 'relevance', page: 1 } }));
+    expect(location.search).toContain('docsQ=asset');
     expect(location.search).not.toContain('docsSort');
     expect(location.search).not.toContain('docsPage');
     location.search = '?activityRepo=docs-search&docsSort=evil&docsPage=-4';
     expect(readFromUrl().docsSearch).toEqual({ q: '', sort: 'relevance', page: 1 });
     // A padded text is read trimmed, so the box's own trimmed write does not reset the page.
-    location.search = '?activityRepo=docs-search&docsQ=%20habitat%20&docsPage=2';
-    expect(readFromUrl().docsSearch).toEqual({ q: 'habitat', sort: 'relevance', page: 2 });
+    location.search = '?activityRepo=docs-search&docsQ=%20asset%20&docsPage=2';
+    expect(readFromUrl().docsSearch).toEqual({ q: 'asset', sort: 'relevance', page: 2 });
     location.search = '?activityRepo=docs-search&docsPage=9999';
     expect(readFromUrl().docsSearch?.page).toBe(1);
   });
 
   it('emits the search keys only while Search is on screen', () => {
-    writeToUrl(state({ activityRepoId: 'docs', docsSearch: { q: 'habitat', sort: 'newest', page: 2 } }));
+    writeToUrl(state({ activityRepoId: 'docs', docsSearch: { q: 'asset', sort: 'newest', page: 2 } }));
     for (const k of ['docsQ', 'docsSort', 'docsPage']) expect(location.search).not.toContain(k);
   });
 
   it('a new text or sort goes back to page 1; a page alone keeps the text', () => {
     const f = useFilters.getState();
-    f.setDocsSearch({ q: 'habitat' });
+    f.setDocsSearch({ q: 'asset' });
     f.setDocsSearch({ page: 4 });
-    expect(useFilters.getState().docsSearch).toEqual({ q: 'habitat', sort: 'relevance', page: 4 });
+    expect(useFilters.getState().docsSearch).toEqual({ q: 'asset', sort: 'relevance', page: 4 });
     f.setDocsSearch({ sort: 'newest' });
     expect(useFilters.getState().docsSearch.page).toBe(1);
     f.setDocsSearch({ page: 2 });
-    f.setDocsSearch({ q: 'hedgerow' });
-    expect(useFilters.getState().docsSearch).toEqual({ q: 'hedgerow', sort: 'newest', page: 1 });
+    f.setDocsSearch({ q: 'invoice' });
+    expect(useFilters.getState().docsSearch).toEqual({ q: 'invoice', sort: 'newest', page: 1 });
   });
 });
 
@@ -90,28 +90,28 @@ describe('where search lives', () => {
 describe('opening a result', () => {
   it('carries the words into the Docs open, and any later open drops them', () => {
     const v = useDocsView.getState();
-    v.openPath(1, 'g/sections/01-a.md', 'h', null, true, ['hedgerow']);
-    expect(useDocsView.getState().open[1]?.terms).toEqual(['hedgerow']);
+    v.openPath(1, 'g/sections/01-a.md', 'h', null, true, ['invoice']);
+    expect(useDocsView.getState().open[1]?.terms).toEqual(['invoice']);
     v.openPath(1, 'g/sections/02-b.md', null);
     expect(useDocsView.getState().open[1]?.terms).toBeUndefined();
     // A quote wins: the two are never set together.
-    v.openPath(1, 'g/sections/01-a.md', null, 'quoted words', false, ['hedgerow']);
+    v.openPath(1, 'g/sections/01-a.md', null, 'quoted words', false, ['invoice']);
     expect(useDocsView.getState().open[1]?.terms).toBeUndefined();
   });
 });
 
 describe('findTermRanges', () => {
   it('finds whole words, any case, from the body on', () => {
-    const texts = ['Hedgerows header', 'A hedgerow, then HEDGEROWS and hedgerowing.', 'no match'];
-    expect(findTermRanges(texts, ['hedgerow', 'hedgerows'], 1)).toEqual([
-      { seg: 1, start: 2, end: 10 },
-      { seg: 1, start: 17, end: 26 },
+    const texts = ['Invoices header', 'An invoice, then INVOICES and invoicing.', 'no match'];
+    expect(findTermRanges(texts, ['invoice', 'invoices'], 1)).toEqual([
+      { seg: 1, start: 3, end: 10 },
+      { seg: 1, start: 17, end: 25 },
     ]);
     expect(findTermRanges(texts, [])).toEqual([]);
     // Regex characters in a word are literal.
     expect(findTermRanges(['a.b axb'], ['a.b'])).toEqual([{ seg: 0, start: 0, end: 3 }]);
     // A phrase matches across a line break in the rendered text.
-    expect(findTermRanges(['biodiversity net\n gain here'], ['net gain'])).toEqual([{ seg: 0, start: 13, end: 22 }]);
+    expect(findTermRanges(['subscription late\n fee here'], ['late fee'])).toEqual([{ seg: 0, start: 13, end: 22 }]);
   });
 });
 

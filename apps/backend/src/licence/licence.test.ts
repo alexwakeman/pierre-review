@@ -70,8 +70,16 @@ describe('the signed key', () => {
     expect(checkLicenceKey(k, Date.parse('2026-11-24T23:59:00Z'), KEYS).ok).toBe(true);
     expect(checkLicenceKey(k, Date.parse('2026-11-25T00:00:01Z'), KEYS)).toEqual({ ok: false, problem: 'expired' });
   });
-  it('the built-in list starts empty, so no key is accepted until a signer is added', () => {
-    expect(checkLicenceKey(key(), NOW)).toEqual({ ok: false, problem: 'unknown_signer' });
+  it('the built-in list holds the owner’s k1, a valid Ed25519 public key; a key it did not sign is refused', async () => {
+    const { LICENCE_PUBLIC_KEYS } = await import('./public-keys.js');
+    const { createPublicKey } = await import('node:crypto');
+    expect(Object.keys(LICENCE_PUBLIC_KEYS)).toEqual(['k1']);
+    for (const x of Object.values(LICENCE_PUBLIC_KEYS)) {
+      expect(createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x }, format: 'jwk' }).asymmetricKeyType).toBe('ed25519');
+    }
+    // This test's own key pair is not the owner's: a key it signs under "k1" fails the signature check.
+    expect(checkLicenceKey(key(), NOW)).toEqual({ ok: false, problem: 'bad_signature' });
+    expect(checkLicenceKey(key({ kid: 'k9' }), NOW)).toEqual({ ok: false, problem: 'unknown_signer' });
   });
 });
 
@@ -183,9 +191,9 @@ describe('the count, against the database', () => {
     expect(evaluating.reminder).toMatchObject({ show: false, canEvaluate: false });
     expect(evaluating.reminder.evaluationEndsAt).toBe(new Date(NOW + 30 * DAY).toISOString());
 
-    // The built-in signer list is empty in the repository, so storing goes through the module's
-    // own check: an unknown signer is refused and nothing is stored.
-    expect(await status.saveLicenceKey(1, key(), NOW)).toEqual({ ok: false, problem: 'unknown_signer' });
+    // Storing goes through the module's own check against the built-in signers: a key this test's
+    // pair signed is not the owner's, so it is refused and nothing is stored.
+    expect(await status.saveLicenceKey(1, key(), NOW)).toEqual({ ok: false, problem: 'bad_signature' });
     expect((await status.getLicenceStatus(1, NOW)).licence).toBeNull();
   });
 });

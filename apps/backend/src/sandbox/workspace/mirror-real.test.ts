@@ -53,8 +53,8 @@ function makeRepo(name: string, files: Record<string, string>): void {
 
 beforeAll(() => {
   scratch = realpathSync(mkdtempSync(join(tmpdir(), 'limn-mirror-real-')));
-  makeRepo('bng-metric-backend', { 'package.json': '{"name":"backend"}', 'src/app.js': 'console.log(1)' });
-  makeRepo('bng-metric-harness', { 'README.md': '# Harness', 'scripts/run.sh': 'echo' });
+  makeRepo('ledger-metric-backend', { 'package.json': '{"name":"backend"}', 'src/app.js': 'console.log(1)' });
+  makeRepo('ledger-metric-harness', { 'README.md': '# Harness', 'scripts/run.sh': 'echo' });
 });
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -99,7 +99,7 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
   const instance = `test-${randomBytes(4).toString('hex')}`;
   const owner = { sessionId: `t${randomBytes(4).toString('hex')}`, accountId: 1 };
   const rt: SandboxRuntime = createDockerRuntime({ instance, extraLabels: { 'limn.test': '1' } });
-  const FOLDER = '/Users/limn-test/Projects/DEFRA/bng-fe-be';
+  const FOLDER = '/Users/limn-test/Projects/FINCO/ledger-fe-be';
   let sandbox = '';
   const sh = async (cmd: string, cwd?: string): Promise<string> => {
     const r = await rt.run(sandbox, ['bash', '-c', cmd], { timeoutMs: 60_000, cwd });
@@ -108,10 +108,10 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
   };
 
   const repos = [
-    { repoId: 1, owner: 'DEFRA', name: 'bng-metric-backend' },
-    { repoId: 2, owner: 'DEFRA', name: 'bng-metric-harness' },
+    { repoId: 1, owner: 'FINCO', name: 'ledger-metric-backend' },
+    { repoId: 2, owner: 'FINCO', name: 'ledger-metric-harness' },
   ];
-  const harness = `${FOLDER}/bng-metric-harness`;
+  const harness = `${FOLDER}/ledger-metric-harness`;
   const key = projectKey(harness);
 
   beforeAll(async () => {
@@ -121,9 +121,9 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
       repos,
       folder: FOLDER,
       match: {
-        matched: [{ repoId: 2, fullName: 'DEFRA/bng-metric-harness', localPath: harness, alsoAt: [] }],
+        matched: [{ repoId: 2, fullName: 'FINCO/ledger-metric-harness', localPath: harness, alsoAt: [] }],
         missing: [repos[0]!],
-        outside: [{ fullName: 'DEFRA/cdp-app-config', localPath: `${FOLDER}/cdp-app-config` }],
+        outside: [{ fullName: 'FINCO/plat-app-config', localPath: `${FOLDER}/plat-app-config` }],
       },
       memoryProjects: [{ dir: harness, key, memoryCount: 2 }],
     });
@@ -137,7 +137,7 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
     const claudeDir = join(scratch, 'claude');
     mkdirSync(join(claudeDir, 'projects', key, 'memory'), { recursive: true });
     writeFileSync(join(claudeDir, 'projects', key, 'memory', 'MEMORY.md'), '- [Uploader](uploader.md)\n');
-    writeFileSync(join(claudeDir, 'projects', key, 'memory', 'uploader.md'), 'cdp-uploader rejects viruses with 400.\n');
+    writeFileSync(join(claudeDir, 'projects', key, 'memory', 'uploader.md'), 'plat-uploader rejects viruses with 400.\n');
     writeFileSync(join(claudeDir, 'projects', key, 'transcript.jsonl'), '{"never":"copied"}\n');
     writeFileSync(join(claudeDir, 'CLAUDE.md'), '# Mine\n');
     const places = { home: '/nowhere', dataDir: '/nowhere/.limn', claude: { claudeDir, projectsDir: join(claudeDir, 'projects'), litter: [] } };
@@ -146,8 +146,8 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
       repos.map((r) => [r.repoId, { repoId: r.repoId, owner: r.owner, name: r.name, baseRef: 'main', baseSha: caches.get(r.name)!.sha, pinRef: `refs/pierre/story-build/1/${r.repoId}` }]),
     );
     const ticket: SessionTicket = {
-      ident: 'jira:https://x.atlassian.net#BMD-1',
-      key: 'BMD-1',
+      ident: 'jira:https://x.atlassian.net#FIN-1',
+      key: 'FIN-1',
       title: 'Test',
       url: null,
       description: 'Do a thing.',
@@ -166,7 +166,7 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
       resolved,
       places,
       bases,
-      branch: sessionBranch('BMD-1'),
+      branch: sessionBranch('FIN-1'),
       ticket,
       mode: 'implement',
       userClaudeMd: true,
@@ -175,7 +175,7 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
       seams,
     });
     expect(prepared.mirror.failed).toEqual([]);
-    expect(prepared.notes).toEqual(['Not in this workspace, left out: DEFRA/cdp-app-config.']);
+    expect(prepared.notes).toEqual(['Not in this workspace, left out: FINCO/plat-app-config.']);
   }, 20 * 60_000);
 
   afterAll(async () => {
@@ -188,23 +188,23 @@ describe.skipIf(!daemon)('the mirror in a real sandbox', () => {
     for (const r of repos) {
       const dir = `${FOLDER}/${r.name}`;
       expect(await sh('git rev-parse HEAD; git branch --show-current; git remote; git rev-parse refs/limn/base; git status --porcelain | wc -l', dir)).toBe(
-        [caches.get(r.name)!.sha, 'BMD-1', caches.get(r.name)!.sha, '0'].join('\n'),
+        [caches.get(r.name)!.sha, 'FIN-1', caches.get(r.name)!.sha, '0'].join('\n'),
       );
     }
-    expect(await sh(`cat ${FOLDER}/bng-metric-harness/README.md`)).toBe('# Harness second');
-    expect(await sh(`stat -c %U ${FOLDER} ${FOLDER}/bng-metric-backend/src/app.js ${harness}`)).toBe('agent\nagent\nagent');
-    expect(await sh(`ls ${FOLDER}/bng-metric-harness/.git/hooks 2>/dev/null | wc -l`)).toBe('0');
+    expect(await sh(`cat ${FOLDER}/ledger-metric-harness/README.md`)).toBe('# Harness second');
+    expect(await sh(`stat -c %U ${FOLDER} ${FOLDER}/ledger-metric-backend/src/app.js ${harness}`)).toBe('agent\nagent\nagent');
+    expect(await sh(`ls ${FOLDER}/ledger-metric-harness/.git/hooks 2>/dev/null | wc -l`)).toBe('0');
   }, 60_000);
 
   it('copies the memories under the same key (never a transcript) and the seed at the root', async () => {
     expect(await sh(`ls /home/agent/.claude/projects/${key}`)).toBe('memory');
     expect(await sh(`ls /home/agent/.claude/projects/${key}/memory`)).toBe('MEMORY.md\nuploader.md');
     expect(await sh('cat /home/agent/.claude/CLAUDE.md')).toBe('# Mine');
-    expect(await sh(`ls ${FOLDER}`)).toBe('AGENTS.md\nCLAUDE.md\nTICKET.md\nbng-metric-backend\nbng-metric-harness');
-    expect(await sh(`grep -c 'cdp-app-config' ${FOLDER}/CLAUDE.md`)).toBe('1');
+    expect(await sh(`ls ${FOLDER}`)).toBe('AGENTS.md\nCLAUDE.md\nTICKET.md\nledger-metric-backend\nledger-metric-harness');
+    expect(await sh(`grep -c 'plat-app-config' ${FOLDER}/CLAUDE.md`)).toBe('1');
   }, 60_000);
 
   it('gives a commit back as a patch against the base', async () => {
-    await sh('echo "new" > NEW.md && git add NEW.md && git commit -qm "Add NEW" && git format-patch --stdout refs/limn/base..BMD-1 | grep -c "^+new$"', harness);
+    await sh('echo "new" > NEW.md && git add NEW.md && git commit -qm "Add NEW" && git format-patch --stdout refs/limn/base..FIN-1 | grep -c "^+new$"', harness);
   }, 60_000);
 });

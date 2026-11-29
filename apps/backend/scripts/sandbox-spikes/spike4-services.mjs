@@ -6,7 +6,7 @@
 // locked-down sandbox container on the same network. Plain `docker` CLI, no SDK.
 //
 //   node apps/backend/scripts/sandbox-spikes/spike4-services.mjs \
-//     --repo ~/Projects/DEFRA/bng-fe-be/bng-metric-backend [--out <dir>] [--keep] [--record]
+//     --repo ~/Projects/FINCO/ledger-fe-be/ledger-metric-backend [--out <dir>] [--keep] [--record]
 //
 // --record   allow-list `*` (log every host, deny nothing) instead of the candidate list.
 // --service-proxy  give service containers the proxy env too (off: see rewriteCompose).
@@ -16,7 +16,7 @@
 // files come from `git archive HEAD` in a temp dir, never from the working tree. Every resource is
 // labelled limn.test=1 and removed at the end.
 //
-// BNG-specific steps (named here so WP6 can generalise them): Node from `.nvmrc`, `npm ci` with
+// LEDGER-specific steps (named here so WP6 can generalise them): Node from `.nvmrc`, `npm ci` with
 // CI's `.npmrc` tweak, Liquibase migrations run as a host-side ONE-OFF JOB on the internal network
 // (the repo's own `db:update` needs the Docker socket), and localhost port forwards because the
 // tests hard-code `localhost:<port>`.
@@ -34,7 +34,7 @@ const opt = (n, d) => {
   const i = args.indexOf(`--${n}`);
   return i >= 0 ? args[i + 1] : d;
 };
-const REPO = path.resolve(opt('repo', path.join(os.homedir(), 'Projects/DEFRA/bng-fe-be/bng-metric-backend')));
+const REPO = path.resolve(opt('repo', path.join(os.homedir(), 'Projects/FINCO/ledger-fe-be/ledger-metric-backend')));
 const OUT = path.resolve(opt('out', fs.mkdtempSync(path.join(os.tmpdir(), 'limn-spike4-'))));
 const CLI = process.env.SANDBOX_CLI ?? 'docker';
 const IMAGE = opt('image', 'limn-sandbox:proto');
@@ -126,7 +126,7 @@ function rewriteCompose(srcDir) {
     if (svc.links) changes.push(`${name}: dropped links (names resolve on the network)`);
     delete svc.links;
     svc.networks = { limn: {} };
-    // Services get NO proxy env by default: none of BNG's needs the internet, and CDP-style apps read
+    // Services get NO proxy env by default: none of LEDGER's needs the internet, and platform-style apps read
     // HTTP_PROXY themselves and IGNORE NO_PROXY (undici ProxyAgent as the global dispatcher), so a
     // proxy env sends their calls to sibling services out through the proxy, where they are denied.
     if (flag('service-proxy')) svc.environment = { ...(svc.environment ?? {}), ...proxyEnv() };
@@ -270,11 +270,11 @@ async function main() {
       sh(['run', '--rm', ...LABEL, '--network', NET, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
         '-e', `JAVA_TOOL_OPTIONS=${jopts}`, '-v', `${path.join(src, 'changelog')}:/liquibase/changelog:ro`, '-v', `${CACHE_VOL}:/cache:ro`,
         LIQUIBASE_IMAGE, '--classpath=/cache/pg.jar', '--search-path=/liquibase', '--changelog-file=changelog/db.changelog.xml',
-        '--url=jdbc:postgresql://postgres:5432/bng_metric_backend', '--username=dev', '--password=dev', 'update']);
+        '--url=jdbc:postgresql://postgres:5432/ledger_metric_backend', '--username=dev', '--password=dev', 'update']);
     });
 
     await phase('localhost forwards (tests hard-code localhost:<port>)', async () => {
-      const fwd = { 5432: 'postgres', 4566: 'localstack', 6379: 'redis', 7337: 'cdp-uploader', 3200: 'cdp-defra-id-stub' };
+      const fwd = { 5432: 'postgres', 4566: 'localstack', 6379: 'redis', 7337: 'plat-uploader', 3200: 'plat-finco-id-stub' };
       const code = `const net=require('net');const m=${JSON.stringify(fwd)};for(const[p,h]of Object.entries(m))net.createServer(c=>{const u=net.connect(+p,h);c.pipe(u).pipe(c);u.on('error',()=>c.destroy());c.on('error',()=>u.destroy())}).listen(+p,'127.0.0.1');`;
       fs.writeFileSync(path.join(OUT, 'fwd.js'), code);
       sh(['cp', path.join(OUT, 'fwd.js'), `${SANDBOX}:/tmp/fwd.js`], { quiet: true });

@@ -18,7 +18,7 @@ const check = (over: Partial<SandboxFolderCheck> = {}): SandboxFolderCheck => ({
   ],
   userClaudeMd: true,
   folderClaudeMd: false,
-  userSkills: ['bng-story', 'pdf'],
+  userSkills: ['ledger-story', 'pdf'],
   startDir: '/code/api',
   truncated: false,
   ...over,

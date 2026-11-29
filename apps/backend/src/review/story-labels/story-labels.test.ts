@@ -29,7 +29,7 @@ import {
 
 const ticket = (ac: string) => ({ title: 'Export', description: 'As a user I want CSV', acceptanceCriteria: ac });
 const answer = (n: number, extra = '') =>
-  `${extra}{"criteria":[${Array.from({ length: n }, (_, i) => `{"n":${i + 1},"testable":true,"reason":null}`).join(',')}],"story":{"references":[{"ticketKey":"BMD-568","relation":"depends_on","quote":null,"owner":"UCD team"}],"dependencies":[{"kind":"ticket","what":"cookie banner","owner":"UCD team","ticketKey":"BMD-568"}],"gaps":[]}}`;
+  `${extra}{"criteria":[${Array.from({ length: n }, (_, i) => `{"n":${i + 1},"testable":true,"reason":null}`).join(',')}],"story":{"references":[{"ticketKey":"FIN-568","relation":"depends_on","quote":null,"owner":"UCD team"}],"dependencies":[{"kind":"ticket","what":"cookie banner","owner":"UCD team","ticketKey":"FIN-568"}],"gaps":[]}}`;
 /** One criterion + a story half, as JSON text. */
 /** Rubric 4: every answer carries `references`; a fixture without one gets []. */
 const withRefs = (story: Record<string, unknown>) => ('references' in story ? story : { references: [], ...story });
@@ -96,7 +96,7 @@ describe('validateStoryLabels', () => {
     const v = validateStoryLabels(answer(2, 'Here you go: '), 2);
     expect(v).toMatchObject({
       ok: true,
-      story: { dependencies: [{ kind: 'ticket', what: 'cookie banner', owner: 'UCD team', ticketKey: 'BMD-568' }], gaps: [] },
+      story: { dependencies: [{ kind: 'ticket', what: 'cookie banner', owner: 'UCD team', ticketKey: 'FIN-568' }], gaps: [] },
     });
     if (v.ok) {
       expect(v.criteria).toEqual([
@@ -227,7 +227,7 @@ describe('rubric 4: references — what each named ticket IS to the story', () =
     description: [
       'Supersedes the current implementation from https://acme.atlassian.net/browse/ABC-850',
       'Enhances the following implemented save: ABC-448',
-      'Not in ticket scope: ABC-1066 lost habitats',
+      'Not in ticket scope: ABC-1066 lost assets',
       'Must be implemented concurrently with ABC-1066',
       'Needs the endpoint from ABC-12 first',
     ].join('\n'),
@@ -244,7 +244,7 @@ describe('rubric 4: references — what each named ticket IS to the story', () =
     expect(STORY_LABEL_SYSTEM).toContain('A ticket goes here ONLY when its relation in "references" is depends_on');
     expect(STORY_LABEL_SYSTEM).toContain('Choose depends_on ONLY when the text says this story needs that work first');
     // Generic examples: never one customer's names.
-    expect(STORY_LABEL_SYSTEM).not.toMatch(/BMD-|habitat|BNG/i);
+    expect(STORY_LABEL_SYSTEM).not.toMatch(/FIN-|asset|LEDGER/i);
   });
 
   it('keeps each relation, verifies the quote, and drops a key the text never names or an unknown shape', () => {
@@ -284,7 +284,7 @@ describe('rubric 4: references — what each named ticket IS to the story', () =
     const v = validateStoryLabels(
       story(
         [ref('ABC-1066', 'out_of_scope'), ref('ABC-1066', 'concurrent'), ref('ABC-343', 'builds_on'), ref('ABC-12', 'depends_on')],
-        [dep('ABC-1066', 'lost habitats'), dep('ABC-343', 'upload'), dep('ABC-12', 'endpoint'), dep('ABC-448', 'save'), dep(null, 'sign-off')],
+        [dep('ABC-1066', 'lost assets'), dep('ABC-343', 'upload'), dep('ABC-12', 'endpoint'), dep('ABC-448', 'save'), dep(null, 'sign-off')],
       ),
       1,
       sources,

@@ -46,7 +46,7 @@ export interface WorkChipModel {
   id: string;
   /** `story` opens the in-app story; `tracker` links to the tracker (not in the app); `tag` is words only. */
   kind: 'story' | 'tracker' | 'tag';
-  /** "BMD-1061", or "New version tag in web for #40". */
+  /** "FIN-1061", or "New version tag in web for #40". */
   label: string;
   /** The hover title: key, title, status, assignee. */
   title: string;

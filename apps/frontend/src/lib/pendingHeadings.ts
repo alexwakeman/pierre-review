@@ -190,7 +190,7 @@ export function compactAge(iso: string | null | undefined, now: number = Date.no
   return `${Math.round(ms / day)}d`;
 }
 
-/** The owner every name shares ("DEFRA" for DEFRA/a + DEFRA/b), or null when they differ. */
+/** The owner every name shares ("FINCO" for FINCO/a + FINCO/b), or null when they differ. */
 export function sharedRepoOwner(repoFullNames: readonly string[]): string | null {
   let owner: string | null = null;
   for (const name of repoFullNames) {
@@ -211,7 +211,7 @@ export function repoShortName(repoFullName: string, sharedOwner: string | null |
   return repoFullName;
 }
 
-/** `bng-metric-frontend#352`. */
+/** `ledger-metric-frontend#352`. */
 export function repoRef(
   repoFullName: string,
   prNumber: number,
@@ -338,7 +338,7 @@ function agoIso(hours: number, now: number): string {
 
 // ── the heading ──────────────────────────────────────────────────────────────────────────────
 
-/** The heading for a red default branch: "main is red in bng-metric-frontend: Run Journey Tests". */
+/** The heading for a red default branch: "main is red in ledger-metric-frontend: Run Journey Tests". */
 function trunkHeading(
   card: { repoFullName: string; detail: string; failingChecks?: readonly string[] | null },
   branch: string | null,

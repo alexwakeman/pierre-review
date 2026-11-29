@@ -45,13 +45,13 @@ beforeAll(async () => {
   peers = await import('./peers.js');
   tctx = (await import('./runtime.js')).buildTrackerContext({ warn() {}, info() {}, error() {} });
 
-  const [a] = await db.insert(schema.workspaces).values({ accountId: 1, name: 'BNG', isDefault: false }).returning().execute();
+  const [a] = await db.insert(schema.workspaces).values({ accountId: 1, name: 'LEDGER', isDefault: false }).returning().execute();
   const [b] = await db.insert(schema.workspaces).values({ accountId: 1, name: 'NRF', isDefault: false }).returning().execute();
   wsA = a.id;
   wsB = b.id;
   const [repo] = await db
     .insert(schema.repos)
-    .values({ accountId: 1, owner: 'DEFRA', name: 'bng-metric-backend', githubNodeId: 'R_legacy' })
+    .values({ accountId: 1, owner: 'FINCO', name: 'ledger-metric-backend', githubNodeId: 'R_legacy' })
     .returning()
     .execute();
   await db.insert(schema.workspaceRepos).values({ accountId: 1, workspaceId: wsA, repoId: repo.id }).execute();
@@ -62,7 +62,7 @@ beforeAll(async () => {
       accountId: 1,
       repoId: repo.id,
       number: 1,
-      title: 'BMD-1036 export the metric',
+      title: 'FIN-1036 export the metric',
       state: 'open',
       isDraft: false,
       openedAt: new Date(),
@@ -104,8 +104,8 @@ describe('the legacy tracker move', () => {
       .prepare(
         `INSERT INTO pro_workspace_settings (account_id, workspace_id, sprint_cadence_days, issue_provider,
            issue_base_url, issue_project_keys, issue_match_scope, jira_email, jira_token)
-         VALUES (1, ?, 14, 'jira', ?, 'BMD', 'title_branch', 'dev@esynergy.co.uk', 'plain:ATATT-secret'),
-                (1, ?, NULL, 'jira', ?, 'BMD,NFR2', NULL, NULL, NULL)`,
+         VALUES (1, ?, 14, 'jira', ?, 'FIN', 'title_branch', 'dev@esynergy.co.uk', 'plain:ATATT-secret'),
+                (1, ?, NULL, 'jira', ?, 'FIN,NFR2', NULL, NULL, NULL)`,
       )
       .run(wsA, SITE, wsB, SITE);
     const t = Math.floor(Date.now() / 1000);
@@ -113,19 +113,19 @@ describe('the legacy tracker move', () => {
       .prepare(
         `INSERT INTO pro_pr_jira_tickets (account_id, workspace_id, pr_id, issue_key, detected_from, detect_order,
            api_root, url, state, title, description, acceptance_criteria, fetched_at, checked_at, next_check_at, changed_at)
-         VALUES (1, ?, ?, 'BMD-1036', 'title', 0, ?, ?, 'ok', 'Export the metric', 'As a user…', '- CSV', ?, ?, ?, ?)`,
+         VALUES (1, ?, ?, 'FIN-1036', 'title', 0, ?, ?, 'ok', 'Export the metric', 'As a user…', '- CSV', ?, ?, ?, ?)`,
       )
-      .run(wsA, prId, SITE, `${SITE}/browse/BMD-1036`, t, t, t + 1800, t);
+      .run(wsA, prId, SITE, `${SITE}/browse/FIN-1036`, t, t, t + 1800, t);
 
     await expect(move()).resolves.toEqual({ trackers: 2, tickets: 1 });
 
     // The settings, and the token opens through core as it did through the plugin.
     const a = await ts.readWorkspaceTracker(tctx, 1, wsA);
-    expect(a.issue).toEqual({ provider: 'jira', baseUrl: SITE, projectKeys: ['BMD'], matchScope: 'title_branch' });
+    expect(a.issue).toEqual({ provider: 'jira', baseUrl: SITE, projectKeys: ['FIN'], matchScope: 'title_branch' });
     expect(a.jira).toEqual({ email: 'dev@esynergy.co.uk', hasToken: true });
     const access = await ts.readWorkspaceTrackerAccess(tctx, 1, wsA);
     expect(access.token).toEqual({ state: 'ok', token: 'ATATT-secret' });
-    expect((await ts.readWorkspaceTracker(tctx, 1, wsB)).issue.projectKeys).toEqual(['BMD', 'NFR2']);
+    expect((await ts.readWorkspaceTracker(tctx, 1, wsB)).issue.projectKeys).toEqual(['FIN', 'NFR2']);
 
     // The source: tracker columns NULLed, the cadence untouched, the ticket rows gone.
     expect(raw.prepare('SELECT sprint_cadence_days, issue_provider, jira_token FROM pro_workspace_settings WHERE workspace_id = ?').get(wsA)).toEqual({
@@ -136,7 +136,7 @@ describe('the legacy tracker move', () => {
     expect(raw.prepare('SELECT count(*) AS n FROM pro_pr_jira_tickets').get()).toEqual({ n: 0 });
 
     // The ticket keeps its ident: the ticket review's members and story find it.
-    const ident = `jira:${SITE}#BMD-1036`;
+    const ident = `jira:${SITE}#FIN-1036`;
     expect(await peers.ticketMembers(tctx, 1, ident)).toEqual([expect.objectContaining({ prId, workspaceId: wsA })]);
     expect((await peers.ticketStory(tctx, 1, ident))?.title).toBe('Export the metric');
     expect((await peers.ticketsForPr(tctx, 1, prId)).map((x) => x.ident)).toEqual([ident]);

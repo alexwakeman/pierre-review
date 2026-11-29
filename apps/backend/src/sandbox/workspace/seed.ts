@@ -65,7 +65,7 @@ export interface SeedProjectSkill {
 
 export interface SeedService {
   name: string;
-  /** Where it came from: "bng-metric-backend/compose.yml". */
+  /** Where it came from: "ledger-metric-backend/compose.yml". */
   from: string;
   /** `limn-svc`'s name for the file (services/controller.ts `stackKeyFor`). Default: the folder of `from`. */
   stack?: string;

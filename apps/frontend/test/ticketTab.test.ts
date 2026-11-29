@@ -26,7 +26,7 @@ const location = { pathname: '/app/', search: '' };
 
 const { landingTabFromUrl, writeToUrl } = await import('../src/hooks/useUrlState.js');
 
-const JIRA = jiraTicketIdent('https://acme.atlassian.net', 'BMD-568');
+const JIRA = jiraTicketIdent('https://acme.atlassian.net', 'FIN-568');
 const GH = trackerTicketIdent('github', 'https://github.com', 'acme/web#12');
 
 function state(over: Partial<FilterState>): FilterState {
@@ -50,7 +50,7 @@ describe('the ticket tab key', () => {
   });
 
   it('parses the chip key off the ident', () => {
-    expect(ticketKeyOfIdent(JIRA)).toBe('BMD-568');
+    expect(ticketKeyOfIdent(JIRA)).toBe('FIN-568');
     expect(ticketKeyOfIdent(GH)).toBe('acme/web#12');
   });
 });
@@ -58,7 +58,7 @@ describe('the ticket tab key', () => {
 describe('opening the tab', () => {
   it('opens once, re-focuses on re-open, and refreshes the meta', () => {
     const s = usePinnedTabs.getState();
-    s.openTicketTab({ ident: JIRA, key: 'BMD-568', title: null });
+    s.openTicketTab({ ident: JIRA, key: 'FIN-568', title: null });
     usePinnedTabs.getState().openPrDetailTab({
       id: 1,
       number: 1,
@@ -68,12 +68,12 @@ describe('opening the tab', () => {
       authorDisplayName: null,
       authorAvatarUrl: null,
     });
-    usePinnedTabs.getState().openTicketTab({ ident: JIRA, key: 'BMD-568', title: 'Cookie banner' });
+    usePinnedTabs.getState().openTicketTab({ ident: JIRA, key: 'FIN-568', title: 'Cookie banner' });
     const after = usePinnedTabs.getState();
     const tickets = after.tabs.filter((t) => t.kind === 'ticket');
     expect(tickets).toHaveLength(1);
     expect(after.activeTab).toBe(ticketTabKey(JIRA));
-    expect(tickets[0]!.ticketMeta).toEqual({ ident: JIRA, key: 'BMD-568', title: 'Cookie banner' });
+    expect(tickets[0]!.ticketMeta).toEqual({ ident: JIRA, key: 'FIN-568', title: 'Cookie banner' });
   });
 
   it('applyUrlTab re-creates the tab from its key alone', () => {
@@ -88,7 +88,7 @@ describe('opening the tab', () => {
 
 describe('the URL round trip', () => {
   it('emits view=<key> and that URL lands back on the tab', () => {
-    usePinnedTabs.getState().openTicketTab({ ident: JIRA, key: 'BMD-568', title: 'Cookie banner' });
+    usePinnedTabs.getState().openTicketTab({ ident: JIRA, key: 'FIN-568', title: 'Cookie banner' });
     writeToUrl(state({ workspaceId: 5 }));
     const p = new URLSearchParams(location.search);
     expect(p.get('view')).toBe(ticketTabKey(JIRA));

@@ -17,7 +17,7 @@ import {
 //   • the ticket's numbered criteria (the ONE extractor, the caller's),
 //   • its CURRENT label (rubric + text hash match — the caller's comparison) or null,
 //   • its stored TRACKER LINKS (`blocked_by_json`; `linksOfRow`), null = never read,
-//   • the stored tickets a label's named keys point at (`knownTicketsFor`), so "BMD-568" is shown with
+//   • the stored tickets a label's named keys point at (`knownTicketsFor`), so "FIN-568" is shown with
 //     its title and status, and a finished one is resolved rather than raised.
 //
 // ⚠ Every read predicates on accountId. A named key resolves only on the SAME tracker site.

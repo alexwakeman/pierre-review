@@ -217,7 +217,7 @@ export function codexInjectedConfigToml(): string {
 
 /**
  * HOW TOOLS IN THE SANDBOX REACH THE INTERNET (spike 4, rule 2). By default there are NO global
- * `HTTP(S)_PROXY` variables: code under test that reads them itself (DEFRA's CDP apps do, and ignore
+ * `HTTP(S)_PROXY` variables: code under test that reads them itself (FINCO's platform apps do, and ignore
  * `NO_PROXY`) would send its calls to local services out through the proxy. Each package tool is
  * pointed at the proxy instead, and the agent is told `LIMN_PROXY` for anything else
  * (`curl -x "$LIMN_PROXY" …`). `globalProxyEnv` adds the global variables for a workspace that wants them.

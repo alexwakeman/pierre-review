@@ -69,7 +69,7 @@ const qVecs = [];
 for (const e of corpus.evals) qVecs.push(await embed(spec.q + e.query));
 const qMs = (performance.now() - qT) / corpus.evals.length;
 const shortT = performance.now();
-for (let i = 0; i < 10; i++) await embed(spec.q + 'how is a lowering of hedgerow condition recorded?');
+for (let i = 0; i < 10; i++) await embed(spec.q + 'how is a lowering of invoice condition recorded?');
 const shortQMs = (performance.now() - shortT) / 10;
 const res = { name, prec: prec ?? 'q8', threads: Number(threadsS), dim: docVecs[0].length, loadMs, docMsPerChunk: docMs, storyQueryMs: qMs, shortQueryMs: shortQMs, maxTok, maxRssMB: process.resourceUsage().maxRSS / 1024 };
 writeFileSync(outPath, JSON.stringify({ ...res, docVecs, qVecs }));

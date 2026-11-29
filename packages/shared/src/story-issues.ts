@@ -105,7 +105,7 @@ export const STORY_ISSUE_BULLET_ITEMS = 3;
 
 /** "Unclear when done" shows at most this many flagged criteria (the FIRST, in criterion order, each
  *  with its reason), then "and N more" — on the card, in its bullet, Copy all and the comment default.
- *  The chip still says "N of M criteria". 2026-10-11, the BNG review: a list of every loose criterion
+ *  The chip still says "N of M criteria". 2026-10-11, the LEDGER review: a list of every loose criterion
  *  was the longest thing on the card and the reader acted on the first one or two. */
 export const STORY_UNCLEAR_CRITERIA_SHOWN = 2;
 
@@ -118,7 +118,7 @@ export const STORY_SPEC_GAPS_MAX = 3;
  *  Linear "blocks" relations pointing at this issue). Read in the SAME issue read as the ticket — no
  *  extra call. Stored for done blockers too (`category: 'done'`): those are RESOLVED, never raised. */
 export interface TicketLinkBlocker {
-  /** The linked issue's key (`BMD-568`, `ENG-12`). */
+  /** The linked issue's key (`FIN-568`, `ENG-12`). */
   key: string;
   /** Its summary / title, ≤ TICKET_LINK_TITLE_MAX chars; null when the tracker did not send one. */
   title: string | null;
@@ -287,7 +287,7 @@ export function storyReferencesByKey(
  *  kind 'decision': a decision or approval nobody has made. DROPPED: tickets already done, and text
  *  items of any other kind (data, design, api, environment, other) with no ticket key — those are
  *  INPUTS the ticket points to, usually already provided (Figma nodes, spreadsheets, reference files).
- *  2026-10-11, the review of all 42 BNG sprint tickets: of 63 dependency items, 13 were done tickets,
+ *  2026-10-11, the review of all 42 LEDGER sprint tickets: of 63 dependency items, 13 were done tickets,
  *  15 tickets of unknown status, 14 open tickets and 21 had no ticket, mostly inputs.
  *  Used by `foldStoryIssues` (This sprint: chips, bullets, Copy all, the comment default). Story
  *  health's linked-blocker rate (`storyIssueRateUnits`) is a different measure and does not use it. */
@@ -512,7 +512,7 @@ export function joinCapped(items: readonly string[], cap: number = STORY_ISSUE_B
   return items.length > cap ? `${shown} and ${items.length - cap} more` : shown;
 }
 
-/** One blocker as a phrase: "BMD-568 cookie banner (To Do)" · "BMD-9 (status unknown)" · "Sign-off on
+/** One blocker as a phrase: "FIN-568 cookie banner (To Do)" · "FIN-9 (status unknown)" · "Sign-off on
  *  the copy, product owner, no ticket". The first of a bullet is prefixed "Waits on " by `storyIssueBullet`. */
 export function storyBlockerPhrase(b: StoryBlocker): string {
   const parts: string[] = [];

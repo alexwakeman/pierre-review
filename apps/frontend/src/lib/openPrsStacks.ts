@@ -8,7 +8,7 @@ import { mergeVerdict } from './ui.js';
 //
 // ONE STACK PER TICKET: a header (the ticket) over its PR cards. The rules:
 //   - A PR naming TWO tickets sits in BOTH stacks; each copy carries `alsoIn` (the OTHER tickets)
-//     so the card can say "also in BMD-1040". `prCount` still counts it ONCE.
+//     so the card can say "also in FIN-1040". `prCount` still counts it ONCE.
 //   - `mergeShared` (Open PRs' grouped rows): tickets that SHARE a PR become ONE group instead —
 //     every ticket stacked in its header (`tickets`, in the between-stack order), each PR listed ONCE
 //     beneath. Sharing is transitive (A shares with B, B with C ⇒ one group). A row whose PR does not
@@ -19,7 +19,7 @@ import { mergeVerdict } from './ui.js';
 //     re-implements a comparator.
 //   - BETWEEN stacks the order is FIXED (the Sort menu does not move stacks): open tickets first,
 //     then tickets whose status category is `done`; within each, the stack whose most recent PR
-//     update is latest leads; ties by key, numerically ("BMD-9" before "BMD-10"). "No ticket" is
+//     update is latest leads; ties by key, numerically ("FIN-9" before "FIN-10"). "No ticket" is
 //     always last. A ticket with no known status is treated as open — unknown is never "done".
 //
 // ⚠ THE TICKET'S DETAILS ARE MERGED ACROSS ITS PRs: the first PR to name it wins each field, a

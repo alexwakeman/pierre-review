@@ -12,7 +12,7 @@
 //      once the run ends), and a full lane keeps EVERY unreached candidate waiting.
 //   7. ⚠ ONE story per ticket, whoever asks: the freshest stored row, never "the first member's".
 //   8. ⚠ NO CI hold: a member's running CI never delays a re-run.
-//   9. ⚠ BMD-1175: no per-ticket limit; PRs joining restart the window, so a ticket whose PRs are
+//   9. ⚠ FIN-1175: no per-ticket limit; PRs joining restart the window, so a ticket whose PRs are
 //      linked minutes apart gets ONE first check with all of them.
 //  10. A person's comment the latest check did not see re-checks it (cause 'commented', the grace
 //      window from the comment) ONLY while it has a criterion not done.
@@ -47,14 +47,14 @@ let ws = 0;
 const pr: Record<string, number> = {};
 const repoIds: number[] = [];
 
-const T1 = 'jira:https://acme.atlassian.net/rest/api/3#BMD-1';
-const T2 = 'jira:https://acme.atlassian.net/rest/api/3#BMD-2';
-const T3 = 'jira:https://acme.atlassian.net/rest/api/3#BMD-3';
-const T4 = 'jira:https://acme.atlassian.net/rest/api/3#BMD-4';
-const BIG = 'jira:https://acme.atlassian.net/rest/api/3#BMD-9';
-const AT_CAP = 'jira:https://acme.atlassian.net/rest/api/3#BMD-30';
-const T5 = 'jira:https://acme.atlassian.net/rest/api/3#BMD-5';
-const T6 = 'jira:https://acme.atlassian.net/rest/api/3#BMD-6';
+const T1 = 'jira:https://acme.atlassian.net/rest/api/3#FIN-1';
+const T2 = 'jira:https://acme.atlassian.net/rest/api/3#FIN-2';
+const T3 = 'jira:https://acme.atlassian.net/rest/api/3#FIN-3';
+const T4 = 'jira:https://acme.atlassian.net/rest/api/3#FIN-4';
+const BIG = 'jira:https://acme.atlassian.net/rest/api/3#FIN-9';
+const AT_CAP = 'jira:https://acme.atlassian.net/rest/api/3#FIN-30';
+const T5 = 'jira:https://acme.atlassian.net/rest/api/3#FIN-5';
+const T6 = 'jira:https://acme.atlassian.net/rest/api/3#FIN-6';
 const story = (key: string): ClaudeReviewTicket => ({
   title: `Story ${key}`,
   description: 'd',
@@ -425,14 +425,14 @@ describe('ticket review sweep', () => {
   });
 });
 
-// ⚠ THE BMD-1175 DAY (2026-11-09). A first check ran on 1 of the story's 5 PRs; the other 4 were
+// ⚠ THE FIN-1175 DAY (2026-11-09). A first check ran on 1 of the story's 5 PRs; the other 4 were
 // linked minutes later and a "PR joined" re-check followed (5 of the day's 20 checks went that way).
 // Two story edits then used the ticket's "3 push re-checks", and the 10 real pushes that afternoon
 // waited until midnight. Now: joins restart the 2-minute window (first checks wait too), there is no
 // per-ticket limit, and every queued run says why.
-describe('the grace window and no per-ticket limit (BMD-1175)', () => {
-  const STORY = 'jira:https://acme.atlassian.net/rest/api/3#BMD-1175';
-  const BUSY = 'jira:https://acme.atlassian.net/rest/api/3#BMD-1083';
+describe('the grace window and no per-ticket limit (FIN-1175)', () => {
+  const STORY = 'jira:https://acme.atlassian.net/rest/api/3#FIN-1175';
+  const BUSY = 'jira:https://acme.atlassian.net/rest/api/3#FIN-1083';
   const DAY = NOW - (NOW % 86_400_000);
   const B = DAY + 6 * 3_600_000;
   const at = (min: number): number => B + min * 60_000;
@@ -552,7 +552,7 @@ describe('the story of a ticket', () => {
 
   it("the tracker's ticketStory answers for every caller", async () => {
     const saved = providers.getTicketSource().ticketStory;
-    providers._overrideTicketSourceForTest({ ticketStory: async () => at('BMD-1', 'canonical') });
+    providers._overrideTicketSourceForTest({ ticketStory: async () => at('FIN-1', 'canonical') });
     try {
       expect((await prep.jiraStoryFor(1, T1, [pr.y!]))?.title).toBe('as of canonical');
       expect((await prep.jiraStoryFor(1, T1, [pr.x!]))?.title).toBe('as of canonical');
@@ -563,26 +563,26 @@ describe('the story of a ticket', () => {
 });
 
 describe("a person's comment the latest check did not see", () => {
-  const TC = 'jira:https://acme.atlassian.net/rest/api/3#BMD-77';
+  const TC = 'jira:https://acme.atlassian.net/rest/api/3#FIN-77';
   const comments: Record<string, Array<{ id: string; createdAt: string }>> = {};
 
   /** A succeeded run of TC at today's inputs that saw comment c1, with these verdicts. */
   async function seedRun(statuses: string[]): Promise<void> {
     const ids = [pr.z!];
     const live = await fp.readLiveMembers(ctx, 1, ids);
-    const h = fp.ticketHash(story('BMD-77'));
+    const h = fp.ticketHash(story('FIN-77'));
     const id = await persist.insertQueuedTicketReview(ctx, {
       accountId: 1,
       workspaceId: ws,
       ident: TC,
-      ticketKey: 'BMD-77',
+      ticketKey: 'FIN-77',
       ticketTitle: null,
       originPrId: ids[0]!,
       trigger: 'manual',
       model: 'm',
     });
     await persist.markTicketReviewRunning(ctx, 1, id, {
-      ticket: story('BMD-77'),
+      ticket: story('FIN-77'),
       ticketHash: h,
       fingerprint: fp.fingerprint(h, live),
       prCount: live.length,

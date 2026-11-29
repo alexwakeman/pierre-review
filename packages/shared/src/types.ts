@@ -2102,7 +2102,7 @@ export interface FlowPrRow {
   reachAreas: BlastSurface[];
   /** Clock hours its checks were red while it was open (from CI observations, approximate). */
   ciRedHours: number;
-  /** A ticket key read from the title or branch name, e.g. "BMD-984". */
+  /** A ticket key read from the title or branch name, e.g. "FIN-984". */
   ticketKey: string | null;
   /** Merged by its own author. */
   selfMerged: boolean;
@@ -6980,7 +6980,7 @@ export interface ClaudeReviewTicketInput {
   // Where the text came from. 'jira' = Limn read it from the tracker (the SPA renders it read-only,
   // as markdown); 'manual' (or absent) = typed or pasted by hand, on an older stored run only.
   source?: ClaudeReviewTicketSource;
-  // The tracker key, e.g. "BMD-984". Only kept with source 'jira'.
+  // The tracker key, e.g. "FIN-984". Only kept with source 'jira'.
   key?: string;
   // The ticket's browse URL (http/https only). Only kept with source 'jira'.
   url?: string;
@@ -15069,7 +15069,7 @@ export const BOT_BENCHMARK_MAX_PLACEMENT_REPOS = 12;
 
 // ---- POST /api/prs/resolve — PR references in the Review tab's prose → local PR ids ----
 //
-// The Review tab links every PR reference it can ("bng-library#66", "acme/api#12", "#352") to that
+// The Review tab links every PR reference it can ("ledger-library#66", "acme/api#12", "#352") to that
 // PR IN LIMN. Refs it can resolve from data already on screen never reach this route; the rest go
 // in ONE batched, DB-only request per pane. Account-scoped: a ref names a PR only within the
 // caller's own repos, so another tenant's PR resolves to null exactly like a PR never synced.

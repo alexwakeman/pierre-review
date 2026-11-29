@@ -120,7 +120,7 @@ describe('prTicketShare', () => {
 });
 
 describe('slimStoryCheck', () => {
-  const base = { ticketKey: 'BMD-1', trackerOn: true, prOpen: true, members: [] };
+  const base = { ticketKey: 'FIN-1', trackerOn: true, prOpen: true, members: [] };
   it('is slim for a tracker ticket with a stack to link to', () => {
     expect(slimStoryCheck(base)).toBe(true);
   });

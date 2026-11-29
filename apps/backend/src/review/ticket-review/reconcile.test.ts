@@ -129,7 +129,7 @@ describe('namePrRefs', () => {
 });
 
 describe('reconcileTicketReview — the summary is two plain sentences', () => {
-  // Run 361 (BMD-1086, 2026-10-28) stored one sentence, then a bullet per criterion, clipped mid-word
+  // Run 361 (FIN-1086, 2026-10-28) stored one sentence, then a bullet per criterion, clipped mid-word
   // at 1,000 characters ("AC10: CI still runs one `npm test` job, not o…").
   const OLD_SHAPE = [
     'Together the two PRs add the service-template flag and project fixtures. Most of the page-rendering work is not done.',

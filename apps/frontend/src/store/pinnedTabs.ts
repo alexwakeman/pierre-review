@@ -71,7 +71,7 @@ export interface TabBotMeta {
 // The label metadata a ticket tab carries (captured at open time; the tab's fetch fills the rest).
 export interface TabTicketMeta {
   ident: string; // shared `trackerTicketIdent` — the same string the tab key carries
-  key: string; // the tracker key shown on the chip ("BMD-568")
+  key: string; // the tracker key shown on the chip ("FIN-568")
   title: string | null;
   /** A build tab opened from a STORY VIEW (`useOpenStoryBuild`): what it offered there — its action and,
    *  for Fill gaps, the story check whose gaps it lists. The start state uses it only when the sprint
@@ -199,7 +199,7 @@ export function parseStoryBuildTabKey(key: string): string | null {
   const ident = key.slice(STORY_BUILD_TAB_PREFIX.length);
   return ident.trim() === '' || ident.length > 600 ? null : ident;
 }
-/** The ticket key an ident names (`…#BMD-568` → `BMD-568`; a GitHub ident
+/** The ticket key an ident names (`…#FIN-568` → `FIN-568`; a GitHub ident
  *  `github:https://github.com/o/r#12` → `o/r#12`, through shared `trackerTicketRow`), for a chip with
  *  no meta yet. Falls back to the text after the last `#`. */
 export function ticketKeyOfIdent(ident: string): string {

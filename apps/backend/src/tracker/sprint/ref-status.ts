@@ -33,7 +33,7 @@ import type { TrackerCall } from '../types.js';
 //     criteria name (shared `ticketMentionsInText`: a link on this site always; a BARE key only when
 //     its project is one the workspace reads or the ticket's own — `UTF-8` has a key's shape), plus
 //     every tracker link. Minus the sprint's own tickets. ≤ SPRINT_REF_LOOKUP_MAX. Read in full, so the
-//     drawer can say "BMD-343 · Done" for a ticket named only as context.
+//     drawer can say "FIN-343 · Done" for a ticket named only as context.
 //   • DEPTH 2–SPRINT_GHOST_DEPTH_MAX: the keys a GHOST points at through an EDGE (its blocking tracker
 //     links, and its CURRENT brief's depends_on / concurrent / builds_on / supersedes references) that
 //     nothing stored holds yet — the graph fold's `missing` (db/sprint-graph-fold.ts, the SAME fold the

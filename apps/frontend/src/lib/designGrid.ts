@@ -513,7 +513,7 @@ export function separateArrowRuns(
 
 /**
  * The short PR badge per member: `#498` when every member is in one repo, else the repo's own part of
- * its name (`backend #498`, `harness #170` for bng-metric-backend / bng-metric-harness) — the
+ * its name (`backend #498`, `harness #170` for ledger-metric-backend / ledger-metric-harness) — the
  * shared prefix says nothing that tells two cards apart, and the full name wrapped in a narrow card.
  */
 export function prBadgeTexts(members: readonly SequenceDiagramMember[]): Map<number, string> {

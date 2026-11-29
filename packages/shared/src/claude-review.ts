@@ -408,7 +408,7 @@ export const storyOneLine = (s: string): string =>
   s.replace(/\s+/g, ' ').replace(/@(?=[A-Za-z0-9])/g, '@\u200b').trim();
 
 /**
- * The FIRST LINE of a story finding's GitHub comment — "BMD-1040 · AC2 (partly met): <criterion>"
+ * The FIRST LINE of a story finding's GitHub comment — "FIN-1040 · AC2 (partly met): <criterion>"
  * or "Story 1 · Not done: <title>". ⚠ It is NOT stored in the finding's body: on screen the card
  * already sits under its story with the criterion as its title, so the line only ever repeated the
  * title. It is added when the comment is built (post-review.ts `findingCommentBody` /
