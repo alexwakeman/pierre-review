@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.83] - 2026-11-29
+
 ### Fixed
 
 - Settings → Licence: licence keys from ensemble.ac now check out. Before, every key read as not recognised.
