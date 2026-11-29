@@ -53,7 +53,7 @@ const member = (prId: number, repo: string, number: number, over: Partial<Ticket
 const MEMBERS = [member(1, 'acme/web', 412), member(2, 'acme/api', 88)];
 
 const state = (over: Partial<TicketReviewState> = {}): TicketReviewState => ({
-  ident: 'jira:https://acme.atlassian.net#BMD-1',
+  ident: 'jira:https://acme.atlassian.net#FIN-1',
   status: 'current',
   staleBecause: [],
   changedPrIds: [],
@@ -83,20 +83,20 @@ const item = (over: Partial<TicketReviewItem> = {}): TicketReviewItem => ({
 
 describe('idents', () => {
   it('a Jira browse link folds to the plugin api root (path kept up to /browse)', () => {
-    expect(jiraApiRootOf('https://acme.atlassian.net/browse/BMD-1')).toBe('https://acme.atlassian.net');
+    expect(jiraApiRootOf('https://acme.atlassian.net/browse/FIN-1')).toBe('https://acme.atlassian.net');
     expect(jiraApiRootOf('https://jira.example.com/jira/browse/X-1')).toBe('https://jira.example.com/jira');
     expect(jiraApiRootOf('javascript:alert(1)')).toBeNull();
     expect(jiraApiRootOf('not a url')).toBeNull();
   });
 
   it('builds jira:<root>#<KEY> and linear:<root>#<KEY>; a link-less ticket has none', () => {
-    expect(ticketIdentOf({ key: 'bmd-1', url: 'https://acme.atlassian.net/browse/BMD-1', provider: 'jira' })).toBe(
-      'jira:https://acme.atlassian.net#BMD-1',
+    expect(ticketIdentOf({ key: 'fin-1', url: 'https://acme.atlassian.net/browse/FIN-1', provider: 'jira' })).toBe(
+      'jira:https://acme.atlassian.net#FIN-1',
     );
     expect(ticketIdentOf({ key: 'ENG-1', url: 'https://linear.app/a/issue/ENG-1', provider: 'linear' })).toBe(
       'linear:https://linear.app/a#ENG-1',
     );
-    expect(ticketIdentOf({ key: 'BMD-1', url: null })).toBeNull();
+    expect(ticketIdentOf({ key: 'FIN-1', url: null })).toBeNull();
   });
 
   it('the states request is de-duplicated, sorted and blank-free', () => {
@@ -170,14 +170,14 @@ describe('currency', () => {
     const states = new Map([[state().ident, state()]]);
     const pills = cardTicketPills(
       [
-        { key: 'BMD-1', ident: state().ident },
-        { key: 'BMD-2', ident: 'jira:https://acme.atlassian.net#BMD-2' },
+        { key: 'FIN-1', ident: state().ident },
+        { key: 'FIN-2', ident: 'jira:https://acme.atlassian.net#FIN-2' },
         { key: 'ENG-1' },
       ],
       states,
     );
-    expect(pills.map((p) => [p.key, p.label])).toEqual([['BMD-1', '4 of 6 met']]);
-    expect(cardTicketPills([{ key: 'BMD-1', ident: state().ident }], states, 'BMD-1')).toEqual([]);
+    expect(pills.map((p) => [p.key, p.label])).toEqual([['FIN-1', '4 of 6 met']]);
+    expect(cardTicketPills([{ key: 'FIN-1', ident: state().ident }], states, 'FIN-1')).toEqual([]);
   });
 });
 

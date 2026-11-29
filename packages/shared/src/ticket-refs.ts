@@ -166,13 +166,13 @@ export interface ResolveTicketRefsResponse {
 // ── REFERENCES INSIDE A TICKET'S OWN TEXT (Activity → This Sprint; docs/API.md § This sprint) ───────
 //
 // A ticket's description and criteria name other tickets — a browse link
-// (`https://acme.atlassian.net/browse/BMD-855`), a Linear or GitHub issue link, or a bare key. The
+// (`https://acme.atlassian.net/browse/FIN-855`), a Linear or GitHub issue link, or a bare key. The
 // server lists them (the sprint graph's drawer references); the SPA turns them into in-app links that
 // open the ticket's tab. Both go through `parseTicketRef` above (the ONE parser) and the site folds.
 //
 //   • A LINK counts only when it names a ticket on THIS site (the workspace tracker's root; a loose
 //     Jira link — a board or Cloud issue view — when the site's root starts with its host).
-//   • A BARE KEY (`BMD-855`, `owner/repo#12`) is only a CANDIDATE: words like `UTF-8` have the same
+//   • A BARE KEY (`FIN-855`, `owner/repo#12`) is only a CANDIDATE: words like `UTF-8` have the same
 //     shape. The server keeps one only when its project is the ticket's own or a stored ticket has
 //     that key; the SPA links a bare key only when the server listed it.
 
@@ -233,7 +233,7 @@ export function ticketMentionsInText(text: string, site: TicketSite): TicketMent
   return [...out.values()].sort((a, b) => order(a.key) - order(b.key));
 }
 
-/** The project part of a prefix key (`BMD` of `BMD-855`); null for a GitHub key. */
+/** The project part of a prefix key (`FIN` of `FIN-855`); null for a GitHub key. */
 export function ticketKeyProject(key: string): string | null {
   const m = /^([A-Z][A-Z0-9_]{0,19})-\d{1,9}$/.exec(key.toUpperCase());
   return m ? m[1]! : null;

@@ -10,9 +10,9 @@ import { sprintTicketSite } from '../src/components/Activity/sprintModel.js';
 
 const O: TicketLinkOptions = {
   site: { provider: 'jira', root: 'https://eaflood.atlassian.net' },
-  selfKey: 'BMD-919',
+  selfKey: 'FIN-919',
   related: [
-    { key: 'BMD-855', title: 'Hedgerow summary v1' },
+    { key: 'FIN-855', title: 'Invoice summary v1' },
     { key: 'OPS-3', title: null },
   ],
 };
@@ -22,13 +22,13 @@ const txt = (value: string) => ({ type: 'text', value });
 
 describe('ticket links', () => {
   it('marks a link to a ticket on this site with its ident, key and title', () => {
-    const tree = { type: 'root', children: [el('p', {}, [el('a', { href: 'https://eaflood.atlassian.net/browse/BMD-855' }, [txt('BMD-855')])])] };
+    const tree = { type: 'root', children: [el('p', {}, [el('a', { href: 'https://eaflood.atlassian.net/browse/FIN-855' }, [txt('FIN-855')])])] };
     rehypeTicketLinks(O)(tree as any);
     expect((tree.children[0] as any).children[0].properties).toMatchObject({
-      href: 'https://eaflood.atlassian.net/browse/BMD-855',
-      dataTicketIdent: 'jira:https://eaflood.atlassian.net#BMD-855',
-      dataTicketKey: 'BMD-855',
-      dataTicketTitle: 'Hedgerow summary v1',
+      href: 'https://eaflood.atlassian.net/browse/FIN-855',
+      dataTicketIdent: 'jira:https://eaflood.atlassian.net#FIN-855',
+      dataTicketKey: 'FIN-855',
+      dataTicketTitle: 'Invoice summary v1',
     });
   });
 
@@ -36,9 +36,9 @@ describe('ticket links', () => {
     const tree = {
       type: 'root',
       children: [
-        el('a', { href: 'https://other.atlassian.net/browse/BMD-855' }, [txt('x')]),
+        el('a', { href: 'https://other.atlassian.net/browse/FIN-855' }, [txt('x')]),
         el('a', { href: 'https://example.com' }, [txt('y')]),
-        el('a', { href: 'https://eaflood.atlassian.net/browse/BMD-919' }, [txt('self')]),
+        el('a', { href: 'https://eaflood.atlassian.net/browse/FIN-919' }, [txt('self')]),
       ],
     };
     rehypeTicketLinks(O)(tree as any);
@@ -48,24 +48,24 @@ describe('ticket links', () => {
   it('links a bare key only when listed, never inside code, never the ticket itself', () => {
     const tree = {
       type: 'root',
-      children: [el('p', {}, [txt('Needs BMD-855 and ops-3, not UTF-8 or BMD-919.')]), el('code', {}, [txt('BMD-855')])],
+      children: [el('p', {}, [txt('Needs FIN-855 and ops-3, not UTF-8 or FIN-919.')]), el('code', {}, [txt('FIN-855')])],
     };
     rehypeTicketLinks(O)(tree as any);
     const p = tree.children[0] as any;
     expect(p.children.map((c: any) => (c.type === 'text' ? c.value : `[${c.properties.dataTicketKey}]`))).toEqual([
       'Needs ',
-      '[BMD-855]',
+      '[FIN-855]',
       ' and ',
       '[OPS-3]',
-      ', not UTF-8 or BMD-919.',
+      ', not UTF-8 or FIN-919.',
     ]);
-    expect(p.children[1].properties.href).toBe('https://eaflood.atlassian.net/browse/BMD-855');
-    expect((tree.children[1] as any).children).toEqual([txt('BMD-855')]);
-    expect(splitBareTicketKeys('BMD-8550 xBMD-855', O)).toBeNull();
+    expect(p.children[1].properties.href).toBe('https://eaflood.atlassian.net/browse/FIN-855');
+    expect((tree.children[1] as any).children).toEqual([txt('FIN-855')]);
+    expect(splitBareTicketKeys('FIN-8550 xFIN-855', O)).toBeNull();
   });
 
   it('the site comes from the ident', () => {
-    expect(sprintTicketSite({ ident: 'jira:https://eaflood.atlassian.net#BMD-919' })).toEqual({ provider: 'jira', root: 'https://eaflood.atlassian.net' });
+    expect(sprintTicketSite({ ident: 'jira:https://eaflood.atlassian.net#FIN-919' })).toEqual({ provider: 'jira', root: 'https://eaflood.atlassian.net' });
     expect(sprintTicketSite({ ident: 'github:https://github.com/acme/web#12' })).toEqual({ provider: 'github', root: 'https://github.com' });
     expect(sprintTicketSite({ ident: 'nonsense' })).toBeNull();
   });

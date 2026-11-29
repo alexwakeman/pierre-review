@@ -11,8 +11,8 @@ const searchMatchQuery = (text: string): string => {
 
 describe('searchMatchPlan', () => {
   it('finds passages by ANY clause and checks EACH clause per section', () => {
-    expect(searchMatchPlan('"net gain" hedgerow')).toEqual({ any: '"net gain" OR "hedgerow"', each: ['"net gain"', '"hedgerow"'] });
-    expect(searchMatchPlan('hedgerow')).toEqual({ any: '"hedgerow"', each: [] });
+    expect(searchMatchPlan('"late fee" invoice')).toEqual({ any: '"late fee" OR "invoice"', each: ['"late fee"', '"invoice"'] });
+    expect(searchMatchPlan('invoice')).toEqual({ any: '"invoice"', each: [] });
     expect(searchMatchPlan('  ')).toEqual({ any: '', each: [] });
   });
 });
@@ -20,7 +20,7 @@ describe('searchMatchPlan', () => {
 describe('searchMatchQuery', () => {
   it('AND-joins quoted words and keeps quoted runs as phrases', () => {
     expect(searchMatchQuery('Refund policy')).toBe('"refund" AND "policy"');
-    expect(searchMatchQuery('"net gain" hedgerow')).toBe('"net gain" AND "hedgerow"');
+    expect(searchMatchQuery('"late fee" invoice')).toBe('"late fee" AND "invoice"');
     expect(searchMatchQuery('co-change index')).toBe('"co change" AND "index"');
   });
 
@@ -35,7 +35,7 @@ describe('searchMatchQuery', () => {
   });
 
   it('drops stopwords, unless nothing else is left; empty text searches nothing', () => {
-    expect(searchMatchQuery('the habitat of a site')).toBe('"habitat" AND "site"');
+    expect(searchMatchQuery('the asset of a site')).toBe('"asset" AND "site"');
     expect(searchMatchQuery('the')).toBe('"the"');
     expect(searchMatchQuery('   ')).toBe('');
     expect(searchMatchQuery('"" ""')).toBe('');
@@ -45,7 +45,7 @@ describe('searchMatchQuery', () => {
   });
 
   it('removes repeats and caps the clause count', () => {
-    expect(searchClauses('hedgerow Hedgerow HEDGEROW').clauses).toEqual([['hedgerow']]);
+    expect(searchClauses('invoice Invoice INVOICE').clauses).toEqual([['invoice']]);
     const many = Array.from({ length: 50 }, (_, i) => `word${i}`).join(' ');
     expect(searchClauses(many).clauses).toHaveLength(32);
   });
@@ -77,14 +77,14 @@ describe('orderSearchHits', () => {
 
 describe('buildSnippet', () => {
   it('leaves off the indexed prefix and marks the matches as plain runs', () => {
-    const hl = 'Guide › \u0001Hedgerows\u0002\nHow they score.\n\nA \u0001hedgerow\u0002 lost on site is replaced.';
+    const hl = 'Guide › \u0001Invoices\u0002\nHow they score.\n\nA \u0001invoice\u0002 lost on site is replaced.';
     const r = buildSnippet(hl);
     expect(r.snippet).toEqual([
       { text: 'A ', match: false },
-      { text: 'hedgerow', match: true },
+      { text: 'invoice', match: true },
       { text: ' lost on site is replaced.', match: false },
     ]);
-    expect(r.matchedWords).toEqual(['hedgerows', 'hedgerow']);
+    expect(r.matchedWords).toEqual(['invoices', 'invoice']);
   });
 
   it('cuts a long passage around the densest matches, with ellipses', () => {

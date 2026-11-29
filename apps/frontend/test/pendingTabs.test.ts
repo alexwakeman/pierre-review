@@ -576,7 +576,7 @@ describe('the divider', () => {
 // ── THE WORKSPACE PICKER'S COLLAPSED BADGE ───────────────────────────────────────────────────
 //
 // THE BUG: that badge rendered `elsewhereCount` — the sum over the OTHER workspaces — six pixels
-// from the ACTIVE workspace's name. Standing in Default with ten items waiting in BNG, the control
+// from the ACTIVE workspace's name. Standing in Default with ten items waiting in LEDGER, the control
 // read "Default 10" and the reader took the 10 for Default's. A number against a name has to be
 // that name's number, so the badge is now the active line's own figure.
 //

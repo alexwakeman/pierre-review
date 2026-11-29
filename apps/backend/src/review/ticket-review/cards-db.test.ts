@@ -124,8 +124,8 @@ describe('contribution card storage', () => {
     const id = await persist.insertQueuedTicketReview(ctx, {
       accountId: 1,
       workspaceId: 1,
-      ident: 'jira:https://acme.atlassian.net/rest/api/3#BMD-7',
-      ticketKey: 'BMD-7',
+      ident: 'jira:https://acme.atlassian.net/rest/api/3#FIN-7',
+      ticketKey: 'FIN-7',
       ticketTitle: 't',
       originPrId: pr.open!,
       trigger: 'manual',

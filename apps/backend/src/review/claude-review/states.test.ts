@@ -156,7 +156,7 @@ beforeAll(async () => {
 
   // The rich run: reviewed at OLD; two commits since (OLD < mid < HEAD by time).
   richReview = await persist.insertQueuedReview(ctx, rich, OLD, 'claude-opus-5-5', 1, [
-    { ...ticket, source: 'jira', key: 'BMD-1' },
+    { ...ticket, source: 'jira', key: 'FIN-1' },
     { title: 'Second story', description: null, acceptanceCriteria: null },
   ]);
   await succeed(richReview, 'REQUEST_CHANGES');
@@ -311,7 +311,7 @@ describe('POST /api/claude-review/states — the strip summary', () => {
       ignoredCount: 2,
       reviewPosted: false,
       tickets: [
-        { key: 'BMD-1', title: 'Reset password', alignment: 'partly_aligned' },
+        { key: 'FIN-1', title: 'Reset password', alignment: 'partly_aligned' },
         { key: null, title: 'Second story', alignment: null },
       ],
       followUp: { addressed: 2, partly_addressed: 0, not_addressed: 1, no_longer_applies: 0, reply_accepted: 0, reply_disputed: 0, not_checked: 1 },

@@ -92,8 +92,8 @@ describe('the proxy and setup argv', () => {
 
 describe('services argv', () => {
   it('compose always reads the model from stdin, in an empty project folder', () => {
-    expect(composeArgs('limn-s1-bng', { verb: 'up', services: ['postgres'] }, '/tmp/empty')).toEqual([
-      'compose', '--ansi', 'never', '--progress', 'plain', '--project-name', 'limn-s1-bng', '--project-directory', '/tmp/empty', '--file', '-',
+    expect(composeArgs('limn-s1-ledger', { verb: 'up', services: ['postgres'] }, '/tmp/empty')).toEqual([
+      'compose', '--ansi', 'never', '--progress', 'plain', '--project-name', 'limn-s1-ledger', '--project-directory', '/tmp/empty', '--file', '-',
       'up', '--detach', '--wait', '--wait-timeout', '300', '--pull', 'missing', '--no-build', 'postgres',
     ]);
     expect(composeArgs('p', { verb: 'logs', service: 'api', tail: 99999 }, '/e').slice(-4)).toEqual(['--no-color', '--tail', '2000', 'api']);
@@ -105,7 +105,7 @@ describe('services argv', () => {
 
   it('a service build runs its steps on the session network with the proxy as build args', () => {
     const argv = serviceBuildArgv(
-      { sessionId: 's1', accountId: 1, tag: 'limn-s1-svc-bng-api:2', from: { container: 'c', dir: '/w/api' }, dockerfile: 'docker/Dockerfile', target: 'production', network: 'limn-s1-net', proxyUrl: 'http://limn-proxy:3128', memoryBytes: 4 * 1024 ** 3, buildArgs: { PORT: '3001' } },
+      { sessionId: 's1', accountId: 1, tag: 'limn-s1-svc-ledger-api:2', from: { container: 'c', dir: '/w/api' }, dockerfile: 'docker/Dockerfile', target: 'production', network: 'limn-s1-net', proxyUrl: 'http://limn-proxy:3128', memoryBytes: 4 * 1024 ** 3, buildArgs: { PORT: '3001' } },
       { 'limn.session': 's1' },
     );
     expect(argv.slice(0, 5)).toEqual(['build', '--rm', '--force-rm', '--network', 'limn-s1-net']);

@@ -1,6 +1,6 @@
 // FINDING THE READER'S CLONES WITHOUT A FOLDER SETTING (discover.ts). On a scratch disk:
-//   • a Claude project key is decoded by walking the disk, so `bng-fe-be` (one folder with hyphens) and
-//     `bng/fe/be` (three folders) are told apart;
+//   • a Claude project key is decoded by walking the disk, so `ledger-fe-be` (one folder with hyphens) and
+//     `ledger/fe/be` (three folders) are told apart;
 //   • a multi-repository workspace: EACH repository's own memories are found (keyed by ITS clone), mirrored
 //     at the same path, and copied under the SAME key — the key Claude Code computes inside the sandbox;
 //   • a team folder (no clone, holds clones) counts; an unrelated project beside them, a clone of another

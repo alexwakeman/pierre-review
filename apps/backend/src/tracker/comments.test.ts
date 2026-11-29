@@ -227,7 +227,7 @@ const wire = (id: string, author: string, day: string, body: string): TicketComm
 });
 
 describe('3. the prompt', () => {
-  const ticket = { key: 'BMD-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV\n- PDF' };
+  const ticket = { key: 'FIN-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV\n- PDF' };
 
   it('a TICKET COMMENTS fence, oldest first, author and date; none → no block', () => {
     const comments = [wire('1', 'Dana Lee', '2026-03-04', 'Drop PDF.'), wire('2', 'Sam Ito', '2026-03-05', 'Agreed.')];

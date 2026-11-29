@@ -115,7 +115,7 @@ test('a marker on the hours-saved chart opens what happened that week, fully on 
   await marker.click();
   await expect(popover(page)).toBeVisible();
   await expect(popover(page)).toContainText('Repository joined');
-  await expect(popover(page)).toContainText('acme/habitat-metric-frontend joined the workspace');
+  await expect(popover(page)).toContainText('acme/asset-metric-frontend joined the workspace');
   await expect(popover(page)).toContainText('and 1 more');
   await expect(popover(page)).toContainText('can move without anything changing in how people work');
   await expect(popover(page)).toContainText('That week on this chart');

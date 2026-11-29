@@ -6,7 +6,7 @@
 //   • GitHub TYPES the account a Bot (`users.github_type = 'Bot'`) — the App accounts `isLikelyBot`
 //     misses because GraphQL returns their login WITHOUT `[bot]`. Measured on the dev DB: seven such
 //     users with `is_bot = 0` (Copilot, lumberbot-app, gitguardian, socket-security, google-cla,
-//     cdp-github-action, jit-ci), who wrote 112 PR comments on open PRs.
+//     plat-github-action, jit-ci), who wrote 112 PR comments on open PRs.
 //   • the login is a known NON-review vendor (`AUTOMATION_VENDORS`, bare or `[bot]`, plus the
 //     per-org prefixes such as Semgrep's `semgrep-code-<org>`) — Renovate, Snyk, ImgBot…
 //
@@ -29,7 +29,7 @@ const { users } = schema;
 
 /** Users GitHub itself types as a Bot (`users.github_type = 'Bot'`) — the App accounts
  *  `isLikelyBot` misses because GraphQL returns their login WITHOUT `[bot]` (socket-security,
- *  gitguardian, jit-ci, Copilot, google-cla, lumberbot-app, cdp-github-action on the dev DB). */
+ *  gitguardian, jit-ci, Copilot, google-cla, lumberbot-app, plat-github-action on the dev DB). */
 export async function githubTypeBotUserIds(): Promise<number[]> {
   const rows = await db
     .select({ id: users.id })
@@ -71,7 +71,7 @@ export async function automationVendorUserIds(): Promise<number[]> {
  * WHY NOT `users.isBot` ALONE: My Turn's newer rules read OTHER people's comments ("a person
  * commented after you", "a person replied to you", "a person @-mentioned you"), and on the dev DB
  * the accounts GitHub types as a Bot but `isBot` misses wrote 112 PR comments on 82 open PRs
- * (google-cla 73, socket-security 24, cdp-github-action 12, gitguardian 2, jit-ci 1). Under the
+ * (google-cla 73, socket-security 24, plat-github-action 12, gitguardian 2, jit-ci 1). Under the
  * `isBot`-only set each of those summons the viewer as though a colleague had answered them. The
  * Pending cards already call the same accounts automation.
  *

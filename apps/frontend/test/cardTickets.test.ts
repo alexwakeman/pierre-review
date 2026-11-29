@@ -23,10 +23,10 @@ describe('cardTickets — the Open PRs ticket row', () => {
   });
 
   it('detected tickets, in detection order, deduped by key, each with its ticket-review ident', () => {
-    const out = cardTickets(detected([link('BMD-1043', 'New designs'), link('BMD-7'), link('bmd-1043')]));
+    const out = cardTickets(detected([link('FIN-1043', 'New designs'), link('FIN-7'), link('fin-1043')]));
     expect(out).toEqual([
-      { key: 'BMD-1043', title: 'New designs', url: `${PREFIX}BMD-1043`, ident: ident('BMD-1043'), provider: 'jira' },
-      { key: 'BMD-7', title: null, url: `${PREFIX}BMD-7`, ident: ident('BMD-7'), provider: 'jira' },
+      { key: 'FIN-1043', title: 'New designs', url: `${PREFIX}FIN-1043`, ident: ident('FIN-1043'), provider: 'jira' },
+      { key: 'FIN-7', title: null, url: `${PREFIX}FIN-7`, ident: ident('FIN-7'), provider: 'jira' },
     ]);
   });
 
@@ -70,15 +70,15 @@ describe('cardTickets — the Open PRs ticket row', () => {
   });
 
   it('the label is "KEY · title", or the key alone', () => {
-    expect(cardTicketLabel({ key: 'BMD-1043', title: 'New Designs', url: null })).toBe('BMD-1043 · New Designs');
-    expect(cardTicketLabel({ key: 'BMD-1043', title: null, url: null })).toBe('BMD-1043');
+    expect(cardTicketLabel({ key: 'FIN-1043', title: 'New Designs', url: null })).toBe('FIN-1043 · New Designs');
+    expect(cardTicketLabel({ key: 'FIN-1043', title: null, url: null })).toBe('FIN-1043');
   });
 
   it('carries the stored Jira extras the stack header reads — only when known', () => {
     const [t] = cardTickets(
       detected([
         {
-          ...link('BMD-1040', 'Thirty years'),
+          ...link('FIN-1040', 'Thirty years'),
           status: 'Ready for QA',
           statusCategory: 'indeterminate',
           assignee: { name: 'Robin Dunn', avatarUrl: 'https://example.com/a.png' },
@@ -93,7 +93,7 @@ describe('cardTickets — the Open PRs ticket row', () => {
       issueType: 'Bug',
     });
     const [bare] = cardTickets(
-      detected([{ ...link('BMD-1'), status: null, statusCategory: null, assignee: null, issueType: '  ' }]),
+      detected([{ ...link('FIN-1'), status: null, statusCategory: null, assignee: null, issueType: '  ' }]),
     );
     expect(Object.keys(bare!).sort()).toEqual(['ident', 'key', 'provider', 'title', 'url']);
   });

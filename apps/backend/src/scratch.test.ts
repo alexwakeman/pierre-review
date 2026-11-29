@@ -86,8 +86,8 @@ describe('scratchWriteRefusal', () => {
     ['POST', 'https://api.github.com/graphql', null],
     ['POST', 'https://uploads.github.com/x', '{}'],
     ['POST', 'https://hooks.slack.com/services/T/B/X', '{}'],
-    ['POST', 'https://acme.atlassian.net/rest/api/3/issue/BMD-1/transitions', '{}'],
-    ['PUT', 'https://jira.example.org/rest/api/2/issue/BMD-1', '{}'],
+    ['POST', 'https://acme.atlassian.net/rest/api/3/issue/FIN-1/transitions', '{}'],
+    ['PUT', 'https://jira.example.org/rest/api/2/issue/FIN-1', '{}'],
     ['POST', 'https://api.linear.app/graphql', gql('mutation { issueUpdate(id:"x") { success } }')],
     ['PATCH', 'https://api.notion.com/v1/pages/abc', '{}'],
     ['DELETE', 'https://example.com/anything', undefined],
@@ -169,7 +169,7 @@ describe('the non-fetch write seams', () => {
     const { nodeTransport } = await import('./tracker/jira/fetch.js');
     installScratchFetchGuard('read');
     const res = await nodeTransport(
-      new URL('https://acme.atlassian.net/rest/api/3/issue/BMD-1/transitions'),
+      new URL('https://acme.atlassian.net/rest/api/3/issue/FIN-1/transitions'),
       {},
       { lookup: undefined, timeoutMs: 1000, maxBytes: 1000 },
       { method: 'POST', body: '{}' },

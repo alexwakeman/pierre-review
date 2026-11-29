@@ -84,22 +84,22 @@ afterAll(async () => {
 
 describe('the library search', () => {
   it('an empty library is not indexed; empty text finds nothing', async () => {
-    const r = await run('hedgerow');
+    const r = await run('invoice');
     expect(r.indexed).toBe(false);
     expect(r.total).toBe(0);
   });
 
   it('every word must match (AND), stemmed, one result per section', async () => {
     guideId = await doc(1, wsA, 'guide', 'Metric guide', [
-      [sec('guide', 1, 'Hedgerows'), 'A hedgerow lost on site is replaced by planting a longer hedgerow nearby.\n\nMore about hedgerows here.'],
-      [sec('guide', 2, 'Trading rules'), 'A medium distinctiveness habitat must be replaced within the same broad group.'],
+      [sec('guide', 1, 'Invoices'), 'A invoice lost on site is replaced by planting a longer invoice nearby.\n\nMore about invoices here.'],
+      [sec('guide', 2, 'Trading rules'), 'A medium distinctiveness asset must be replaced within the same broad group.'],
       [sec('guide', 3, 'Refunds'), 'Refunds are paid within fourteen days. A refund needs a receipt.'],
     ]);
-    expect(paths(await run('hedgerows'))).toEqual(['guide/sections/01-hedgerows.md']);
-    // "replaced" is in two sections; with "habitat" only the second matches.
-    expect(paths(await run('replaced habitat'))).toEqual(['guide/sections/02-trading-rules.md']);
+    expect(paths(await run('invoices'))).toEqual(['guide/sections/01-invoices.md']);
+    // "replaced" is in two sections; with "asset" only the second matches.
+    expect(paths(await run('replaced asset'))).toEqual(['guide/sections/02-trading-rules.md']);
     expect((await run('replaced')).total).toBe(2);
-    expect((await run('hedgerow quantum')).total).toBe(0);
+    expect((await run('invoice quantum')).total).toBe(0);
     // Stemmed: "refunding" → "refund".
     const r = await run('refunding');
     expect(paths(r)).toEqual(['guide/sections/03-refunds.md']);
@@ -130,30 +130,30 @@ describe('the library search', () => {
   });
 
   it('never lets FTS5 syntax through', async () => {
-    for (const evil of ['"); drop table x; --', 'hedgerow OR habitat', 'text:hedgerow', 'NEAR(hedgerow habitat)', 'hedge*', '^hedgerow', '"unclosed']) {
+    for (const evil of ['"); drop table x; --', 'invoice OR asset', 'text:invoice', 'NEAR(invoice asset)', 'hedge*', '^invoice', '"unclosed']) {
       await expect(run(evil)).resolves.toBeDefined();
     }
     // OR is a word here, not an operator: nothing says "or" AND both words.
-    expect((await run('hedgerow OR habitat')).total).toBe(0);
-    // A prefix query would widen "hedge" to "hedgerow"; quoted, it does not.
+    expect((await run('invoice OR asset')).total).toBe(0);
+    // A prefix query would widen "hedge" to "invoice"; quoted, it does not.
     expect((await run('hedge*')).total).toBe(0);
   });
 
   it("never returns another account's or another workspace's sections", async () => {
-    await doc(2, wsB, 'guide', 'B guide', [[sec('guide', 1, 'Hedgerows'), 'B hedgerow text.']]);
-    await doc(1, wsA2, 'other', 'Other', [[sec('other', 1, 'Hedgerows'), 'Second workspace hedgerow text.']]);
-    const a = await run('hedgerow');
+    await doc(2, wsB, 'guide', 'B guide', [[sec('guide', 1, 'Invoices'), 'B invoice text.']]);
+    await doc(1, wsA2, 'other', 'Other', [[sec('other', 1, 'Invoices'), 'Second workspace invoice text.']]);
+    const a = await run('invoice');
     expect(a.results.every((x) => x.docId === guideId)).toBe(true);
-    expect((await run('hedgerow', { ws: wsB })).total).toBe(0);
+    expect((await run('invoice', { ws: wsB })).total).toBe(0);
     // Mutation check: B's own search sees B's.
-    expect((await run('hedgerow', { acct: 2, ws: wsB })).results.map((x) => x.docTitle)).toEqual(['B guide']);
+    expect((await run('invoice', { acct: 2, ws: wsB })).results.map((x) => x.docTitle)).toEqual(['B guide']);
   });
 
   it('only the current build counts', async () => {
     client.rawSqlite.prepare('update reference_docs set built_at = built_at + 5 where id = ?').run(guideId);
-    expect((await run('hedgerow')).total).toBe(0);
+    expect((await run('invoice')).total).toBe(0);
     await chunks.indexDocChunks(1, guideId);
-    expect((await run('hedgerow')).total).toBe(1);
+    expect((await run('invoice')).total).toBe(1);
   });
 
   it('scores within 5% are a tie, newest document first; newest sort orders by date', async () => {

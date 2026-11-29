@@ -61,9 +61,9 @@ const ids = (s: ReturnType<typeof stackOpenPrs>) =>
 describe('grouping', () => {
   it('one stack per ticket, PRs beneath it, the no-ticket PRs in a final group', () => {
     const prs = [pr({ id: 1, updatedAt: day(5) }), pr({ id: 2, updatedAt: day(4) }), pr({ id: 3, updatedAt: day(3) })];
-    const out = stackOpenPrs(prs, by({ 1: [tk('BMD-1')], 2: [tk('BMD-1')] }));
+    const out = stackOpenPrs(prs, by({ 1: [tk('FIN-1')], 2: [tk('FIN-1')] }));
     expect(ids(out)).toEqual([
-      ['BMD-1', [1, 2]],
+      ['FIN-1', [1, 2]],
       ['none', [3]],
     ]);
     expect(out.stacks.at(-1)?.id).toBe(NO_TICKET_STACK_ID);
@@ -72,8 +72,8 @@ describe('grouping', () => {
   });
 
   it('no no-ticket group when every PR names a ticket', () => {
-    const out = stackOpenPrs([pr({ id: 1 })], by({ 1: [tk('BMD-1')] }));
-    expect(out.stacks.map((s) => s.id)).toEqual(['ticket:BMD-1']);
+    const out = stackOpenPrs([pr({ id: 1 })], by({ 1: [tk('FIN-1')] }));
+    expect(out.stacks.map((s) => s.id)).toEqual(['ticket:FIN-1']);
   });
 
   it('nothing names a ticket → not worth grouping (the caller draws the list)', () => {
@@ -91,20 +91,20 @@ describe('grouping', () => {
 
 describe('a PR naming two tickets', () => {
   const prs = [pr({ id: 1, updatedAt: day(9) }), pr({ id: 2, updatedAt: day(5) })];
-  const out = stackOpenPrs(prs, by({ 1: [tk('BMD-1040'), tk('BMD-1043')], 2: [tk('BMD-1043')] }));
+  const out = stackOpenPrs(prs, by({ 1: [tk('FIN-1040'), tk('FIN-1043')], 2: [tk('FIN-1043')] }));
 
   it('sits in BOTH stacks', () => {
     expect(ids(out)).toEqual([
-      ['BMD-1040', [1]],
-      ['BMD-1043', [1, 2]],
+      ['FIN-1040', [1]],
+      ['FIN-1043', [1, 2]],
     ]);
   });
 
   it('each copy names the OTHER ticket, and only it', () => {
     const in1040 = out.stacks[0]!.rows[0]!;
     const in1043 = out.stacks[1]!.rows[0]!;
-    expect(in1040.alsoIn.map((t) => t.key)).toEqual(['BMD-1043']);
-    expect(in1043.alsoIn.map((t) => t.key)).toEqual(['BMD-1040']);
+    expect(in1040.alsoIn.map((t) => t.key)).toEqual(['FIN-1043']);
+    expect(in1043.alsoIn.map((t) => t.key)).toEqual(['FIN-1040']);
     expect(out.stacks[1]!.rows[1]!.alsoIn).toEqual([]);
   });
 
@@ -114,8 +114,8 @@ describe('a PR naming two tickets', () => {
   });
 
   it('the same key twice on one PR (any case) is one stack, one row', () => {
-    const o = stackOpenPrs([pr({ id: 1 })], by({ 1: [tk('BMD-7'), tk('bmd-7')] }));
-    expect(ids(o)).toEqual([['BMD-7', [1]]]);
+    const o = stackOpenPrs([pr({ id: 1 })], by({ 1: [tk('FIN-7'), tk('fin-7')] }));
+    expect(ids(o)).toEqual([['FIN-7', [1]]]);
     expect(o.stacks[0]!.rows[0]!.alsoIn).toEqual([]);
   });
 });
@@ -129,31 +129,31 @@ describe('mergeShared: tickets that share a PR are ONE group (Open PRs rows)', (
     pr({ id: 5, updatedAt: day(5) }),
   ];
   const tickets = by({
-    1: [tk('BMD-1043')],
-    2: [tk('BMD-1040'), tk('BMD-1043')],
-    3: [tk('BMD-1040')],
-    4: [tk('BMD-2000')],
+    1: [tk('FIN-1043')],
+    2: [tk('FIN-1040'), tk('FIN-1043')],
+    3: [tk('FIN-1040')],
+    4: [tk('FIN-2000')],
   });
   const out = stackOpenPrs(prs, tickets, undefined, { mergeShared: true });
 
   it('one group per set of tickets that share PRs; every PR once, in the caller’s order', () => {
     expect(out.stacks.map((s) => [s.tickets.map((t) => t.key), s.rows.map((r) => r.pr.id)])).toEqual([
-      [['BMD-1043', 'BMD-1040'], [1, 2, 3]],
-      [['BMD-2000'], [4]],
+      [['FIN-1043', 'FIN-1040'], [1, 2, 3]],
+      [['FIN-2000'], [4]],
       [[], [5]],
     ]);
     expect(out.stacks.reduce((n, s) => n + s.rows.length, 0)).toBe(out.prCount);
   });
 
   it('the group leads with its first ticket and has its own id; a lone ticket keeps ticket:<KEY>', () => {
-    expect(out.stacks[0]!.ticket?.key).toBe('BMD-1043');
-    expect(out.stacks[0]!.id).toBe('ticket:BMD-1043+ticket:BMD-1040');
-    expect(out.stacks[1]!.id).toBe('ticket:BMD-2000');
+    expect(out.stacks[0]!.ticket?.key).toBe('FIN-1043');
+    expect(out.stacks[0]!.id).toBe('ticket:FIN-1043+ticket:FIN-1040');
+    expect(out.stacks[1]!.id).toBe('ticket:FIN-2000');
   });
 
   it('a row names its tickets only when it is not on every ticket of the group; nothing is "also in"', () => {
     const rows = out.stacks[0]!.rows;
-    expect(rows.map((r) => r.ticketKeys ?? null)).toEqual([['BMD-1043'], null, ['BMD-1040']]);
+    expect(rows.map((r) => r.ticketKeys ?? null)).toEqual([['FIN-1043'], null, ['FIN-1040']]);
     expect(rows.every((r) => r.alsoIn.length === 0)).toBe(true);
   });
 
@@ -179,18 +179,18 @@ describe('mergeShared: tickets that share a PR are ONE group (Open PRs rows)', (
   });
 
   it('the Merged panel asks for every ticket of a group and lists their merged PRs once', () => {
-    expect(mergedPanelKeys(out.stacks)).toEqual(['BMD-1043', 'BMD-1040', 'BMD-2000']);
+    expect(mergedPanelKeys(out.stacks)).toEqual(['FIN-1043', 'FIN-1040', 'FIN-2000']);
     const m = (prId: number, key: string) => ({
       key,
       ident: null,
       prs: [{ prId, repoId: 1, repoFullName: 'acme/engine', number: prId, title: 'm', authorLogin: 'ada', authorDisplayName: null, authorAvatarUrl: null, mergedAt: day(prId) }],
     });
-    const got = mergedByStack(out.stacks, { tickets: [m(10, 'BMD-1043'), m(11, 'BMD-1040')] } as never);
+    const got = mergedByStack(out.stacks, { tickets: [m(10, 'FIN-1043'), m(11, 'FIN-1040')] } as never);
     expect(got.get(out.stacks[0]!.id)?.map((p) => p.prId)).toEqual([11, 10]);
   });
 
   it('off by default: a shared PR still sits in both stacks', () => {
-    expect(stackOpenPrs(prs, tickets).stacks.map((s) => s.ticket?.key ?? 'none')).toEqual(['BMD-1043', 'BMD-1040', 'BMD-2000', 'none']);
+    expect(stackOpenPrs(prs, tickets).stacks.map((s) => s.ticket?.key ?? 'none')).toEqual(['FIN-1043', 'FIN-1040', 'FIN-2000', 'none']);
   });
 });
 
@@ -259,9 +259,9 @@ describe('stack order — fixed, the Sort menu does not move stacks', () => {
   it('ties break on the key, numerically', () => {
     const out = stackOpenPrs(
       [pr({ id: 1 }), pr({ id: 2 }), pr({ id: 3 })],
-      by({ 1: [tk('BMD-10')], 2: [tk('BMD-9')], 3: [tk('ABC-1')] }),
+      by({ 1: [tk('FIN-10')], 2: [tk('FIN-9')], 3: [tk('ABC-1')] }),
     );
-    expect(out.stacks.map((s) => s.ticket?.key)).toEqual(['ABC-1', 'BMD-9', 'BMD-10']);
+    expect(out.stacks.map((s) => s.ticket?.key)).toEqual(['ABC-1', 'FIN-9', 'FIN-10']);
   });
 });
 
@@ -310,7 +310,7 @@ describe('the header bits', () => {
   });
 
   it('a DOM id safe for any key', () => {
-    expect(stackDomId('ticket:BMD-1040')).toBe('open-prs-stack-ticket-BMD-1040');
+    expect(stackDomId('ticket:FIN-1040')).toBe('open-prs-stack-ticket-FIN-1040');
     expect(stackDomId(NO_TICKET_STACK_ID)).toBe('open-prs-stack-none');
   });
 });

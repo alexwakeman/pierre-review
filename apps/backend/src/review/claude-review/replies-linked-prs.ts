@@ -6,7 +6,7 @@ import { relatedRepoScope } from './related-repos.js';
 import { judgeableReplies } from './reply-text.js';
 
 // THE PULL REQUESTS A REPLY POINTS TO (docs/CLAUDE-REVIEW.md § The replies pass). "Fixed on the
-// backend in DEFRA/bng-metric-backend#556" can only be checked against #556's code, so the replies
+// backend in FINCO/ledger-metric-backend#556" can only be checked against #556's code, so the replies
 // pass checks that PR out, read-only, beside the PR's own: its HEAD while it is open, the DEFAULT
 // BRANCH IT WAS MERGED INTO once it is merged (what it landed: its stored `baseRefName`, the
 // default branch only when that is unknown or IS the default branch). ⚠ Never assume a merged PR

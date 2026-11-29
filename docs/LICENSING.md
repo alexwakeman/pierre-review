@@ -44,7 +44,7 @@ on purpose, so a change on one side that the other cannot read fails the backend
   The PRIVATE half (a JSON JWK) goes in the website's environment as `LICENCE_SIGNING_KEY` and in a
   password manager, nowhere else. The PUBLIC half (`x`, 43 characters) goes in
   `apps/backend/src/licence/public-keys.ts` under its `kid`.
-- Until a public key is listed there, every key reads `unknown_signer`: the shipped list is empty.
+- The list holds `k1` (made 2026-11-29). A key signed under any other `kid` reads `unknown_signer`.
 - **Rotation:** add the new `kid` beside the old one and switch the website's key. Keys already sold
   stay valid until they expire. Removing a `kid` revokes every key it signed.
 

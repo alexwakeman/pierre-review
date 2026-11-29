@@ -5,7 +5,7 @@
 // person". Both are needed, because on a real workspace the blend is severe enough to make the
 // headline figures describe nobody:
 //
-//   BNG, one fortnight — 117 merged PRs, of which 46 were Dependabot.
+//   LEDGER, one fortnight — 117 merged PRs, of which 46 were Dependabot.
 //     median PR size: Dependabot 14 lines · humans 142 lines · REPORTED 68
 //
 //   That 68 is not a compromise between two numbers, it is a number no pull request in that

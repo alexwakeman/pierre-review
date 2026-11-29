@@ -32,14 +32,14 @@ describe('filesToUnifiedDiff', () => {
   it('NAMES a file whose patch is omitted (binary / too large) with its churn', () => {
     const out = filesToUnifiedDiff([
       {
-        filename: 'tools/styles/Habitats.qml',
+        filename: 'tools/styles/Assets.qml',
         status: 'added',
         additions: 8431,
         deletions: 0,
         // no patch — GitHub omits it for a single file that is itself too large
       },
     ]);
-    expect(out).toContain('diff --git a/tools/styles/Habitats.qml b/tools/styles/Habitats.qml');
+    expect(out).toContain('diff --git a/tools/styles/Assets.qml b/tools/styles/Assets.qml');
     expect(out).toContain('diff not shown');
     expect(out).toContain('+8431/-0');
   });

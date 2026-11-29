@@ -1,6 +1,6 @@
-# BMD-412: Show the habitat baseline summary
+# FIN-412: Show the asset baseline summary
 
-Tracker: https://eaflood.atlassian.net/browse/BMD-412
+Tracker: https://eaflood.atlassian.net/browse/FIN-412
 
 Ensemble read this ticket from the tracker when the session started.
 
@@ -14,7 +14,7 @@ As a developer, I want to see the baseline summary, so that I can check the unit
 
 Meet each one. Refer to them as AC1, AC2, … in this order.
 
-1. GIVEN a baseline WHEN I open the summary THEN I see the habitat table
+1. GIVEN a baseline WHEN I open the summary THEN I see the asset table
 2. Totals are in hectares to two decimal places
 
 ## Acceptance criteria as written in the ticket
@@ -37,11 +37,11 @@ Layout: paragraphs.
 Do not invent answers. Where the code depends on one, write `TODO(open point N)` and list it in your report.
 
 1. Content depends on UCD confirming the heading _(from the field "Open points")_
-2. Rounding rule for hedgerows
+2. Rounding rule for invoices
 
 ## Pull requests on this ticket
 
-- DEFRA/bng-metric-frontend #88 (open): Baseline summary page
+- FINCO/ledger-metric-frontend #88 (open): Baseline summary page
 
 ## Comments on the ticket
 

@@ -721,7 +721,7 @@ export function FindingRow({
   // ignored, so Post review does not put it on GitHub twice). The chip says why.
   alreadyPosted?: boolean;
   // A STORY FINDING (made by the server from the user-story check): the chip naming its story item,
-  // e.g. "BMD-1040 · AC2" (`storyChipLabel`). null ⇒ an ordinary finding. Nothing else about the
+  // e.g. "FIN-1040 · AC2" (`storyChipLabel`). null ⇒ an ordinary finding. Nothing else about the
   // card differs: it posts, rewords and ignores like any finding.
   storyLabel?: string | null;
   onOpenInChanges?: OpenInChanges;
@@ -1875,7 +1875,7 @@ function PointFindingCard({
   );
 }
 
-// PR REFERENCES across the whole tab ("bng-library#66", "#352") link to that PR in Limn. Known PRs
+// PR REFERENCES across the whole tab ("ledger-library#66", "#352") link to that PR in Limn. Known PRs
 // come from what is on screen (the ticket reviews' members — the same cached query Story check
 // reads — and this PR); the rest go in ONE batched lookup (ReviewPrRefsProvider).
 function ReviewTabPrRefs({

@@ -68,7 +68,7 @@ vi.mock('../peer-checkouts.js', () => ({
     const dirs: string[] = [];
     for (const p of peers) {
       const dir = mkdtempSync(join(tmpdir(), `limn-rr-${p.ref}-`));
-      if (p.name === 'bng-metric-backend' && p.kind === 'default_branch') {
+      if (p.name === 'ledger-metric-backend' && p.kind === 'default_branch') {
         mkdirSync(join(dir, 'src'), { recursive: true });
         writeFileSync(join(dir, 'src', 'resolveSource.ts'), 'export function resolveSource() { /* re-syncs from parentFeatureId */ }\n');
       }
@@ -90,7 +90,7 @@ const DIFF = [`diff --git a/${PATH} b/${PATH}`, `--- a/${PATH}`, `+++ b/${PATH}`
 const HOUR = 3600_000;
 const LATER = Date.now() + HOUR;
 const MARK = '\n\n<!-- pierre:claude-review-finding v=1 -->';
-const FIXED = 'Confirmed, and fixed in DEFRA/bng-metric-backend#556. For a template upload, `resolveSource` now re-syncs each row from its parent.';
+const FIXED = 'Confirmed, and fixed in FINCO/ledger-metric-backend#556. For a template upload, `resolveSource` now re-syncs each row from its parent.';
 
 let db: any;
 let schema: any;
@@ -226,10 +226,10 @@ beforeAll(async () => {
     const [u] = await db.insert(schema.users).values({ githubLogin: login, githubNodeId: `U_${login}` }).returning().execute();
     users[login] = u.id;
   }
-  for (const name of ['bng-metric-frontend', 'bng-metric-backend', 'unrelated']) {
+  for (const name of ['ledger-metric-frontend', 'ledger-metric-backend', 'unrelated']) {
     const [r] = await db
       .insert(schema.repos)
-      .values({ accountId: 1, owner: 'DEFRA', name, githubNodeId: `R_${name}`, defaultBranch: 'main' })
+      .values({ accountId: 1, owner: 'FINCO', name, githubNodeId: `R_${name}`, defaultBranch: 'main' })
       .returning()
       .execute();
     repo[name] = r.id;
@@ -237,7 +237,7 @@ beforeAll(async () => {
   wsId = await q.ensureDefaultWorkspace(1);
   await q.ensureRepoMemberships(1);
   const rr = await import('../../db/related-repos.js');
-  expect(await rr.setRelatedRepos(1, wsId, repo['bng-metric-frontend']!, [repo['bng-metric-backend']!])).toBe(true);
+  expect(await rr.setRelatedRepos(1, wsId, repo['ledger-metric-frontend']!, [repo['ledger-metric-backend']!])).toBe(true);
   const { _overrideTicketSourceForTest } = await import('../../tracker/ticket-source.js');
   _overrideTicketSourceForTest({ ticketsForPr: async () => [], ticketMembers: async () => [] });
   ctx = {
@@ -292,12 +292,12 @@ describe('the link scanner (untrusted text)', () => {
   it('reads a URL, owner/name#N, name#N and #N, in order, deduplicated', () => {
     expect(
       extractPrLinks(
-        'See https://github.com/DEFRA/bng-metric-backend/pull/556 and DEFRA/bng-metric-backend#557, (bng-metric-backend#558) and #12. Again #12.',
+        'See https://github.com/FINCO/ledger-metric-backend/pull/556 and FINCO/ledger-metric-backend#557, (ledger-metric-backend#558) and #12. Again #12.',
       ),
     ).toEqual([
-      { owner: 'DEFRA', name: 'bng-metric-backend', number: 556 },
-      { owner: 'DEFRA', name: 'bng-metric-backend', number: 557 },
-      { owner: null, name: 'bng-metric-backend', number: 558 },
+      { owner: 'FINCO', name: 'ledger-metric-backend', number: 556 },
+      { owner: 'FINCO', name: 'ledger-metric-backend', number: 557 },
+      { owner: null, name: 'ledger-metric-backend', number: 558 },
       { owner: null, name: null, number: 12 },
     ]);
   });
@@ -319,35 +319,35 @@ describe('the link scanner (untrusted text)', () => {
   });
 
   it('a link names the PR’s own repo or a related one, never anything else', () => {
-    const self = { repoId: 1, owner: 'DEFRA', name: 'bng-metric-frontend', defaultBranch: 'main' };
-    const related = [{ repoId: 2, owner: 'DEFRA', name: 'bng-metric-backend', defaultBranch: 'main' }];
+    const self = { repoId: 1, owner: 'FINCO', name: 'ledger-metric-frontend', defaultBranch: 'main' };
+    const related = [{ repoId: 2, owner: 'FINCO', name: 'ledger-metric-backend', defaultBranch: 'main' }];
     expect(repoOfLink({ owner: null, name: null, number: 3 }, self, related)).toBe(self);
-    expect(repoOfLink({ owner: 'defra', name: 'BNG-METRIC-BACKEND', number: 3 }, self, related)).toBe(related[0]);
-    expect(repoOfLink({ owner: null, name: 'bng-metric-backend', number: 3 }, self, related)).toBe(related[0]);
-    expect(repoOfLink({ owner: 'evil', name: 'bng-metric-backend', number: 3 }, self, related)).toBeNull();
-    expect(repoOfLink({ owner: 'DEFRA', name: 'unrelated', number: 3 }, self, related)).toBeNull();
+    expect(repoOfLink({ owner: 'finco', name: 'LEDGER-METRIC-BACKEND', number: 3 }, self, related)).toBe(related[0]);
+    expect(repoOfLink({ owner: null, name: 'ledger-metric-backend', number: 3 }, self, related)).toBe(related[0]);
+    expect(repoOfLink({ owner: 'evil', name: 'ledger-metric-backend', number: 3 }, self, related)).toBeNull();
+    expect(repoOfLink({ owner: 'FINCO', name: 'unrelated', number: 3 }, self, related)).toBeNull();
   });
 
   it('open → a worktree at its HEAD; merged → the default branch', () => {
     const base: LinkedPr = {
-      ref: 'L1', prId: 9, repoId: 2, owner: 'DEFRA', name: 'bng-metric-backend', repoFullName: 'DEFRA/bng-metric-backend',
+      ref: 'L1', prId: 9, repoId: 2, owner: 'FINCO', name: 'ledger-metric-backend', repoFullName: 'FINCO/ledger-metric-backend',
       number: 556, title: 't', state: 'open', headSha: 'f'.repeat(40), defaultBranch: 'main', mergedInto: null, findingIds: [1],
     };
-    expect(linkedRunPeer(base)).toEqual({ ref: 'L1', owner: 'DEFRA', name: 'bng-metric-backend', prNumber: 556, headSha: 'f'.repeat(40) });
+    expect(linkedRunPeer(base)).toEqual({ ref: 'L1', owner: 'FINCO', name: 'ledger-metric-backend', prNumber: 556, headSha: 'f'.repeat(40) });
     expect(linkedRunPeer({ ...base, state: 'merged', headSha: null })).toEqual({
-      ref: 'L1', owner: 'DEFRA', name: 'bng-metric-backend', kind: 'default_branch', branch: 'main',
+      ref: 'L1', owner: 'FINCO', name: 'ledger-metric-backend', kind: 'default_branch', branch: 'main',
     });
     expect(linkedRunPeer({ ...base, state: 'merged', headSha: null, mergedInto: 'main' })).toEqual({
-      ref: 'L1', owner: 'DEFRA', name: 'bng-metric-backend', kind: 'default_branch', branch: 'main',
+      ref: 'L1', owner: 'FINCO', name: 'ledger-metric-backend', kind: 'default_branch', branch: 'main',
     });
   });
 
   it('a merged PR whose base is NOT the default branch is checked out as that base, never the default branch', () => {
     const merged: LinkedPr = {
-      ref: 'L1', prId: 9, repoId: 2, owner: 'DEFRA', name: 'bng-metric-backend', repoFullName: 'DEFRA/bng-metric-backend',
+      ref: 'L1', prId: 9, repoId: 2, owner: 'FINCO', name: 'ledger-metric-backend', repoFullName: 'FINCO/ledger-metric-backend',
       number: 556, title: 't', state: 'merged', headSha: null, defaultBranch: 'main', mergedInto: 'develop', findingIds: [1],
     };
-    expect(linkedRunPeer(merged)).toEqual({ ref: 'L1', owner: 'DEFRA', name: 'bng-metric-backend', kind: 'branch', branch: 'develop' });
+    expect(linkedRunPeer(merged)).toEqual({ ref: 'L1', owner: 'FINCO', name: 'ledger-metric-backend', kind: 'branch', branch: 'develop' });
     // A stacked PR merged into its parent's feature branch.
     expect(linkedRunPeer({ ...merged, mergedInto: 'feature/parent' })).toMatchObject({ kind: 'branch', branch: 'feature/parent' });
     // Default branch name unknown, base known: still the base.
@@ -357,24 +357,24 @@ describe('the link scanner (untrusted text)', () => {
 
 describe('which linked PRs a pass checks out', () => {
   it('only stored PRs in the own or a related repo, never itself, never a closed one, at most two', async () => {
-    const fe = await makePr(repo['bng-metric-frontend']!, { number: 428 });
-    await makePr(repo['bng-metric-backend']!, { number: 600, state: 'open', headSha: 'c'.repeat(40), title: 'Backend 600' });
-    await makePr(repo['bng-metric-backend']!, { number: 601, state: 'merged', title: 'Backend 601' });
-    await makePr(repo['bng-metric-backend']!, { number: 602, state: 'open' });
-    await makePr(repo['bng-metric-backend']!, { number: 603, state: 'closed' });
+    const fe = await makePr(repo['ledger-metric-frontend']!, { number: 428 });
+    await makePr(repo['ledger-metric-backend']!, { number: 600, state: 'open', headSha: 'c'.repeat(40), title: 'Backend 600' });
+    await makePr(repo['ledger-metric-backend']!, { number: 601, state: 'merged', title: 'Backend 601' });
+    await makePr(repo['ledger-metric-backend']!, { number: 602, state: 'open' });
+    await makePr(repo['ledger-metric-backend']!, { number: 603, state: 'closed' });
     await makePr(repo.unrelated!, { number: 5 });
-    await makePr(repo['bng-metric-frontend']!, { number: 429, state: 'merged' });
+    await makePr(repo['ledger-metric-frontend']!, { number: 429, state: 'merged' });
     const f = (id: number, body: string): any => ({ id, thread: { replies: [{ author: 'robin', body, at: new Date(LATER).toISOString() }] } });
     const linked = await linkedMod.linkedPrsFor(ctx, 1, fe, [
       // Unrelated repo, a closed PR, an unknown PR and the PR itself: ignored.
-      f(1, 'See DEFRA/unrelated#5, bng-metric-backend#603, DEFRA/bng-metric-backend#999 and #428.'),
-      f(2, 'Fixed in DEFRA/bng-metric-backend#600 and https://github.com/DEFRA/bng-metric-backend/pull/601, also #429.'),
-      f(3, 'And bng-metric-backend#602 and DEFRA/bng-metric-backend#600.'),
+      f(1, 'See FINCO/unrelated#5, ledger-metric-backend#603, FINCO/ledger-metric-backend#999 and #428.'),
+      f(2, 'Fixed in FINCO/ledger-metric-backend#600 and https://github.com/FINCO/ledger-metric-backend/pull/601, also #429.'),
+      f(3, 'And ledger-metric-backend#602 and FINCO/ledger-metric-backend#600.'),
     ]);
     expect(linked.length).toBe(REPLIES_LINKED_PR_MAX);
     expect(linked.map((l) => [l.ref, l.repoFullName, l.number, l.state, l.findingIds])).toEqual([
-      ['L1', 'DEFRA/bng-metric-backend', 600, 'open', [2, 3]],
-      ['L2', 'DEFRA/bng-metric-backend', 601, 'merged', [2]],
+      ['L1', 'FINCO/ledger-metric-backend', 600, 'open', [2, 3]],
+      ['L2', 'FINCO/ledger-metric-backend', 601, 'merged', [2]],
     ]);
     expect(linked[0]!.headSha).toBe('c'.repeat(40));
     expect(linked[1]!.headSha).toBeNull();
@@ -388,11 +388,11 @@ describe('which linked PRs a pass checks out', () => {
 
 describe('a merged linked PR records the branch it was merged into', () => {
   it('base develop ≠ default main → checked out as develop; unknown base → the default branch', async () => {
-    const fe = await makePr(repo['bng-metric-frontend']!, { number: 438 });
-    await makePr(repo['bng-metric-backend']!, { number: 656, state: 'merged', baseRefName: 'develop' });
-    await makePr(repo['bng-metric-backend']!, { number: 657, state: 'merged', baseRefName: null });
+    const fe = await makePr(repo['ledger-metric-frontend']!, { number: 438 });
+    await makePr(repo['ledger-metric-backend']!, { number: 656, state: 'merged', baseRefName: 'develop' });
+    await makePr(repo['ledger-metric-backend']!, { number: 657, state: 'merged', baseRefName: null });
     const f = (id: number, body: string): any => ({ id, thread: { replies: [{ author: 'robin', body, at: new Date(LATER).toISOString() }] } });
-    const linked = await linkedMod.linkedPrsFor(ctx, 1, fe, [f(1, 'Fixed in DEFRA/bng-metric-backend#656 and bng-metric-backend#657.')]);
+    const linked = await linkedMod.linkedPrsFor(ctx, 1, fe, [f(1, 'Fixed in FINCO/ledger-metric-backend#656 and ledger-metric-backend#657.')]);
     expect(linked.map((l) => [l.number, l.mergedInto])).toEqual([[656, 'develop'], [657, null]]);
     expect(linkedRunPeer(linked[0]!)).toMatchObject({ kind: 'branch', branch: 'develop' });
     expect(linkedRunPeer(linked[1]!)).toMatchObject({ kind: 'default_branch', branch: 'main' });
@@ -406,32 +406,32 @@ describe('the prompt maps each thread to its linked checkout', () => {
       thread: { replies: [{ author: 'robin', body: FIXED, at: new Date(LATER).toISOString() }], pushedBack: false, isResolved: false },
     };
     const linked: LinkedPr[] = [{
-      ref: 'L1', prId: 9, repoId: 2, owner: 'DEFRA', name: 'bng-metric-backend', repoFullName: 'DEFRA/bng-metric-backend',
+      ref: 'L1', prId: 9, repoId: 2, owner: 'FINCO', name: 'ledger-metric-backend', repoFullName: 'FINCO/ledger-metric-backend',
       number: 556, title: 'Template rows re-sync', state: 'merged', headSha: null, defaultBranch: 'main', mergedInto: 'main', findingIds: [7],
     }];
     const peers: any[] = [{
-      ref: 'X1', repoFullName: 'DEFRA/bng-metric-backend', kind: 'default_branch', source: 'related_repo', match: null,
+      ref: 'X1', repoFullName: 'FINCO/ledger-metric-backend', kind: 'default_branch', source: 'related_repo', match: null,
       branch: 'main', number: null, title: '', state: null, ticketKeys: [], files: [],
     }];
     for (const provider of ['claude', 'codex'] as const) {
       const prompt = buildRepliesPrompt({
-        repoFullName: 'DEFRA/bng-metric-frontend', number: 428, title: 'Frontend', headSha: HEAD, worktreePath: null,
+        repoFullName: 'FINCO/ledger-metric-frontend', number: 428, title: 'Frontend', headSha: HEAD, worktreePath: null,
         plan: planRepliesPass([finding], HEAD), nonce: 'n0nce', provider, peers, linked,
         checkouts: [{ ref: 'X1', path: '/tmp/x1' }, { ref: 'L1', path: '/tmp/l1' }],
       });
-      expect(prompt).toMatch(/---BEGIN THREAD T1 n0nce---[\s\S]*Pull requests these replies link to: L1 \(DEFRA\/bng-metric-backend#556\)[\s\S]*---END THREAD T1 n0nce---/);
-      expect(prompt).toContain('### L1: DEFRA/bng-metric-backend#556 (merged)\n\nCheckout: the default branch, which it was merged into, as it stands now.');
+      expect(prompt).toMatch(/---BEGIN THREAD T1 n0nce---[\s\S]*Pull requests these replies link to: L1 \(FINCO\/ledger-metric-backend#556\)[\s\S]*---END THREAD T1 n0nce---/);
+      expect(prompt).toContain('### L1: FINCO/ledger-metric-backend#556 (merged)\n\nCheckout: the default branch, which it was merged into, as it stands now.');
       expect(prompt).not.toContain('with the change landed');
       // Merged into another branch: the prompt names it and says it is not the default branch.
       const onDevelop = buildRepliesPrompt({
-        repoFullName: 'DEFRA/bng-metric-frontend', number: 428, title: 'Frontend', headSha: HEAD, worktreePath: null,
+        repoFullName: 'FINCO/ledger-metric-frontend', number: 428, title: 'Frontend', headSha: HEAD, worktreePath: null,
         plan: planRepliesPass([finding], HEAD), nonce: 'n0nce', provider, peers: [], linked: [{ ...linked[0]!, mergedInto: 'develop' }],
         checkouts: [{ ref: 'L1', path: '/tmp/l1' }],
       });
       expect(onDevelop).toContain('Checkout: the branch it was merged into, "develop", as it stands now. That is not the default branch');
       expect(onDevelop).not.toContain('Checkout: the default branch');
       expect(prompt).toContain('---BEGIN LINKED PR L1 n0nce---\nTitle: Template rows re-sync\n---END LINKED PR L1 n0nce---');
-      expect(prompt).toContain('### X1: DEFRA/bng-metric-backend · Reference: default branch');
+      expect(prompt).toContain('### X1: FINCO/ledger-metric-backend · Reference: default branch');
       expect(prompt).toContain('- X1: /tmp/x1');
       expect(prompt).toContain('- L1: /tmp/l1');
       expect(prompt).toContain('check that in the checkout listed for it before you accept');
@@ -439,7 +439,7 @@ describe('the prompt maps each thread to its linked checkout', () => {
     }
     // No related code ⇒ none of it is said.
     const bare = buildRepliesPrompt({
-      repoFullName: 'DEFRA/bng-metric-frontend', number: 428, title: 'Frontend', headSha: HEAD, worktreePath: null,
+      repoFullName: 'FINCO/ledger-metric-frontend', number: 428, title: 'Frontend', headSha: HEAD, worktreePath: null,
       plan: planRepliesPass([finding], HEAD), nonce: 'n0nce', provider: 'claude',
     });
     expect(bare).not.toContain('Related checkouts');
@@ -450,8 +450,8 @@ describe('the prompt maps each thread to its linked checkout', () => {
 describe('the pass reads the related code', () => {
   it('⚠ THE 188673 CASE: the backend fix is visible, the warning is accepted, and the auto pass APPROVES', async () => {
     await settings.setWorkspaceAutoReview(ctx, 1, wsId, { autoPost: { enabled: true, scope: 'all', autoVerdict: true } as any });
-    const fe = await makePr(repo['bng-metric-frontend']!, { number: 4280 });
-    await makePr(repo['bng-metric-backend']!, { number: 556, state: 'merged', title: 'Template rows re-sync from their parent' });
+    const fe = await makePr(repo['ledger-metric-frontend']!, { number: 4280 });
+    await makePr(repo['ledger-metric-backend']!, { number: 556, state: 'merged', title: 'Template rows re-sync from their parent' });
     await reviewed(fe, [{ title: 'Edits do not reach template children', replies: [FIXED] }], { provider: 'codex' });
     // The fake agent "reads" the backend: it accepts only when resolveSource.ts is under a root.
     script = (call: any) =>
@@ -465,11 +465,11 @@ describe('the pass reads the related code', () => {
     // On Codex (the thread's owner), with the related repo's default branch AND the linked PR.
     expect(call.provider).toBe('codex');
     expect(checkoutCalls).toEqual([
-      [{ ref: 'X1', owner: 'DEFRA', name: 'bng-metric-backend', kind: 'default_branch', branch: 'main' }],
-      [{ ref: 'L1', owner: 'DEFRA', name: 'bng-metric-backend', kind: 'default_branch', branch: 'main' }],
+      [{ ref: 'X1', owner: 'FINCO', name: 'ledger-metric-backend', kind: 'default_branch', branch: 'main' }],
+      [{ ref: 'L1', owner: 'FINCO', name: 'ledger-metric-backend', kind: 'default_branch', branch: 'main' }],
     ]);
     expect(call.worktrees).toHaveLength(2);
-    expect(call.prompt).toContain('Pull requests these replies link to: L1 (DEFRA/bng-metric-backend#556)');
+    expect(call.prompt).toContain('Pull requests these replies link to: L1 (FINCO/ledger-metric-backend#556)');
     expect(call.prompt).toContain(`- L1: ${call.worktrees[1]}`);
     expect(call.prompt).toContain(`- X1: ${call.worktrees[0]}`);
     const pass = (await persist.getClaudeReviewById(ctx, (await passRows(fe))[0]!.id, 1))!;
@@ -482,27 +482,27 @@ describe('the pass reads the related code', () => {
   });
 
   it('on Claude: an OPEN linked PR is checked out at its head; the related peers are passed as roots', async () => {
-    const fe = await makePr(repo['bng-metric-frontend']!, { number: 4281 });
-    await makePr(repo['bng-metric-backend']!, { number: 700, state: 'open', headSha: 'd'.repeat(40) });
-    await reviewed(fe, [{ title: 'Missing guard', replies: ['Will land in DEFRA/bng-metric-backend#700.'] }], { provider: 'claude', trigger: 'manual' });
+    const fe = await makePr(repo['ledger-metric-frontend']!, { number: 4281 });
+    await makePr(repo['ledger-metric-backend']!, { number: 700, state: 'open', headSha: 'd'.repeat(40) });
+    await reviewed(fe, [{ title: 'Missing guard', replies: ['Will land in FINCO/ledger-metric-backend#700.'] }], { provider: 'claude', trigger: 'manual' });
     script = () => ({ replies: [{ ref: 'T1', status: 'reply_accepted', acceptKind: 'deferred', reply: 'OK, #700 adds it.' }] });
     await rc.startRepliesCheck(ctx, { accountId: 1, prId: fe, trigger: 'manual' });
     await settleFor(fe);
     expect(agentCalls.map((c) => c.provider)).toEqual(['claude']);
-    expect(checkoutCalls[1]).toEqual([{ ref: 'L1', owner: 'DEFRA', name: 'bng-metric-backend', prNumber: 700, headSha: 'd'.repeat(40) }]);
+    expect(checkoutCalls[1]).toEqual([{ ref: 'L1', owner: 'FINCO', name: 'ledger-metric-backend', prNumber: 700, headSha: 'd'.repeat(40) }]);
     expect(agentCalls[0].worktrees).toHaveLength(2);
     expect(cleanups).toHaveBeenCalledTimes(2);
   });
 
   it('a pass with no link still reads the related repo; a failed run still cleans up', async () => {
-    const fe = await makePr(repo['bng-metric-frontend']!, { number: 4282 });
+    const fe = await makePr(repo['ledger-metric-frontend']!, { number: 4282 });
     await reviewed(fe, [{ title: 'Racy write', replies: ['This is intentional.'] }], { provider: 'claude', trigger: 'manual' });
     script = () => {
       throw new Error('agent blew up');
     };
     await rc.startRepliesCheck(ctx, { accountId: 1, prId: fe, trigger: 'manual' });
     await settleFor(fe);
-    expect(checkoutCalls).toEqual([[{ ref: 'X1', owner: 'DEFRA', name: 'bng-metric-backend', kind: 'default_branch', branch: 'main' }]]);
+    expect(checkoutCalls).toEqual([[{ ref: 'X1', owner: 'FINCO', name: 'ledger-metric-backend', kind: 'default_branch', branch: 'main' }]]);
     expect(agentCalls[0].worktrees).toHaveLength(1);
     expect(agentCalls[0].prompt).not.toContain('link to');
     expect(cleanups).toHaveBeenCalledTimes(1);
@@ -510,7 +510,7 @@ describe('the pass reads the related code', () => {
 
   it('a repo with no relations: no peers, no checkout', async () => {
     const lonely = await makePr(repo.unrelated!, { number: 4283 });
-    await reviewed(lonely, [{ title: 'Off by one', replies: ['Fixed in DEFRA/bng-metric-backend#556.'] }], { provider: 'claude', trigger: 'manual' });
+    await reviewed(lonely, [{ title: 'Off by one', replies: ['Fixed in FINCO/ledger-metric-backend#556.'] }], { provider: 'claude', trigger: 'manual' });
     script = () => ({ replies: [{ ref: 'T1', status: 'not_checked', explanation: 'x' }] });
     await rc.startRepliesCheck(ctx, { accountId: 1, prId: lonely, trigger: 'manual' });
     await settleFor(lonely);

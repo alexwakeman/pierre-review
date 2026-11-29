@@ -40,7 +40,7 @@ export const TICKET_MARK_WORDS: Record<TicketMark, string> = {
   checking: 'Not read yet',
 };
 
-/** The latest tag holding the ticket's merged work in one repository ("bng-metric-backend 0.420.0"), or
+/** The latest tag holding the ticket's merged work in one repository ("ledger-metric-backend 0.420.0"), or
  *  an open pull request when that is all it has there. */
 export interface TicketRepoTag {
   repoId: number;
@@ -77,7 +77,7 @@ export interface ReleaseHolder {
   ident: string;
   key: string;
   title: string | null;
-  /** "In Code Review", "has an open pull request in bng-metric-frontend (#482)". */
+  /** "In Code Review", "has an open pull request in ledger-metric-frontend (#482)". */
   text: string;
   /** The repositories it holds back. */
   repoNames: string[];
@@ -253,7 +253,7 @@ export function ticketMergedWords(card: Pick<TicketCardModel, 'mergedAt'>): stri
   return day != null ? `merged ${day}` : null;
 }
 
-/** "bng-metric-backend 0.420.0", "bng-metric-frontend: open PR". */
+/** "ledger-metric-backend 0.420.0", "ledger-metric-frontend: open PR". */
 export function repoTagWords(r: TicketRepoTag): string {
   return r.tagName != null ? `${r.repoName} ${r.tagName}` : `${r.repoName}: open PR`;
 }
@@ -266,8 +266,8 @@ function prList(prs: ReadonlyArray<{ repoName: string; number: number }>): strin
 
 /** The card's ONE line — what it waits on, or what was done — and a holder to link to:
  *    ✓ "2 PRs, the last by alex"                      (its date sits on the card: "merged 22 Oct")
- *    ✗ "Open PR: bng-metric-frontend #482"            (its status sits beside the title)
- *    ⊘ "Waits on BMD-1061 “…”: In Code Review"         (Complete, held back)
+ *    ✗ "Open PR: ledger-metric-frontend #482"            (its status sits beside the title)
+ *    ⊘ "Waits on FIN-1061 “…”: In Code Review"         (Complete, held back)
  *    ? "Not found in Jira — check it by hand"
  *  Pure. */
 export function ticketCardLine(
@@ -351,7 +351,7 @@ function prLineOf(p: ReleaseTicketPr): ReleasePrLine {
   };
 }
 
-/** A PR with no ticket in its narrow row: "bng-metric-backend #431", its title, "merged 14 Nov · alex · in
+/** A PR with no ticket in its narrow row: "ledger-metric-backend #431", its title, "merged 14 Nov · alex · in
  *  0.390.0". Pure. */
 export function noTicketPrLineOf(check: Pick<ReleaseCheckResult, 'repos'>, p: ReleaseCheckPr): ReleasePrLine {
   const repoName = check.repos.find((r) => r.repoId === p.repoId)?.name ?? '';

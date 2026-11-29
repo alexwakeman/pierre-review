@@ -38,7 +38,7 @@ describe('limnFindingPost', () => {
   it('is null for replies, pushback, ticket posts, legacy findings and unmarked text', () => {
     expect(limnFindingPost(`Fixed, thanks.\n\n${MARK}`)).toBeNull();
     expect(limnFindingPost(`**Warning**\n\nNo.\n\n<!-- pierre:claude-review-pushback v=1 -->\n${MARK}`)).toBeNull();
-    expect(limnFindingPost(`**BMD-1 story check**\n\nAC2 is not met.\n\n${MARK}`)).toBeNull();
+    expect(limnFindingPost(`**FIN-1 story check**\n\nAC2 is not met.\n\n${MARK}`)).toBeNull();
     expect(limnFindingPost(findingCommentBody(base))).toBeNull();
     expect(limnFindingPost('**Warning**\n\nA person typed this.')).toBeNull();
     expect(limnFindingPost(null)).toBeNull();
@@ -48,7 +48,7 @@ describe('limnFindingPost', () => {
   it('reads a thread-opening finding posted before leads existed as a finding with no severity', () => {
     expect(limnFindingPost(findingCommentBody(base), { threadRoot: true })).toEqual({ severity: null, reminder: false });
     // Still never a ticket post or a pushback, even when it opens a thread.
-    expect(limnFindingPost(`**BMD-1 story check** on abc1234: 1 gap.\n\n${MARK}`, { threadRoot: true })).toBeNull();
+    expect(limnFindingPost(`**FIN-1 story check** on abc1234: 1 gap.\n\n${MARK}`, { threadRoot: true })).toBeNull();
     expect(limnFindingPost(`No.\n\n<!-- pierre:claude-review-pushback v=1 -->\n${MARK}`, { threadRoot: true })).toBeNull();
     expect(limnFindingPost('A person opened this thread.', { threadRoot: true })).toBeNull();
   });

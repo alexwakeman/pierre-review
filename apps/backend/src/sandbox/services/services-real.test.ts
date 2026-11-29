@@ -5,11 +5,11 @@
 //   • a tiny file with a `build:` section: `limn-svc build` builds from the agent's folder IN the
 //     sandbox, its steps run on the session network (no direct route out; the proxy logs them), and a
 //     rebuilt image carries the agent's edit; `up` / `ps` / `logs` / `down` work from inside;
-//   • the REAL BNG backend file (owner decision D5; spike 4), copied from the local clone with `git
+//   • the REAL LEDGER backend file (owner decision D5; spike 4), copied from the local clone with `git
 //     archive` (never edited): ALLOWED, started, postgres reached on localhost:5432 from the sandbox,
-//     stopped. Skipped when the clone is not there (`LIMN_SANDBOX_BNG_BACKEND` names another).
+//     stopped. Skipped when the clone is not there (`LIMN_SANDBOX_LEDGER_BACKEND` names another).
 //
-// Skipped without a daemon. Pulls redis/alpine (and, for BNG, its six images unless cached). Every
+// Skipped without a daemon. Pulls redis/alpine (and, for LEDGER, its six images unless cached). Every
 // resource carries `limn.test=1` and its own `limn.managed` value, and is removed (images included).
 import { randomBytes } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -31,9 +31,9 @@ const ROOT = '/Users/limn-test/ws';
 const probe = spawnSync(docker, ['version', '--format', '{{.Server.Version}}'], { encoding: 'utf8', timeout: 20_000 });
 const serverVersion = probe.status === 0 ? probe.stdout.trim() : null;
 if (!serverVersion) console.warn(`[services-real] SKIPPED: no container daemon answers (${(probe.stderr || 'no answer').trim().split('\n')[0]})`);
-const BNG = process.env.LIMN_SANDBOX_BNG_BACKEND ?? join(homedir(), 'Projects', 'DEFRA', 'bng-fe-be', 'bng-metric-backend');
-const haveBng = existsSync(join(BNG, '.git')) || existsSync(join(BNG, 'compose.yml'));
-if (serverVersion && !haveBng) console.warn(`[services-real] BNG case SKIPPED: no clone at ${BNG}`);
+const LEDGER = process.env.LIMN_SANDBOX_LEDGER_BACKEND ?? join(homedir(), 'Projects', 'FINCO', 'ledger-fe-be', 'ledger-metric-backend');
+const haveLedger = existsSync(join(LEDGER, '.git')) || existsSync(join(LEDGER, 'compose.yml'));
+if (serverVersion && !haveLedger) console.warn(`[services-real] LEDGER case SKIPPED: no clone at ${LEDGER}`);
 
 let sandbox = '';
 let egress: EgressSession | null = null;
@@ -49,12 +49,12 @@ async function sh(cmd: string): Promise<{ code: number | null; out: string }> {
   return { code: r.code, out: `${String(r.stdout)}${r.stderr}`.trim() };
 }
 
-/** The BNG backend's compose file and the folder it reads, at its committed HEAD (no edits, no `.env`). */
-function bngFiles(): FileToCopy[] {
-  const names = execFileSync('git', ['-C', BNG, 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'compose.yml', 'compose'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+/** The LEDGER backend's compose file and the folder it reads, at its committed HEAD (no edits, no `.env`). */
+function ledgerFiles(): FileToCopy[] {
+  const names = execFileSync('git', ['-C', LEDGER, 'ls-tree', '-r', '--name-only', 'HEAD', '--', 'compose.yml', 'compose'], { encoding: 'utf8' }).split('\n').filter(Boolean);
   return names.map((n) => ({
-    path: `${ROOT}/bng-metric-backend/${n}`,
-    content: execFileSync('git', ['-C', BNG, 'show', `HEAD:${n}`]),
+    path: `${ROOT}/ledger-metric-backend/${n}`,
+    content: execFileSync('git', ['-C', LEDGER, 'show', `HEAD:${n}`]),
     mode: n.endsWith('.sh') ? 0o755 : 0o644,
   }));
 }
@@ -108,7 +108,7 @@ describe.skipIf(!serverVersion)('services on a real daemon', () => {
         ].join('\n'),
       },
       { path: `${ROOT}/tiny/app/message.txt`, content: 'first build\n' },
-      ...(haveBng ? bngFiles() : []),
+      ...(haveLedger ? ledgerFiles() : []),
     ];
     await rt.copyIn(sandbox, files);
     services = await startSessionServices({
@@ -124,7 +124,7 @@ describe.skipIf(!serverVersion)('services on a real daemon', () => {
       stacks: [
         { key: 'bad', repoPath: `${ROOT}/bad`, file: 'compose.yml', from: 'bad/compose.yml', egress: [] },
         { key: 'tiny', repoPath: `${ROOT}/tiny`, file: 'compose.yml', from: 'tiny/compose.yml', egress: [] },
-        ...(haveBng ? [{ key: 'bng-metric-backend', repoPath: `${ROOT}/bng-metric-backend`, file: 'compose.yml', from: 'bng-metric-backend/compose.yml', egress: [] }] : []),
+        ...(haveLedger ? [{ key: 'ledger-metric-backend', repoPath: `${ROOT}/ledger-metric-backend`, file: 'compose.yml', from: 'ledger-metric-backend/compose.yml', egress: [] }] : []),
       ],
       onOutput: (l) => output.push(l),
     });
@@ -180,22 +180,22 @@ describe.skipIf(!serverVersion)('services on a real daemon', () => {
     expect((await sh('curl -s -m 3 http://localhost:8080/ || echo GONE')).out).toMatch(/GONE/);
   }, 900_000);
 
-  it.skipIf(!haveBng)('the real BNG backend file is allowed, comes up, and postgres answers on localhost:5432', async () => {
-    const check = await svc('check', 'bng-metric-backend');
-    expect(check.out).toMatch(/bng-metric-backend\/compose\.yml: allowed\./);
+  it.skipIf(!haveLedger)('the real LEDGER backend file is allowed, comes up, and postgres answers on localhost:5432', async () => {
+    const check = await svc('check', 'ledger-metric-backend');
+    expect(check.out).toMatch(/ledger-metric-backend\/compose\.yml: allowed\./);
     expect(check.code).toBe(0);
-    const up = await svc('up', 'bng-metric-backend');
-    expect(up.out).toMatch(/bng-metric-backend is running/);
+    const up = await svc('up', 'ledger-metric-backend');
+    expect(up.out).toMatch(/ledger-metric-backend is running/);
     expect(up.code).toBe(0);
     const ps = await svc('ps');
     expect(ps.out).toMatch(/postgres\s+running \(healthy\)/);
     expect(ps.out).toMatch(/localstack\s+running/);
-    expect((await sh('pg_isready -h localhost -p 5432 -U dev -d bng_metric_backend')).out).toMatch(/accepting connections/);
+    expect((await sh('pg_isready -h localhost -p 5432 -U dev -d ledger_metric_backend')).out).toMatch(/accepting connections/);
     expect((await sh('curl -s -o /dev/null -w "%{http_code}" -m 10 http://localhost:4566/_localstack/health')).out).toBe('200');
     const logs = await svc('logs', 'postgres', '--tail', '20');
     expect(logs.code).toBe(0);
     expect(logs.out).toMatch(/database system is ready to accept connections/);
-    const down = await svc('down', 'bng-metric-backend');
+    const down = await svc('down', 'ledger-metric-backend');
     expect(down.code).toBe(0);
   }, 900_000);
 });

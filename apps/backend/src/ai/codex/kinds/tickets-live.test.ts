@@ -93,7 +93,7 @@ describe.skipIf(!LIVE)('stream (c) on Codex, live (LIMN_CODEX_LIVE=1)', () => {
       omittedFiles: [],
     };
     writeFileSync(join(cwd, 'MEMBERS.md'), P.membersIndex([member]));
-    const ticket = { key: 'BMD-1', title: 'Export reports', description: 'Users export a report.', acceptanceCriteria: '- Export as CSV\n- Export as PDF' };
+    const ticket = { key: 'FIN-1', title: 'Export reports', description: 'Users export a report.', acceptanceCriteria: '- Export as CSV\n- Export as PDF' };
     const steps: string[][] = [];
     const res = await runTicketReviewAgent({
       model: LIVE_MODEL,

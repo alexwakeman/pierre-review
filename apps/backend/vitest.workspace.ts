@@ -61,7 +61,7 @@ export const SLOW_TESTS = [
   // fails (an Intel Mac, Linux without /dev/kvm); CI runs it only on a KVM runner.
   'src/sandbox/runtime/microsandbox-real.test.ts',
   // The services relay as real Node processes (the shipped limn-svcd + limn-svc, a unix socket, TCP
-  // forwards); and services on a real daemon (compose, builds, the real BNG backend file when cloned).
+  // forwards); and services on a real daemon (compose, builds, the real LEDGER backend file when cloned).
   'src/sandbox/services/relay.test.ts',
   'src/sandbox/services/services-real.test.ts',
   // `ensemble-ticket` on a real daemon: the shipped client and relay in a plain Node container, over `docker exec`.

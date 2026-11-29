@@ -33,8 +33,8 @@ describe('reviewPeerReadLabel', () => {
   it('names a PR by number, a branch by name, and says when it is the default branch', () => {
     expect(reviewPeerReadLabel({ repoFullName: 'acme/api', kind: 'pr', source: 'related_repo', number: 21, branch: 'x' })).toBe('acme/api#21');
     expect(
-      reviewPeerReadLabel({ repoFullName: 'DEFRA/bng-metric-backend', kind: 'branch', source: 'related_repo', number: null, branch: 'bmd-1048-created-area-edit' }),
-    ).toBe('DEFRA/bng-metric-backend @ bmd-1048-created-area-edit');
+      reviewPeerReadLabel({ repoFullName: 'FINCO/ledger-metric-backend', kind: 'branch', source: 'related_repo', number: null, branch: 'fin-1048-created-area-edit' }),
+    ).toBe('FINCO/ledger-metric-backend @ fin-1048-created-area-edit');
     expect(reviewPeerReadLabel({ repoFullName: 'acme/sdk', kind: 'default_branch', source: 'related_repo', number: null, branch: 'main' })).toBe(
       'acme/sdk @ main (default branch)',
     );

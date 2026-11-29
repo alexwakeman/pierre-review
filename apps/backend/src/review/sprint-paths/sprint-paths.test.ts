@@ -84,18 +84,18 @@ const COLUMNS: SprintColumn[] = [
 
 function fixture() {
   const nodes = [
-    N('BMD-1080', 'in_progress', { theme: 'GeoPackage', assignee: { name: 'Sinan Goktas', avatarUrl: null }, prs: [pr(1, 'open', { ciState: 'failure' })] }),
-    N('BMD-1081', 'not_started', { theme: 'GeoPackage', brief: { state: 'current', summary: 'Export layers.', oneLiner: 'Export layers', criteriaCount: 2, criteriaDerived: false } }),
-    N('BMD-1090', 'in_review', { column: 'product_review', prs: [pr(2, 'merged')], assignee: { name: 'Colin', avatarUrl: null } }),
-    N('BMD-1091', 'done', { prs: [pr(3, 'merged')] }),
-    N('BMD-1096', 'in_progress', { ghost: true, depth: 1, status: { name: 'In Progress', category: 'indeterminate' } }),
-    N('BMD-2000', 'not_started', { ghost: true, depth: 2 }),
+    N('FIN-1080', 'in_progress', { theme: 'GeoPackage', assignee: { name: 'Sinan Goktas', avatarUrl: null }, prs: [pr(1, 'open', { ciState: 'failure' })] }),
+    N('FIN-1081', 'not_started', { theme: 'GeoPackage', brief: { state: 'current', summary: 'Export layers.', oneLiner: 'Export layers', criteriaCount: 2, criteriaDerived: false } }),
+    N('FIN-1090', 'in_review', { column: 'product_review', prs: [pr(2, 'merged')], assignee: { name: 'Colin', avatarUrl: null } }),
+    N('FIN-1091', 'done', { prs: [pr(3, 'merged')] }),
+    N('FIN-1096', 'in_progress', { ghost: true, depth: 1, status: { name: 'In Progress', category: 'indeterminate' } }),
+    N('FIN-2000', 'not_started', { ghost: true, depth: 2 }),
   ];
   const edges = [
-    edge('BMD-1081', 'BMD-1080', 'depends_on', 'Needs the GeoPackage writer.'),
-    edge('BMD-1080', 'BMD-1096', 'depends_on'),
-    edge('BMD-1096', 'BMD-2000', 'depends_on'),
-    edge('BMD-1090', 'BMD-1091', 'builds_on'),
+    edge('FIN-1081', 'FIN-1080', 'depends_on', 'Needs the GeoPackage writer.'),
+    edge('FIN-1080', 'FIN-1096', 'depends_on'),
+    edge('FIN-1096', 'FIN-2000', 'depends_on'),
+    edge('FIN-1090', 'FIN-1091', 'builds_on'),
   ];
   return { nodes, edges };
 }
@@ -107,21 +107,21 @@ const inputOf = (o: Partial<Parameters<typeof sprintPathsInput>[0]> = {}): Sprin
 describe('sprintPathsInput', () => {
   it('lists sprint tickets, the outside tickets they lean on, links with their why, chains and the pace', () => {
     const input = inputOf();
-    expect(input.keys).toEqual(['BMD-1080', 'BMD-1081', 'BMD-1090', 'BMD-1091', 'BMD-1096']);
+    expect(input.keys).toEqual(['FIN-1080', 'FIN-1081', 'FIN-1090', 'FIN-1091', 'FIN-1096']);
     // A ghost two hops out (only a ghost depends on it) is not listed.
-    expect(input.keys).not.toContain('BMD-2000');
-    expect(input.identByKey['BMD-1096']).toBe(I('BMD-1096'));
+    expect(input.keys).not.toContain('FIN-2000');
+    expect(input.identByKey['FIN-1096']).toBe(I('FIN-1096'));
     expect(input.text).toContain('Sprint day: 4 of 14; days left after today: 10');
     expect(input.text).toContain('Columns, left to right: To do (not started) · Doing (in progress) · Code review · QA and sign-off (product review) · Done (complete)');
-    expect(input.text).toContain('- BMD-1080 | title: Title of BMD-1080 | type: not known | theme: GeoPackage | column: Doing (in progress) | assigned | pull requests: 1 open, 1 with failing checks');
+    expect(input.text).toContain('- FIN-1080 | title: Title of FIN-1080 | type: not known | theme: GeoPackage | column: Doing (in progress) | assigned | pull requests: 1 open, 1 with failing checks');
     // Moved there by the merge rule: drawn — and described — in the Product review column.
     expect(input.text).toContain('column: QA and sign-off (product review)');
     expect(input.text).toContain('in product review: 1');
     expect(input.text).toContain('summary: Export layers.');
-    expect(input.text).toContain('- BMD-1081 depends on BMD-1080: Needs the GeoPackage writer.');
-    expect(input.text).toContain('- BMD-1090 builds on BMD-1091');
-    expect(input.text).toContain('- BMD-1096 | title: Title of BMD-1096 | status: In Progress (not complete) | outside the sprint');
-    expect(input.text).toContain('- (more work outside the sprint) → BMD-1096 → BMD-1080 → BMD-1081');
+    expect(input.text).toContain('- FIN-1081 depends on FIN-1080: Needs the GeoPackage writer.');
+    expect(input.text).toContain('- FIN-1090 builds on FIN-1091');
+    expect(input.text).toContain('- FIN-1096 | title: Title of FIN-1096 | status: In Progress (not complete) | outside the sprint');
+    expect(input.text).toContain('- (more work outside the sprint) → FIN-1096 → FIN-1080 → FIN-1081');
     expect(input.text).toContain('dependency chains: 1 found, 1 listed below');
     // No person is named to the model.
     expect(input.text).not.toContain('Sinan');
@@ -135,26 +135,26 @@ describe('sprintPathsInput', () => {
     expect(inputOf({ timing: { day: 9, days: 14, daysLeft: 5 } }).inputHash).toBe(a.inputHash);
     expect(inputOf({ timing: null }).inputHash).toBe(a.inputHash);
     const { nodes, edges } = fixture();
-    const moved = nodes.map((n) => (n.key === 'BMD-1080' ? { ...n, prs: [pr(1, 'merged')] } : n));
+    const moved = nodes.map((n) => (n.key === 'FIN-1080' ? { ...n, prs: [pr(1, 'merged')] } : n));
     expect(sprintPathsInput({ sprintName: 'Sprint 15', nodes: moved, edges, columns: COLUMNS }).inputHash).not.toBe(a.inputHash);
     expect(inputOf({ sprintName: 'Sprint 16' }).inputHash).not.toBe(a.inputHash);
   });
 
   it('a ticket’s type and epic are stated, so code supplies "design work" rather than the title', () => {
     const { nodes, edges } = fixture();
-    const typed = nodes.map((n) => (n.key === 'BMD-1081' ? { ...n, issueType: 'Design', epic: { key: 'BMD-1', title: 'Offline maps' } } : n));
+    const typed = nodes.map((n) => (n.key === 'FIN-1081' ? { ...n, issueType: 'Design', epic: { key: 'FIN-1', title: 'Offline maps' } } : n));
     const text = sprintPathsInput({ sprintName: null, nodes: typed, edges, columns: COLUMNS }).text;
-    expect(text).toContain('- BMD-1081 | title: Title of BMD-1081 | type: Design | epic: Offline maps | theme: GeoPackage');
+    expect(text).toContain('- FIN-1081 | title: Title of FIN-1081 | type: Design | epic: Offline maps | theme: GeoPackage');
     expect(sprintPathsInput({ sprintName: null, nodes: typed, edges, columns: COLUMNS }).inputHash).not.toBe(inputOf({ timing: null, sprintName: null }).inputHash);
   });
 
   it('a chain with an unlisted ticket at its DEPENDENT end keeps its listed run, both cut ends marked', () => {
     const { nodes, edges } = fixture();
     // A ghost three hops out that depends on a sprint ticket: the longest chain starts there.
-    const more = [...nodes, N('BMD-3000', 'not_started', { ghost: true, depth: 2 })];
-    const text = sprintPathsInput({ sprintName: null, nodes: more, edges: [...edges, edge('BMD-3000', 'BMD-1081')], columns: COLUMNS }).text;
-    expect(text).not.toContain('- BMD-3000 |');
-    expect(text).toContain('- (more work outside the sprint) → BMD-1096 → BMD-1080 → BMD-1081 → (more work outside the sprint)');
+    const more = [...nodes, N('FIN-3000', 'not_started', { ghost: true, depth: 2 })];
+    const text = sprintPathsInput({ sprintName: null, nodes: more, edges: [...edges, edge('FIN-3000', 'FIN-1081')], columns: COLUMNS }).text;
+    expect(text).not.toContain('- FIN-3000 |');
+    expect(text).toContain('- (more work outside the sprint) → FIN-1096 → FIN-1080 → FIN-1081 → (more work outside the sprint)');
     expect(text).toContain('dependency chains: 1 found, 1 listed below');
   });
 
@@ -168,10 +168,10 @@ describe('validateSprintPaths', () => {
   const input = inputOf();
   const good = {
     paths: [
-      { title: 'Export after the writer', tickets: ['BMD-1096', 'BMD-1080', 'BMD-1081'], advice: 'Get the writer reviewed this week.', risk: 'medium' },
-      { title: 'Red checks on the writer', tickets: ['bmd-1080'], advice: 'Fix the failing checks first.', risk: 'high' },
+      { title: 'Export after the writer', tickets: ['FIN-1096', 'FIN-1080', 'FIN-1081'], advice: 'Get the writer reviewed this week.', risk: 'medium' },
+      { title: 'Red checks on the writer', tickets: ['fin-1080'], advice: 'Fix the failing checks first.', risk: 'high' },
     ],
-    callouts: [{ title: 'Merged, not signed off', tickets: ['BMD-1090'] }],
+    callouts: [{ title: 'Merged, not signed off', tickets: ['FIN-1090'] }],
   };
 
   it('accepts a good answer: keys canonicalised, ghosts allowed, paths ranked high first', () => {
@@ -179,9 +179,9 @@ describe('validateSprintPaths', () => {
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     expect(v.value.paths.map((p) => p.risk)).toEqual(['high', 'medium']);
-    expect(v.value.paths[0]!.tickets).toEqual(['BMD-1080']);
-    expect(v.value.paths[1]!.tickets).toEqual(['BMD-1096', 'BMD-1080', 'BMD-1081']);
-    expect(v.value.callouts).toEqual([{ title: 'Merged, not signed off', tickets: ['BMD-1090'] }]);
+    expect(v.value.paths[0]!.tickets).toEqual(['FIN-1080']);
+    expect(v.value.paths[1]!.tickets).toEqual(['FIN-1096', 'FIN-1080', 'FIN-1081']);
+    expect(v.value.callouts).toEqual([{ title: 'Merged, not signed off', tickets: ['FIN-1090'] }]);
     // Empty lists are a valid answer; an absent callouts is [].
     expect(validateSprintPaths({ paths: [] }, input)).toEqual({ ok: true, value: { paths: [], callouts: [] } });
   });
@@ -194,17 +194,17 @@ describe('validateSprintPaths', () => {
 
   it('digits: ASCII, other Unicode numerals and ticket keys are all refused in titles and advice', () => {
     expect(refused(withPath({ advice: 'Three of 5 tickets wait.' })).join()).toMatch(/digit or numeral/);
-    expect(refused(withPath({ title: 'Wait on BMD-1096' })).join()).toMatch(/digit or numeral/);
+    expect(refused(withPath({ title: 'Wait on FIN-1096' })).join()).toMatch(/digit or numeral/);
     expect(refused(withPath({ advice: 'Day ٣ is late.' })).join()).toMatch(/digit or numeral/);
     expect(refused(withPath({ advice: 'Phase Ⅻ.' })).join()).toMatch(/digit or numeral/);
-    expect(refused({ paths: [], callouts: [{ title: 'Top ³', tickets: ['BMD-1090'] }] }).join()).toMatch(/digit or numeral/);
+    expect(refused({ paths: [], callouts: [{ title: 'Top ³', tickets: ['FIN-1090'] }] }).join()).toMatch(/digit or numeral/);
     expect(NO_NUMERALS.test('No numbers here.')).toBe(true);
   });
 
   it('keys: unknown, unlisted ghosts and duplicates are refused; no empty paths', () => {
-    expect(refused(withPath({ tickets: ['BMD-9999'] })).join()).toMatch(/"BMD-9999" is not a ticket key in the map/);
-    expect(refused(withPath({ tickets: ['BMD-2000'] })).join()).toMatch(/not a ticket key/);
-    expect(refused(withPath({ tickets: ['BMD-1080', 'bmd-1080'] })).join()).toMatch(/listed twice/);
+    expect(refused(withPath({ tickets: ['FIN-9999'] })).join()).toMatch(/"FIN-9999" is not a ticket key in the map/);
+    expect(refused(withPath({ tickets: ['FIN-2000'] })).join()).toMatch(/not a ticket key/);
+    expect(refused(withPath({ tickets: ['FIN-1080', 'fin-1080'] })).join()).toMatch(/listed twice/);
     expect(refused(withPath({ tickets: [] })).join()).toMatch(/at least one ticket key/);
     expect(refused({ paths: [], callouts: [{ title: 'Empty', tickets: [] }] }).join()).toMatch(/at least one ticket key/);
   });
@@ -222,7 +222,7 @@ describe('validateSprintPaths', () => {
     expect(refused(withPath({ title: '   ' })).join()).toMatch(/missing or empty/);
     expect(refused('nope').join()).toMatch(/must be an object/);
     expect(refused({ paths: 'x' }).join()).toMatch(/"paths" must be a list/);
-    const tooMany = Array.from({ length: SPRINT_PATHS_CAPS.pathTickets + 1 }, () => 'BMD-1080');
+    const tooMany = Array.from({ length: SPRINT_PATHS_CAPS.pathTickets + 1 }, () => 'FIN-1080');
     expect(refused(withPath({ tickets: tooMany })).join()).toMatch(/keep it to 12/);
   });
 
@@ -300,7 +300,7 @@ describe('the pace', () => {
       cancelled: 0,
       productReview: 1,
       codeMerged: 2,
-      // BMD-1081 → BMD-1080 and BMD-1080 → BMD-1096 (a ghost → ghost link is not the sprint's).
+      // FIN-1081 → FIN-1080 and FIN-1080 → FIN-1096 (a ghost → ghost link is not the sprint's).
       openDependencies: 2,
       chains: 1,
     });
@@ -308,7 +308,7 @@ describe('the pace', () => {
     // A cancelled ticket is never complete, never live, and no longer something to wait on.
     const cancelled = nodes.map((n) => (n.stage === 'done' && !n.ghost ? { ...n, stage: 'cancelled' as const } : n));
     expect(sprintPaceOf(cancelled, edges, null)).toMatchObject({ tickets: 4, live: 3, done: 0, cancelled: 1 });
-    expect(sprintChains(nodes, edges)).toEqual([[I('BMD-1081'), I('BMD-1080'), I('BMD-1096'), I('BMD-2000')]]);
+    expect(sprintChains(nodes, edges)).toEqual([[I('FIN-1081'), I('FIN-1080'), I('FIN-1096'), I('FIN-2000')]]);
   });
 });
 
@@ -339,7 +339,7 @@ describe('runSprintPathsPass', () => {
   };
   const input = inputOf();
   const agentOut = (o: Partial<SprintPathsAgentResult> = {}): SprintPathsAgentResult => ({
-    accepted: { paths: [{ title: 'Writer first', tickets: ['BMD-1080'], advice: 'Review the writer.', risk: 'high' }], callouts: [] },
+    accepted: { paths: [{ title: 'Writer first', tickets: ['FIN-1080'], advice: 'Review the writer.', risk: 'high' }], callouts: [] },
     lastRefusal: null,
     subtype: 'success',
     costUsd: 0.12,

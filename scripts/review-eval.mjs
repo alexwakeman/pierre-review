@@ -11,9 +11,9 @@
 //   node scripts/review-eval.mjs --cases … --score ~/.limn/review-eval/results/<file>.json   # re-score only
 //
 // THE CASES FILE lives OUTSIDE the repo (it describes a team's private code):
-//   { "cases": [ { "id": "564", "prId": 192207, "name": "bng-metric-backend#564",
+//   { "cases": [ { "id": "564", "prId": 192207, "name": "ledger-metric-backend#564",
 //       "issues": [ { "id": "units-zero", "severity": "warning", "title": "…",
-//                     "path": "recompute-created-hedgerow-edit",          // optional regex on the path
+//                     "path": "recompute-created-invoice-edit",          // optional regex on the path
 //                     "all": ["units", "\\b0\\b|zero", "null|incomplete"] } ] } ] }
 // A finding MATCHES an issue when its path matches `path` (if given) and its title + body match EVERY
 // regex in `all` (case-insensitive). Unmatched findings are listed, so the patterns can be refined

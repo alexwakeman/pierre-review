@@ -4,12 +4,12 @@ import { parseGitRemote, pickRemote, remotesFromGitConfig } from './remote.js';
 
 describe('parseGitRemote', () => {
   it.each([
-    ['git@github.com:DEFRA/bng-metric-backend.git', 'defra/bng-metric-backend'],
-    ['git@github.com:DEFRA/bng-metric-backend', 'defra/bng-metric-backend'],
-    ['ssh://git@github.com/DEFRA/bng-library.git', 'defra/bng-library'],
-    ['ssh://git@github.com:22/DEFRA/bng-library', 'defra/bng-library'],
-    ['https://github.com/DEFRA/bng-metric-docs.git', 'defra/bng-metric-docs'],
-    ['https://github.com/DEFRA/bng-metric-docs/', 'defra/bng-metric-docs'],
+    ['git@github.com:FINCO/ledger-metric-backend.git', 'finco/ledger-metric-backend'],
+    ['git@github.com:FINCO/ledger-metric-backend', 'finco/ledger-metric-backend'],
+    ['ssh://git@github.com/FINCO/ledger-library.git', 'finco/ledger-library'],
+    ['ssh://git@github.com:22/FINCO/ledger-library', 'finco/ledger-library'],
+    ['https://github.com/FINCO/ledger-metric-docs.git', 'finco/ledger-metric-docs'],
+    ['https://github.com/FINCO/ledger-metric-docs/', 'finco/ledger-metric-docs'],
     ['https://x-access-token:ghp_secret@github.com/acme/api.git', 'acme/api'],
     ['git://github.com/acme/api.git', 'acme/api'],
     ['git@github-work:Acme/Api.git', 'acme/api'],
@@ -37,7 +37,7 @@ describe('remotes from a git config', () => {
     '[core]',
     '\trepositoryformatversion = 0',
     '[remote "upstream"]',
-    '\turl = git@github.com:DEFRA/upstream.git',
+    '\turl = git@github.com:FINCO/upstream.git',
     '[remote "origin"]',
     '\turl = "git@github.com:me/fork.git"',
     '\tfetch = +refs/heads/*:refs/remotes/origin/*',
@@ -49,7 +49,7 @@ describe('remotes from a git config', () => {
   it('reads each remote once, quoted or not, and ignores other sections', () => {
     const m = remotesFromGitConfig(config);
     expect([...m.entries()]).toEqual([
-      ['upstream', 'git@github.com:DEFRA/upstream.git'],
+      ['upstream', 'git@github.com:FINCO/upstream.git'],
       ['origin', 'git@github.com:me/fork.git'],
     ]);
   });

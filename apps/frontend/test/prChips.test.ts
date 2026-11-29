@@ -66,8 +66,8 @@ describe('the stack chip', () => {
 
 describe('the criteria chip', () => {
   const c: PrCriteriaCheck = {
-    ident: 'jira:x#BMD-7',
-    key: 'BMD-7',
+    ident: 'jira:x#FIN-7',
+    key: 'FIN-7',
     title: 'Story',
     reviewId: 1,
     met: 3,
@@ -80,13 +80,13 @@ describe('the criteria chip', () => {
   };
   it('"Criteria 3/4"; the ticket key only when the PR has several', () => {
     expect(criteriaChipText(c, false).label).toBe('Criteria 3/4');
-    expect(criteriaChipText(c, true).label).toBe('BMD-7 criteria 3/4');
-    expect(criteriaChipText(c, false).title).toMatch(/^BMD-7: 3 of 4 acceptance criteria met \(1 not met\)\. Checked /);
+    expect(criteriaChipText(c, true).label).toBe('FIN-7 criteria 3/4');
+    expect(criteriaChipText(c, false).title).toMatch(/^FIN-7: 3 of 4 acceptance criteria met \(1 not met\)\. Checked /);
   });
   it('met outside code changes counts as done on the chip, and is named apart in its title', () => {
     const o = criteriaChipText({ ...c, met: 2, metOutsideCode: 1 }, false);
     expect(o.label).toBe('Criteria 3/4');
-    expect(o.title).toMatch(/^BMD-7: 2 met \+ 1 outside code of 4 acceptance criteria \(1 not met\)\. Checked /);
+    expect(o.title).toMatch(/^FIN-7: 2 met \+ 1 outside code of 4 acceptance criteria \(1 not met\)\. Checked /);
   });
   it('says when the check read an older commit', () => {
     const o = criteriaChipText({ ...c, olderHead: true }, false);

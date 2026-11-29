@@ -39,8 +39,8 @@ let ctx: AgentContext;
 const pr: Record<string, number> = {};
 const postFinding = vi.fn(async () => ({ commentId: 'gh-1', postedCommentKind: 'pr_comment' as const }));
 
-const IDENT = 'jira:https://acme.atlassian.net/rest/api/3#BMD-7';
-const story = { title: 'Export', description: 'd', acceptanceCriteria: '- CSV\n- PDF', source: 'jira' as const, key: 'BMD-7' };
+const IDENT = 'jira:https://acme.atlassian.net/rest/api/3#FIN-7';
+const story = { title: 'Export', description: 'd', acceptanceCriteria: '- CSV\n- PDF', source: 'jira' as const, key: 'FIN-7' };
 const assessment: TicketAssessment = { alignment: 'partly_aligned', summary: null, criteria: [], missing: [], notRequested: [] };
 
 async function run(items: Array<{ ref: string; ownerPrId: number | null; title: string }>): Promise<number> {
@@ -50,7 +50,7 @@ async function run(items: Array<{ ref: string; ownerPrId: number | null; title: 
     accountId: 1,
     workspaceId: 1,
     ident: IDENT,
-    ticketKey: 'BMD-7',
+    ticketKey: 'FIN-7',
     ticketTitle: 'Export',
     originPrId: pr.api!,
     trigger: 'manual',
@@ -156,7 +156,7 @@ describe('POST /api/ticket-reviews/:id/post', () => {
     expect(call.prNumber).toBe(2);
     expect(call.reviewHeadSha).toBe('h_web');
     expect(call.prLevel).toBe(true);
-    expect(call.finding.body).toContain('**BMD-7 story check** on h_web: 2 gaps.');
+    expect(call.finding.body).toContain('**FIN-7 story check** on h_web: 2 gaps.');
     expect(call.finding.body).toContain('**AC2 · Not met:** PDF');
     expect(call.finding.body).toContain('**AC3 · Not met:** XLS');
     // AC1 has no owner: it targets the VIEWED PR (api), not this one.

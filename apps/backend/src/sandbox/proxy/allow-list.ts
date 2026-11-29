@@ -1,6 +1,6 @@
 // THE SANDBOX ALLOW-LIST (docs/SANDBOX.md § The allow-list). A session's effective list is the UNION of
 //
-//   1. the DEFAULTS below (finalised from spike 4's log: what a real workspace — BNG — needed);
+//   1. the DEFAULTS below (finalised from spike 4's log: what a real workspace — LEDGER — needed);
 //   2. the provider's hosts, ONLY when its credential is in the sandbox (`token-in-sandbox` mode). With
 //      INJECTED credentials (the shipped mode, spike 3) the model is reached through the proxy's own
 //      injector port, so the provider host is NOT on the forward list at all;

@@ -674,7 +674,7 @@ export function PrDetail({
     [prTickets],
   );
   const storyTabVisible = storyTickets.length > 0;
-  // EVERY STORY IS ITS OWN TAB ("Story BMD-1182", "Story BMD-1190"), all at the end of the strip. The
+  // EVERY STORY IS ITS OWN TAB ("Story FIN-1182", "Story FIN-1190"), all at the end of the strip. The
   // store and the URL hold one tab id, `story`; which story it shows is local (the first by default),
   // so a reload or a shared link opens the first.
   const [storyIndex, setStoryIndex] = useState(0);

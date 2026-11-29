@@ -50,8 +50,8 @@ describe('the chunker', () => {
 
 describe('the MATCH expression', () => {
   it('quotes plain terms and OR-joins them; FTS5 syntax never survives', () => {
-    expect(ftsMatchQuery('The "hedgerow" NEAR(condition*, 3) col:value AND NOT (x OR y) ^start')).toBe(
-      '"hedgerow" OR "near" OR "condition" OR "col" OR "value" OR "start"',
+    expect(ftsMatchQuery('The "invoice" NEAR(condition*, 3) col:value AND NOT (x OR y) ^start')).toBe(
+      '"invoice" OR "near" OR "condition" OR "col" OR "value" OR "start"',
     );
     expect(ftsMatchQuery('a an the -- ** ()')).toBe('');
     // Every term is letters/digits only, so a quote can never be closed early.

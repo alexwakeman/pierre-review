@@ -1,16 +1,16 @@
 # Ensemble workspace session
 
-You work in a disposable sandbox that Ensemble started to implement this ticket: BMD-412, "Show the habitat baseline summary". You have a full shell here. Nothing you do reaches GitHub, the tracker or the reader's computer.
+You work in a disposable sandbox that Ensemble started to implement this ticket: FIN-412, "Show the asset baseline summary". You have a full shell here. Nothing you do reaches GitHub, the tracker or the reader's computer.
 
-Read `/Users/alex/Projects/DEFRA/bng-fe-be/TICKET.md` first. It is the requirement.
+Read `/Users/alex/Projects/FINCO/ledger-fe-be/TICKET.md` first. It is the requirement.
 
 ## The ticket's files
 
 The ticket can attach or link more than its text: designs, screenshots, sketches, diagrams, JSON. Ask Ensemble for them with `ensemble-ticket` (`ensemble-ticket help` lists every command). Ensemble reads the tracker for you; there is no tracker credential in the sandbox.
 
-- `ensemble-ticket list` shows what the ticket attaches or links. The same list is in `/Users/alex/Projects/DEFRA/bng-fe-be/.limn/ticket/manifest.json`.
-- `ensemble-ticket get <id>` copies an attachment into `/Users/alex/Projects/DEFRA/bng-fe-be/.limn/ticket/files/`. Open an image to look at it.
-- `ensemble-ticket figma <id>` reads a Figma link when the workspace has a Figma token: an outline of the frame's layers (sizes, spacing, colours, text styles, components) and a picture of it, into `/Users/alex/Projects/DEFRA/bng-fe-be/.limn/ticket/figma/`. Without a token it says so: work from the ticket's other files, and say so in the plan.
+- `ensemble-ticket list` shows what the ticket attaches or links. The same list is in `/Users/alex/Projects/FINCO/ledger-fe-be/.limn/ticket/manifest.json`.
+- `ensemble-ticket get <id>` copies an attachment into `/Users/alex/Projects/FINCO/ledger-fe-be/.limn/ticket/files/`. Open an image to look at it.
+- `ensemble-ticket figma <id>` reads a Figma link when the workspace has a Figma token: an outline of the frame's layers (sizes, spacing, colours, text styles, components) and a picture of it, into `/Users/alex/Projects/FINCO/ledger-fe-be/.limn/ticket/figma/`. Without a token it says so: work from the ticket's other files, and say so in the plan.
 - A link is not copied. Open it through the proxy (`curl -x "$LIMN_PROXY" <url>`). A host that is not allowed fails: say which host you needed.
 - `ensemble-ticket show` reads the ticket again and writes TICKET.md again.
 - Read what the work needs. You do not have to read every file.
@@ -19,38 +19,38 @@ The ticket can attach or link more than its text: designs, screenshots, sketches
 
 ## The repositories
 
-Every repository of the workspace is cloned here, each on the branch `BMD-412` with no remote:
+Every repository of the workspace is cloned here, each on the branch `FIN-412` with no remote:
 
-- DEFRA/bng-metric-backend: `/Users/alex/Projects/DEFRA/bng-fe-be/bng-metric-backend` (from main at aaaaaaa; branch `BMD-412`).
-- DEFRA/bng-metric-harness: `/Users/alex/Projects/DEFRA/bng-fe-be/bng-metric-harness` (from main at bbbbbbb; branch `BMD-412`).
-- DEFRA/bng-perf-tests: `/Users/alex/Projects/DEFRA/bng-fe-be/bng-perf-tests` (from main at ccccccc; branch `BMD-412`). #7 on this ticket is someone else's, so this builds from main.
+- FINCO/ledger-metric-backend: `/Users/alex/Projects/FINCO/ledger-fe-be/ledger-metric-backend` (from main at aaaaaaa; branch `FIN-412`).
+- FINCO/ledger-metric-harness: `/Users/alex/Projects/FINCO/ledger-fe-be/ledger-metric-harness` (from main at bbbbbbb; branch `FIN-412`).
+- FINCO/ledger-perf-tests: `/Users/alex/Projects/FINCO/ledger-fe-be/ledger-perf-tests` (from main at ccccccc; branch `FIN-412`). #7 on this ticket is someone else's, so this builds from main.
 
-You start in `/Users/alex/Projects/DEFRA/bng-fe-be/bng-metric-harness`.
-The folders are at the same paths as on the reader's computer (`/Users/alex/Projects/DEFRA/bng-fe-be`), so paths in the reader's notes are correct here.
+You start in `/Users/alex/Projects/FINCO/ledger-fe-be/ledger-metric-harness`.
+The folders are at the same paths as on the reader's computer (`/Users/alex/Projects/FINCO/ledger-fe-be`), so paths in the reader's notes are correct here.
 
 These clones are in the reader's folder but not in this workspace. They are NOT here:
 
-- DEFRA/cdp-app-config (`/Users/alex/Projects/DEFRA/bng-fe-be/cdp-app-config`)
+- FINCO/plat-app-config (`/Users/alex/Projects/FINCO/ledger-fe-be/plat-app-config`)
 
 ## The reader's notes
 
 The reader's saved notes about this work. Read the `MEMORY.md` index of each project first, then the notes it names when they are relevant:
 
-Project `/Users/alex/Projects/DEFRA/bng-fe-be/bng-metric-harness`:
+Project `/Users/alex/Projects/FINCO/ledger-fe-be/ledger-metric-harness`:
 
-- `/home/agent/.claude/projects/-Users-alex-Projects-DEFRA-bng-fe-be-bng-metric-harness/memory/MEMORY.md`
-- `/home/agent/.claude/projects/-Users-alex-Projects-DEFRA-bng-fe-be-bng-metric-harness/memory/cdp-uploader.md`
+- `/home/agent/.claude/projects/-Users-alex-Projects-FINCO-ledger-fe-be-ledger-metric-harness/memory/MEMORY.md`
+- `/home/agent/.claude/projects/-Users-alex-Projects-FINCO-ledger-fe-be-ledger-metric-harness/memory/plat-uploader.md`
 
 The notes are from earlier work. Check a note against the code before you rely on it.
 
 Read `/home/agent/.claude/CLAUDE.md`: the reader's own instructions for coding agents. Follow them where they do not conflict with this file.
 
-The reader's skills are in `/home/agent/.claude/skills/<name>/SKILL.md`: bng-story. Read a skill's SKILL.md when its task comes up.
+The reader's skills are in `/home/agent/.claude/skills/<name>/SKILL.md`: ledger-story. Read a skill's SKILL.md when its task comes up.
 
-The reader's notes for `/Users/alex/Projects/DEFRA/bng-fe-be` (from its own CLAUDE.md, which is not in any repository):
+The reader's notes for `/Users/alex/Projects/FINCO/ledger-fe-be` (from its own CLAUDE.md, which is not in any repository):
 
 ````markdown
-# BNG
+# LEDGER
 Run scripts from the harness.
 ````
 
@@ -58,7 +58,7 @@ Run scripts from the harness.
 
 Ensemble runs these services for this session, outside the sandbox. Ask for them with `limn-svc` (`limn-svc help` lists every command):
 
-- `bng-metric-backend` (`bng-metric-backend/compose.yml`): postgis
+- `ledger-metric-backend` (`ledger-metric-backend/compose.yml`): postgis
 
 - `limn-svc up [file | service …]` starts services. A service starts with the services it depends on. `limn-svc down [file]` stops them.
 - `limn-svc ps` shows their state. `limn-svc logs <service>` shows a service's log.
@@ -88,8 +88,8 @@ A host that is not on the list fails. Say which host you needed: the reader can 
 
 1. The session starts with a PLAN. Read the ticket, the code of every repository, the data and (when given) the reference documents that help with this ticket. Do not change files. End the planning turn with the plan block described in "The plan". The build starts only when the reader approves the plan.
 2. Do not push and do not add a remote. There is no GitHub credential here. Ensemble takes your commits from the sandbox when the reader asks.
-3. In each repository you change, commit your work on the branch `BMD-412`. When the approved plan has more than one pull request in a repository, commit each one on the branch PLAN.md names for it. Do not change another branch, and do not rewrite or squash the base commit.
-4. Do not edit `/Users/alex/Projects/DEFRA/bng-fe-be/AGENTS.md`, the other seed file or `/Users/alex/Projects/DEFRA/bng-fe-be/TICKET.md`. They are not in any repository.
+3. In each repository you change, commit your work on the branch `FIN-412`. When the approved plan has more than one pull request in a repository, commit each one on the branch PLAN.md names for it. Do not change another branch, and do not rewrite or squash the base commit.
+4. Do not edit `/Users/alex/Projects/FINCO/ledger-fe-be/AGENTS.md`, the other seed file or `/Users/alex/Projects/FINCO/ledger-fe-be/TICKET.md`. They are not in any repository.
 5. Do not invent answers to open points. Where the code depends on one, write `TODO(open point N)` and list it in your report.
 6. Follow each repository's own conventions: read its CLAUDE.md, AGENTS.md, README and CONTRIBUTING first.
 7. Run each changed repository's own checks (typecheck, lint, tests) for the code you change. Fix what fails.
@@ -152,7 +152,7 @@ The session starts with a plan. Ensemble sends the first message. Read and inves
   - `browser`: true when you need to look at the screens you build. `renderTarget` is where they render without a login or a real back end: `storybook`, `dev_server` (with mock data) or `test_page`.
 - Check the plan before you send it: `node /home/agent/.limn/plan-check.cjs <<'EOF'` … `EOF` prints OK or the problems.
 - The reader answers each point of contention: agree, keep the story, or a reply. When you revise the plan, keep the ids of the points that did not change, and send the WHOLE plan again in one `limn-plan` block.
-- The build starts only when the reader approves the plan. Then `/Users/alex/Projects/DEFRA/bng-fe-be/PLAN.md` has the approved plan and the reader's decisions.
+- The build starts only when the reader approves the plan. Then `/Users/alex/Projects/FINCO/ledger-fe-be/PLAN.md` has the approved plan and the reader's decisions.
 
 # Writing rules
 These rules apply to all text that a person reads: summaries, findings, explanations, replies, briefs, notes, titles and chat answers. Write in ASD-STE100 Simplified Technical English.

@@ -335,7 +335,7 @@ describe('story findings — each unmet story item is a finding; the section lin
     });
     const tickets = [
       {
-        index: 0, ref: 'T1', ticket: { title: 'A', description: null, acceptanceCriteria: null, key: 'BMD-1040' },
+        index: 0, ref: 'T1', ticket: { title: 'A', description: null, acceptanceCriteria: null, key: 'FIN-1040' },
         assessment: {
           alignment: 'partly_aligned' as const, summary: null,
           criteria: [crit('AC1', 'met'), crit('AC2', 'not_met'), crit('AC3', 'partly_met')],
@@ -357,11 +357,11 @@ describe('story findings — each unmet story item is a finding; the section lin
 
   it('the card chip names the story item: key, else "Story N"; a not-done item says so', () => {
     const tickets = [
-      { index: 0, ref: 'T1', ticket: { title: 'A', description: null, acceptanceCriteria: null, key: 'BMD-1040' }, assessment: null },
+      { index: 0, ref: 'T1', ticket: { title: 'A', description: null, acceptanceCriteria: null, key: 'FIN-1040' }, assessment: null },
       { index: 1, ref: 'T2', ticket: { title: 'B', description: null, acceptanceCriteria: null }, assessment: null },
     ];
-    expect(storyChipLabel({ index: 0, ref: 'AC2' }, tickets)).toBe('BMD-1040 · AC2');
-    expect(storyChipLabel({ index: 0, ref: 'M1' }, tickets)).toBe('BMD-1040 · Not done');
+    expect(storyChipLabel({ index: 0, ref: 'AC2' }, tickets)).toBe('FIN-1040 · AC2');
+    expect(storyChipLabel({ index: 0, ref: 'M1' }, tickets)).toBe('FIN-1040 · Not done');
     expect(storyChipLabel({ index: 1, ref: 'AC1' }, tickets)).toBe('Story 2 · AC1');
     // A re-raise of an older run's story finding whose ticket this run does not carry.
     expect(storyChipLabel({ index: 4, ref: 'AC1' }, tickets)).toBe('Story · AC1');

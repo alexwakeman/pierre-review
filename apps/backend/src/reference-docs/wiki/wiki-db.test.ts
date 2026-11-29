@@ -354,7 +354,7 @@ describe('restructuring: most of the tree leaves the page it was added from', ()
 
   it('pages that moved together under a new page are FOLLOWED there', async () => {
     const id = await addTree('40', 'Rules', ['41', '42', '43']);
-    wiki.pages.set('50', { id: '50', title: 'BNG Rules', parentId: null, version: 1, editedAt: new Date(), body: `The rules, moved.\n\n${words('moved', 30)}` });
+    wiki.pages.set('50', { id: '50', title: 'LEDGER Rules', parentId: null, version: 1, editedAt: new Date(), body: `The rules, moved.\n\n${words('moved', 30)}` });
     for (const c of ['41', '42', '43']) wiki.pages.get(c)!.parentId = '50';
     wiki.edit('40', 'See the sheet.');
     await listDue(id);
@@ -362,7 +362,7 @@ describe('restructuring: most of the tree leaves the page it was added from', ()
     const row = await waitIdle(1, id);
     expect(row.status).toBe('ready');
     const state = store.wikiStateOf(row.wiki)!;
-    expect(state).toMatchObject({ rootPageId: '50', rootTitle: 'BNG Rules', unreachableReason: null });
+    expect(state).toMatchObject({ rootPageId: '50', rootTitle: 'LEDGER Rules', unreachableReason: null });
     expect(state.rootUrl).toContain('pageId=50');
     expect((await pagesMod.listWikiPages(1, id)).map((p) => p.pageId).sort()).toEqual(['41', '42', '43', '50']);
   });

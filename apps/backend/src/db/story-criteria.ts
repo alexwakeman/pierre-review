@@ -132,7 +132,7 @@ export function acceptanceSectionOf(description: string | null | undefined, opts
   if (start < 0) return null;
   // A plain "For option 1:" line followed by a list is a SUB-LABEL inside the section, not the next
   // section: it is carried onto each of its own list items ("For option 1: …"), so two options'
-  // criteria stay told apart. Treating it as a section end read BMD-1042's six criteria as none.
+  // criteria stay told apart. Treating it as a section end read FIN-1042's six criteria as none.
   const nextBullet = (from: number): Bullet | null => {
     for (let j = from; j < lines.length; j += 1) {
       if (lines[j]!.trim() !== '') return bulletOf(lines[j]!, opts.jira);

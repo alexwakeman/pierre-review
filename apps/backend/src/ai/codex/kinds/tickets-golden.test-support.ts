@@ -46,7 +46,7 @@ const outsideBlock: tr.PromptOutsideBlock = {
 
 /** Every prompt of the stream, by name, rendered for `t`'s provider. */
 export function ticketsPrompts(t: PromptTools): Record<string, string> {
-  const ticket = { key: 'BMD-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV' };
+  const ticket = { key: 'FIN-1', title: 'Export', description: 'd', acceptanceCriteria: '- CSV' };
   const args = {
     ticket,
     members: [member(1), member(2, { checkedOut: false, worktreePath: null })],

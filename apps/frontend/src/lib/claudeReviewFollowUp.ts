@@ -693,7 +693,7 @@ export function storyFindingIdFor(
 }
 
 /**
- * The chip on a story finding's card: "BMD-1040 · AC2", "Story 2 · Not done". The story's name
+ * The chip on a story finding's card: "FIN-1040 · AC2", "Story 2 · Not done". The story's name
  * comes from the run's own ticket list; a ticket missing from it (a re-raise of an older run's
  * story finding) reads "Story".
  */

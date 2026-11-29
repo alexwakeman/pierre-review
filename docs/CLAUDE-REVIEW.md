@@ -208,7 +208,7 @@ stored; the ladder is read at call time, so an env change takes effect on the ne
     header says how many are "under User stories". Met criteria are one compact line (tick · ref ·
     text · path); "Not asked for" is a compact informational list. A run stored before story
     findings has no card to show, so its unmet rows fall back to read-only rows. A story finding
-    no story can place keeps the `storyChipLabel` chip ("BMD-1040 · AC2") in the Findings list —
+    no story can place keeps the `storyChipLabel` chip ("FIN-1040 · AC2") in the Findings list —
     see § User stories → story results are findings. A finding linked to
     a still-open earlier comment wears "Not addressed since last review" / "Partly addressed since
     last review" and sorts first within its severity; one that repeats a comment already posted on
@@ -1082,7 +1082,7 @@ pushed").
 
 Repos of ONE workspace the reader reviews together — a frontend and its backend. A DEEP review of a PR
 in one reads the matching change in each related repo, read-only, beside the ticket peers. Asked for
-after a review of `bng-metric-frontend#418` missed a bug only the backend branch of the same name
+after a review of `ledger-metric-frontend#418` missed a bug only the backend branch of the same name
 showed.
 
 - **The setting** (Settings → Workspace → Related repos, `RelatedReposSection`; shown on
@@ -1117,13 +1117,13 @@ the partner) to toggle the DRAFT. An `aria-hidden` SVG draws a
   `fetchBranchHeadSha`, only when 1 and 2 found nothing; never the default branch) → "Companion
   branch"; (4) the DEFAULT BRANCH → "Reference: default branch". Closed PRs and other accounts' rows
   never match. DB only apart from rule 3. Never throws.
-- ⚠ **Rule 2's keys are GUARDED** (`sharedTicketKeys`). A lower-case branch key (`bmd-1048-…`) is the
+- ⚠ **Rule 2's keys are GUARDED** (`sharedTicketKeys`). A lower-case branch key (`fin-1048-…`) is the
   same shape as an ordinary `fix-2-login` / `node-18` branch — the tracker's largest false-positive
   source. With the workspace tracker's project keys set (`workspace_trackers.project_keys`), only
   those prefixes count, in any case, title or branch (exact). Without them, the branch is read
   upper-cased but a shared key counts only when at least ONE of the two PRs writes it in upper case in
-  its TITLE, as the tracker reads a title. So `fix-2-login` never matches `fix-2-timeout`, and the BMD
-  case (`BMD-1048: …` in the frontend title, `bmd-1048-…` as the backend branch) still does.
+  its TITLE, as the tracker reads a title. So `fix-2-login` never matches `fix-2-timeout`, and the FIN
+  case (`FIN-1048: …` in the frontend title, `fin-1048-…` as the backend branch) still does.
 - **The peers** (`manager.ts` `reviewPeersFor`): related CHANGES (1–3) lead, with a ticket peer that
   sits IN a related repo beside them; then the other ticket peers as before, then default-branch
   REFERENCES; ONE cap, `TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW` (still 4: each peer is a full checkout
@@ -1145,7 +1145,7 @@ the partner) to toggle the DRAFT. An `aria-hidden` SVG draws a
   repository as it stands, read only to see what this PR calls or is called by.
 - **What was read** (`claude_reviews.peers_read`, `RunReviewResult.peersCheckedOut`): only the peers
   that checked out; served as `ClaudeReview.alsoRead` (2026-11-03: no longer shown on the AI Review
-  tab; `reviewPeerReadLabel` still words it, "acme/api#21, acme/infra @ bmd-1048-…").
+  tab; `reviewPeerReadLabel` still words it, "acme/api#21, acme/infra @ fin-1048-…").
 - **The replies pass reads them too** (2026-10-29): the SAME `reviewPeersFor` peers, checked out the
   same way, as read roots on both providers, under "## Related code in other repositories" (the same
   per-peer blocks, `pushRelatedPeerBlocks`; its own short intro, so the PR-review goldens are
@@ -1238,7 +1238,7 @@ summary; commits are never summarised one by one. It never moves the verdict.
 
 ## Data, not only code (2026-10-26)
 
-An Opus-vs-Astra comparison on five BNG PRs found that every bug BOTH models missed was a DATA-lifecycle
+An Opus-vs-Astra comparison on five LEDGER PRs found that every bug BOTH models missed was a DATA-lifecycle
 bug: a value one side writes that the other side cannot read back ("30+" vs ">30"), stored values outside
 a filtered list wiped on Save, 0 stored where "no value" was meant. The prompts pointed reviewers at CODE
 contracts only. So (both providers — Codex renders the same text):
@@ -1677,7 +1677,7 @@ which replies count), `follow-up.ts` (`judgeReplyReport`, the gate), `auto-resol
 
 #### PR-level findings: a PR comment, no thread (2026-11-09)
 
-**Why (PR DEFRA/bng-metric-template#12, local 221266):** a Codex blocker that could not be placed on a
+**Why (PR FINCO/ledger-metric-template#12, local 221266):** a Codex blocker that could not be placed on a
 line was posted as a PR COMMENT. The author answered it (and the story check) in ONE later PR comment
 that neither linked nor quoted it. The next review re-judged the blocker on the code alone, repeated
 the claim the reply rebutted, and said only "Not approved: a blocker is still open." Every rule above
@@ -1799,7 +1799,7 @@ JUST the replies, cheaply, at the current head. Pure half `claude-review/replies
   schema in `ai/result-schemas.ts`): `reply_accepted` (+ `acceptKind`) / `reply_disputed` /
   `not_checked`, each through THE SAME GATE, `judgeReplyReport` (a deferred blocker is disputed…).
 - **Related code** (2026-10-29; PR 188673 left a frontend warning `not_checked` because the reply's
-  fix was in `bng-metric-backend#556` and the pass read only the frontend). The pass now reads, READ
+  fix was in `ledger-metric-backend#556` and the pass read only the frontend). The pass now reads, READ
   ONLY, beside the PR's own worktree: (1) the RELATED REPOS' peers a full review of the PR reads
   (`reviewPeersFor`, refs `X1…`, § Related repos); (2) at most `REPLIES_LINKED_PR_MAX` (2) PULL
   REQUESTS A JUDGED REPLY LINKS TO (`replies-linked-prs.ts`, refs `L1…`): a GitHub PR URL,
@@ -2337,7 +2337,7 @@ table, the routes' paths, the queue and the `SEQUENCE_DIAGRAM_*` env names keep 
   account-wide `SEQUENCE_DIAGRAM_DAILY_CAP` was removed 2026-11-24). A no-code change is STORED as a `refused/no_code` row (no model, no cost)
   so the pane can say why and the same head is never judged twice.
 - ⚠ **A REDRAW IS LIMITED** (2026-10-28: one story drawn 11 times and one PR 9 times spent the cap of
-  30 by 14:52; every later review drew nothing, silently, and BMD-1086 never got a story design). A
+  30 by 14:52; every later review drew nothing, silently, and FIN-1086 never got a story design). A
   subject drawn before — a story with the SAME pull requests (`persist.ts` `subjectDrawHistory`
   compares the newest drawn row's members) — is a REDRAW: at most `SEQUENCE_DIAGRAM_SUBJECT_DAILY_DRAWS`
   (2, its first draw included) counted review rows per subject per UTC day (`redraw_limit`). A first
@@ -2851,7 +2851,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   `stopped` (reason `'stopped'`, "No automatic story check — you stopped it") until a change AFTER its
   `completed_at` (a push, join, merge, ticket edit or comment). A stopped RUNNING run kept its fingerprint. Every queued run stores its `cause` (`ticket_reviews.cause`: `first` ·
   `pushed` — only when nothing but heads moved · `joined` · `left` · `merged` · `story_edited`).
-- **The automatic story check's clock** (2026-11-09, BMD-1175). ONE pure rule,
+- **The automatic story check's clock** (2026-11-09, FIN-1175). ONE pure rule,
   `review/ticket-review/auto-plan.ts` `ticketAutoCheckPlan`, read from STORED rows by ONE reader
   (`auto-inputs.ts` `loadTicketAutoState`) — the sweeper acts on it and the states route shows it
   (`TicketReviewState.autoCheck`), so the time the reader is promised is the time kept, across a
@@ -2909,7 +2909,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   An item's target is `owner_pr_id` (Claude's `expectedIn` member), else the viewed PR; the SPA shows
   ONE "Post N gaps to <PR>" button per target (`lib/ticketReview.ts` `storyGapGroups`, the server's
   own selection, so N is what goes in), and the per-item Post buttons are GONE. Pinned to the head
-  the run judged (`HeadMoved` otherwise). The body (`storyGapsCommentBody`): "**BMD-7 story check**
+  the run judged (`HeadMoved` otherwise). The body (`storyGapsCommentBody`): "**FIN-7 story check**
   on abc1234: 3 gaps." then one block per criterion gap ("**AC2 · Not met:** <criterion>", the file line when it
   belongs in that PR, the explanation), then the missing items under "#### Asked for outside the
   criteria", each "**<title>**" with no M-code (`criteriaFirst` orders them so), then — auto only, when that kind is on — "#### Not asked for"
@@ -2977,8 +2977,8 @@ and Claude assesses EACH ON ITS OWN**; the screen renders one section per ticket
     a missing piece blocks the change is the reader's call.
   - **Title** = the criterion's text / the gap's title. **Body** = Claude's explanation ALONE (`''`
     when there is none). ⚠ **The story line is added at POST time, never stored**: shared
-    `storyCommentLead(finding, review.tickets)` builds `BMD-1040 · AC2 (not met): <criterion>` (a
-    story with no key is `Story N`; a gap reads `BMD-1040 · Not done: <title>`; one line, defanged
+    `storyCommentLead(finding, review.tickets)` builds `FIN-1040 · AC2 (not met): <criterion>` (a
+    story with no key is `Story N`; a gap reads `FIN-1040 · Not done: <title>`; one line, defanged
     against @-mention pings), the routes pass it as `storyLead` (`PostReviewFinding.storyLead?`,
     optional) and `findingCommentBody` / `prLevelFindingBody` put it FIRST —
     single post and Submit review alike — so GitHub (where the title is not posted) still names the
@@ -3065,7 +3065,7 @@ and Claude assesses EACH ON ITS OWN**; the screen renders one section per ticket
   dropdown; else blank, leaving the box untouched. The chosen field fills the box at once. ⚠ **The token that counts is the one on the workspace that OWNS the
   PR's repo**, not the workspace being viewed (`?workspace=` is only the viewer's scope): when a Jira
   ticket is detected but that workspace has no token, the panel names it ("add a Jira API token in
-  Settings for the BNG workspace") instead of silently showing no button. ⚠ The route re-runs detection and refuses a key the PR does not carry,
+  Settings for the LEDGER workspace") instead of silently showing no button. ⚠ The route re-runs detection and refuses a key the PR does not carry,
   so the saved token can read only tickets this workspace's PRs name. Settings, token storage and
   SSRF rules: [TRACKERS.md](TRACKERS.md) and [SECURITY.md](SECURITY.md).
 - **Posted only on request**, as findings (above): nothing reaches GitHub until the reader posts a
@@ -3435,7 +3435,7 @@ auto-review switch, with an ⓘ). Code: `review/claude-review/team-claim.ts` (th
   out. `staleTeammateLine` still sees the author's live line (it is never released as expired), and the
   reconciler's tab refresh folds with the author too, so no "Carol reviewed this commit" row is kept.
   ⚠ **A HOLDER WHOSE REVIEW IS ALREADY ON GITHUB HAS FINISHED** (2026-11-05; `decideTeamClaim`'s
-  `posted`, `withPostedReviews`). Real: PR 207914 (DEFRA/bng-metric-backend#592, head 9fbcc68) —
+  `posted`, `withPostedReviews`). Real: PR 207914 (FINCO/ledger-metric-backend#592, head 9fbcc68) —
   robin-dunn's Ensemble POSTED its review at 12:02 but never wrote its "reviewed" line, so our Ensemble waited
   for the lease until 12:27. Now a teammate's Ensemble review AT THIS HEAD for this provider that sync has
   already imported (`postedTeammateReviewsAtHead`: `claude_reviews.kind = 'teammate'`, the marker's own
@@ -4057,7 +4057,7 @@ auto-posting: claim before any GitHub write, never retried.
   head yet, the reason goes out alone instead of the skip.
 - ⚠ **WHAT IS ALREADY ON GITHUB — ONE ANSWER FOR THE TAB, BOTH POST ROUTES AND AUTO-POSTING**
   (`claude-review/posted-state.ts`, applied inside `getClaudeReviewById`; DB-only). Measured on PR 4
-  of DEFRA/bng-metric-template (2026-10-14): GitHub answered an auto post's review POST with **422
+  of FINCO/ledger-metric-template (2026-10-14): GitHub answered an auto post's review POST with **422
   "An internal error occurred" AND PUBLISHED THE REVIEW**, so the run read `failed`; and a re-raise
   (`prior_finding_id`) of an auto-posted nit, which auto-posting rightly skipped, showed a Post
   button. The reader posted both again by hand. Three nets now: (1) the seam reads a failed review
@@ -4643,7 +4643,7 @@ The reader's OWN block is the other path (§ Auto-posting, the lift).
 
 ## Still-open points (2026-11-05)
 
-**Why (PR DEFRA/bng-metric-frontend#454, local 207912):** a teammate's Ensemble auto review posted COMMENT
+**Why (PR FINCO/ledger-metric-frontend#454, local 207912):** a teammate's Ensemble auto review posted COMMENT
 with "Not approved: Claude didn’t approve. The change is sound and close to ready to merge, with one
 open point from the previous review." Its marker judged all 9 earlier comments `:a`, it posted no
 inline comment and reopened nothing — the PR author could not find the "open point" anywhere. RULE:
@@ -5393,7 +5393,7 @@ names (`knownTicketsFor`, account-predicated, same tracker site):
 - ⚠ **This sprint no longer raises the issues** (2026-10-12: the chips, findings, highlights and checks
   were "not actually useful" and left with the sprint GRAPH). They lived on in the story report's
   rates and points — REMOVED 2026-10-18, so nothing consumes them now (§ Story report).
-- ⚠ **BLOCKED IS REAL BLOCKERS ONLY** (2026-10-11, the review of all 42 BNG sprint tickets: of 63
+- ⚠ **BLOCKED IS REAL BLOCKERS ONLY** (2026-10-11, the review of all 42 LEDGER sprint tickets: of 63
   dependency items, 13 were done tickets, 15 tickets of unknown status, 14 open and 21 had no ticket,
   mostly inputs — Figma nodes, spreadsheets, reference files). `isRealStoryBlocker` (shared) keeps an
   unfinished ticket or an open decision and drops done tickets and every other text kind with no ticket
@@ -5421,7 +5421,7 @@ names (`knownTicketsFor`, account-predicated, same tracker site):
   `noCriteriaFound`), never folded in.
 - Every sentence (chip detail, bullet) is TEMPLATED (`storyIssueChipText`, `storyIssueBullet`): the
   label's short phrases sit inside them as data. Bullets show three items (two criteria), then "and N
-  more": "Criterion 3: no expected result · …", "Waits on BMD-568 cookie banner (To Do) · BMD-9 (status
+  more": "Criterion 3: no expected result · …", "Waits on FIN-568 cookie banner (To Do) · FIN-9 (status
   unknown) · Sign-off on the copy, product owner, no ticket".
 
 ## Story report (Reports → Stories) — REMOVED 2026-10-18

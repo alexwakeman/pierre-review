@@ -59,7 +59,7 @@ const ftsOk = (): void => {
   // trigger passes).
   client.rawSqlite.prepare(`insert into reference_doc_chunks_fts(reference_doc_chunks_fts, rank) values ('integrity-check', 1)`).run();
 };
-const ftsRows = (): number => (client.rawSqlite.prepare(`select count(*) n from reference_doc_chunks_fts where reference_doc_chunks_fts match '"hedgerow" OR "refund" OR "invoice" OR "trading"'`).get() as { n: number }).n;
+const ftsRows = (): number => (client.rawSqlite.prepare(`select count(*) n from reference_doc_chunks_fts where reference_doc_chunks_fts match '"invoice" OR "refund" OR "invoice" OR "trading"'`).get() as { n: number }).n;
 const paths = (r: Awaited<ReturnType<typeof retrieve.retrieveSections>>): string[] | null => (r == null ? null : r.map((s) => s.path));
 
 let guideId = 0;
@@ -94,48 +94,48 @@ afterAll(async () => {
 describe('indexing and search', () => {
   it('nothing indexed yet ⇒ null, so the caller falls back', async () => {
     guideId = await builtDoc(1, wsA, 'guide', 'Metric guide', [
-      [sec('guide', 1, 'Hedgerows', 'How hedgerows are scored.'), 'A hedgerow lost on site is replaced by planting a longer hedgerow nearby.'],
-      [sec('guide', 2, 'Trading rules'), 'A medium distinctiveness habitat must be replaced within the same broad group.'],
+      [sec('guide', 1, 'Invoices', 'How invoices are scored.'), 'A invoice lost on site is replaced by planting a longer invoice nearby.'],
+      [sec('guide', 2, 'Trading rules'), 'A medium distinctiveness asset must be replaced within the same broad group.'],
     ]);
-    expect(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'hedgerows', k: 5 })).toBeNull();
+    expect(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'invoices', k: 5 })).toBeNull();
   });
 
   it('cuts the files into passages and finds sections by stemmed words, best first', async () => {
     expect(await chunks.indexDocChunks(1, guideId)).toBe(2);
-    const r = await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'What happens when hedgerows are LOST?', k: 5 });
-    expect(paths(r)).toEqual(['guide/sections/01-hedgerows.md']);
-    expect(r![0]!.passage).toContain('Metric guide › Hedgerows\nHow hedgerows are scored.\n\nA hedgerow lost');
+    const r = await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'What happens when invoices are LOST?', k: 5 });
+    expect(paths(r)).toEqual(['guide/sections/01-invoices.md']);
+    expect(r![0]!.passage).toContain('Metric guide › Invoices\nHow invoices are scored.\n\nA invoice lost');
     expect(paths(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'quantum chromodynamics', k: 5 }))).toEqual([]);
     expect(paths(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: '"); drop table x; --', k: 5 }))).toEqual([]);
     ftsOk();
   });
 
   it("never returns another account's or another workspace's passages", async () => {
-    await chunks.indexDocChunks(2, await builtDoc(2, wsB, 'guide', 'B guide', [[sec('guide', 1, 'Hedgerows'), 'B hedgerow text.']]));
-    await chunks.indexDocChunks(1, await builtDoc(1, wsA2, 'other', 'Other', [[sec('other', 1, 'Hedgerows'), 'Second workspace hedgerow text.']]));
-    const a = await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'hedgerow', k: 10 });
+    await chunks.indexDocChunks(2, await builtDoc(2, wsB, 'guide', 'B guide', [[sec('guide', 1, 'Invoices'), 'B invoice text.']]));
+    await chunks.indexDocChunks(1, await builtDoc(1, wsA2, 'other', 'Other', [[sec('other', 1, 'Invoices'), 'Second workspace invoice text.']]));
+    const a = await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'invoice', k: 10 });
     expect(a!.every((s) => s.docId === guideId)).toBe(true);
     // A's account naming B's workspace finds nothing; B's own read sees B's (mutation check).
-    expect(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsB, query: 'hedgerow', k: 10 })).toBeNull();
-    expect(paths(await retrieve.retrieveSections({ accountId: 2, workspaceId: wsB, query: 'hedgerow', k: 10 }))).toEqual(['guide/sections/01-hedgerows.md']);
+    expect(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsB, query: 'invoice', k: 10 })).toBeNull();
+    expect(paths(await retrieve.retrieveSections({ accountId: 2, workspaceId: wsB, query: 'invoice', k: 10 }))).toEqual(['guide/sections/01-invoices.md']);
   });
 
   it('only the current build counts, and a re-index replaces the passages whole', async () => {
     const before = await count(`where doc_id = ${guideId}`);
     // A rebuild moved built_at: the old passages no longer count until re-indexed.
     client.rawSqlite.prepare(`update reference_docs set built_at = built_at + 5 where id = ?`).run(guideId);
-    expect(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'hedgerow', k: 5 })).toBeNull();
+    expect(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'invoice', k: 5 })).toBeNull();
     expect((await chunks.docsNeedingChunks()).map((d) => d.id)).toEqual([guideId]);
     expect(await chunks.backfillDocChunks()).toBe(1);
     expect(await count(`where doc_id = ${guideId}`)).toBe(before);
-    expect(paths(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'hedgerow', k: 5 }))).toEqual(['guide/sections/01-hedgerows.md']);
+    expect(paths(await retrieve.retrieveSections({ accountId: 1, workspaceId: wsA, query: 'invoice', k: 5 }))).toEqual(['guide/sections/01-invoices.md']);
     expect(await chunks.docsNeedingChunks()).toEqual([]);
     ftsOk();
   });
 
   it('the per-document cap keeps a second document in a short list', async () => {
     specId = await builtDoc(1, wsA, 'spec', 'Import spec', [
-      [sec('spec', 1, 'Trading one'), 'Trading rule: medium habitat trading within the broad group. Trading again.'],
+      [sec('spec', 1, 'Trading one'), 'Trading rule: medium asset trading within the broad group. Trading again.'],
       [sec('spec', 2, 'Trading two'), 'Trading rule two: trading up is allowed. Trading trading.'],
       [sec('spec', 3, 'Trading three'), 'Trading rule three: trading trading trading.'],
     ]);

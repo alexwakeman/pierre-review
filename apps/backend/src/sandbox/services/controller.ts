@@ -40,7 +40,7 @@ export interface ServiceStackConfig {
   repoPath: string;
   /** The compose file inside the repository. */
   file: string;
-  /** `bng-metric-backend/compose.yml`, for people. */
+  /** `ledger-metric-backend/compose.yml`, for people. */
   from: string;
   egress: readonly string[];
 }
@@ -107,7 +107,7 @@ export function supportsSubpath(serverVersion: string | null | undefined): boole
   return m ? Number(m[1]) >= 26 : true;
 }
 
-/** Make a stack key from a repository name: `DEFRA/bng-metric-backend` → `bng-metric-backend`. */
+/** Make a stack key from a repository name: `FINCO/ledger-metric-backend` → `ledger-metric-backend`. */
 export function stackKeyFor(repo: string, taken: ReadonlySet<string>): string {
   const base = (repo.split('/').pop() ?? 'stack').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'stack';
   let key = base.slice(0, 40);

@@ -529,7 +529,7 @@ One sidebar, one slim top bar, the page (`components/shell/`, docs/redesign/DESI
   loosen it) or "Unassigned" when the status is known / right: a quiet roll-up over the stack's
   cards from fields they already carry ("N failing CI · N changes requested · N ready to merge",
   `stackRollup`, zero parts omitted) · "N PRs". **Rules**: a PR naming two tickets sits in BOTH
-  stacks and each copy says "Also in BMD-1040" — a button that scrolls to that stack and focuses
+  stacks and each copy says "Also in FIN-1040" — a button that scrolls to that stack and focuses
   it; the header's "N open" still counts each PR ONCE. PRs with no ticket go in a
   final dashed "No ticket" stack. Inside a stack the card's own ticket row is GONE (the header says
   it). **The Sort menu orders the PRs WITHIN each stack** (the list is sorted first, then grouped
@@ -1096,12 +1096,12 @@ OPENED, never on mount of the PR. Listed only while the PR names a ticket Ensemb
 (`TicketRef.ident` — the SAME `storyTickets` the header's "Open story" menu item and ⌘K's "Open the KEY
 story" read; no ident, no tab, no fetch), and LAST in the strip so the 1–9 keys of the tabs before it
 never move. A stale `?prTab=story` on a PR naming none renders Overview, DERIVED (`effectiveTab`). Each tab
-names its ticket ("Story BMD-1182"), and a PR naming SEVERAL stories gets ONE TAB EACH (strip ids
+names its ticket ("Story FIN-1182"), and a PR naming SEVERAL stories gets ONE TAB EACH (strip ids
 `story:<index>`, 2026-10-31); the store and URL keep the one id `story`, which story is local state (the
 first after a reload or from a link). "Open story tab"
 (and the "…" menu's "Open story", kept) opens the full story tab through `useOpenStory`. The body's
 layout measures THIS pane: two columns full-screen on a wide screen, one in the PR drawer (`oneColumn`,
-below) or on a phone. ⌘K lists each with the other PR tabs ("Story BMD-1182 (this pull request)"). It mounts the
+below) or on a phone. ⌘K lists each with the other PR tabs ("Story FIN-1182 (this pull request)"). It mounts the
 body `embedded`: `StoryLayout` takes `STORY_RAIL_EMBEDDED` (`startSection: null`, so the rail starts
 level with the ticket's header, as the AI Review tab's does — the story tab's rail starts at its Story
 section, below the page header), and while the rail is drawn the story has NO card tone and the header
@@ -1995,7 +1995,7 @@ reappears.
   reads ticket coverage through ONE batched `useTicketReviewStates(idents)`** (`POST
   /api/ticket-reviews/states`), never per card; it polls only while a state is `running`. The ident
   is built client-side with shared `jiraApiRoot` on the browse link — the plugin's own fold. Card
-  pills ("BMD-1 · 4 of 6 met") come from those states, not from PR-review rows, and a card inside a
+  pills ("FIN-1 · 4 of 6 met") come from those states, not from PR-review rows, and a card inside a
   ticket stack skips the stack's own ticket. The start mutation key is `['ticket-review-start',
   ident]`, shared by the pane and the stack.
   - ⚠ **ONE STORY SECTION.** The old "User stories" section is DELETED: an older PR review's story
@@ -2077,7 +2077,7 @@ reappears.
   "Not done"), and the Findings list drops them (`placeStoryFindings(findings, tickets).placed`).
   Met criteria are a compact line; "Not asked for" a compact list; a run stored before story
   findings falls back to read-only rows. A story finding no story places stays in the list with
-  `storyChipLabel` ("BMD-1040 · AC2"). One with no file (`path: ''`) shows a "PR comment" chip and
+  `storyChipLabel` ("FIN-1040 · AC2"). One with no file (`path: ''`) shows a "PR comment" chip and
   no code anchor. "See it below" is DELETED (the card is right there).
 - **Every section of the Claude Review pane is ONE shell, `ReviewSection`** (`ReviewSection.tsx`):
   bordered rounded box, tinted header band = sentence-case title (one size) + count pills + ⓘ +
@@ -3046,7 +3046,7 @@ the list, in a second bordered box: "Not in a tag yet" (`notTagged`: only open P
 (`releaseHolders`, always shown). A card: `ticketMark` (✓ · ✗ `CloseIcon` · ⊘ `SkipIcon` amber · ? `QuestionIcon`, dashed
 card · part-circle), key, title, `ticketCardStatus`, "merged 23 Oct" (`ticketMergedWords`: the newest `mergedAt`, from `ticketLatest`),
 the latest tag per repo (`repoTagWords`) and ONE line
-(`ticketCardLine`: "Waits on BMD-1061: In Code Review" + "Show BMD-1061", which scrolls to and opens the holder
+(`ticketCardLine`: "Waits on FIN-1061: In Code Review" + "Show FIN-1061", which scrolls to and opens the holder
 card; "9 PRs, the last by robin-dunn"); opened, facts, "Open in Jira", "Story" and every PR
 (`ticketCardPrLines`) — all from the check, NO fetch on open. A PR known only from the history read (`prId`
 null) links to GitHub. "Released" is never said of a ticket.
@@ -3578,7 +3578,7 @@ repository name written out in full on the left, a stacked bar per measure, ever
   - ⚠ **"SIZE UNKNOWN" IS THE ALL-UNSIZED CASE ONLY, SO A PARTIALLY-SIZED REPOSITORY MARKS ITSELF
     TOO.** The fold nulls `linesChanged` when `sizedPrs === 0` and no sooner, so a repository with
     SOME unsized pull requests draws a full-looking bar over its sized subset, identical to a fully
-    sized neighbour — MEASURED on workspace 1: `DEFRA/bng-metric-backend` opened 45 PRs of which 2
+    sized neighbour — MEASURED on workspace 1: `FINCO/ledger-metric-backend` opened 45 PRs of which 2
     were never sized, beside six neighbours with none. `RepoRows`' `noteFor` prints **"lines cover
     43 of 45 PRs"** under that repository's name. The aggregate sentence stays the COUNT ("2 pull
     requests have no recorded size"); it never says where they are, which is what the row is for.
@@ -4110,7 +4110,7 @@ and `GET /api/prs/:id` — ⚠ never on the lean `/api/timeline`.
   `not_met`, `unclear`, `not_checked` are not. The label counts every done criterion; the title names
   the outside-code ones apart ("2 met + 1 outside code of 4 acceptance criteria"). Tone
   (`criteriaCheckTone`): all done → green; any `not_met` → red; else amber. "· older commit" when the run read a head other than the PR's current one. A check with no
-  criteria, or none at all, draws nothing. Several tickets → one chip each, keyed ("BMD-7 criteria
+  criteria, or none at all, draws nothing. Several tickets → one chip each, keyed ("FIN-7 criteria
   3/4"). Click → `useOpenStory()` (a pasted `manual:` story has no tab: plain text).
 - **"Large"** is the existing large-PR flag (`LargePrFlag`, `largePrFlag()` in `lib/ui.ts`): its
   visible text is "Large", the figure and the limit are its title ("1,630 code lines changed; the
@@ -4123,7 +4123,7 @@ and `GET /api/prs/:id` — ⚠ never on the lean `/api/timeline`.
 Every Pending card, on all seven tabs, reads top to bottom in one order, everything LEFT-aligned:
 
 1. **The heading — what happened.** "David Buckley replied: “…” · 2d", "Your build failed:
-   SonarCloud · 2h", "main is red in bng-metric-frontend: Run Journey Tests · 14m", "Waiting 4d on
+   SonarCloud · 2h", "main is red in ledger-metric-frontend: Run Journey Tests · 14m", "Waiting 4d on
    Priya Shah". Actor by DISPLAY name (never @login), the quote as plain text (markdown/HTML and
    quote-reply lines stripped, cut at ~120 chars on a word boundary), the time ONCE at the end.
    ⚠ NO CSS line clamp — it hid the age whenever the heading wrapped to a third line; the quote's

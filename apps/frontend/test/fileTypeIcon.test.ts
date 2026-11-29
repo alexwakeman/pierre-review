@@ -39,7 +39,7 @@ describe('fileTypeIcon', () => {
     ['Button.svelte', 'svelte'],
     ['notes.txt', 'document'],
     ['pom.xml', 'xml'],
-    ['refs/Habitat Condition.csv', 'table'],
+    ['refs/Asset Condition.csv', 'table'],
     ['settings.ini', 'settings'],
   ])('%s → %s by extension', (path, id) => {
     expect(fileTypeIcon(path)).toBe(id);

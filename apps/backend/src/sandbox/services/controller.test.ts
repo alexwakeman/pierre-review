@@ -183,21 +183,21 @@ describe('picking files', () => {
   it('places each picked file at its repository; a repository not in the session is named and left out', () => {
     const r = serviceStacksFor(
       [
-        { repo: 'DEFRA/bng-metric-backend', file: 'compose.yml', egress: [] },
-        { repo: 'DEFRA/bng-metric-journey-tests', file: './compose.yml', egress: ['bng-metric-frontend'] },
-        { repo: 'DEFRA/elsewhere', file: 'compose.yml', egress: [] },
-        { repo: 'DEFRA/bng-metric-backend', file: '../x/compose.yml', egress: [] },
+        { repo: 'FINCO/ledger-metric-backend', file: 'compose.yml', egress: [] },
+        { repo: 'FINCO/ledger-metric-journey-tests', file: './compose.yml', egress: ['ledger-metric-frontend'] },
+        { repo: 'FINCO/elsewhere', file: 'compose.yml', egress: [] },
+        { repo: 'FINCO/ledger-metric-backend', file: '../x/compose.yml', egress: [] },
       ],
       [
-        { fullName: 'DEFRA/bng-metric-backend', path: '/Users/a/bng/bng-metric-backend' },
-        { fullName: 'DEFRA/bng-metric-journey-tests', path: '/Users/a/bng/bng-metric-journey-tests' },
+        { fullName: 'FINCO/ledger-metric-backend', path: '/Users/a/ledger/ledger-metric-backend' },
+        { fullName: 'FINCO/ledger-metric-journey-tests', path: '/Users/a/ledger/ledger-metric-journey-tests' },
       ],
     );
     expect(r.stacks.map((s) => [s.key, s.repoPath, s.file, s.from])).toEqual([
-      ['bng-metric-backend', '/Users/a/bng/bng-metric-backend', 'compose.yml', 'bng-metric-backend/compose.yml'],
-      ['bng-metric-journey-tests', '/Users/a/bng/bng-metric-journey-tests', 'compose.yml', 'bng-metric-journey-tests/compose.yml'],
+      ['ledger-metric-backend', '/Users/a/ledger/ledger-metric-backend', 'compose.yml', 'ledger-metric-backend/compose.yml'],
+      ['ledger-metric-journey-tests', '/Users/a/ledger/ledger-metric-journey-tests', 'compose.yml', 'ledger-metric-journey-tests/compose.yml'],
     ]);
-    expect(r.notes).toEqual(['DEFRA/elsewhere/compose.yml is not used: the repository is not in this session.', 'DEFRA/bng-metric-backend/../x/compose.yml is not used: not a compose file path.']);
+    expect(r.notes).toEqual(['FINCO/elsewhere/compose.yml is not used: the repository is not in this session.', 'FINCO/ledger-metric-backend/../x/compose.yml is not used: not a compose file path.']);
   });
 
   it('validates paths and keys', () => {

@@ -60,7 +60,7 @@ export function cardTickets(detected: PrTicketLinks | null | undefined): CardTic
   return out;
 }
 
-/** "BMD-1043 · New Designs: Tidy up links" — or the key alone. */
+/** "FIN-1043 · New Designs: Tidy up links" — or the key alone. */
 export function cardTicketLabel(t: CardTicket): string {
   return t.title != null ? `${t.key} · ${t.title}` : t.key;
 }

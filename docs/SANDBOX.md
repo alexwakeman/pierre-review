@@ -61,8 +61,8 @@ result in one line ("Runs in Docker Desktop 29.6.2"), or what is wrong.
 There is no Settings switch for the backend: there is no per-computer settings store.
 
 **Resources.** Give the runtime at least **8 GB of memory, 4 CPUs and 60 GB of disk**. Measured on the
-BNG backend (spike 4): the sandbox and seven services peaked at 1.9 GiB of memory; the sandbox image is
-about 1.3 GB; the BNG service images 2.4 GB; one session's clone with `node_modules` about 560 MB. The
+LEDGER backend (spike 4): the sandbox and seven services peaked at 1.9 GiB of memory; the sandbox image is
+about 1.3 GB; the LEDGER service images 2.4 GB; one session's clone with `node_modules` about 560 MB. The
 first session pulls (or builds) the image, which takes minutes; later sessions start in seconds.
 
 **Disk clean-up.** Every end of a session removes its containers, network and volumes (§ Every end
@@ -162,7 +162,7 @@ the summary.
 no-new-privileges`, `--init`, `--cpus`, `--memory` with the same `--memory-swap`, `--pids-limit`, ONE
 `--network` (the session's internal one), bind mounts `readonly`, named volumes, labels, `sleep
 infinity`. Work happens through `exec`. Defaults: 4 CPUs, 8 GB, 2,048 processes (spike 4 measured the
-BNG backend stack at 1.9 GiB in total).
+LEDGER backend stack at 1.9 GiB in total).
 
 **A new volume** is made the agent's by a one-off root container that holds `CHOWN` only, with no
 network (`volumeChownArgs`). ⚠ Every volume mount carries `volume-nocopy`: without it, an EMPTY volume
@@ -276,7 +276,7 @@ Defaults, finalised from spike 4's log:
 |---|---|
 | `registry.npmjs.org`, `registry.yarnpkg.com`, `repo.yarnpkg.com` | npm and Yarn packages |
 | `pypi.org`, `files.pythonhosted.org` | Python packages |
-| `nodejs.org` | Node versions named by `.nvmrc` (BNG needs 24.22.1; the image has 22) |
+| `nodejs.org` | Node versions named by `.nvmrc` (LEDGER needs 24.22.1; the image has 22) |
 | `repo1.maven.org`, `repo.maven.apache.org` | Maven Central (the JDBC driver for Liquibase migrations) |
 | `github.com`, `codeload.github.com`, `objects.githubusercontent.com` | git dependencies and release downloads, read only: there is no GitHub credential in the sandbox |
 
@@ -313,7 +313,7 @@ Spike 3 proved injection for both providers, so it ships for both, and Settings 
 ## How tools in the sandbox reach the internet
 
 **No global `HTTP(S)_PROXY` by default** (spike 4 rule 2, now the built default): code under test that
-reads those variables itself (DEFRA's CDP apps do, and ignore `NO_PROXY`) would send its calls to local
+reads those variables itself (FINCO's platform apps do, and ignore `NO_PROXY`) would send its calls to local
 services out through the proxy. `sandboxToolProxyEnv()` points each tool at the proxy instead —
 `npm_config_proxy`/`npm_config_https_proxy` (npm, pnpm), `YARN_HTTP(S)_PROXY`, `PIP_PROXY`, git
 `http.proxy` and a GitHub `insteadOf` pair for `ssh://git@github.com/` and `git@github.com:` (there is no
@@ -413,7 +413,7 @@ kept). Before, a reader who set no folder (the default) got NO memories at all, 
 
 1. Every key under `~/.claude/projects/` (Ensemble's own litter skipped, ≤ 400 keys) is DECODED by walking the
    disk from `/`: a folder is entered only when its encoded name is the next part of the key, so
-   `bng-fe-be` and `bng/fe/be` are told apart by what exists (≤ 400 folders read per key). Never a string
+   `ledger-fe-be` and `ledger/fe/be` are told apart by what exists (≤ 400 folders read per key). Never a string
    rule: the encoding is lossy.
 2. A decoded folder inside a clone (a `.git` FOLDER; the home folder and its parents never count, so a
    dotfiles repository does not swallow everything) whose remote names a workspace repository: that clone is
@@ -433,8 +433,8 @@ The check and a session run the SAME `resolveWorkspaceLayout`. Disk only, no `gi
 
 - a repository with a clone in the found folder sits at that clone's path, so Claude Code's
   project key (the folder with every non-alphanumeric character as `-`) and every path a memory cites
-  still hold. Measured on the BNG folder: 9 of 9 repositories matched, `DEFRA/cdp-app-config` (another
-  workspace's) named and left out, the `bng-metric-harness` project's 37 memories offered, 51 ms;
+  still hold. Measured on the LEDGER folder: 9 of 9 repositories matched, `FINCO/plat-app-config` (another
+  workspace's) named and left out, the `ledger-metric-harness` project's 37 memories offered, 51 ms;
 - one with no clone there sits at `<folder>/<name>` (`<folder>/<owner>-<name>` when that path is taken,
   also by a clone outside the workspace);
 - with no clone found at all, at `/workspace/<owner>/<name>`;
@@ -468,7 +468,7 @@ base tree's blobs are in it, so the worktree checkout comes first (measured). �
 AppleDouble `._*` files and xattr headers: the host tar runs with `COPYFILE_DISABLE=1 --no-xattrs` and the
 extract excludes `._*` (measured: `._.git` was an untracked file in every repository). No folder is mounted
 for this (a bind mount of the cache's 0700 folders would not be readable by the agent's uid on Linux), and
-no remote, hook or credential crosses. Measured on the real `DEFRA/bng-metric-harness`: 55 s to prepare
+no remote, hook or credential crosses. Measured on the real `FINCO/ledger-metric-harness`: 55 s to prepare
 the first time (the cache fetching the base's blobs from GitHub), 8 s to stream and check out 770 files.
 
 **Memories** (owner decision D1): the ticked projects' `memory/**` only — never a transcript — copied as
@@ -590,7 +590,7 @@ ever used), `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_REPLACE_OBJECTS=1`. None reads th
 or the stash. No transport is configured on the host side (upload-pack runs directly on the git dir), so
 no `protocol.file.allow` is set. `store-real.test.ts` pins it on a DIRTY clone (a stash, a staged change,
 an edit, an untracked file, hooks and an fsmonitor that would leave a mark): every path's mtime and size
-and `git status` are unchanged, and nothing ran. Measured on the BNG folder: no file under any `.git` was
+and `git status` are unchanged, and nothing ran. Measured on the LEDGER folder: no file under any `.git` was
 newer than the run's start, and `git status` was unchanged.
 
 ⚠ **Every `git fetch` inside a store-borrowing repository passes `-c core.alternateRefsCommand=true`.**
@@ -610,15 +610,15 @@ file is root's (the maintenance container runs as root; the agent is uid 1001). 
 
 ⚠ **The store is never gc'd or pruned by Ensemble** (`gc.auto=0`, `maintenance.auto=false`, fetch with
 `--no-auto-maintenance`): a running sandbox borrows its objects. It only grows: the depth-1 tree of the
-first base of each repository, then only the objects each later base changed. Measured on the BNG
-workspace (9 repositories, one base each): **139 MB** (108 MB of it `bng-metric-harness`). `ensemble sandbox
+first base of each repository, then only the objects each later base changed. Measured on the LEDGER
+workspace (9 repositories, one base each): **139 MB** (108 MB of it `ledger-metric-harness`). `ensemble sandbox
 prune --store` removes it whole; the daemon refuses while a sandbox mounts it.
 
 **Not on microsandbox**: it has no named volumes (its workspace is a private disk per VM), so a shared
 store would be a host folder written by host git and mounted `:ro`, a different trust shape. microsandbox
 keeps the per-session copy behind the same seam (`runtime.repoStore` absent).
 
-**Measured, 2026-11-07** (Intel Mac, Docker Desktop 29.6, the 9 BNG repositories, bases = each default
+**Measured, 2026-11-07** (Intel Mac, Docker Desktop 29.6, the 9 LEDGER repositories, bases = each default
 branch's tip, so every repository also asks GitHub for the tip; no model run): the per-session copy one at
 a time **33–36 s** (the clone cache already holding the blobs); the store, 3 at a time, **24.7 s** with
 an EMPTY store (4 of 9 objects from the local clones, 5 from the cache: those clones did not have the
@@ -657,7 +657,7 @@ repository, every path whose name is `compose*.y(a)ml` / `docker-compose*.y(a)ml
 download (`GIT_NO_LAZY_FETCH=1`); a repository with no cached copy says so (`copied: false`). The reader ticks
 several at once; a file not listed can still be typed. The reader's own checkout is never read for this. A picked file of a repository
 not in the session is one line in the boot notes. `limn-svc` calls each file by its repository's name
-(`bng-metric-backend`).
+(`ledger-metric-backend`).
 
 **How a request travels.**
 
@@ -711,7 +711,7 @@ GHCR, ECR Public, MCR, Quay, GCR, registry.k8s.io: the HOST daemon pulls, so an 
 - a bind inside the workspace → a **subpath of the session's workspace volume** (`volume.subpath`, Docker
   26+; the host daemon cannot see the sandbox's files), read-only kept, a missing folder created first as
   the agent (as compose does on a host). Writable binds stay writable: a service writes into the agent's
-  workspace, as it would on the reader's machine (BNG's `./localstack` data, the journey tests'
+  workspace, as it would on the reader's machine (LEDGER's `./localstack` data, the journey tests'
   `docker/scripts/localstack` init folder, which an empty fresh volume would lose);
 - named volumes → `<project>_<key>` with Ensemble's labels (anonymous ones go with their container);
 - every service: Ensemble's labels, `no-new-privileges`, `mem_limit` = `memswap_limit`, `cpus`, `pids_limit`
@@ -720,7 +720,7 @@ GHCR, ECR Public, MCR, Quay, GCR, registry.k8s.io: the HOST daemon pulls, so an 
 - a variable with NO value (`- FOO`, normalised to `FOO: null`) is DROPPED (noted): compose would fill it
   from the environment of the process that runs it, Ensemble's on the host. A secret/config read from an
   `environment:` variable is refused for the same reason; `oom_score_adj` < 0 and `oom_kill_disable` too;
-- NO proxy environment, unless the reader opted that service in (`egress`; spike 4 rule 1: CDP apps read
+- NO proxy environment, unless the reader opted that service in (`egress`; spike 4 rule 1: platform apps read
   `HTTP_PROXY` and ignore `NO_PROXY`);
 - project name `limn-<session>-<file>`; the model goes to `docker compose --file -` with an EMPTY project
   directory (`--project-directory`), so no `compose.yaml` or `.env` of Ensemble's own folder is read.
@@ -733,7 +733,7 @@ user-defined network, so a step reaches only `limn-proxy` (given as the standard
 Docker never stores in the image) and every request is in the Network panel. BuildKit can take only
 `default`, `host` or `none`. Costs: Dockerfile features only BuildKit has (`RUN --mount`, heredocs) fail
 with the builder's message, and the classic builder is deprecated upstream. `--force-rm` removes failed
-steps' containers; `--memory` caps a step at 4 GB. A service with only an `image:` (BNG's journey tests run
+steps' containers; `--memory` caps a step at 4 GB. A service with only an `image:` (LEDGER's journey tests run
 the backend and frontend as images) is swapped for the built one with `limn-svc build <service> <folder>`;
 `up` then uses it (`pull_policy: never`). Tags `limn-<session>-svc-<file>-<service>:<n>`, labelled;
 `destroy` / `sweep` / `ensemble sandbox prune` remove them (by image ID, so an untagged older build goes too).
@@ -1287,7 +1287,7 @@ Measured live, 2026-11-07 (`session/fix-merge-session.live.test.ts`): see § Tes
   turn (`claude.test.ts`); Codex runs against a scripted app-server, with a successful turn built from
   the 0.164 protocol schema (`codex.test-support.ts`) beside the recorded usage-limit session. The live
   run (`drivers.live.test.ts`, the `live` project) needs `LIMN_SANDBOX_LIVE=claude|codex`.
-- **The workspace mirror**: the walk, the match and the layout on a scratch folder shaped like the BNG
+- **The workspace mirror**: the walk, the match and the layout on a scratch folder shaped like the LEDGER
   one (`layout.test.ts`), the reader's files and the check (`memories.test.ts`), finding the clones with no
   setting and each repository's memories under its own key (`discover.test.ts`), the progress line
   (`store.test.ts`), the compose-file list (`api/routes/sandbox-settings.test.ts`), the ticket over seams
@@ -1309,16 +1309,16 @@ Measured live, 2026-11-07 (`session/fix-merge-session.live.test.ts`): see § Tes
   no daemon): the MERGE item's fetches into a repository built by `IN_SANDBOX_FROM_STORE` from a store
   holding an older keep ref whose parent it lacks — without `core.alternateRefsCommand=true` the fetch
   fails as it did on #610, with it both commits arrive and the merge starts; a stored bundle comes back.
-- **Services**: the policy over normalised models shaped like the BNG backend file, every refusal and
+- **Services**: the policy over normalised models shaped like the LEDGER backend file, every refusal and
   rewrite (`policy.test.ts`); the controller over the fake runtime — the verbs, a refused file never
   reaching compose, clashes, builds, `run` (`controller.test.ts`); the relay as REAL Node processes —
   the shipped `limn-svcd.cjs` and `limn-svc`, a unix socket, a TCP forward, a restart (`relay.test.ts`,
   `slow`); and `services-real.test.ts` (`slow`, a daemon): a refused file with its reasons, a build from
   the sandbox on the session network with no direct route out, an edit carried into a rebuilt image,
-  `up`/`ps`/`logs`/`down` and the localhost forwards from inside, and the REAL BNG backend file (copied
+  `up`/`ps`/`logs`/`down` and the localhost forwards from inside, and the REAL LEDGER backend file (copied
   from the local clone with `git show`, never edited) allowed, up, postgres answering on
-  `localhost:5432`, localstack on `:4566`. The BNG case skips without the clone
-  (`LIMN_SANDBOX_BNG_BACKEND`).
+  `localhost:5432`, localstack on `:4566`. The LEDGER case skips without the clone
+  (`LIMN_SANDBOX_LEDGER_BACKEND`).
 - **Sessions**: the patch parser and its script's argv over the fake runtime (`patches.test.ts`), the
   conversation fold and the wire mapper (`state.test.ts`), and THE FLOW (`session-flow-db.test.ts`, the
   successor of the old `e2e-flow-db.test.ts`): the real routes, manager, egress, mirror, seed, Claude
@@ -1393,7 +1393,7 @@ network and the default bridge is the only way out.
 | 2. Codex driver | **Choose `codex app-server`.** Protocol proven up to the model call; no Codex turn completed (the ChatGPT account was over its usage limit). Re-run before WP5 ships. |
 | 3. Credentials, Claude | **injected** (subscription OAuth: proven end to end). API key: the swap path is proven, a real key is not (none was available). |
 | 3. Credentials, Codex | **injected** (provisional): every authenticated ChatGPT request succeeded with the bearer swapped at the proxy; the model call answered 429 "usage limit", which only an authenticated request gets. A full turn is not yet proven. |
-| 4. Services | **Works, green.** BNG backend stack on the internal network; `npm run test:integration` passed from the sandbox, both halves (282 + 295 tests). No secrets needed. Four rules for WP6 below. |
+| 4. Services | **Works, green.** LEDGER backend stack on the internal network; `npm run test:integration` passed from the sandbox, both halves (282 + 295 tests). No secrets needed. Four rules for WP6 below. |
 | 5. microsandbox | **Untested.** This machine is an Intel Mac. Desk check below; the adapter (§ microsandbox) is built and says "untested" until it runs on Apple Silicon or a Linux KVM host. It uses `--no-net` + vsock to a host proxy instead of the `host.microsandbox.internal` route the desk check sketched (no host TCP ports, no port clashes between sessions). |
 
 ### Spike 1 — Claude Code interactive driver (`spike1-claude.mjs`)
@@ -1547,11 +1547,11 @@ header value.
 
 ### Spike 4 — services on the internal network (`spike4-services.mjs`, `egress-proxy.mjs`)
 
-`DEFRA/bng-metric-backend` at committed HEAD `90dcdb9`, `compose.yml` (localstack, redis, postgis,
-cdp-defra-id-stub, caddy, cdp-uploader). The sandbox was the prototype image (`limn-sandbox:proto`,
+`FINCO/ledger-metric-backend` at committed HEAD `90dcdb9`, `compose.yml` (localstack, redis, postgis,
+plat-finco-id-stub, caddy, plat-uploader). The sandbox was the prototype image (`limn-sandbox:proto`,
 Node 22) with `--memory 4g --cpus 4 --pids-limit 2048`; the repository was mounted read-only and
 cloned inside. Every resource was labelled `limn.test=1` + `limn.spike=spike4` and removed after.
-The run went beside the owner's own BNG stack with no clash (no published ports).
+The run went beside the owner's own LEDGER stack with no clash (no published ports).
 
 **Result: green, no secrets needed.** `SERVICE_TEMPLATE_ENABLED=false`: 26 files passed, 6 skipped
 (282 tests passed, 164 skipped), 112 s. `=true`: 27 passed, 5 skipped (295 passed, 151 skipped),
@@ -1570,7 +1570,7 @@ The run went beside the owner's own BNG stack with no clash (no published ports)
 | **nothing → green** | **155 s** |
 
 **RAM** (peak, `docker stats` every 4 s): 1.9 GiB in total — sandbox 1.0 GiB, localstack 406 MiB,
-cdp-defra-id-stub 242 MiB, cdp-uploader 148 MiB, postgres 89 MiB, proxy 27 MiB, caddy 15 MiB,
+plat-finco-id-stub 242 MiB, plat-uploader 148 MiB, postgres 89 MiB, proxy 27 MiB, caddy 15 MiB,
 redis 8 MiB. A 4 GiB sandbox cap was ample. **Disk**: sandbox writable layer 562 MB (clone with
 `node_modules` 328 MB, Node 208 MB, npm cache 81 MB); `pgdata` volume 115 MB; images 2.4 GB for the
 services + 308 MB Liquibase + the sandbox image.
@@ -1580,13 +1580,13 @@ services + 308 MB Liquibase + the sandbox image.
 | Host | From | Verdict | Use |
 |---|---|---|---|
 | `registry.npmjs.org:443` | sandbox | allowed | `npm ci`, 29 tunnels, 76 MB |
-| `codeload.github.com:443` | sandbox | allowed | the `bng-library` git dependency (tarball, 0.5 MB) |
+| `codeload.github.com:443` | sandbox | allowed | the `ledger-library` git dependency (tarball, 0.5 MB) |
 | `github.com:443` * | sandbox | allowed | `git ls-remote` for that dependency, 8 KB (3 of 5 runs) |
 | `nodejs.org:443` | sandbox | allowed | Node from `.nvmrc` |
 | `repo1.maven.org:443` | migration job | allowed | the Postgres JDBC driver (Liquibase 5 ships none) |
 | `config.liquibase.com:443` | migration job | denied, harmless | Liquibase's own update/analytics call |
 | `analytics.localstack.cloud`, `raw.githubusercontent.com`, `cdn.jsdelivr.net` * | localstack | denied, harmless | start-up telemetry and downloads; only seen when services had a proxy env |
-| `169.254.169.254:80` * | cdp-uploader, the backend under test | denied, correct | the AWS SDK's instance-metadata probe |
+| `169.254.169.254:80` * | plat-uploader, the backend under test | denied, correct | the AWS SDK's instance-metadata probe |
 
 Not seen by the proxy: image pulls (the host daemon pulls; Docker Hub hosts stay off the sandbox
 allow-list). **Seed for WP3's default list**: `registry.npmjs.org`, `github.com`,
@@ -1597,12 +1597,12 @@ container cannot resolve outside names.
 
 **Rules for WP6 (each one broke a run before it was fixed):**
 
-1. **Service containers get NO proxy environment by default.** None of BNG's services needs the
-   internet. CDP apps read `HTTP_PROXY` themselves and IGNORE `NO_PROXY` (undici `ProxyAgent` as the
-   global dispatcher, `src/common/helpers/proxy/setup-proxy.js`), so cdp-uploader sent its calls to
+1. **Service containers get NO proxy environment by default.** None of LEDGER's services needs the
+   internet. platform apps read `HTTP_PROXY` themselves and IGNORE `NO_PROXY` (undici `ProxyAgent` as the
+   global dispatcher, `src/common/helpers/proxy/setup-proxy.js`), so plat-uploader sent its calls to
    `localstack:4566` out through the proxy: 92,890 denied requests in three minutes. Egress for a
    service is a per-service opt-in.
-2. **The code under test runs WITHOUT `HTTP(S)_PROXY`.** The backend under test uses the same CDP
+2. **The code under test runs WITHOUT `HTTP(S)_PROXY`.** The backend under test uses the same platform
    proxy setup: with the variables set, its call to `localhost:7337` went to the proxy and 57 tests
    failed with 502. Proposal (untested): give the sandbox NO global proxy variables; configure the
    tools instead (`npm config set proxy/https-proxy`, git `http.proxy`, `~/.curlrc`, `pip.conf`), and
@@ -1610,7 +1610,7 @@ container cannot resolve outside names.
 3. **Tests hard-code `localhost:<port>`** (`vitest.integration.config.js` sets
    `S3_ENDPOINT=http://localhost:4566` over any environment value; the helpers default to
    `localhost`). The sandbox runs a localhost port-forward per service, built from the `ports` that
-   the rewrite drops (5432→postgres, 4566→localstack, 7337→cdp-uploader, …). `limn-svc up` starts it.
+   the rewrite drops (5432→postgres, 4566→localstack, 7337→plat-uploader, …). `limn-svc up` starts it.
 4. **Set-up steps that need Docker run as host-side JOBS on the internal network.** The repository's
    own `db:update` is `docker run liquibase/liquibase …`, which the sandbox cannot do (no socket). The
    spike ran that container from the host on the session network, with the changelog from the clone
@@ -1634,7 +1634,7 @@ container cannot resolve outside names.
 - **Node version**: the repository needs Node ≥ 24.22.1 (`.nvmrc`); the image has 22. The spike
   downloaded it through the proxy. The image should carry a version manager, or Ensemble caches the
   tarballs per version.
-- **No SSH in the sandbox.** The lockfile names `git+ssh://git@github.com/DEFRA/bng-library.git`; a git
+- **No SSH in the sandbox.** The lockfile names `git+ssh://git@github.com/FINCO/ledger-library.git`; a git
   `url.https://github.com/.insteadOf` rule for `ssh://git@github.com/` and `git@github.com:` sends it
   over HTTPS through the proxy.
 - `.npmrc` `min-release-age` must go before `npm ci` (the repository's CI does the same).
@@ -1667,6 +1667,6 @@ The adapter drives the CLI (no npm dependency):
 | Teardown / sweep | `msb rm --force limn-<session>`; boot sweep `msb ls --label limn.account=<id> --format json` then `msb rm --force --label limn.session=<id>` for each dead one |
 
 Open questions only a real run can answer: whether `-u agent` works for `msb exec --stream` with our
-image's user; dind start time and disk use for the BNG stack; whether `host.microsandbox.internal`
+image's user; dind start time and disk use for the LEDGER stack; whether `host.microsandbox.internal`
 rules accept a port list in one token; first-boot time of a 1.3 GB image. A GitHub Actions Linux
 runner is reported to expose `/dev/kvm` (after a udev rule) — not verified here.

@@ -4,7 +4,7 @@
 // components/ReviewPrRefs.tsx; the markdown half is the `rehypeReviewPrRefs` plugin below.
 //
 //   "acme/api#12"        a full name: resolves only by that exact repository.
-//   "bng-library#66"     a bare name: resolves when the name is unambiguous among the repositories
+//   "ledger-library#66"     a bare name: resolves when the name is unambiguous among the repositories
 //                        on screen (the ticket's PRs, the PR being viewed), else the server tries
 //                        it against the account's repos (null when two share the name).
 //   "#352"               the PR being viewed's own repository.

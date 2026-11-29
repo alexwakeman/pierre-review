@@ -46,7 +46,7 @@ describe('the rule vocabulary', () => {
   it('every spec-gap type maps to a spec_gaps rule; blockers map by kind', () => {
     for (const t of STORY_SPEC_GAP_TYPES) expect(STORY_RULE_BY_ID[STORY_SPEC_GAP_RULE[t]].issue).toBe('spec_gaps');
     expect(STORY_SPEC_GAP_RULE.rule).toBe('business_rule');
-    expect(storyBlockerRule({ kind: 'api', ticketKey: 'BMD-1', owner: null })).toBe('waits_on_ticket');
+    expect(storyBlockerRule({ kind: 'api', ticketKey: 'FIN-1', owner: null })).toBe('waits_on_ticket');
     expect(storyBlockerRule({ kind: 'ticket', ticketKey: null, owner: null })).toBe('waits_on_ticket');
     expect(storyBlockerRule({ kind: 'decision', ticketKey: null, owner: 'PO' })).toBe('waits_on_decision');
     expect(storyBlockerRule({ kind: 'design', ticketKey: null, owner: 'UCD team' })).toBe('waits_on_team');

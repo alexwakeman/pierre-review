@@ -173,7 +173,7 @@ export interface TicketReadCandidate {
 /**
  * THE ticket read the release check believes, from every store (a PR's row, the batched status row,
  * the sprint row): the freshest SUCCESSFUL read — unless the tracker said `not_found` or `no_access`
- * AFTER it (a ticket deleted or moved since: BMD-1026, 2026-11-16), which wins; a transient `failed`
+ * AFTER it (a ticket deleted or moved since: FIN-1026, 2026-11-16), which wins; a transient `failed`
  * never replaces a successful read. With none, the newest attempt's state — a batched read that FAILED
  * fewer than `failsMax` times in a row is "not read yet" (checking, retried); past that it is `failed`
  * ("could not be read", listed, never a block). Pure.

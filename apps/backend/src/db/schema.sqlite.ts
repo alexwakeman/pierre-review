@@ -4176,7 +4176,7 @@ export const sprintTickets = sqliteTable(
 // read PR ticket): key, title, status. Written ONLY by the sprint read (tracker/sprint/ref-status.ts,
 // one batched search per read, ≤ SPRINT_REF_LOOKUP_MAX keys) and REPLACED by each successful lookup
 // (keys no longer named, or not found, are deleted) — never by a view. Read by `knownTicketsFor` as
-// its last source, so "BMD-343 (Done)" shows where "status unknown" did (migration 0106 / pg 0093).
+// its last source, so "FIN-343 (Done)" shows where "status unknown" did (migration 0106 / pg 0093).
 // ⚠ Every `onConflictDoUpdate` on this table targets exactly [accountId, workspaceId, ident].
 export const sprintRefTickets = sqliteTable(
   'sprint_ref_tickets',

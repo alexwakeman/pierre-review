@@ -44,20 +44,20 @@ beforeAll(async () => {
   await client.db.insert(client.schema.accounts).values({ id: 2, githubUserId: 'U_sb_b', githubLogin: 'sb-b', isLocal: false }).execute();
   own = await q.ensureDefaultWorkspace(1);
   foreign = await q.ensureDefaultWorkspace(2);
-  const [r1] = await client.db.insert(client.schema.repos).values({ accountId: 1, owner: 'DEFRA', name: 'bng-metric-backend', githubNodeId: 'R_sb1' }).returning().execute();
-  const [r2] = await client.db.insert(client.schema.repos).values({ accountId: 1, owner: 'DEFRA', name: 'bng-metric-frontend', githubNodeId: 'R_sb2' }).returning().execute();
+  const [r1] = await client.db.insert(client.schema.repos).values({ accountId: 1, owner: 'FINCO', name: 'ledger-metric-backend', githubNodeId: 'R_sb1' }).returning().execute();
+  const [r2] = await client.db.insert(client.schema.repos).values({ accountId: 1, owner: 'FINCO', name: 'ledger-metric-frontend', githubNodeId: 'R_sb2' }).returning().execute();
   await q.assignReposToWorkspace(own, 1, [r1.id, r2.id]);
 
-  const folder = join(scratch, 'Projects', 'bng');
+  const folder = join(scratch, 'Projects', 'ledger');
   for (const [dir, url] of [
-    ['bng-metric-backend', 'git@github.com:DEFRA/bng-metric-backend.git'],
-    ['cdp-app-config', 'https://github.com/DEFRA/cdp-app-config.git'],
+    ['ledger-metric-backend', 'git@github.com:FINCO/ledger-metric-backend.git'],
+    ['plat-app-config', 'https://github.com/FINCO/plat-app-config.git'],
   ] as const) {
     mkdirSync(join(folder, dir, '.git'), { recursive: true });
     writeFileSync(join(folder, dir, '.git', 'config'), `[remote "origin"]\n\turl = ${url}\n`);
   }
   // Claude Code ran in the backend clone: that is how Limn finds the reader's clones.
-  const key = join(folder, 'bng-metric-backend').replace(/[^a-zA-Z0-9]/g, '-');
+  const key = join(folder, 'ledger-metric-backend').replace(/[^a-zA-Z0-9]/g, '-');
   mkdirSync(join(scratch, 'claude', 'projects', key), { recursive: true });
   writeFileSync(join(scratch, 'claude', 'projects', key, 'session.jsonl'), '{}');
 
@@ -136,20 +136,20 @@ describe('sandbox settings', () => {
 
   it('stores the picked compose files, normalised; PUT without them clears them', async () => {
     const services = [
-      { repo: 'DEFRA/bng-metric-backend', file: './compose.yml', egress: ['redis', 'localstack', 'redis'] },
-      { repo: 'DEFRA/bng-metric-journey-tests', file: 'compose.yml', egress: [] },
+      { repo: 'FINCO/ledger-metric-backend', file: './compose.yml', egress: ['redis', 'localstack', 'redis'] },
+      { repo: 'FINCO/ledger-metric-journey-tests', file: 'compose.yml', egress: [] },
     ];
     const a = await call('PUT', `/api/workspaces/${own}/sandbox`, { services });
     expect(a.status).toBe(200);
     expect((a.body as { services: unknown }).services).toEqual([
-      { repo: 'DEFRA/bng-metric-backend', file: 'compose.yml', egress: ['localstack', 'redis'] },
-      { repo: 'DEFRA/bng-metric-journey-tests', file: 'compose.yml', egress: [] },
+      { repo: 'FINCO/ledger-metric-backend', file: 'compose.yml', egress: ['localstack', 'redis'] },
+      { repo: 'FINCO/ledger-metric-journey-tests', file: 'compose.yml', egress: [] },
     ]);
     expect(((await call('GET', `/api/workspaces/${own}/sandbox`)).body as { services: unknown[] }).services).toHaveLength(2);
     expect(((await call('PUT', `/api/workspaces/${own}/sandbox`, {})).body as { services: unknown[] }).services).toEqual([]);
     for (const [bad, why] of [
-      [{ repo: 'DEFRA/x', file: '../other/compose.yml', egress: [] }, /not a compose file path/],
-      [{ repo: 'DEFRA/x', file: '/etc/compose.yml', egress: [] }, /not a compose file path/],
+      [{ repo: 'FINCO/x', file: '../other/compose.yml', egress: [] }, /not a compose file path/],
+      [{ repo: 'FINCO/x', file: '/etc/compose.yml', egress: [] }, /not a compose file path/],
       [{ repo: 'no-owner', file: 'compose.yml', egress: [] }, /owner\/name/],
     ] as const) {
       const r = await call('PUT', `/api/workspaces/${own}/sandbox`, { services: [bad] });
@@ -177,14 +177,14 @@ describe('sandbox settings', () => {
   });
 
   it('finds the clones through Claude projects: matched by remote, the rest placed beside, the other workspace named', async () => {
-    const folder = join(scratch, 'Projects', 'bng');
+    const folder = join(scratch, 'Projects', 'ledger');
     const r = await call('POST', `/api/workspaces/${own}/sandbox/check`, {});
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({
       folder,
-      matched: [{ fullName: 'DEFRA/bng-metric-backend', localPath: join(folder, 'bng-metric-backend'), alsoAt: [] }],
-      notCloned: [{ fullName: 'DEFRA/bng-metric-frontend', sandboxPath: join(folder, 'bng-metric-frontend') }],
-      outside: [{ fullName: 'DEFRA/cdp-app-config', localPath: join(folder, 'cdp-app-config') }],
+      matched: [{ fullName: 'FINCO/ledger-metric-backend', localPath: join(folder, 'ledger-metric-backend'), alsoAt: [] }],
+      notCloned: [{ fullName: 'FINCO/ledger-metric-frontend', sandboxPath: join(folder, 'ledger-metric-frontend') }],
+      outside: [{ fullName: 'FINCO/plat-app-config', localPath: join(folder, 'plat-app-config') }],
       memories: [],
       startDir: folder,
     });
@@ -196,7 +196,7 @@ describe('sandbox settings', () => {
     const { execFileSync } = await import('node:child_process');
     const { listComposeFiles, isComposeCandidate } = await import('../../sandbox/services/compose-files.js');
     const cache = join(scratch, 'cache');
-    const repo = join(cache, 'DEFRA__bng-metric-backend');
+    const repo = join(cache, 'FINCO__ledger-metric-backend');
     for (const f of ['compose.yml', 'docker-compose.override.yaml', 'docker/compose.dev.yml', '.devcontainer/docker-compose.yml', 'node_modules/x/compose.yml', 'vendor/y/docker-compose.yml', 'src/composer.yml', 'README.md']) {
       mkdirSync(join(repo, f, '..'), { recursive: true });
       writeFileSync(join(repo, f), 'x');
@@ -207,20 +207,20 @@ describe('sandbox settings', () => {
     g('commit', '-q', '-m', 'c');
     const got = await listComposeFiles(
       [
-        { owner: 'DEFRA', name: 'bng-metric-backend' },
-        { owner: 'DEFRA', name: 'bng-metric-frontend' },
+        { owner: 'FINCO', name: 'ledger-metric-backend' },
+        { owner: 'FINCO', name: 'ledger-metric-frontend' },
       ],
       (o, n) => join(cache, `${o}__${n}`),
     );
     expect(got).toEqual([
-      { repo: 'DEFRA/bng-metric-backend', copied: true, files: ['compose.yml', 'docker-compose.override.yaml', '.devcontainer/docker-compose.yml', 'docker/compose.dev.yml'] },
-      { repo: 'DEFRA/bng-metric-frontend', copied: false, files: [] },
+      { repo: 'FINCO/ledger-metric-backend', copied: true, files: ['compose.yml', 'docker-compose.override.yaml', '.devcontainer/docker-compose.yml', 'docker/compose.dev.yml'] },
+      { repo: 'FINCO/ledger-metric-frontend', copied: false, files: [] },
     ]);
     expect(isComposeCandidate('a/b/docker-compose-test.yml')).toBe(true);
     expect(isComposeCandidate('compose.json')).toBe(false);
     const r = await call('GET', `/api/workspaces/${own}/sandbox/compose-files`);
     expect(r.status).toBe(200);
-    expect(r.body.repos.map((x: { repo: string }) => x.repo)).toEqual(['DEFRA/bng-metric-backend', 'DEFRA/bng-metric-frontend']);
+    expect(r.body.repos.map((x: { repo: string }) => x.repo)).toEqual(['FINCO/ledger-metric-backend', 'FINCO/ledger-metric-frontend']);
   });
 
   it('adds and removes "Always allow" hosts through the proxy parser', async () => {
@@ -267,6 +267,6 @@ describe('sandbox settings', () => {
     expect(accountScopedTables().map((t) => t.name)).toContain('sandboxWorkspaceSettings');
     const { exportAccountData } = await import('../../db/export-account.js');
     const out: any = await exportAccountData(1);
-    expect(out.sandboxWorkspaceSettings).toEqual([expect.objectContaining({ workspaceId: own, localFolder: '/Users/old/folder', servicesJson: expect.stringContaining('bng-metric-journey-tests') })]);
+    expect(out.sandboxWorkspaceSettings).toEqual([expect.objectContaining({ workspaceId: own, localFolder: '/Users/old/folder', servicesJson: expect.stringContaining('ledger-metric-journey-tests') })]);
   });
 });

@@ -173,7 +173,7 @@ describe('highlightDiffRows', () => {
 
 describe('highlightDiffRows — one lex per hunk', () => {
   it('does not carry an open block comment from one hunk into the next', () => {
-    // THE REAL CASE (DEFRA/bng-metric-backend#426, enrich-baseline-units.js): hunk A ends on a
+    // THE REAL CASE (FINCO/ledger-metric-backend#426, enrich-baseline-units.js): hunk A ends on a
     // context `/**` whose `*/` sits in the hidden gap. Lexed as one joined side, the comment never
     // closed and every row of hunk B came out as one flat comment colour.
     const rows = parsePatch(

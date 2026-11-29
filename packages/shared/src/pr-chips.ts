@@ -53,7 +53,7 @@ export interface PrBranchStack {
 export interface PrCriteriaCheck {
   /** `trackerTicketIdent` of the ticket. */
   ident: string;
-  /** The tracker key ("BMD-7"); null when unknown. */
+  /** The tracker key ("FIN-7"); null when unknown. */
   key: string | null;
   title: string | null;
   /** The ticket review run (`GET /api/ticket-reviews/:id`). */

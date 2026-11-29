@@ -15,42 +15,42 @@ import { buildSeed, fixSessionBranch, sessionBranch, planCriteriaRefs, ticketMar
 import type { SessionTicket } from './ticket.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '__fixtures__');
-const ROOT = '/Users/alex/Projects/DEFRA/bng-fe-be';
-const HARNESS_KEY = '-Users-alex-Projects-DEFRA-bng-fe-be-bng-metric-harness';
+const ROOT = '/Users/alex/Projects/FINCO/ledger-fe-be';
+const HARNESS_KEY = '-Users-alex-Projects-FINCO-ledger-fe-be-ledger-metric-harness';
 
 const layout: WorkspaceLayout = {
   root: ROOT,
   folder: ROOT,
   repos: [
-    { repoId: 1, owner: 'DEFRA', name: 'bng-metric-backend', fullName: 'DEFRA/bng-metric-backend', path: `${ROOT}/bng-metric-backend`, placed: 'local' },
-    { repoId: 2, owner: 'DEFRA', name: 'bng-metric-harness', fullName: 'DEFRA/bng-metric-harness', path: `${ROOT}/bng-metric-harness`, placed: 'local' },
-    { repoId: 3, owner: 'DEFRA', name: 'bng-perf-tests', fullName: 'DEFRA/bng-perf-tests', path: `${ROOT}/bng-perf-tests`, placed: 'folder' },
+    { repoId: 1, owner: 'FINCO', name: 'ledger-metric-backend', fullName: 'FINCO/ledger-metric-backend', path: `${ROOT}/ledger-metric-backend`, placed: 'local' },
+    { repoId: 2, owner: 'FINCO', name: 'ledger-metric-harness', fullName: 'FINCO/ledger-metric-harness', path: `${ROOT}/ledger-metric-harness`, placed: 'local' },
+    { repoId: 3, owner: 'FINCO', name: 'ledger-perf-tests', fullName: 'FINCO/ledger-perf-tests', path: `${ROOT}/ledger-perf-tests`, placed: 'folder' },
   ],
-  startDir: `${ROOT}/bng-metric-harness`,
+  startDir: `${ROOT}/ledger-metric-harness`,
   startDirReason: 'memories',
-  memoryProjects: [{ dir: `${ROOT}/bng-metric-harness`, key: HARNESS_KEY, memoryCount: 2 }],
-  outside: [{ fullName: 'DEFRA/cdp-app-config', localPath: `${ROOT}/cdp-app-config` }],
+  memoryProjects: [{ dir: `${ROOT}/ledger-metric-harness`, key: HARNESS_KEY, memoryCount: 2 }],
+  outside: [{ fullName: 'FINCO/plat-app-config', localPath: `${ROOT}/plat-app-config` }],
   notes: [],
 };
 
 const ticket: SessionTicket = {
-  ident: 'jira:https://eaflood.atlassian.net#BMD-412',
-  key: 'BMD-412',
-  title: 'Show the habitat baseline summary',
-  url: 'https://eaflood.atlassian.net/browse/BMD-412',
+  ident: 'jira:https://eaflood.atlassian.net#FIN-412',
+  key: 'FIN-412',
+  title: 'Show the asset baseline summary',
+  url: 'https://eaflood.atlassian.net/browse/FIN-412',
   description: 'As a developer, I want to see the baseline summary, so that I can check the units.',
   acceptanceCriteriaText: 'Shown on the summary page.\nTotals in hectares.',
   criteria: [
-    { n: 1, text: 'GIVEN a baseline WHEN I open the summary THEN I see the habitat table' },
+    { n: 1, text: 'GIVEN a baseline WHEN I open the summary THEN I see the asset table' },
     { n: 2, text: 'Totals are in hectares to two decimal places' },
   ],
   criteriaSource: 'ticket_review',
   openPoints: [
     { text: 'Content depends on UCD confirming the heading', source: 'field', fieldName: 'Open points' },
-    { text: 'Rounding rule for hedgerows', source: 'description', fieldName: null },
+    { text: 'Rounding rule for invoices', source: 'description', fieldName: null },
   ],
   comments: 'Jo (2026-11-05): the table must match the metric spreadsheet.',
-  prs: [{ fullName: 'DEFRA/bng-metric-frontend', number: 88, title: 'Baseline summary page', state: 'open', byReader: false }],
+  prs: [{ fullName: 'FINCO/ledger-metric-frontend', number: 88, title: 'Baseline summary page', state: 'open', byReader: false }],
   gaps: null,
   fresh: true,
   readAt: '2026-11-07T09:00:00.000Z',
@@ -64,14 +64,14 @@ const input = (over: Partial<SeedInput> = {}): SeedInput => ({
     [2, { sha: 'b'.repeat(40), label: 'main', note: null }],
     [3, { sha: 'c'.repeat(40), label: 'main', note: '#7 on this ticket is someone else\'s, so this builds from main.' }],
   ]),
-  branch: sessionBranch('BMD-412'),
+  branch: sessionBranch('FIN-412'),
   ticket,
   mode: 'implement',
-  memories: [{ dir: `${ROOT}/bng-metric-harness`, key: HARNESS_KEY, files: [`/home/agent/.claude/projects/${HARNESS_KEY}/memory/MEMORY.md`, `/home/agent/.claude/projects/${HARNESS_KEY}/memory/cdp-uploader.md`], skipped: 0 }],
+  memories: [{ dir: `${ROOT}/ledger-metric-harness`, key: HARNESS_KEY, files: [`/home/agent/.claude/projects/${HARNESS_KEY}/memory/MEMORY.md`, `/home/agent/.claude/projects/${HARNESS_KEY}/memory/plat-uploader.md`], skipped: 0 }],
   userClaudeMd: '/home/agent/.claude/CLAUDE.md',
-  folderClaudeMd: '# BNG\nRun scripts from the harness.\n',
-  skills: ['bng-story'],
-  services: [{ name: 'postgis', from: 'bng-metric-backend/compose.yml' }],
+  folderClaudeMd: '# LEDGER\nRun scripts from the harness.\n',
+  skills: ['ledger-story'],
+  services: [{ name: 'postgis', from: 'ledger-metric-backend/compose.yml' }],
   ...over,
 });
 
@@ -173,11 +173,11 @@ describe('the seed', () => {
     expect(JSON.parse(String(ctxFile.content))).toEqual({
       criteria: ['AC1', 'AC2', 'M1'],
       gaps: ['AC2', 'M1'],
-      repos: ['DEFRA/bng-metric-backend', 'DEFRA/bng-metric-harness', 'DEFRA/bng-perf-tests'],
+      repos: ['FINCO/ledger-metric-backend', 'FINCO/ledger-metric-harness', 'FINCO/ledger-perf-tests'],
       runs: [],
       docs: false,
       fillGaps: true,
-      repoPaths: { 'defra/bng-metric-backend': `${ROOT}/bng-metric-backend`, 'defra/bng-metric-harness': `${ROOT}/bng-metric-harness`, 'defra/bng-perf-tests': `${ROOT}/bng-perf-tests` },
+      repoPaths: { 'finco/ledger-metric-backend': `${ROOT}/ledger-metric-backend`, 'finco/ledger-metric-harness': `${ROOT}/ledger-metric-harness`, 'finco/ledger-perf-tests': `${ROOT}/ledger-perf-tests` },
       docsDir: null,
       ticket: { acLocation: 'field', headings: [], criteriaStyle: 'paragraphs', gherkin: false },
     });
@@ -196,14 +196,14 @@ describe('the seed', () => {
   it('gives both providers the same repositories, rules and writing rules; Codex gets its memory files listed', () => {
     const s = buildSeed(input());
     for (const text of [s.claudeMd, s.agentsMd]) {
-      expect(text).toContain('`/Users/alex/Projects/DEFRA/bng-fe-be/bng-metric-harness` (from main at bbbbbbb; branch `BMD-412`)');
-      expect(text).toContain('DEFRA/cdp-app-config');
+      expect(text).toContain('`/Users/alex/Projects/FINCO/ledger-fe-be/ledger-metric-harness` (from main at bbbbbbb; branch `FIN-412`)');
+      expect(text).toContain('FINCO/plat-app-config');
       expect(text).toContain('Do not push and do not add a remote.');
       expect(text).toContain('`limn-svc up');
       expect(text).toContain(WRITING_RULES);
     }
-    expect(s.agentsMd).toContain(`/home/agent/.claude/projects/${HARNESS_KEY}/memory/cdp-uploader.md`);
-    expect(s.claudeMd).not.toContain('cdp-uploader.md');
+    expect(s.agentsMd).toContain(`/home/agent/.claude/projects/${HARNESS_KEY}/memory/plat-uploader.md`);
+    expect(s.claudeMd).not.toContain('plat-uploader.md');
     expect(s.systemPrompts.claude).toContain(`${ROOT}/CLAUDE.md`);
     expect(s.systemPrompts.codex).toContain(`${ROOT}/AGENTS.md`);
   });
@@ -236,8 +236,8 @@ describe('the seed', () => {
   });
 
   it('names the session branch from the ticket key', () => {
-    expect(sessionBranch('BMD-412')).toBe('BMD-412');
-    expect(sessionBranch('DEFRA/bng-library#12')).toBe('DEFRA-bng-library-12');
+    expect(sessionBranch('FIN-412')).toBe('FIN-412');
+    expect(sessionBranch('FINCO/ledger-library#12')).toBe('FINCO-ledger-library-12');
     expect(sessionBranch('…')).toBe('ticket');
     expect(sessionBranch('ACME..9.lock')).toBe('ACME.9');
   });
@@ -245,7 +245,7 @@ describe('the seed', () => {
 
 // ---- AI FIX (docs/SANDBOX.md § AI Fix sessions): the same fold, the fix subject ----
 describe('the seed of an AI Fix session', () => {
-  const PR_PATH = `${ROOT}/bng-metric-backend`;
+  const PR_PATH = `${ROOT}/ledger-metric-backend`;
   const fixInput = (over: Partial<import('./seed.js').FixSeedInput> = {}): import('./seed.js').FixSeedBuildInput => {
     const { ticket: _t, mode: _m, ...rest } = input({ bases: new Map([
       [1, { sha: 'd'.repeat(40), label: "PR #77's head, feature/units,", note: 'This is the repository AI Fix pushes.' }],
@@ -259,7 +259,7 @@ describe('the seed of an AI Fix session', () => {
       kind: 'fix',
       branch: fixSessionBranch(77),
       fix: {
-        pr: { number: 77, title: 'Show totals in hectares', body: 'Totals were in square metres.', headRef: 'feature/units', baseRef: 'main', repoFullName: 'DEFRA/bng-metric-backend', repoPath: PR_PATH, headSha: 'd'.repeat(40) },
+        pr: { number: 77, title: 'Show totals in hectares', body: 'Totals were in square metres.', headRef: 'feature/units', baseRef: 'main', repoFullName: 'FINCO/ledger-metric-backend', repoPath: PR_PATH, headSha: 'd'.repeat(40) },
         task: { kind: 'review', text: 'Fix these items.\n\n---BEGIN FINDING n0nce---\nF1: the rounding is wrong\n---END FINDING n0nce---' },
         shownRefs: ['F1', 'T1'],
         diff: { text: 'diff --git a/x b/x\n', note: 'One generated or lock file is left out of it.' },

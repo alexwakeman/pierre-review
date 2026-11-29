@@ -94,26 +94,26 @@ describe('foldStoryIssues', () => {
   });
 
   it('links come first and win a key collision; a done link is dropped, never raised', () => {
-    const l = clean(2, { dependencies: [{ kind: 'ticket', what: 'banner', owner: 'UCD team', ticketKey: 'bmd-568' }] });
+    const l = clean(2, { dependencies: [{ kind: 'ticket', what: 'banner', owner: 'UCD team', ticketKey: 'fin-568' }] });
     const out = foldStoryIssues({
       criteria: items(2),
       label: l,
-      links: [link('BMD-568', { title: 'cookie banner' }), link('BMD-12', { status: 'Done', category: 'done' })],
+      links: [link('FIN-568', { title: 'cookie banner' }), link('FIN-12', { status: 'Done', category: 'done' })],
     });
     const blocked = out.find((i) => i.id === 'blocked')!;
     expect(blocked.reasons).toEqual(['linked']);
-    expect(blocked.blockers.map((b) => [b.source, b.ticketKey, b.resolved])).toEqual([['link', 'BMD-568', false]]);
-    expect(storyIssueBullet(blocked)).toBe('Waits on BMD-568 cookie banner (To Do)');
+    expect(blocked.blockers.map((b) => [b.source, b.ticketKey, b.resolved])).toEqual([['link', 'FIN-568', false]]);
+    expect(storyIssueBullet(blocked)).toBe('Waits on FIN-568 cookie banner (To Do)');
     // Only done links → nothing raised now.
-    expect(foldStoryIssues({ criteria: items(2), label: clean(2), links: [link('BMD-12', { category: 'done' })] })).toEqual([]);
+    expect(foldStoryIssues({ criteria: items(2), label: clean(2), links: [link('FIN-12', { category: 'done' })] })).toEqual([]);
   });
 
   it('a named key resolves through the stored tickets (title, status), and a done one is resolved', () => {
-    const l = clean(2, { dependencies: [{ kind: 'ticket', what: 'banner', owner: null, ticketKey: 'BMD-9' }] });
+    const l = clean(2, { dependencies: [{ kind: 'ticket', what: 'banner', owner: null, ticketKey: 'FIN-9' }] });
     const known = (category: KnownTicket['category']) =>
-      new Map<string, KnownTicket>([['BMD-9', { title: 'Cookie banner', status: 'In Review', category, url: null }]]);
+      new Map<string, KnownTicket>([['FIN-9', { title: 'Cookie banner', status: 'In Review', category, url: null }]]);
     const [open] = foldStoryIssues({ criteria: items(2), label: l, knownTickets: known('indeterminate') });
-    expect(storyBlockerPhrase(open!.blockers[0]!)).toBe('BMD-9 Cookie banner (In Review)');
+    expect(storyBlockerPhrase(open!.blockers[0]!)).toBe('FIN-9 Cookie banner (In Review)');
     expect(foldStoryIssues({ criteria: items(2), label: l, knownTickets: known('done') })).toEqual([]);
   });
 });
@@ -124,10 +124,10 @@ describe('the blocker rule (isRealStoryBlocker)', () => {
     foldStoryIssues({ criteria: items(2), label: clean(2, { dependencies: deps }), ...o }).find((i) => i.id === 'blocked');
 
   it('keeps an unfinished ticket and an open decision; drops inputs with no ticket', () => {
-    const b = fold([dep('design'), dep('data'), dep('api'), dep('environment'), dep('other'), dep('decision'), dep('ticket', 'BMD-3')])!;
+    const b = fold([dep('design'), dep('data'), dep('api'), dep('environment'), dep('other'), dep('decision'), dep('ticket', 'FIN-3')])!;
     expect(b.blockers.map((x) => [x.kind, x.ticketKey])).toEqual([
       ['decision', null],
-      ['ticket', 'BMD-3'],
+      ['ticket', 'FIN-3'],
     ]);
     // Inputs alone are not a blocked issue at all — no chip, not counted.
     expect(fold([dep('design'), dep('data'), dep('other')])).toBeUndefined();
@@ -140,15 +140,15 @@ describe('the blocker rule (isRealStoryBlocker)', () => {
   });
 
   it('an unknown status counts as not done and says "status unknown"', () => {
-    const b = fold([], { links: [link('BMD-7', { title: null, status: null, category: null })] })!;
-    expect(storyBlockerPhrase(b.blockers[0]!)).toBe('BMD-7 (status unknown)');
-    expect(storyIssueBullet(fold([dep('ticket', 'BMD-8')])!)).toBe('Waits on BMD-8 ticket thing (status unknown)');
+    const b = fold([], { links: [link('FIN-7', { title: null, status: null, category: null })] })!;
+    expect(storyBlockerPhrase(b.blockers[0]!)).toBe('FIN-7 (status unknown)');
+    expect(storyIssueBullet(fold([dep('ticket', 'FIN-8')])!)).toBe('Waits on FIN-8 ticket thing (status unknown)');
     expect(isRealStoryBlocker(b.blockers[0]!)).toBe(true);
   });
 });
 
 describe('the two questions: now vs as written', () => {
-  const finished = { criteria: items(2), label: clean(2), links: [link('BMD-12', { category: 'done' })] };
+  const finished = { criteria: items(2), label: clean(2), links: [link('FIN-12', { category: 'done' })] };
 
   it('storyIssueStates (now): a finished blocker is not blocking', () => {
     expect(storyIssueStates(finished).blocked).toBe(false);
@@ -267,7 +267,7 @@ describe('rubric 4: only a depends_on reference can block', () => {
   });
   const known = new Map<string, KnownTicket>([
     ['ABC-343', { title: 'Upload page', status: 'Done', category: 'done', url: null }],
-    ['ABC-1066', { title: 'Lost habitats', status: 'In Development', category: 'indeterminate', url: null }],
+    ['ABC-1066', { title: 'Lost assets', status: 'In Development', category: 'indeterminate', url: null }],
     ['ABC-20', { title: 'Endpoint', status: 'Done', category: 'done', url: null }],
   ]);
   const input = (story: Partial<StoryIssueLabel['story']>): StoryIssueInput => ({
@@ -301,7 +301,7 @@ describe('rubric 4: only a depends_on reference can block', () => {
   it('a depends_on reference the dependencies forgot still blocks; a done one is resolved', () => {
     const issues = foldStoryIssues(input({ references: [ref('ABC-1066', 'depends_on'), ref('ABC-20', 'depends_on')] }));
     expect(issues.find((i) => i.id === 'blocked')!.blockers.map((b) => [b.ticketKey, b.what, b.status])).toEqual([
-      ['ABC-1066', 'Lost habitats', 'In Development'],
+      ['ABC-1066', 'Lost assets', 'In Development'],
     ]);
   });
 

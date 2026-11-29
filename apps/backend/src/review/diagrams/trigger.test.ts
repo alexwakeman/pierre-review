@@ -268,10 +268,10 @@ describe('maybeDrawDiagramsAfterReview', () => {
 
 // ⚠ THE 2026-10-28 STOP. Every push to a busy ticket's PR redrew that PR's design and its story's
 // after the next review: one story was drawn 11 times and one PR 9 times, the cap of 30 was gone by
-// 14:52, and every later review drew nothing — silently. BMD-1086 never got a story design.
-describe('redraws are limited, first draws are not starved (BMD-1086)', () => {
+// 14:52, and every later review drew nothing — silently. FIN-1086 never got a story design.
+describe('redraws are limited, first draws are not starved (FIN-1086)', () => {
   const head = (n: number) => String(n).padStart(40, '0');
-  const BUSY = 'jira:https://acme.atlassian.net#BMD-1083';
+  const BUSY = 'jira:https://acme.atlassian.net#FIN-1083';
 
   it('a subject is drawn at most twice a day; a story whose PRs changed is a new picture', async () => {
     let heads = [head(1), head(2)];
@@ -299,11 +299,11 @@ describe('redraws are limited, first draws are not starved (BMD-1086)', () => {
     expect(queued.filter((q) => q.kind === 'story')).toHaveLength(3);
   });
 
-  it("the busy ticket's redraws are limited; BMD-1086's first story design is still drawn", async () => {
+  it("the busy ticket's redraws are limited; FIN-1086's first story design is still drawn", async () => {
     // The busy ticket and its PR were drawn twice today already: a redraw is refused, a first draw is not.
     const tickets: Record<number, { ident: string; key: string }> = {
-      7: { ident: BUSY, key: 'BMD-1083' },
-      20: { ident: IDENT, key: 'BMD-1086' },
+      7: { ident: BUSY, key: 'FIN-1083' },
+      20: { ident: IDENT, key: 'FIN-1086' },
     };
     const { deps } = fakeDeps({
       history: async (_c, _a, kind, subject) =>

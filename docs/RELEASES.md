@@ -3,7 +3,7 @@
 The spec agreed with the owner on 2026-11-14, reworked with the owner on 2026-11-15 after a try on real
 data (releasable repos, each repo judged on its own, the fixed hyphen), and again the same day: the
 candidate is AUTOMATIC — no start tag, the whole reachable history, a progress line while it reads. On
-2026-11-16 the owner approved a SIMPLER RULE, then (same day, after trying it on BNG) made it CUMULATIVE:
+2026-11-16 the owner approved a SIMPLER RULE, then (same day, after trying it on LEDGER) made it CUMULATIVE:
 releasing a tag ships everything below it, so the candidate is the tag just below the OLDEST tag that holds a
 ticket not Complete or with a pull request still open, over the WHOLE history (no floor). Ticket titles sit
 beside every ticket key. The reader checks what is listed. It is the acceptance
@@ -73,7 +73,7 @@ nothing is in production yet; the aim is always the newest safe tag; "Done" = co
 - **Done / Complete** — the ticket is in the workspace's Complete stage and nothing else (`stage === 'done'`,
   `SPRINT_STAGES`; with automatic buckets: the tracker's `done` category minus the names that read as
   cancelled). ⚠ **A Cancelled ticket ("Won't do", "Duplicate", "Closed as not planned") is NOT Complete, but
-  it NEVER STOPS A TAG** (owner, 2026-11-16, after BNG's frontend fell back to April over BMD-290 "Won't do"):
+  it NEVER STOPS A TAG** (owner, 2026-11-16, after LEDGER's frontend fell back to April over FIN-290 "Won't do"):
   it is listed with a tick — "Won't Do (Cancelled) — doesn't stop a release" — even with an open PR, and is
   never commented on (not READY). Only the workspace's Cancelled stage counts: a not-Complete ticket in any
   other bucket still blocks (docs/TRACKERS.md § The status order and buckets).
@@ -99,31 +99,31 @@ nothing is in production yet; the aim is always the newest safe tag; "Done" = co
 5. **The first tag that qualifies is the candidate. The walk stops there.** Because the scope is cumulative,
    that is the tag just below the OLDEST tag that holds a blocking ticket, and every tag below it qualifies
    too. Proving it needs the whole scope, so the history pass reads down to the baseline or the root first
-   (BNG backend, 2026-11-16: 0.324.0 holds BMD-1061 In Code Review, so the candidate is 0.323.0 although
+   (LEDGER backend, 2026-11-16: 0.324.0 holds FIN-1061 In Code Review, so the candidate is 0.323.0 although
    0.415.0–0.418.0 are clear on their own).
 6. **PICKED TOGETHER (owner, 2026-11-16): no Complete ticket ships half.** After every repository's walk, a
    ticket with merged work at or below one repository's candidate AND merged work above ANOTHER releasable
    repository's candidate — "not in a tag yet" (merged after the newest tag) and a repository with no
    candidate count as above — blocks the tags holding it in each repository where part of
-   it would ship: "BMD-1048 “Edit an AREA” would ship without bng-metric-backend #539 (in 0.326.0), which waits
-   on bng-metric-backend 0.324.0: BMD-1061 “…” is In Code Review." The reason always ends at the ROOT CAUSE —
+   it would ship: "FIN-1048 “Edit an AREA” would ship without ledger-metric-backend #539 (in 0.326.0), which waits
+   on ledger-metric-backend 0.324.0: FIN-1061 “…” is In Code Review." The reason always ends at the ROOT CAUSE —
    the tag holding a ticket not Complete or with an open PR, followed through earlier splits (`root`), never
    back to the other half — and its link goes there. A ticket line says "would ship without" only in the tag
    it holds back; in the tag that holds its other half it reads Complete (`ticketBlockerIn`). The walks
    run again until nothing changes (candidates only move down). A repository still checking, or with no
    version tags, takes no part yet. Cancelled and not-found tickets never block, so they are never split.
-   (BNG, 2026-11-16: backend 0.316.0, frontend 0.328.0 — BMD-1048, BMD-1083 and BMD-1086 had work on both
+   (LEDGER, 2026-11-16: backend 0.316.0, frontend 0.328.0 — FIN-1048, FIN-1083 and FIN-1086 had work on both
    sides.) **NEVER WITHIN ONE REPOSITORY (owner, 2026-11-23):** later work on a Complete ticket in the SAME
    repository (in a later tag or not in a tag yet) is the next increment, never a split — releasing a tag
-   ships everything below it, and the earlier part already stood alone on `main`. (BNG, 2026-11-23: BMD-887
-   had bng-library #28 (3 Aug) and #129 (3 Nov); counting that as a split dropped bng-library below #28 and,
+   ships everything below it, and the earlier part already stood alone on `main`. (LEDGER, 2026-11-23: FIN-887
+   had ledger-library #28 (3 Aug) and #129 (3 Nov); counting that as a split dropped ledger-library below #28 and,
    through the cross-repository tickets below it, every repository back to late June. Cross-repository only:
-   bng-library #118, backend 0.316.0, frontend 0.328.0.)
+   ledger-library #118, backend 0.316.0, frontend 0.328.0.)
 
 - **Tickets the tracker could not give do NOT block** (not found, no access, failed past the retry limit,
   a tracker that cannot read at all). A "not found" or "no access" that comes AFTER an older successful
-  read wins over it — the ticket was deleted or moved (BMD-1026, 2026-11-16); a transient failure never
-  replaces a successful read. They are listed under the tag — "BMD-123 not found", "BMD-9 could
+  read wins over it — the ticket was deleted or moved (FIN-1026, 2026-11-16); a transient failure never
+  replaces a successful read. They are listed under the tag — "FIN-123 not found", "FIN-9 could
   not be read: the tracker did not answer" — for the reader to check. A ticket NOT READ YET (the tracker
   has not answered, a transient state) makes the tag CHECKING until it is read; after three failed reads
   in a row it becomes "could not be read" and stops blocking.
@@ -132,9 +132,9 @@ nothing is in production yet; the aim is always the newest safe tag; "Done" = co
   "Dependency and bot changes").
 - **Authorship never changes anything**: a bot PR naming a not-Complete ticket rules its tag out.
 - **Tags newer than the candidate** each say why they do not qualify, the ticket's TITLE beside its key:
-  "BMD-1048 “Edit an AREA” is In PO Review.", "BMD-1050 “Habitat export” has an open pull request in
-  bng-metric-frontend (#812)." A reason may come from an earlier tag in the scope, and says which:
-  "BMD-1040 “Hedgerow validation” (from 0.391.0) is In Progress." A title longer than 60 characters is cut
+  "FIN-1048 “Edit an AREA” is In PO Review.", "FIN-1050 “Asset export” has an open pull request in
+  ledger-metric-frontend (#812)." A reason may come from an earlier tag in the scope, and says which:
+  "FIN-1040 “Invoice validation” (from 0.391.0) is In Progress." A title longer than 60 characters is cut
   on a word with "…" (`releaseTitleShort`).
 - **Work not done yet is CHECKING, never a reason**: a scope the history pass has not read, a ticket not read
   yet, a newer version tag (or a release tag that may be a newer baseline) whose place on `main` is not
@@ -159,8 +159,8 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
 2. ONE ROW PER RELEASABLE REPO, in plain words:
    - candidate: "Release 0.392.0 → 0.392.0-rc", with "Latest 0.394.0" beside it when different, and counts
      "6 tickets · 1 to check" (tickets the tracker could not give);
-   - none: "No tag can be released — 0.394.0: BMD-1048 “Edit an AREA” is In PO Review", or with a baseline
-     "No tag since 0.380.0-rc can be released — 0.394.0: BMD-1040 “Hedgerow validation” (from 0.391.0) is In
+   - none: "No tag can be released — 0.394.0: FIN-1048 “Edit an AREA” is In PO Review", or with a baseline
+     "No tag since 0.380.0-rc can be released — 0.394.0: FIN-1040 “Invoice validation” (from 0.391.0) is In
      Progress" (the newest tag's reason);
    - checking: "Checking…", with a PROGRESS BAR and ONE short line of what the check waits for — "Reading
      main's history: 1,200 of 5,400 commits", "Reading tickets from Jira: 300 of 420" (the workspace's
@@ -176,29 +176,29 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
 3. THE TICKET LIST (owner, 2026-11-16) replaces the per-repository tag rows. ONE list for the whole workspace, a
    CARD PER TICKET (a ticket in both repositories is one card), newest at the top:
    ```
-   bng-library   No version tags on main yet
+   ledger-library   No version tags on main yet
    ┌───────────────────────────────────────────────────────────────────────────────────────────┐
    │ ☐ Show PRs with no ticket                                                                 │
    │ ⌃ Show next 3 of 7
-   ⊘ BMD-1060 VALIDATION: Save invalid habitat data combinations as null · Done · merged 4 Nov ›
-       bng-metric-backend 0.326.0   Waits on BMD-1061: In Code Review   Show BMD-1061
+   ⊘ FIN-1060 VALIDATION: Save invalid asset data combinations as null · Done · merged 4 Nov ›
+       ledger-metric-backend 0.326.0   Waits on FIN-1061: In Code Review   Show FIN-1061
      › 14 PRs with no ticket · 13 by bots
-   ★ BMD-1082 NEW TEMPLATE: Support the new data structure … · Done · merged 23 Oct            ›
-       bng-metric-backend 0.316.0   9 PRs, the last by robin-dunn
-       bng-metric-backend  0.316.0 → 0.316.0-rc · e18c3b2 · 23 Oct · Latest 0.418.0
-       bng-metric-frontend 0.328.0 → 0.328.0-rc · 1e3249f · 27 Oct · Latest 0.420.0   [Release…]
+   ★ FIN-1082 NEW TEMPLATE: Support the new data structure … · Done · merged 23 Oct            ›
+       ledger-metric-backend 0.316.0   9 PRs, the last by robin-dunn
+       ledger-metric-backend  0.316.0 → 0.316.0-rc · e18c3b2 · 23 Oct · Latest 0.418.0
+       ledger-metric-frontend 0.328.0 → 0.328.0-rc · 1e3249f · 27 Oct · Latest 0.420.0   [Release…]
      › 14 PRs with no ticket · 12 by bots
-   ✓ BMD-1028 Trading Summary Page - Hedgerows · Done · merged 21 Oct                           ›
+   ✓ FIN-1028 Trading Summary Page - Invoices · Done · merged 21 Oct                           ›
    │ ⌄ Show previous 3 of 12                                                                   │
    └───────────────────────────────────────────────────────────────────────────────────────────┘
 
    ┌─ (apart, at the bottom) ──────────────────────────────────────────────────────────────────┐
    │ Not in a tag yet                                                                          │
-   │ ✗ BMD-1045 PI HABITAT DETAILS: Edit an AREA enhancement · In Code Review                 ›│
-   │     bng-metric-frontend: open PR   Open PR: bng-metric-frontend #518                      │
+   │ ✗ FIN-1045 PI ASSET DETAILS: Edit an AREA enhancement · In Code Review                 ›│
+   │     ledger-metric-frontend: open PR   Open PR: ledger-metric-frontend #518                      │
    │ Holding the release                                                                       │
-   │ ✗ BMD-1061 HABITAT EDITING: Edit Baseline references · In Code Review                    ›│
-   │     bng-metric-backend 0.324.0  bng-metric-frontend 0.341.0   Holds back bng-metric-…     │
+   │ ✗ FIN-1061 ASSET EDITING: Edit Baseline references · In Code Review                    ›│
+   │     ledger-metric-backend 0.324.0  ledger-metric-frontend 0.341.0   Holds back ledger-metric-…     │
    └───────────────────────────────────────────────────────────────────────────────────────────┘
    ```
    - **Order** (`ticketList`): a ticket sits where its LATEST TAG sits — the newest tag, in any releasable
@@ -211,7 +211,7 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
      tickets sent, "Read earlier tags" asks the server for more.
    - **Holding the release** (`releaseHolders`, always shown, in the box BELOW the list): the ticket that stops the tag
      just above each repository's candidate — a split followed to its ROOT — once, naming the repositories it
-     holds ("Holds back bng-metric-backend and bng-metric-frontend").
+     holds ("Holds back ledger-metric-backend and ledger-metric-frontend").
    - **Not in a tag yet**, in that same box below the list: tickets whose only work is an open pull request. A ticket with
      tagged work AND an open PR stays in the list; its line names the open PR.
    - **The card** is simple: the mark (✓ in the candidates · ✗ RED not Complete or an open PR · ⊘ AMBER Complete
@@ -219,7 +219,7 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
      never a block · a part-circle not read yet), key, title, the tracker's status, the date its LAST PR
      was merged ("merged 23 Oct", the newest `mergedAt` over its merged PRs in the releasable repos — the same
      `ticketLatest` fold that orders the list; nothing when none is merged), the latest tag per repository,
-     and ONE line: what it WAITS ON ("Waits on BMD-1061: In Code Review", with "Show BMD-1061"
+     and ONE line: what it WAITS ON ("Waits on FIN-1061: In Code Review", with "Show FIN-1061"
      scrolling to the holder; never another held ticket), or for a ✓ card what was DONE ("9 PRs, the last by
      robin-dunn"; its date is on the card). Every PR and tag is behind the arrow: "Type · Assignee · Jira status read 5 hours
      ago", "Open in Jira", "Story", and each PR (open first, then merged newest first: "merged 23 Oct ·
@@ -347,7 +347,7 @@ The order is the code's (the release graph's plan); the model only words it.
   unlocks). Example:
 
   ```
-  T1 BMD-1061 · not done (In Code Review) · assigned to Robin · “Edit baseline”
+  T1 FIN-1061 · not done (In Code Review) · assigned to Robin · “Edit baseline”
   P1 frontend #518 · open · “Area edit”
   R3 backend 0.324.0
   backend · can be released now: R1 · newest: R2
@@ -497,7 +497,7 @@ Settings
 Candidate (automatic, deterministic — THE CUMULATIVE RULE, 2026-11-16)
 4. Tags v1.0.0, v1.1.0, v1.2.0, no release, all tickets Complete → candidate v1.2.0, its scope everything up to
    it (T1–T3); the candidate band is v1.2.0 alone; v1.1.0 and v1.0.0 are the older band.
-4a. THE BNG CASE: v1.2.0 names a ticket In Code Review and v1.3.0, v1.4.0 are clear on their own → candidate
+4a. THE LEDGER CASE: v1.2.0 names a ticket In Code Review and v1.3.0, v1.4.0 are clear on their own → candidate
    v1.1.0; v1.4.0 says "T3 “…” (from v1.2.0) is In Code Review."
 5. NEWEST-FIRST STOP: v1.2.0's increment names a ticket In review → candidate v1.1.0; v1.2.0 says "T3 is In
    review."; v1.0.0 is not read.
@@ -575,10 +575,10 @@ History, fetching, polling
     (title + head branch through THE detection rule, the same tickets a stored PR with that title and branch
     names); its ticket is read in the scan's next batch; until then its tag is checking.
 40. A ticket the tracker did not answer is checking and retried; after three failed reads in a row it is
-    listed ("BMD-12 could not be read: the tracker did not answer") and stops blocking.
+    listed ("FIN-12 could not be read: the tracker did not answer") and stops blocking.
 41. The tab polls `GET /api/releases` every ~3 s while any repo is checking, and stops when none is.
 42. Every tag newer than the candidate is listed with why it does not qualify; with a baseline a reason from
-    an earlier tag names it ("BMD-1040 (from 0.391.0) is In Progress.").
+    an earlier tag names it ("FIN-1040 (from 0.391.0) is In Progress.").
 
 Fast scan (the one history pass, 2026-11-15; early answer 2026-11-16)
 43. NO EARLY CANDIDATE (cumulative rule): part way through the pass, a tag read and Complete is still
@@ -612,7 +612,7 @@ The ticket list (owner, 2026-11-16)
 54. MISSING TICKETS: a ticket the tracker could not give is a dashed card, "Not found in Jira — check it by hand";
     it never stops a release and is never the candidate ticket.
 55. TICKET TITLES: every reason and every older-tag summary names the ticket's title beside its key, cut at 60
-    characters on a word ("BMD-1172 “NEW TEMPLATE: Support individual trees from the new…” is In Code
+    characters on a word ("FIN-1172 “NEW TEMPLATE: Support individual trees from the new…” is In Code
     Review").
 56. PROGRESS OVER 5 SECONDS: the history read, the ticket reads and Refresh each show a bar with a line saying
     what is being read.
@@ -1222,8 +1222,8 @@ covers finished work — with more onus on the reader to check what is shown. Th
   (`ReleaseCheckOpenPrInput`), `ReleaseOpenPr`, `ReleaseUnverified`, repo `scope` (`since_release` / `own_tag`),
   `newestReason`, `candidatePrIds`, `unverifiedCount`; tag `unverified`, `scopePrIds`, `historyRead`; ticket
   `unverified`, `openPrs`; words `releaseUnverifiedText`, `releaseBlockerShort` / `releaseBlockerText`
-  rewritten ("BMD-1048 is In PO Review", "BMD-1050 has an open pull request in web (#812)", "BMD-1040 (from
-  0.391.0) is In Progress", "BMD-12 is not read yet", "The history is still being read."). Progress: the
+  rewritten ("FIN-1048 is In PO Review", "FIN-1050 has an open pull request in web (#812)", "FIN-1040 (from
+  0.391.0) is In Progress", "FIN-12 is not read yet", "The history is still being read."). Progress: the
   history line when the stop waits for history, else the tickets of the tags read.
 - **Removed**: cumulative holding (`alsoHeldBy`, `blocked`, `firstBlocked`, `firstBlocker`, `firstVersion`), the
   early upper limit (`upperLimit`, `heldFrom`, "Candidate at most …", `releaseProgressPercent`), `unreadable` /
@@ -1252,7 +1252,7 @@ covers finished work — with more onus on the reader to check what is shown. Th
   "Stories in this tag".
 - **Frontend** (`releasesModel.ts`): `repoRowText` ("No tag can be released — 0.394.0: …", "No tag since
   0.380.0-rc can be released — …", "Checking…"), `repoRowCounts` ("6 tickets · 1 to check"), `repoProgress` (no
-  small bar), `expandedTags` (the tags read), `tagExplainer` (`{tone, text}` lines: reasons, then "BMD-123 not
+  small bar), `expandedTags` (the tags read), `tagExplainer` (`{tone, text}` lines: reasons, then "FIN-123 not
   found. Check it by hand."), `ticketMark` (an open PR marks a Complete ticket), `tagContents` (the candidate
   lists its scope; `noTicket`), `noTicketLine`. `ReleasesView.tsx`: no warnings panel; the candidate tag says
   "everything since 0.380.0-rc" or "this tag’s own changes"; the ⓘ states the rule. The E2E fixture (check
@@ -1335,10 +1335,10 @@ tag, older tags for checking, a ticket detail in place. THE RULE is unchanged.
   bucket in brackets uses This Sprint's stage labels (`SPRINT_STAGE_LABEL`), so "Done (Complete)" shows for a
   tracker whose done status is "Done".
 
-### Cumulative rule and ticket titles (2026-11-16, owner, after trying the simple rule on BNG)
+### Cumulative rule and ticket titles (2026-11-16, owner, after trying the simple rule on LEDGER)
 
-The simple rule named the newest tag clear ON ITS OWN, so BNG's backend read 0.418.0 although 0.324.0 below it
-holds BMD-1061 (In Code Review) and releasing 0.418.0 ships it. The fold's `evaluate` now folds every earlier
+The simple rule named the newest tag clear ON ITS OWN, so LEDGER's backend read 0.418.0 although 0.324.0 below it
+holds FIN-1061 (In Code Review) and releasing 0.418.0 ships it. The fold's `evaluate` now folds every earlier
 span after the baseline into every tag's scope (with or without a baseline; `scope` is `since_release` /
 `since_start`, `own_tag` removed); while a newer baseline may still turn up the scope is the own increment, and
 any version tag not placed yet keeps the tag CHECKING. The older band is evaluated `ownOnly` (they all qualify).

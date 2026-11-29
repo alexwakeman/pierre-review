@@ -133,7 +133,7 @@ describe('prBadgeTexts', () => {
   const m = (prId: number, repo: string, number: number) =>
     ({ prId, repo, number, title: '', state: 'open', headSha: 'x' }) as SequenceDiagramMember;
   it('drops the shared word prefix between repos', () => {
-    const b = prBadgeTexts([m(1, 'DEFRA/bng-metric-backend', 498), m(2, 'DEFRA/bng-metric-harness', 170)]);
+    const b = prBadgeTexts([m(1, 'FINCO/ledger-metric-backend', 498), m(2, 'FINCO/ledger-metric-harness', 170)]);
     expect([b.get(1), b.get(2)]).toEqual(['backend #498', 'harness #170']);
   });
   it('is just the number in one repo', () => {

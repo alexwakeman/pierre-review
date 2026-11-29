@@ -14,7 +14,7 @@ const sha = (n: number): string => n.toString(16).padStart(40, 'a');
 const owner = { sessionId: 's1', accountId: 1 };
 
 function layoutOf(names: string[]): WorkspaceLayout {
-  const repos: LayoutRepo[] = names.map((name, i) => ({ repoId: i + 1, owner: 'DEFRA', name, fullName: `DEFRA/${name}`, path: `/w/${name}`, placed: 'folder' }));
+  const repos: LayoutRepo[] = names.map((name, i) => ({ repoId: i + 1, owner: 'FINCO', name, fullName: `FINCO/${name}`, path: `/w/${name}`, placed: 'folder' }));
   return { root: '/w', folder: '/w', repos, startDir: '/w', startDirReason: 'folder', memoryProjects: [], outside: [], notes: [] };
 }
 
@@ -109,7 +109,7 @@ describe('the repo store path', () => {
     const { rt, builds } = withStore(present);
     const { seams, log } = seamsFor(present);
     const res = await mirrorRepos(rt, 'box', layout, basesOf(layout), 'limn/x', { store: { owner, seams }, localClones: new Map([[1, ['/home/backend']]]) });
-    expect(res.repos.map((r) => [r.fullName, r.sha])).toEqual([['DEFRA/backend', sha(7)], ['DEFRA/harness', sha(7)]]);
+    expect(res.repos.map((r) => [r.fullName, r.sha])).toEqual([['FINCO/backend', sha(7)], ['FINCO/harness', sha(7)]]);
     expect(builds).toEqual(['/w/backend', '/w/harness']);
     expect(log).toEqual({ checked: [], transfers: [], hydrated: [], cleaned: [] });
     expect(res.notes).toEqual([]);
@@ -127,14 +127,14 @@ describe('the repo store path', () => {
     expect(res.failed).toEqual([]);
     expect(res.repos).toHaveLength(3);
     expect(log.transfers.sort((a, b) => a.dir.localeCompare(b.dir))).toEqual([
-      { dir: 'DEFRA__backend.git', gitDir: '/home/backend/.git' },
-      { dir: 'DEFRA__docs.git', gitDir: '/cache/docs/.git' },
-      { dir: 'DEFRA__frontend.git', gitDir: '/cache/frontend/.git' },
+      { dir: 'FINCO__backend.git', gitDir: '/home/backend/.git' },
+      { dir: 'FINCO__docs.git', gitDir: '/cache/docs/.git' },
+      { dir: 'FINCO__frontend.git', gitDir: '/cache/frontend/.git' },
     ]);
     expect(log.hydrated.sort()).toEqual(['docs', 'frontend']);
     expect(log.cleaned.sort()).toEqual(['docs', 'frontend']);
     // Only a repository WITH a local clone that was not used is named.
-    expect(res.notes).toEqual(["Copied from Ensemble's own clone, not yours: DEFRA/docs (it does not have the base commit)."]);
+    expect(res.notes).toEqual(["Copied from Ensemble's own clone, not yours: FINCO/docs (it does not have the base commit)."]);
   });
 
   it('tries the next local clone, and the cache when copying from the local one fails', async () => {
@@ -144,9 +144,9 @@ describe('the repo store path', () => {
     const { seams, log } = seamsFor(present, { local: { '/a/backend': 'it is a shallow clone', '/b/backend': 'ok' }, transferFails: (g) => g.startsWith('/b/') });
     const res = await mirrorRepos(rt, 'box', layout, basesOf(layout), 'limn/x', { store: { owner, seams }, localClones: new Map([[1, ['/a/backend', '/b/backend']]]) });
     expect(log.checked).toEqual(['/a/backend', '/b/backend']);
-    expect(log.transfers).toEqual([{ dir: 'DEFRA__backend.git', gitDir: '/cache/backend/.git' }]);
+    expect(log.transfers).toEqual([{ dir: 'FINCO__backend.git', gitDir: '/cache/backend/.git' }]);
     expect(res.repos).toHaveLength(1);
-    expect(res.notes).toEqual(["Copied from Ensemble's own clone, not yours: DEFRA/backend (copying from it failed)."]);
+    expect(res.notes).toEqual(["Copied from Ensemble's own clone, not yours: FINCO/backend (copying from it failed)."]);
   });
 
   it('a store step that fails falls back to the per-session copy; a base that cannot be resolved does not', async () => {
@@ -161,8 +161,8 @@ describe('the repo store path', () => {
     const legacy = legacySeams();
     const res = await mirrorRepos(rt, 'box', layout, basesOf(layout), 'limn/x', { store: { owner, seams }, seams: legacy });
     expect(legacy.prepared).toEqual(['backend']);
-    expect(res.repos.map((r) => r.fullName)).toEqual(['DEFRA/backend']);
-    expect(res.failed).toEqual([{ repoId: 2, fullName: 'DEFRA/harness', reason: 'GitHub did not answer' }]);
+    expect(res.repos.map((r) => r.fullName)).toEqual(['FINCO/backend']);
+    expect(res.failed).toEqual([{ repoId: 2, fullName: 'FINCO/harness', reason: 'GitHub did not answer' }]);
   });
 
   it('without a store mounted, every repository takes the per-session copy', async () => {
@@ -214,7 +214,7 @@ describe('bounded concurrency', () => {
     };
     const res = await mirrorRepos(rt, 'box', layout, basesOf(layout), 'limn/x', { store: { owner, seams: slow } });
     expect(most).toBe(3);
-    expect(res.repos.map((r) => r.fullName)).toEqual(names.map((n) => `DEFRA/${n}`));
+    expect(res.repos.map((r) => r.fullName)).toEqual(names.map((n) => `FINCO/${n}`));
   });
 });
 
@@ -230,7 +230,7 @@ describe('the mounts and the names', () => {
   });
 
   it('names a store folder per repository and refuses anything path-like', () => {
-    expect(storeRepoDir('DEFRA', 'bng-metric-harness')).toBe('DEFRA__bng-metric-harness.git');
+    expect(storeRepoDir('FINCO', 'ledger-metric-harness')).toBe('FINCO__ledger-metric-harness.git');
     expect(() => storeRepoDir('..', 'x')).toThrow();
     expect(() => storeRepoDir('a/b', 'x')).toThrow();
     expect(() => storeRepoDir('a', '.git')).toThrow();

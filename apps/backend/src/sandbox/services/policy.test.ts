@@ -1,5 +1,5 @@
 // THE COMPOSE POLICY over normalised models (`docker compose config --format json` shapes). The first
-// model is shaped like spike 4's BNG backend file (localstack with a port range and binds, postgres with
+// model is shaped like spike 4's LEDGER backend file (localstack with a port range and binds, postgres with
 // a named volume, caddy with `extra_hosts`, links, a named bridge network); the real file is exercised
 // by services-real.test.ts.
 import { describe, expect, it } from 'vitest';
@@ -33,38 +33,38 @@ function backendModel(): Record<string, unknown> {
       localstack: {
         image: 'localstack/localstack:3.0.2',
         environment: { SERVICES: 's3,sqs', HTTP_PROXY: 'should-stay-only-if-set-by-file' },
-        networks: { 'cdp-tenant': null },
+        networks: { 'plat-tenant': null },
         ports: [port(4566), port(4510), port(4511)],
         volumes: [
           { type: 'bind', source: `${REPO}/localstack`, target: '/var/lib/localstack', bind: { create_host_path: true } },
           { type: 'bind', source: `${REPO}/compose/start-localstack.sh`, target: '/etc/localstack/init/ready.d/start-localstack.sh', bind: { create_host_path: true } },
         ],
       },
-      redis: { image: 'redis:7.2.3-alpine3.18', networks: { 'cdp-tenant': null }, ports: [port(6379)], restart: 'always' },
+      redis: { image: 'redis:7.2.3-alpine3.18', networks: { 'plat-tenant': null }, ports: [port(6379)], restart: 'always' },
       postgres: {
         image: 'postgis/postgis:16-3.5',
-        networks: { 'cdp-tenant': null },
+        networks: { 'plat-tenant': null },
         ports: [port(5432)],
         volumes: [{ type: 'volume', source: 'pgdata', target: '/var/lib/postgresql/data', volume: {} }],
       },
-      'cdp-defra-id-stub': { image: 'defradigital/cdp-defra-id-stub:latest', links: ['redis:redis', 'redis:cache'], networks: { 'cdp-tenant': null }, ports: [port(3200)] },
+      'plat-finco-id-stub': { image: 'fincodigital/plat-finco-id-stub:latest', links: ['redis:redis', 'redis:cache'], networks: { 'plat-tenant': null }, ports: [port(3200)] },
       caddy: {
         image: 'caddy:2-alpine',
         extra_hosts: ['host.docker.internal=host-gateway'],
-        networks: { 'cdp-tenant': null },
+        networks: { 'plat-tenant': null },
         ports: [port(4001)],
         volumes: [{ type: 'bind', source: `${REPO}/compose/Caddyfile`, target: '/etc/caddy/Caddyfile', read_only: true, bind: { create_host_path: true } }],
       },
-      'cdp-uploader': { image: 'defradigital/cdp-uploader:latest', networks: { 'cdp-tenant': null }, ports: [port(7337)], container_name: 'uploader' },
+      'plat-uploader': { image: 'fincodigital/plat-uploader:latest', networks: { 'plat-tenant': null }, ports: [port(7337)], container_name: 'uploader' },
     },
-    networks: { 'cdp-tenant': { name: 'cdp-tenant', driver: 'bridge', ipam: {} } },
+    networks: { 'plat-tenant': { name: 'plat-tenant', driver: 'bridge', ipam: {} } },
     volumes: { pgdata: { name: 'acme-backend_pgdata' } },
   };
 }
 
 type Svc = Record<string, unknown> & { networks?: Record<string, { aliases: string[] } | null>; volumes?: Record<string, unknown>[]; environment?: Record<string, string> };
 
-describe('policeCompose: a BNG-shaped file is allowed and rewritten', () => {
+describe('policeCompose: a LEDGER-shaped file is allowed and rewritten', () => {
   const r = policeCompose(backendModel(), ctx());
   if (!r.ok) throw new Error(r.reasons.join('; '));
   const model = r.stack.model as { name: string; services: Record<string, Svc>; networks: Record<string, unknown>; volumes: Record<string, unknown> };
@@ -83,13 +83,13 @@ describe('policeCompose: a BNG-shaped file is allowed and rewritten', () => {
 
   it('turns links and container names into aliases on that network', () => {
     expect(model.services.redis!.networks!.limn).toEqual({ aliases: ['cache'] });
-    expect(model.services['cdp-uploader']!.networks!.limn).toEqual({ aliases: ['uploader'] });
+    expect(model.services['plat-uploader']!.networks!.limn).toEqual({ aliases: ['uploader'] });
     expect(model.services.postgres!.networks!.limn).toBeNull();
   });
 
   it('forwards every published TCP port to localhost in the sandbox', () => {
     expect(r.stack.forwards.map((f) => `${f.port}>${f.host}:${f.target}`)).toEqual([
-      '4566>localstack:4566', '4510>localstack:4510', '4511>localstack:4511', '6379>redis:6379', '5432>postgres:5432', '3200>cdp-defra-id-stub:3200', '4001>caddy:4001', '7337>cdp-uploader:7337',
+      '4566>localstack:4566', '4510>localstack:4510', '4511>localstack:4511', '6379>redis:6379', '5432>postgres:5432', '3200>plat-finco-id-stub:3200', '4001>caddy:4001', '7337>plat-uploader:7337',
     ]);
   });
 
@@ -215,7 +215,7 @@ describe('builds', () => {
   });
 
   it('a built image replaces the pull of a service with no build section', () => {
-    const r = policeCompose({ services: { api: { image: 'defradigital/api:latest' } } }, ctx({ builtImages: new Map([['api', 'limn-s1-svc-acme-backend-api:3']]) }));
+    const r = policeCompose({ services: { api: { image: 'fincodigital/api:latest' } } }, ctx({ builtImages: new Map([['api', 'limn-s1-svc-acme-backend-api:3']]) }));
     if (!r.ok) throw new Error(r.reasons.join());
     expect((r.stack.model.services as Record<string, Svc>).api).toMatchObject({ image: 'limn-s1-svc-acme-backend-api:3', pull_policy: 'never' });
     expect(r.stack.services[0]!.built).toBe(true);

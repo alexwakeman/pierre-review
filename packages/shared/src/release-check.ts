@@ -22,13 +22,13 @@
 //      stops there. A candidate needs the whole scope read, so the history pass reads to the baseline or
 //      the root first.
 //   • A ticket the tracker could not give (not found, no access, failed past the retry limit, or a
-//     tracker that cannot read at all) does NOT block: it is listed under the tag ("BMD-123 not found")
+//     tracker that cannot read at all) does NOT block: it is listed under the tag ("FIN-123 not found")
 //     for the reader to check. A ticket NOT READ YET (the tracker will answer) makes the tag CHECKING.
 //   • PRs with no ticket (human or bot) never block and are never a warning: listed under the tag.
 //   • Work not done yet — a scope the history pass has not read, a ticket not read yet, a tag whose
 //     place on the default branch is unknown — is CHECKING: the walk stops at that tag (it may yet
-//     qualify). A tag that does not qualify says why ("BMD-1048 is In PO Review"); a reason may come from
-//     an earlier tag in its scope ("BMD-1040 (from 0.391.0) is In Progress").
+//     qualify). A tag that does not qualify says why ("FIN-1048 is In PO Review"); a reason may come from
+//     an earlier tag in its scope ("FIN-1040 (from 0.391.0) is In Progress").
 //   • A reason that disqualifies a tag is certain even while other parts of its scope are still read
 //     (more reading only adds tickets), so a tag can be ruled out early.
 //
@@ -37,7 +37,7 @@
 // repository's candidate ("not in a tag yet" and a repository with no candidate count as above) blocks — as
 // `split` — the tags that hold it in each repository where part of it would ship. Later work in the SAME
 // repository never splits (owner, 2026-11-23): releasing a tag ships everything below it, so that work is
-// just the next increment (BNG: BMD-887's bng-library #129, three months after #28, pulled every repository
+// just the next increment (LEDGER: FIN-887's ledger-library #129, three months after #28, pulled every repository
 // back to June). The candidates are walked again until nothing changes (they only ever move down, so it ends). A repository
 // still CHECKING, or with no version tags, takes no part yet. Cancelled and not-found tickets never block, so
 // they are never split either.
@@ -1323,7 +1323,7 @@ export function releaseTitleShort(title: string | null | undefined): string | nu
   return `${(space > REASON_TITLE_MAX / 2 ? cut.slice(0, space) : cut).replace(/[\s,.;:–—-]+$/, '')}…`;
 }
 
-/** "BMD-1048 “Edit an AREA”", "BMD-1040 “Hedgerow validation” (from 0.391.0)". Pure. */
+/** "FIN-1048 “Edit an AREA”", "FIN-1040 “Invoice validation” (from 0.391.0)". Pure. */
 const who = (key: string, fromTag: string | null, title?: string | null): string => {
   const t = releaseTitleShort(title);
   const named = t == null ? key : `${key} “${t}”`;
@@ -1338,23 +1338,23 @@ function openPrWhere(prs: readonly ReleaseOpenPr[]): string {
   return parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-/** The PR a split ticket would ship without: "bng-metric-backend #539 (in 0.326.0)", "… (not in a tag yet)". Pure. */
+/** The PR a split ticket would ship without: "ledger-metric-backend #539 (in 0.326.0)", "… (not in a tag yet)". Pure. */
 export function releaseSplitWhere(b: { repoName: string; number: number; tagName: string | null }): string {
   // A release point named by this very PR (a repository released from merged pull requests) says nothing more.
   if (b.tagName != null && releasePointNumber(b.tagName) === b.number) return `${b.repoName} #${b.number}`;
   return `${b.repoName} #${b.number} (${b.tagName != null ? `in ${b.tagName}` : 'not in a tag yet'})`;
 }
 
-/** The end of a split reason — what that tag waits on: ", which waits on bng-metric-frontend 0.341.0:
- *  BMD-1061 “…” is In Code Review"; empty when not known. Pure. */
+/** The end of a split reason — what that tag waits on: ", which waits on ledger-metric-frontend 0.341.0:
+ *  FIN-1061 “…” is In Code Review"; empty when not known. Pure. */
 export function releaseSplitRootText(root: ReleaseSplitRoot | null | undefined): string {
   if (root == null) return '';
   return `, which waits on ${root.repoName} ${root.tagName}: ${releaseBlockerShort({ ...root.blocker, fromTag: null })}`;
 }
 
-/** A reason in a few words, no full stop, the ticket's title beside its key: "BMD-1048 “Edit an AREA”
- *  is In PO Review", "BMD-1050 “Habitat export” has an open pull request in web (#812)", "BMD-1040
- *  “Hedgerow validation” (from 0.391.0) is In Progress", "BMD-12 is not read yet". Pure. */
+/** A reason in a few words, no full stop, the ticket's title beside its key: "FIN-1048 “Edit an AREA”
+ *  is In PO Review", "FIN-1050 “Asset export” has an open pull request in web (#812)", "FIN-1040
+ *  “Invoice validation” (from 0.391.0) is In Progress", "FIN-12 is not read yet". Pure. */
 export function releaseBlockerShort(b: ReleaseBlocker): string {
   switch (b.kind) {
     case 'not_done':
@@ -1374,7 +1374,7 @@ export function releaseBlockerText(b: ReleaseBlocker): string {
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 }
 
-/** A ticket the tracker could not give, no full stop: "BMD-123 not found", "BMD-9 could not be read:
+/** A ticket the tracker could not give, no full stop: "FIN-123 not found", "FIN-9 could not be read:
  *  the tracker did not answer". Pure. */
 export function releaseUnverifiedText(u: Pick<ReleaseUnverified, 'key' | 'reason' | 'fromTag' | 'title'>): string {
   if (u.reason === 'not_found') return `${who(u.key, u.fromTag, u.title)} not found`;

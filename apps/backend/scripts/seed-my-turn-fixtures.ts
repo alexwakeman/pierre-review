@@ -11,7 +11,7 @@
 //
 //   sqlite3 apps/backend/data/pierre-review.sqlite ".backup /tmp/pierre-myturn.sqlite"
 //   cd apps/backend && DATABASE_URL=/tmp/pierre-myturn.sqlite \
-//     ./node_modules/.bin/tsx scripts/seed-my-turn-fixtures.ts --workspace BNG
+//     ./node_modules/.bin/tsx scripts/seed-my-turn-fixtures.ts --workspace LEDGER
 //   DATABASE_URL=/tmp/pierre-myturn.sqlite DISABLE_SCHEDULER=true PORT=4200 FRONTEND_PORT=5373 \
 //     ./node_modules/.bin/tsx src/index.ts
 //

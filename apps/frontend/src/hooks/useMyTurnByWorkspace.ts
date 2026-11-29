@@ -212,7 +212,7 @@ export interface MyTurnByWorkspace {
  * ⚠ IT REPLACED `elsewhereCount`, AND THAT WAS A BUG REPORT, NOT A PREFERENCE. The trigger badge
  * beside the workspace NAME used to carry the sum over the OTHER workspaces, while the row badges
  * inside the open menu carried each workspace's own — so standing in Default with 10 items waiting
- * in BNG, the control read "Default 10" and the reader took the 10 for Default's. Two populations,
+ * in LEDGER, the control read "Default 10" and the reader took the 10 for Default's. Two populations,
  * one glyph apart, and the digit gives no hint which one you are looking at. A number rendered
  * against a name has to be that name's number.
  *

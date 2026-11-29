@@ -31,8 +31,8 @@ let ctx: AgentContext;
 let ws = 0;
 const pr: Record<string, number> = {};
 
-const IDENT = 'jira:https://acme.atlassian.net/rest/api/3#BMD-1';
-const story = { title: 'Export', description: 'd', acceptanceCriteria: '- CSV\n- PDF', source: 'jira' as const, key: 'BMD-1' };
+const IDENT = 'jira:https://acme.atlassian.net/rest/api/3#FIN-1';
+const story = { title: 'Export', description: 'd', acceptanceCriteria: '- CSV\n- PDF', source: 'jira' as const, key: 'FIN-1' };
 
 const assessment = (status: 'met' | 'not_met'): TicketAssessment => ({
   alignment: status === 'met' ? 'aligned' : 'partly_aligned',
@@ -71,7 +71,7 @@ async function runOnce(trigger: 'manual' | 'auto' | 'cascade', status: 'met' | '
     accountId: 1,
     workspaceId: ws,
     ident: IDENT,
-    ticketKey: 'BMD-1',
+    ticketKey: 'FIN-1',
     ticketTitle: 'Export',
     originPrId: pr.api!,
     trigger,
@@ -155,7 +155,7 @@ describe('ticket review persistence', () => {
     first = await runOnce('manual', 'not_met');
     const r = await persist.getTicketReviewById(ctx, 1, first);
     expect(r?.status).toBe('succeeded');
-    expect(r?.ticket?.key).toBe('BMD-1');
+    expect(r?.ticket?.key).toBe('FIN-1');
     expect(r?.members.map((m) => m.repo).sort()).toEqual(['acme/api', 'acme/web']);
     expect(r?.assessment?.criteria[1]?.status).toBe('not_met');
     expect(r?.items).toHaveLength(1);
@@ -180,13 +180,13 @@ describe('ticket review persistence', () => {
 
   it("⚠ an item an older run stored as 'AC2: …' is the same item once its ref is dropped (never posted twice)", async () => {
     // Another ticket, no members, manual: nothing the later tests count.
-    const ident = 'jira:https://acme.atlassian.net/rest/api/3#BMD-77';
+    const ident = 'jira:https://acme.atlassian.net/rest/api/3#FIN-77';
     const run = async (title: string): Promise<number> => {
       const id = await persist.insertQueuedTicketReview(ctx, {
         accountId: 1,
         workspaceId: ws,
         ident,
-        ticketKey: 'BMD-77',
+        ticketKey: 'FIN-77',
         ticketTitle: 'x',
         originPrId: null,
         trigger: 'manual',
@@ -272,20 +272,20 @@ describe('ticket review persistence', () => {
       .insert(schema.claudeReviews)
       .values({ accountId: 1, prId: pr.api!, headSha: 'h1', status: 'succeeded', model: 'm' })
       .execute();
-    const found = await loadLegacyStoryFindings(ctx, 1, [pr.api!], { key: 'BMD-1', title: 'Export' });
+    const found = await loadLegacyStoryFindings(ctx, 1, [pr.api!], { key: 'FIN-1', title: 'Export' });
     expect(found.map((f) => f.ref)).toEqual(['S1-AC2']);
-    expect(await loadLegacyStoryFindings(ctx, 2, [pr.api!], { key: 'BMD-1', title: 'Export' })).toEqual([]);
+    expect(await loadLegacyStoryFindings(ctx, 2, [pr.api!], { key: 'FIN-1', title: 'Export' })).toEqual([]);
     expect(await loadLegacyStoryFindings(ctx, 1, [pr.api!], { key: 'OTHER-9', title: 'x' })).toEqual([]);
   });
 
   it('⚠ a thrown failure or a restart clears the fingerprint (retryable); a run that ended without an answer keeps it; spend is recorded either way', async () => {
-    const OTHER = 'jira:https://acme.atlassian.net/rest/api/3#BMD-77';
+    const OTHER = 'jira:https://acme.atlassian.net/rest/api/3#FIN-77';
     const start = async (): Promise<number> => {
       const id = await persist.insertQueuedTicketReview(ctx, {
         accountId: 1,
         workspaceId: ws,
         ident: OTHER,
-        ticketKey: 'BMD-77',
+        ticketKey: 'FIN-77',
         ticketTitle: null,
         originPrId: pr.api!,
         trigger: 'auto',

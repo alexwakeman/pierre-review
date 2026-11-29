@@ -1,4 +1,4 @@
-// THE STORY VIEW'S HEADER, SUMMARY AND MISSING ITEMS (2026-10-28, BMD-1086). Pins:
+// THE STORY VIEW'S HEADER, SUMMARY AND MISSING ITEMS (2026-10-28, FIN-1086). Pins:
 //   1. The summary shows ONLY its leading prose (shared `storySummaryProse`) — an older stored summary
 //      (one sentence, then a bullet per criterion, clipped mid-word) reads as that sentence.
 //   2. A criterion's own leading ref is dropped ("AC1 AC1: …" never again).

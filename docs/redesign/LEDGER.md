@@ -1924,7 +1924,7 @@ Cross-cutting:
   `ClaudeReviewChat.tsx` (`SendToChatButton`), `DocReferences.tsx` (`DocCitationLinks`)
 - Essential info:
   - [ ] "N findings"; "N more under Story check"
-  - [ ] Per finding: severity, title, lens label, pair source chip, story chip ("BMD-1040 · AC2"),
+  - [ ] Per finding: severity, title, lens label, pair source chip, story chip ("FIN-1040 · AC2"),
     "Raised in the previous review", already-posted chip, posted chip linking to GitHub, reminder
     chip, auto-resolve label, reworded marker, unanchored note
   - [ ] path:line link (Show in Changes, or GitHub blob permalink at the reviewed SHA), the hunk, a
