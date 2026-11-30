@@ -95,7 +95,7 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
   },
   '/about': {
     title: `About — ${SITE_NAME}`,
-    description: `What ${SITE_NAME} is, and what Anthropic's terms say about running it on your own Claude login: the exact wording, how ${SITE_NAME} uses a login, and what is not settled.`,
+    description: `What ${SITE_NAME} is, and how it runs on your own Claude plan or API key, and what Anthropic's terms say about each.`,
   },
   '/privacy': {
     title: `Privacy policy — ${SITE_NAME}`,

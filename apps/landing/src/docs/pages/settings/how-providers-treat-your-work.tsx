@@ -215,10 +215,10 @@ export default function Page(): JSX.Element {
         harm.
       </Quote>
 
-      <H2 id="your-claude-login">Using your own Claude login</H2>
+      <H2 id="your-claude-login">Running on your Claude plan</H2>
       <p>
-        Ensemble uses your Anthropic API key by default. What Anthropic&rsquo;s terms say about running it on a Claude
-        Code login instead, and what is not settled, is on the{' '}
+        Ensemble runs on your Claude plan through your Claude Code login, or on an Anthropic API key (used first when
+        both are set). How it uses your plan, and what Anthropic says about each route, is on the{' '}
         <a className="dx-link" href="/about#your-claude-login">
           About page
         </a>

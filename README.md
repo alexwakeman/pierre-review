@@ -13,7 +13,7 @@ Third-party review-bot output (CodeRabbit · Greptile · Copilot · Qodo · Sour
 is a **first-class, triaged signal**, not generic noise: bot threads a later commit
 has likely addressed vs the ones still needing a human, a per-vendor signal-to-noise
 rate, and one-click bulk-resolve of the stale ones. **Claude Review** and **AI Fix**
-run on your own Claude Code login or Anthropic API key — see
+run on the Claude plan you already have (your Claude Code login) or an Anthropic API key — see
 [Review and fix with Claude](#review-and-fix-with-claude).
 
 Repos are organised into **Workspaces** — a named group of repos, and the one scope
@@ -114,18 +114,18 @@ paste the story in.
 
 ### Your Claude, not ours
 
-It runs on your own Anthropic API key or Claude Code login. Ensemble stores no key
-and charges nothing; your AI provider bills you for the usage as usual. Every AI feature (reviews, fixes, chats, report write-ups) uses the same two
+It runs on the Claude plan you already have (Pro, Max or Ultra, through your Claude Code
+login) or on an Anthropic API key. Ensemble stores neither and charges nothing; your plan or
+your API bill covers the usage as usual. Every AI feature (reviews, fixes, chats, report write-ups) uses the same two
 sources, first one wins:
 
-1. **`ANTHROPIC_API_KEY`** in the environment (the default, and the route Anthropic's
-   [terms](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
-   ask for in tools built on the Agent SDK).
-2. **A Claude Code login**, only when no key is set. A run on the login never sees
-   `ANTHROPIC_API_KEY`. Read Anthropic's terms before you rely on it.
+1. **`ANTHROPIC_API_KEY`** in the environment (the default, and the route Anthropic
+   recommends for tools built on the Agent SDK).
+2. **Your Claude plan, through a Claude Code login** (run `claude` once to sign in), when no
+   key is set. A run on the login never sees `ANTHROPIC_API_KEY`.
 
-Untick **Use my API keys first** in Settings → AI (or set `ENSEMBLE_AI_USE_API_KEY=false`) to put
-the login first. Codex reads `OPENAI_API_KEY`, but Codex runs on an API key are not
+Untick **Use my API keys first** in Settings → AI (or set `ENSEMBLE_AI_USE_API_KEY=false`) to run
+on your plan even with a key set. Codex reads `OPENAI_API_KEY`, but Codex runs on an API key are not
 available yet. With
 neither, the Run button is replaced by one line: *Sign in to Claude Code or set
 ANTHROPIC_API_KEY*. The ladder lives in `apps/backend/src/ai/credentials.ts`.

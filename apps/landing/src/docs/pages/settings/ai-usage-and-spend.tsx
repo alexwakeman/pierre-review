@@ -28,8 +28,8 @@ export default function Page(): JSX.Element {
           billed by Anthropic at API prices.
         </li>
         <li>
-          <b>A Claude Code login on this computer</b>, only when no key is set. Runs then use your plan&rsquo;s usage.
-          Read <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Using a Claude login</DocLink> first.
+          <b>Your Claude plan</b>, through the Claude Code login on this computer, when no key is set. Runs then use your
+          plan&rsquo;s usage. See <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Running on your Claude plan</DocLink>.
         </li>
       </ol>
       <p>
@@ -188,13 +188,12 @@ export default function Page(): JSX.Element {
         Advertised usage limits for Pro, Max, and Ultra plans assume ordinary, individual usage of Claude Code and the
         Agent SDK.
       </Quote>
-      <Note title="Choosing between your login and an API key">
-        Both work the same in Ensemble. On your own Claude Code login, Ensemble&rsquo;s runs share your plan&rsquo;s limits,
-        which assume ordinary, individual use. An Anthropic API key is billed separately at API prices, falls under
-        Anthropic&rsquo;s commercial terms, and is the route Anthropic recommends for products built on its Agent SDK.
-        If you turn on auto review, auto fix or dependency automation across busy repositories, or your organisation
-        prefers it, use an API key. See{' '}
-        <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Using your own Claude login</DocLink>.
+      <Note title="Your plan or an API key">
+        Both work the same in Ensemble. On your Claude plan, Ensemble&rsquo;s runs share your plan&rsquo;s limits. An
+        Anthropic API key is billed separately at API prices; Max, Ultra and Team plans include monthly API credits a key
+        from your linked Console organisation can use. If you run auto review, auto fix or dependency automation across
+        busy repositories, a key keeps that use off your plan. See{' '}
+        <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Running on your Claude plan</DocLink>.
       </Note>
       <Tip>
         While the budget is on, the meter beside each Run button shows how much of each quota is used, so you can see
