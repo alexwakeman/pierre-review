@@ -13,6 +13,12 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.85] - 2026-12-01
+
+### Changed
+
+- Maintenance release: no changes you would notice.
+
 ## [1.0.84] - 2026-12-01
 
 ### Changed
