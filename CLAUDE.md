@@ -393,8 +393,8 @@ one-shot completions, on Claude or Codex. Details: docs/CLAUDE-REVIEW.md · docs
   login; unticking the Settings box (`ENSEMBLE_AI_USE_API_KEY` wins) puts the login first. Agent runs pass
   the ladder's environment as the query `env` (`agentAuthOptions()`, so a login run never sees the
   key); `cheapComplete` takes the Agent SDK on the login and the Anthropic API on the key. **No
-  caller picks its own credential; no key stored.** Copy never promises subscription
-  billing. `REVIEW_BUDGET_USD` (default $6.75). Spend is recorded (`recordAiUsage`), never metered.
+  caller picks its own credential; no key stored.** Copy may lead with the reader's
+  plan. `REVIEW_BUDGET_USD` (default $6.75). Spend is recorded (`recordAiUsage`), never metered.
 - **RUN PROFILES, ONE RESOLVER** (Settings → AI, `ai/run-profile.ts`): REVIEW per vendor {on, model,
   effort} (EVERY review kind); FIX {provider, model, effort} (AI Fix, Plan first, dependency fixes);
   BUILD likewise + rounds. Menus never pick effort. Effort read ONCE per run, SAME word on

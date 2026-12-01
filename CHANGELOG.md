@@ -19,6 +19,18 @@ no internals.
 - AI review → Reviews on this PR: a review whose approval was held now reads "Comment (approval held)", not "Approve".
 - AI review → Findings: a point someone resolved on GitHub, but that the newest review still holds open, now stays under Open with "Resolved on GitHub · still open". Before, it was listed under "Resolved or addressed".
 
+## [1.0.85] - 2026-12-01
+
+### Changed
+
+- Maintenance release: no changes you would notice.
+
+## [1.0.84] - 2026-12-01
+
+### Changed
+
+- Settings → AI explains plainly that unticking **Use my API keys first** runs Claude on your Claude plan.
+
 ## [1.0.83] - 2026-11-29
 
 ### Fixed

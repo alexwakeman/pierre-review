@@ -98,9 +98,8 @@ export default function Page(): JSX.Element {
         <li>
           <b>Claude</b> reads <code>ANTHROPIC_API_KEY</code>. With the box ticked and the key set, every Claude run uses
           the key, even while you are signed in to Claude Code. Anthropic bills it per token, and Ensemble shows its spend
-          in US$. Untick the box to use your Claude Code sign-in first. Anthropic&rsquo;s terms limit how tools like
-          Ensemble may use a plan sign-in; see{' '}
-          <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Using a Claude login</DocLink>.
+          in US$. Untick the box to run on your Claude plan through your Claude Code sign-in instead. See{' '}
+          <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Running on your Claude plan</DocLink>.
         </li>
         <li>
           <b>Codex</b> reads <code>OPENAI_API_KEY</code>. Codex runs on an API key are not available yet, so Codex keeps

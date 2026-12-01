@@ -500,17 +500,8 @@ function ApiKeyControl({ setting }: { setting: AiApiKeySettingStatus }): JSX.Ele
             to Claude Code. Anthropic bills the key per token, and Ensemble shows its spend in US$.
           </p>
           <p className="mt-2">
-            This is ticked by default. When it is not ticked, Ensemble uses your Claude Code sign-in, and the key only when
-            you are not signed in. Anthropic&rsquo;s terms limit how tools built on its Agent SDK may use a plan sign-in:{' '}
-            <a
-              className="underline"
-              href="https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use"
-              target="_blank"
-              rel="noreferrer"
-            >
-              read them
-            </a>{' '}
-            before you untick this.
+            This is ticked by default. Untick it to run on your Claude plan through your Claude Code sign-in; the key is
+            then used only when you are not signed in.
           </p>
           <p className="mt-2">
             Codex: Ensemble looks for <code>OPENAI_API_KEY</code>. Codex runs on an API key are not available yet, so Codex
