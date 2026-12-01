@@ -95,12 +95,12 @@ export default function About(): JSX.Element {
         </Quote>
         <P>
           {SITE_NAME} offers no Claude login of its own and routes no one&rsquo;s requests: you run it, on your own
-          plan. Anthropic also says it may count third-party tools&rsquo; use against usage credits instead of your
+          plan. Anthropic also says it may bill third-party tools&rsquo; use separately instead of counting it against your
           plan&rsquo;s limits (
           <a className={LINK} href={A_HELP} target="_blank" rel="noreferrer noopener">
             Log in to your Claude account
           </a>
-          ). Max, Ultra and Team plans now include monthly API credits that also cover the Agent SDK on an API key from
+          ). Max, Ultra and Team plans now include a monthly API allowance that also covers the Agent SDK on an API key from
           your linked Claude Console organisation (
           <a className={LINK} href={A_SDK_PLAN} target="_blank" rel="noreferrer noopener">
             Use the Claude Agent SDK with your Claude plan

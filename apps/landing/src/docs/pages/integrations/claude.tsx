@@ -25,7 +25,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           <b>An Anthropic API key</b> from the Claude Console. Anthropic bills each run at API prices. Max, Ultra and Team
-          plans include monthly API credits that a key from your linked Console organisation can use.
+          plans include a monthly API allowance that a key from your linked Console organisation can use.
         </li>
       </ul>
       <p>

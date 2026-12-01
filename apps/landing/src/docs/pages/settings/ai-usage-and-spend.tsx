@@ -190,7 +190,7 @@ export default function Page(): JSX.Element {
       </Quote>
       <Note title="Your plan or an API key">
         Both work the same in Ensemble. On your Claude plan, Ensemble&rsquo;s runs share your plan&rsquo;s limits. An
-        Anthropic API key is billed separately at API prices; Max, Ultra and Team plans include monthly API credits a key
+        Anthropic API key is billed separately at API prices; Max, Ultra and Team plans include a monthly API allowance a key
         from your linked Console organisation can use. If you run auto review, auto fix or dependency automation across
         busy repositories, a key keeps that use off your plan. See{' '}
         <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Running on your Claude plan</DocLink>.
