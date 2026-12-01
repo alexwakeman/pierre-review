@@ -405,6 +405,24 @@ describe('reviews on this PR', () => {
     expect(pairMine.map((i) => reviewListCells(i).outcome)).toEqual(['Approve (posted as Comment)', 'Approve (posted as Comment)']);
   });
 
+  it('a run whose verdict auto-posting HELD reads what GitHub holds first (PR 250816)', () => {
+    const posted = '2026-11-03T10:06:00Z';
+    const held = [run(51, { verdict: 'APPROVE', postedAt: posted, postedVerdict: 'COMMENT' })];
+    expect(reviewsOnPr(held, [], []).map((i) => [i.verdict, reviewListCells(i).outcome])).toEqual([['COMMENT', 'Comment (approval held)']]);
+    // A pair: the half that posted carries it.
+    const pair = reviewsOnPr(
+      [
+        run(53, { pair: { pairId: 8, role: 'second' } as never, provider: 'codex', verdict: null, status: 'failed' }),
+        run(52, { pair: { pairId: 8, role: 'first' } as never, verdict: 'APPROVE', postedAt: posted, postedVerdict: 'COMMENT' }),
+      ],
+      [],
+      [],
+    );
+    expect(pair.map((i) => reviewListCells(i).outcome)).toEqual(['Comment (approval held)']);
+    // The reader's own PR keeps the run's word: GitHub, not Ensemble, made it a Comment.
+    expect(reviewsOnPr(held, [], [], { ownPr: true }).map((i) => reviewListCells(i).outcome)).toEqual(['Approve (posted as Comment)']);
+  });
+
   it('splits each row into its columns; no trigger, depth or cost', () => {
     expect(reviewListCells(items[2]!)).toEqual({ outcome: 'Failed', day: dt(items[2]!.at), sha: '8a8ec14', what: 'Claude' });
     expect(reviewListCells(items[2]!).day).toMatch(/^2 Nov \d{2}:\d{2}$/);

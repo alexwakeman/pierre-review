@@ -662,8 +662,11 @@ nothing of each other, and the pair is the DEFAULT wherever both providers can r
     (`pushCrossProviderRule`), so `prompt-golden.json` holds. One raised at this very head keeps the
     other provider's answer (else `not_addressed`) in code, like an own one. ⚠ **THE CHECKER NEVER
     DISPUTES THE OTHER PROVIDER'S FINDING** (`isCrossDispute`): a `reply_disputed` on it is stored as
-    plain `not_addressed` (no reply text), auto pushback skips it, and no still-open comment (thread or
-    PR-level) is planned for it; it MAY mark it addressed, and auto resolve may then close the thread
+    plain `not_addressed` (no reply text) and auto pushback skips it. ⚠ **A STILL-OPEN ONE IS SAID ON
+    GITHUB** (changed 2026-12-01, PR 250816: before, `stillOpenCandidates` / `prLevelStillOpenItems`
+    skipped `raisedBy`, so a pair's approval was held by "1 earlier Codex point is still open" and NO
+    thread said which): the plain "Still open:" reply / PR comment of § Still-open points, never a
+    dispute. It MAY mark it addressed, and auto resolve may then close the thread
     or hide the PR comment. The stored item carries `raisedBy`; the AI review panel shows "Raised by
     Codex · checked by Claude" (`raisedByLine`) and never offers "Post still open" on it. ⚠ **A PAIR
     HALF CARRIES NOTHING THE OTHER PROVIDER RAISED** (`inPair`): no cross chain, and no carried item
@@ -682,8 +685,10 @@ nothing of each other, and the pair is the DEFAULT wherever both providers can r
     its judgement as `priorStatus`), reconciles through the REVIEW's gate (`selectPriorFindings` +
     `reconcileFollowUp`, so same-head locks and the reply gate hold), and is stored as a `kind =
     'replies'` row with `followUp.cover = {provider}` (every "latest review" reader skips it; its
-    items overlay the chain like a pass's). Never disputes, no pushback, no still-open comment on the
-    other provider's findings; auto resolve only. An AUTO pair's cover asks the spend budget first
+    items overlay the chain like a pass's). Never disputes, no pushback; auto resolve, and — since
+    2026-12-01 — its still-open items ride the pair's post: `maybePostStillOpen` folds every succeeded
+    cover row at the posted head after the posting run (`loadCoverRuns`) into its judgements, so the
+    point that holds the verdict is said on its thread. An AUTO pair's cover asks the spend budget first
     (skipped, never queued, when over); it counts toward the per-PR 24-hour limit of automatic passes. Its
     row records the pair's start as its coverage, so it claims no reply the pair had not seen.
     Labelled "Checked Codex's findings" (`repliesRunLabel`); summary "Checked Codex's 3 open findings:
@@ -4667,6 +4672,13 @@ author. And the prose may not name an open point that is not recorded.
   ignored) and skips the `o` token; the new parser lets `o` upgrade that `n` (never an `a`/`x`) and
   skips any other unknown code. The 50 cap counts ids, not tokens, on both. The reason does NOT
   travel in the marker (its alphabet is too small): it is the "Still open:" reply on the thread.
+- **IN THE APP (2026-12-01, PR 250816).** The AI review tab's Findings fold (`team-view.ts`
+  `foldAllTeamFindings`) reads replies-pass and COVER rows' items as judgements too (before, only
+  full reviews: a cover's `not_addressed` never reached it), and a thread resolved on GitHub no longer
+  closes a point whose NEWEST judgement holds it open: `{kind: 'open', resolvedOnGithub: true}`,
+  "Resolved on GitHub · still open". "Reviews on this PR" reads a HELD verdict as what GitHub got
+  (`ClaudeReviewSummary.postedVerdict`, from the auto-post record, compared to the RUN's verdict —
+  `wanted` is already lowered by an open earlier point): "Comment (approval held)".
 - **ON GITHUB** (`review/claude-review/still-open.ts` `maybePostStillOpen`, called by
   `maybeAutoPostReview` when the run went down the posting path — `stillOpenAfterPost`: posted /
   partial, or skipped `nothing_new` / `already_posted`; a run kept in Ensemble, an ineligible PR, a moved

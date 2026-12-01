@@ -487,7 +487,23 @@ const summaryOf = (r: ReviewRow): ClaudeReviewSummary => ({
   trigger: r.trigger === 'auto' ? 'auto' : 'manual',
   ...(r.fresh === true ? { fresh: true } : {}),
   ...(r.kind === 'replies' ? { kind: 'replies' as const } : {}),
+  ...heldPostedVerdictOf(r.verdict, r.autoPost),
 });
+
+/**
+ * The verdict auto-posting SUBMITTED when it HELD the run's own (posted or partial only). Compared to
+ * the run's verdict, not `wanted`: an open earlier point lowers `wanted` itself (PR 250816: the run
+ * said Approve, the record reads wanted = submitted = COMMENT, held `open_findings`).
+ */
+export function heldPostedVerdictOf(
+  runVerdict: ClaudeReviewVerdict | null,
+  a: ClaudeAutoPostRecord | null | undefined,
+): Pick<ClaudeReviewSummary, 'postedVerdict'> {
+  const v = a?.verdict;
+  if (a == null || v == null || v.heldReason == null || runVerdict == null || v.submitted === runVerdict) return {};
+  if (a.status !== 'posted' && a.status !== 'partial') return {};
+  return { postedVerdict: v.submitted };
+}
 
 // ---- Reads (account-scoped via the join up to repos.accountId — IDOR guard) ----
 

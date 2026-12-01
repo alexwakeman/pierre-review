@@ -446,7 +446,15 @@ export async function loadTeamReviewView(
       };
     });
 
-  const judgements = reviewed
+  // A replies pass or a pair's COVER pass (`kind = 'replies'`) judged earlier findings too — the cover
+  // is the only judge of a failed half's findings, and its word holds the pair's verdict (PR 250816).
+  // Its items are judgements like a review's; it is never counted as a review.
+  const passRuns = await exec
+    .select({ id: cr.id, followUp: cr.followUp, createdAt: cr.createdAt, finishedAt: cr.finishedAt })
+    .from(cr)
+    .where(and(eq(cr.prId, prId), eq(cr.accountId, accountId), eq(cr.kind, 'replies'), eq(cr.status, 'succeeded')))
+    .execute();
+  const judgements = [...reviewed, ...passRuns]
     .filter((r) => r.followUp != null)
     .map((r) => ({
       reviewId: r.id,
@@ -1162,9 +1170,7 @@ export function foldAllTeamFindings(input: AllFindingsInput): ClaudeTeamPoint[] 
   ): ClaudeTeamPointState => {
     // Resolved on GitHub only when the resolved raise is the NEWEST: a later re-raise (`since` is the
     // newest raise) says the point is back, and is judged below like any other.
-    if (members.some((m) => m.threadId != null && input.resolvedThreads.has(m.threadId) && m.at >= since)) {
-      return { kind: 'resolved_on_github' };
-    }
+    const resolvedOnGithub = members.some((m) => m.threadId != null && input.resolvedThreads.has(m.threadId) && m.at >= since);
     const events: Judgement[] = [];
     for (const m of members) {
       events.push(...(byFinding.get(m.id) ?? []));
@@ -1182,6 +1188,9 @@ export function foldAllTeamFindings(input: AllFindingsInput): ClaudeTeamPoint[] 
     }
     // A re-raise newer than a judgement keeps the point open.
     const last = events.filter((e) => e.at >= since).sort((a, b) => a.at - b.at || a.reviewId - b.reviewId).pop();
+    // A thread someone resolved while the newest judgement still holds the point OPEN stays open (it
+    // holds the verdict): "Resolved on GitHub" is said beside it, never instead (PR 250816).
+    if (resolvedOnGithub) return last?.status === 'open' ? { kind: 'open', resolvedOnGithub: true } : { kind: 'resolved_on_github' };
     if (last == null || last.status === 'open') return { kind: 'open' };
     return { kind: last.status, by: last.by, at: new Date(last.at).toISOString(), reviewId: last.reviewId };
   };

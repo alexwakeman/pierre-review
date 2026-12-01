@@ -98,7 +98,7 @@ describe('never disputing the other provider’s finding', () => {
     expect(item!.reply ?? null).toBeNull();
   });
 
-  it('no still-open comment is planned for it, inline or PR-level', () => {
+  it('a still-open comment IS planned for it, inline and PR-level (it holds the verdict)', () => {
     const run = {
       threadAssessments: null,
       followUp: {
@@ -112,8 +112,10 @@ describe('never disputing the other provider’s finding', () => {
         ],
       },
     } as unknown as Pick<ClaudeReview, 'followUp' | 'threadAssessments'>;
-    expect(stillOpenCandidates([run], new Map([[5, { severity: 'blocker' }]]))).toEqual([]);
-    expect(prLevelStillOpenItems([run]).size).toBe(0);
+    expect(stillOpenCandidates([run], new Map([[5, { severity: 'blocker' }]]))).toEqual([
+      { threadId: 5, reason: 'x', severity: 'blocker', source: 'follow_up', priorFindingId: 1 },
+    ]);
+    expect([...prLevelStillOpenItems([run])]).toEqual([[2, 'y']]);
   });
 });
 

@@ -7736,7 +7736,8 @@ export interface ClaudeTeamAuthor {
 
 /** Where a point stands now. `by` = whose Limn judged it (the reader's, or a teammate's posted review). */
 export type ClaudeTeamPointState =
-  | { kind: 'open' }
+  // `resolvedOnGithub`: its thread was resolved, but the newest judgement still holds it open.
+  | { kind: 'open'; resolvedOnGithub?: true }
   | { kind: 'resolved_on_github' }
   | {
       kind: 'addressed' | 'no_longer_applies';
@@ -7964,6 +7965,10 @@ export interface ClaudeReviewSummary {
   findingCount?: number;
   // One half of a Claude + Codex pair (see ClaudeReview.pair). Absent on an ordinary run.
   pair?: ClaudeReviewPairInfo | null;
+  // What auto-posting put on GitHub when it HELD the run's verdict (an Approve held to a Comment by
+  // an open point, impact, team policy…): the verdict GitHub holds, which the list shows first.
+  // Absent when nothing was held or nothing went out.
+  postedVerdict?: AutoVerdictEvent;
 }
 
 // One entry in the cross-PR "prior Claude reviews" list (GET /api/claude-reviews):
