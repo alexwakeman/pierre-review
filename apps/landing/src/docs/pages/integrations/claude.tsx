@@ -1,32 +1,61 @@
 import type { DocMeta } from '../../types';
-import { DocLink, H2, H3, Illustration, Note, Pill, SettingsRow, Steps, Ui } from '../../kit';
+import { DocLink, H2, H3, Illustration, Note, Pill, SettingsRow, Steps, Tip, Ui } from '../../kit';
 
 export const meta: DocMeta = {
   title: 'Claude (Anthropic)',
-  summary: 'Use an Anthropic API key (the default), and what Ensemble runs on Claude.',
+  summary: 'Run Claude on your Claude plan through Claude Code, or on an Anthropic API key, and what Ensemble runs on Claude.',
 };
 
 export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        Claude, made by Anthropic, is one of the two AI providers Ensemble can use. Ensemble runs Claude on your computer, on
-        your own Anthropic API key. There is no Ensemble account in between, and Ensemble stores no Claude credentials. When both Claude and Codex are signed in, Ensemble uses Claude by default and runs
-        reviews on both.
+        Claude, made by Anthropic, is one of the two AI providers Ensemble can use. Ensemble runs Claude on your computer,
+        on the Claude plan you already have (through your Claude Code login) or on an Anthropic API key. There is no
+        Ensemble account in between, and Ensemble stores no Claude credentials. When both Claude and Codex are signed in,
+        Ensemble uses Claude by default and runs reviews on both.
       </p>
 
       <H2 id="what-you-need">What you need</H2>
-      <p>
-        <b>An Anthropic API key</b> from the Claude Console. Anthropic bills each run to you at API prices, under its
-        commercial terms. This is the route Anthropic&rsquo;s terms ask for in tools built on its Agent SDK, which
-        Ensemble is, so it is the default.
-      </p>
+      <p>One of these:</p>
+      <ul>
+        <li>
+          <b>Your Claude plan</b> (Pro, Max or Ultra), signed in to Claude Code on this computer. Runs count against your
+          plan&rsquo;s usage.
+        </li>
+        <li>
+          <b>An Anthropic API key</b> from the Claude Console. Anthropic bills each run at API prices. Max, Ultra and Team
+          plans include a monthly API allowance that a key from your linked Console organisation can use.
+        </li>
+      </ul>
       <p>
         You do not need to install anything for Ensemble itself: Ensemble downloads the Claude programs it needs (about 110 MB)
         the first time it starts. <Ui>Remove</Ui> in Settings → AI deletes them if you use only Codex.
       </p>
 
       <H2 id="set-it-up">Set it up</H2>
+      <H3 id="claude-code-login">On your Claude plan</H3>
+      <Steps>
+        <li>
+          Run <code>claude</code> in a terminal and sign in with your Claude account. You only do this once.
+        </li>
+        <li>
+          Start Ensemble: <code>npx ensemble-review</code>.
+        </li>
+        <li>
+          The Claude line in <Ui>Settings → AI</Ui> reads <Ui>Signed in to Claude Code.</Ui>
+        </li>
+      </Steps>
+      <Illustration label="The Claude line in Settings, AI, reading Signed in to Claude Code." caption="The Claude status line on the AI tab.">
+        <SettingsRow label="Claude" hint="Signed in to Claude Code." control={<Pill tone="green">Ready</Pill>} />
+      </Illustration>
+      <Tip>
+        If <code>ANTHROPIC_API_KEY</code> is set in your shell, Ensemble uses the key first, and Anthropic bills it. To
+        use your plan instead, untick <Ui>Use my API keys first</Ui> in Settings → AI. See{' '}
+        <DocLink to="settings/ai#api-keys">Use my API keys first</DocLink>.
+      </Tip>
+
+      <H3 id="api-key">On an API key</H3>
       <Steps>
         <li>Create an API key in the Claude Console.</li>
         <li>
@@ -37,15 +66,10 @@ export default function Page(): JSX.Element {
           The Claude line in <Ui>Settings → AI</Ui> reads <Ui>Using ANTHROPIC_API_KEY.</Ui>
         </li>
       </Steps>
-      <Illustration label="The Claude line in Settings, AI, reading Using ANTHROPIC_API_KEY." caption="The Claude status line on the AI tab.">
-        <SettingsRow label="Claude" hint="Using ANTHROPIC_API_KEY." control={<Pill tone="green">Ready</Pill>} />
-      </Illustration>
-      <H3 id="claude-code-login">If you use a Claude Code login instead</H3>
       <p>
-        With no key set, Ensemble falls back to a Claude Code login on this computer. If you have both, the key wins
-        unless you untick <Ui>Use my API keys first</Ui> in Settings → AI. Anthropic&rsquo;s terms limit how tools
-        built on its Agent SDK may use Free, Pro, Max and Ultra plan sign-ins.{' '}
-        <DocLink to="settings/how-providers-treat-your-work#your-claude-login">Read them</DocLink> before you choose this.
+        The key is the default when both are set, and it is the route Anthropic recommends for tools built on its Agent
+        SDK. What Anthropic says about each route is on the{' '}
+        <DocLink to="settings/how-providers-treat-your-work#your-claude-login">providers page</DocLink>.
       </p>
 
       <H2 id="what-runs-on-claude">What Ensemble runs on Claude</H2>
@@ -80,9 +104,9 @@ export default function Page(): JSX.Element {
         your account; see <DocLink to="settings/how-providers-treat-your-work#anthropic">How Anthropic and OpenAI treat
         your work</DocLink>.
       </p>
-      <Note title="Your key stays yours">
-        Ensemble reads the key from the environment it starts in. It never stores, logs or forwards the key, and there
-        is no Ensemble server in between.
+      <Note title="Your credentials stay yours">
+        Claude Code keeps your login, and Ensemble reads a key only from the environment it starts in. Ensemble never
+        stores, logs or forwards either, and there is no Ensemble server in between.
       </Note>
 
       <H2 id="limits-and-spend">Limits and spend</H2>

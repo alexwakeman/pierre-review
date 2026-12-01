@@ -146,8 +146,8 @@ export default function Contact(): JSX.Element {
               Needs Node 22 or later.
             </li>
             <li>
-              Runs on your own AI agent tooling. Reviews and fixes use your Anthropic API key
-              or Codex on your ChatGPT plan.
+              Runs on your own AI agent tooling. Reviews and fixes use your Claude plan (through
+              Claude Code) or Anthropic API key, or Codex on your ChatGPT plan.
             </li>
             <li>
               Free for individuals, and for organisations where no more than {FREE_TEAM_SIZE}{' '}

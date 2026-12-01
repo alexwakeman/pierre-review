@@ -16,7 +16,8 @@
 // ⚠ WHY THE KEY IS THE DEFAULT: Anthropic's "Authentication and credential use" terms
 // (code.claude.com/docs/en/legal-and-compliance) ask products built on the Agent SDK to use API keys
 // and not to route requests through Free/Pro/Max/Ultra plan credentials. Never flip this back to
-// login-first, and never word the login route as approved by Anthropic.
+// login-first, and never word the login route as approved by Anthropic. (Copy may be upfront that
+// the plan works — the owner's call — but the default order stays.)
 //
 // "USE MY API KEY" is the Settings → AI box (`accounts.ai_use_api_key`, held HERE in memory — loaded at
 // boot by ai/provider-store.ts, updated by PUT /api/ai/api-key — so the next call reads it with no
