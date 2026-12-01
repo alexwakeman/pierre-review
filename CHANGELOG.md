@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.86] - 2026-12-01
+
 ### Fixed
 
 - AI review: when a Claude + Codex review could not approve because one of Codex's earlier points is still open, Ensemble now says "Still open:" on that point's thread on GitHub. Before, the review only said "1 earlier Codex point is still open" and named no point.
