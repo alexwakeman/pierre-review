@@ -52,7 +52,7 @@
 // NEVER RETRIED. A new thread refused because the head moved wrote nothing, so its claim is released.
 // No transaction spans a fetch. Then the PR change signal and `settlePrAfterWrite`.
 // ⚠ Never throws.
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray } from 'drizzle-orm';
 import {
   aiRunProviderName,
   autoPostFooter,
@@ -134,8 +134,9 @@ export function stillOpenCandidates(
         mine.set(threadId, null);
         continue;
       }
-      // The OTHER provider's finding: a cross-provider check never says "still open" on GitHub.
-      if (it.raisedBy) continue;
+      // The OTHER provider's finding too (2026-12-01, PR 250816): a point that holds the verdict is
+      // said on its thread whoever raised it. The checker still never DISPUTES it (`isCrossDispute`
+      // stores a dispute as plain not_addressed), so this is the plain "Still open:" reply.
       mine.set(threadId, {
         threadId,
         // The one-line "how" (what is still needed) first; the explanation on an older row.
@@ -435,6 +436,10 @@ async function postStillOpen(
     if (f && f.prId === prId && f.status === 'succeeded' && f.headSha === review.headSha) runs.push(f);
   }
   runs.push(review);
+  // A pair whose other half failed: the COVER pass (replies-check.ts) judged the failed provider's
+  // findings and its open ones hold this post's verdict (`pairCoverHold`), so its word is said too —
+  // after the halves, the later word winning. Same head only.
+  const judging: JudgingRun[] = [...runs, ...(await loadCoverRuns(ctx, { accountId, prId, afterId: review.id, headSha: review.headSha }))];
   const t = sch(ctx);
   const { reviewThreads: rt, reviewComments: rc, pullRequests: prs, repos, claudeStillOpenPosts: sop } = t;
   if (!sop) return null;
@@ -455,7 +460,7 @@ async function postStillOpen(
 
   // PR-LEVEL FINDINGS (posted as a PR comment: no thread): ONE "Still open:" PR comment linking the
   // finding, EVER (pr-level-writes.ts; the owner's `pushback` record). The later half's word wins.
-  const prLevelDone = await postPrLevelStillOpens(ctx, { accountId, prId, reviewId, runs, footer });
+  const prLevelDone = await postPrLevelStillOpens(ctx, { accountId, prId, reviewId, runs: judging, footer });
 
   const comments = (await ctx.db
     .select({ id: rc.id, threadId: rc.threadId, databaseId: rc.databaseId, body: rc.body, createdAt: rc.createdAt })
@@ -474,7 +479,7 @@ async function postStillOpen(
     const post = limnFindingPost(list[0]?.body, { threadRoot: true });
     if (post != null && !post.stillOpen) limnRoots.set(threadId, { severity: sev(post.severity) });
   }
-  const candidates = stillOpenCandidates(runs, limnRoots);
+  const candidates = stillOpenCandidates(judging, limnRoots);
   if (candidates.length === 0) {
     if (prLevelDone.length === 0) return null;
     await deps.notePrChanged(accountId, [prId]).catch(() => {});
@@ -701,6 +706,34 @@ async function postStillOpen(
 }
 
 /**
+ * The SUCCEEDED cover passes (`kind = 'replies'` with `followUp.cover`) of this PR at `headSha` made
+ * after the posting run, oldest first (account-scoped). What the pair's verdict was held on.
+ */
+async function loadCoverRuns(
+  ctx: AgentContext,
+  a: { accountId: number; prId: number; afterId: number; headSha: string },
+): Promise<JudgingRun[]> {
+  const cr = sch(ctx).claudeReviews;
+  const rows = (await ctx.db
+    .select({ id: cr.id, headSha: cr.headSha, followUp: cr.followUp })
+    .from(cr)
+    .where(
+      and(
+        eq(cr.prId, a.prId),
+        eq(cr.accountId, a.accountId),
+        eq(cr.status, 'succeeded'),
+        eq(cr.kind, 'replies'),
+        gt(cr.id, a.afterId),
+      ),
+    )
+    .orderBy(asc(cr.id))
+    .execute()) as Array<{ id: number; headSha: string; followUp: ClaudeReview['followUp'] }>;
+  return rows
+    .filter((r) => r.followUp?.cover != null && r.headSha.toLowerCase() === a.headSha.toLowerCase())
+    .map((r) => ({ followUp: r.followUp, threadAssessments: null }));
+}
+
+/**
  * The PR-level points the run(s) hold open (`isStillOpenFollowUp`, the later run's word winning), by
  * the follow-up's finding id → the reason (the one-line how, else the explanation). Pure.
  */
@@ -713,14 +746,13 @@ export function prLevelStillOpenItems(runs: readonly JudgingRun[]): Map<number, 
         out.delete(it.priorFindingId);
         continue;
       }
-      if (it.raisedBy) continue;
       out.set(it.priorFindingId, (it.how ?? '').trim() || it.explanation || null);
     }
   }
   return out;
 }
 
-/** Post the PR-level "Still open:" comments (own findings only). The owner ids that got one. */
+/** Post the PR-level "Still open:" comments (the reader's own Ensemble's findings, either provider). The owner ids that got one. */
 async function postPrLevelStillOpens(
   ctx: AgentContext,
   a: { accountId: number; prId: number; reviewId: number; runs: readonly JudgingRun[]; footer: string },

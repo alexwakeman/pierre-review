@@ -126,7 +126,8 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           The checking model never argues with the other model's finding. It may find it fixed, and then Ensemble may
-          resolve its thread.
+          resolve its thread. If it is still open, Ensemble replies on its thread "Still open:" with what is still
+          needed, so the author can find the point that stopped the approval.
         </li>
       </ul>
       <Note>

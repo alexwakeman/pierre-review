@@ -318,6 +318,23 @@ describe('foldAllTeamFindings', () => {
     expect(twice[0]!.state).toEqual({ kind: 'resolved_on_github' });
   });
 
+  it('a thread resolved on GitHub while the newest judgement holds the point open stays OPEN (PR 250816)', () => {
+    const f1 = own({ id: 1 });
+    const base = { own: [f1], latestOwnReviewIds: new Set([10]), teammateReviews: [], resolvedThreads: new Set([101]), threadJudgements: null, threadJudgedBy: null };
+    // A cover pass judged it not addressed; the author resolved the thread afterwards.
+    const held = foldAllTeamFindings({
+      ...base,
+      judgements: [{ reviewId: 12, at: t('2026-11-06T10:00:00Z'), items: [{ priorFindingId: 1, status: 'not_addressed' }] }],
+    });
+    expect(held[0]!.state).toEqual({ kind: 'open', resolvedOnGithub: true });
+    // Judged addressed: resolved, as before.
+    const fixed = foldAllTeamFindings({
+      ...base,
+      judgements: [{ reviewId: 12, at: t('2026-11-06T10:00:00Z'), items: [{ priorFindingId: 1, status: 'addressed' }] }],
+    });
+    expect(fixed[0]!.state).toEqual({ kind: 'resolved_on_github' });
+  });
+
   it("an older review's unposted finding was never said: it is left out; the latest's ignored one is flagged", () => {
     const all = foldAllTeamFindings({
       own: [

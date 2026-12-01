@@ -271,11 +271,13 @@ export function raisedByLabel(
   return { label: joinNames(list.map((x) => authorName(x.a))), posters };
 }
 
-/** Why a point is no longer open: "Resolved on GitHub", "Robin’s review found it addressed · 4 Nov". */
+/** Why a point is no longer open: "Resolved on GitHub", "Robin’s review found it addressed · 4 Nov";
+ *  on an open point resolved on GitHub, "Resolved on GitHub · still open". */
 export function closedReason(state: ClaudeTeamPoint['state']): string | null {
   switch (state.kind) {
     case 'open':
-      return null;
+      // Resolved by someone, but the newest judgement still holds it open: it stays in Open.
+      return state.resolvedOnGithub === true ? 'Resolved on GitHub · still open' : null;
     case 'resolved_on_github':
       return 'Resolved on GitHub';
     case 'addressed':
@@ -427,9 +429,21 @@ export interface ReviewListItem {
   // The reader's run on the reader's OWN PR that went to GitHub: GitHub takes only a Comment from a
   // PR's author, so an Approve / Request changes reads "Approve (posted as Comment)".
   postedAsComment?: boolean;
+  // Auto-posting HELD the run's verdict (`ClaudeReviewSummary.postedVerdict`): `verdict` is what
+  // GitHub holds, this is what the run said — "Comment (approval held)".
+  heldFrom?: ClaudeReviewVerdict;
 }
 
 const inFlight = (s: ClaudeReviewStatus): boolean => s === 'queued' || s === 'running';
+
+/** The row's verdict: what GitHub holds when auto-posting held the run's own (`heldFrom` keeps it). */
+function heldVerdict(
+  run: ClaudeReviewVerdict | null,
+  posted: ClaudeReviewVerdict | undefined,
+): Pick<ReviewListItem, 'verdict' | 'heldFrom'> {
+  if (run == null || posted == null || posted === run) return { verdict: run };
+  return { verdict: posted, heldFrom: run };
+}
 
 /** A pair's halves as one status: in flight while either is; else succeeded when either did. */
 function pairStatus(halves: readonly Pick<ClaudeReviewSummary, 'status'>[]): ClaudeReviewStatus {
@@ -468,6 +482,8 @@ export function reviewsOnPr(
       const halves = pairs.get(h.pair.pairId) ?? [h];
       const latest = halves[0]!;
       const status = pairStatus(halves);
+      const runVerdict = status === 'succeeded' ? (halves.find((x) => x.verdict != null)?.verdict ?? null) : null;
+      const held = status === 'succeeded' ? halves.find((x) => x.postedVerdict != null) : undefined;
       out.push({
         key: `own-${latest.id}`,
         target: { kind: 'own', id: latest.id },
@@ -475,7 +491,7 @@ export function reviewsOnPr(
         you: true,
         poster: null,
         who: 'You',
-        verdict: status === 'succeeded' ? (halves.find((x) => x.verdict != null)?.verdict ?? null) : null,
+        ...heldVerdict(runVerdict, held?.postedVerdict),
         status,
         sha: latest.headSha ? latest.headSha.slice(0, 7) : null,
         at: latest.finishedAt ?? latest.createdAt,
@@ -492,7 +508,7 @@ export function reviewsOnPr(
       you: true,
       poster: null,
       who: 'You',
-      verdict: h.status === 'succeeded' && h.kind !== 'replies' ? h.verdict : null,
+      ...heldVerdict(h.status === 'succeeded' && h.kind !== 'replies' ? h.verdict : null, h.kind !== 'replies' ? h.postedVerdict : undefined),
       status: h.status,
       sha: h.headSha ? h.headSha.slice(0, 7) : null,
       at: h.finishedAt ?? h.createdAt,
@@ -559,12 +575,20 @@ export function reviewsOnPr(
 }
 
 /** "Approve", "Approve (withdrawn)", "Request changes (dismissed)"; "Withdrawn" with no verdict;
+ *  "Comment (approval held)" when auto-posting held the run's Approve (`heldFrom`);
  *  "Approve (posted as Comment)" for the reader's posted run on their own PR (`postedAsComment`). */
-export function reviewOutcomeWord(item: Pick<ReviewListItem, 'verdict' | 'withdrawn' | 'postedAsComment'>): string | null {
+export function reviewOutcomeWord(item: Pick<ReviewListItem, 'verdict' | 'withdrawn' | 'postedAsComment' | 'heldFrom'>): string | null {
   const w = item.withdrawn != null ? withdrawnWord(item.withdrawn.byLimn) : null;
   if (item.verdict == null) return w != null ? `${w[0]!.toUpperCase()}${w.slice(1)}` : null;
   const v = CLAUDE_VERDICT_LABEL[item.verdict];
   if (w != null) return `${v} (${w})`;
+  // Auto-posting held the run's verdict: what GitHub holds first, then what was held. The reader's
+  // own PR keeps "Approve (posted as Comment)" (GitHub, not Ensemble, refused it).
+  if (item.heldFrom != null) {
+    return item.postedAsComment === true
+      ? `${CLAUDE_VERDICT_LABEL[item.heldFrom]} (posted as Comment)`
+      : `${v} (${item.heldFrom === 'APPROVE' ? 'approval' : 'request for changes'} held)`;
+  }
   // What the run decided, then what GitHub holds ("Latest review by each person" reads Comment).
   return item.postedAsComment === true && item.verdict !== 'COMMENT' ? `${v} (posted as Comment)` : v;
 }

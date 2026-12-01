@@ -62,7 +62,8 @@ export default function Page(): JSX.Element {
           </b>
           : every review, newest first, in columns: who, the date and time (24-hour clock), the commit it reviewed, the
           outcome, and what ran it. On your own pull request GitHub takes only a Comment from you, so a review of
-          yours that approved reads <Ui>Approve (posted as Comment)</Ui>.
+          yours that approved reads <Ui>Approve (posted as Comment)</Ui>. When an open point or a setting stopped an
+          approval, the review reads what GitHub got, for example <Ui>Comment (approval held)</Ui>.
           Match a review's commit against the latest commit above. The newest 10 show; <Ui>Show all</Ui> opens the
           rest. Click a review to open it read-only. A run's cost is behind the ⓘ beside its summary.
         </li>

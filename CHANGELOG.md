@@ -13,6 +13,12 @@ no internals.
 
 ## [Unreleased]
 
+### Fixed
+
+- AI review: when a Claude + Codex review could not approve because one of Codex's earlier points is still open, Ensemble now says "Still open:" on that point's thread on GitHub. Before, the review only said "1 earlier Codex point is still open" and named no point.
+- AI review → Reviews on this PR: a review whose approval was held now reads "Comment (approval held)", not "Approve".
+- AI review → Findings: a point someone resolved on GitHub, but that the newest review still holds open, now stays under Open with "Resolved on GitHub · still open". Before, it was listed under "Resolved or addressed".
+
 ## [1.0.83] - 2026-11-29
 
 ### Fixed

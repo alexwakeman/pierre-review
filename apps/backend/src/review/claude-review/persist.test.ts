@@ -671,3 +671,17 @@ describe('several tickets, story findings, and the outdated read', () => {
     });
   });
 });
+
+describe('heldPostedVerdictOf (PR 250816)', () => {
+  const rec = (verdict: Record<string, unknown> | null, status = 'posted') => ({ status, at: '2026-11-30T17:39:47Z', verdict }) as never;
+  it('the run said Approve; an open earlier point held it to a Comment (wanted already lowered)', () => {
+    const held = rec({ wanted: 'COMMENT', submitted: 'COMMENT', heldReason: 'open_findings', reasonText: 'Not approved: 1 earlier Codex point is still open.' });
+    expect(persist.heldPostedVerdictOf('APPROVE', held)).toEqual({ postedVerdict: 'COMMENT' });
+  });
+  it('nothing held, nothing posted, or the same verdict: absent', () => {
+    expect(persist.heldPostedVerdictOf('APPROVE', rec({ wanted: 'APPROVE', submitted: 'APPROVE', heldReason: null }))).toEqual({});
+    expect(persist.heldPostedVerdictOf('COMMENT', rec({ wanted: 'COMMENT', submitted: 'COMMENT', heldReason: 'open_findings' }))).toEqual({});
+    expect(persist.heldPostedVerdictOf('APPROVE', rec({ wanted: 'APPROVE', submitted: 'COMMENT', heldReason: 'impact' }, 'failed'))).toEqual({});
+    expect(persist.heldPostedVerdictOf('APPROVE', null)).toEqual({});
+  });
+});
