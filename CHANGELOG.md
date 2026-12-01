@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.84] - 2026-12-01
+
 ### Changed
 
 - Settings → AI explains plainly that unticking **Use my API keys first** runs Claude on your Claude plan.
