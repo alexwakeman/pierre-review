@@ -187,10 +187,11 @@ export function ciCheckButtonLabel(hasResult: boolean, starting: boolean): strin
 // ---- the hand-off to AI Fix ----
 
 /**
- * How many of a CI check's items AI Fix can work on: explained (`diagnosed`) AND judged fixable in
- * this PR — the server's own rule for the fix seed's C items (review-seed.ts `fixableCiItems`). The
- * section offers "Fix with AI" only when this is above zero.
+ * How many of a CI check's items AI Fix can work on: every EXPLAINED (`diagnosed`) item — the
+ * server's own rule for the fix seed's C items (review-seed.ts `diagnosedCiItems`). One judged not
+ * fixable in this PR is still offered (unticked in the picker, manual only). The section offers
+ * "Fix with AI" only when this is above zero.
  */
-export function ciFixableCount(items: ReadonlyArray<Pick<ClaudeCiFailure, 'status' | 'fixableInPr'>>): number {
-  return items.filter((f) => f.status === 'diagnosed' && f.fixableInPr === true).length;
+export function ciFixableCount(items: ReadonlyArray<Pick<ClaudeCiFailure, 'status'>>): number {
+  return items.filter((f) => f.status === 'diagnosed').length;
 }

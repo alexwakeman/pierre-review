@@ -22,6 +22,7 @@ import {
   type SeedTicketItem,
   MERGE_FIRST_LINE,
   MERGE_ONLY_SEED_INTRO,
+  CI_NOT_IN_PR_LINE,
 } from './review-seed.js';
 
 const NONCE = 'abcdef0123456789';
@@ -596,10 +597,13 @@ describe('the CI-only seed (review === null)', () => {
     ticketItems: [] as SeedTicketItem[],
   };
 
-  it('offers ONLY the CI check’s fixable items — never threads, Sonar or ticket items', () => {
+  it('offers ONLY the CI check’s items — never threads, Sonar or ticket items', () => {
     const p = buildPickerPreview(null, { ciItems: [fixable, flaky], ...others });
     expect(p.sourceReviewId).toBeNull();
-    expect(p.items.map((i) => [i.key, i.section, i.defaultIncluded])).toEqual([['ci:900', 'ci_failures', true]]);
+    expect(p.items.map((i) => [i.key, i.section, i.defaultIncluded])).toEqual([
+      ['ci:900', 'ci_failures', true],
+      ['ci:901', 'ci_failures', false],
+    ]);
   });
 
   it('builds a C-only prompt with the CI intro and no review summary', () => {
@@ -611,9 +615,41 @@ describe('the CI-only seed (review === null)', () => {
     expect(s.text).toContain(`---BEGIN`);
   });
 
-  it('nothing fixable ⇒ an empty seed (the caller’s NothingToFix)', () => {
+  it('nothing picked ⇒ an empty seed (the caller’s NothingToFix)', () => {
     expect(buildReviewSeed(null, { nonce, ciItems: [flaky] }).sentRefs).toEqual([]);
     expect(buildPickerPreview(null, { ciItems: [] }).items).toEqual([]);
+    // A failure the CI check could not explain is never offered.
+    const unread = ci({ id: 902, status: 'not_checked', fixableInPr: null });
+    expect(buildPickerPreview(null, { ciItems: [unread] }).items).toEqual([]);
+  });
+
+  // The CI check judged the failure NOT fixable in this PR (e.g. an npm audit failure that is on the
+  // base too). The reader may still pick it; an auto fix never does.
+  it('a failure not fixable in this PR is offered unticked, and the reader may pick it', () => {
+    const audit = ci({ id: 903, checkName: 'audit', fixableInPr: false });
+    const p = buildPickerPreview(null, { ciItems: [audit] });
+    expect(p.items.map((i) => [i.key, i.defaultIncluded])).toEqual([['ci:903', false]]);
+    const s = buildReviewSeed(null, { nonce, ciItems: [audit], selection: { kind: 'keys', keys: ['ci:903'] } });
+    expect(s.sentRefs).toEqual(['C1']);
+    expect(s.text).toContain(CI_NOT_IN_PR_LINE);
+    // A fixable one's block does not carry the line.
+    expect(buildReviewSeed(null, { nonce, ciItems: [fixable] }).text).not.toContain(CI_NOT_IN_PR_LINE);
+  });
+
+  it('an auto fix (sections) never picks a failure not fixable in this PR', () => {
+    const include = { ...AUTO_FIX_DEFAULT_INCLUDE, ciFailures: true };
+    const s = buildReviewSeed(null, { nonce, ciItems: [fixable, flaky], selection: { kind: 'sections', include } });
+    expect(s.sentRefs).toEqual(['C1']);
+    expect(buildReviewSeed(null, { nonce, ciItems: [flaky], selection: { kind: 'sections', include } }).sentRefs).toEqual([]);
+  });
+
+  it('with an AI review, a failure not fixable in this PR is in the picker unticked', () => {
+    const p = buildPickerPreview(review(), { ciItems: [fixable, flaky] });
+    const ciRows = p.items.filter((i) => i.section === 'ci_failures').map((i) => [i.key, i.defaultIncluded]);
+    expect(ciRows).toEqual([
+      ['ci:900', true],
+      ['ci:901', false],
+    ]);
   });
 });
 

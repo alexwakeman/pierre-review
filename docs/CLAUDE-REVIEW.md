@@ -2241,10 +2241,18 @@ CURRENT head — an earlier commit's is hidden whether the head is green or red
   `<!-- pierre:claude-review-ci v=1 -->`, so `isLimnPostedComment` holds. The wire carries
   `CiReview.autoPost` (`CiAutoPostWire`); the CI check section says "Posted to the PR automatically."
   or "Couldn’t post automatically: …".
-- **AI Fix:** the review seed's `C<n>` items are the `diagnosed` + `fixableInPr` items of the latest
-  succeeded CI review AT THE PR'S CURRENT SYNCED HEAD (`getFixableCiItemsForPr`), manual and auto
-  fixes alike — never the code review's legacy `ciFailures` (§ AI Fix). **"Fix with AI"** (2026-10-30)
-  sits under a CURRENT run's rows when any item is fixable (`ciFixableCount`): it opens the AI Fix tab
+- **AI Fix:** the review seed's `C<n>` items are the `diagnosed` items of the latest succeeded CI
+  review AT THE PR'S CURRENT SYNCED HEAD (`getDiagnosedCiItemsForPr`) — never the code review's legacy
+  `ciFailures` (§ AI Fix). One judged `fixableInPr === true` is ticked by default and is the only kind
+  an AUTO fix takes (`getFixableCiItemsForPr`). ⚠ **One judged NOT fixable in this PR is still
+  offered** (2026-12-02): unticked, MANUAL ONLY (`SeedCandidate.manualOnly` — `isSelected` never picks
+  it from the defaults or an auto fix's sections, only from the reader's keys), its block ending with
+  `CI_NOT_IN_PR_LINE` (the CI check's judgement; make the smallest change here or say why not). Why:
+  `fixableInPr` is the model's guess, and a common "not from this change" failure — an `npm audit`
+  advisory that is on the base too — is still fixed by a lockfile change in the PR; before, such a
+  PR's AI Fix tab offered nothing at all. A `not_checked` item is never offered (no cause to work
+  from). **"Fix with AI"** (2026-10-30) sits under a CURRENT run's rows when any item is explained
+  (`ciFixableCount`, the diagnosed count): it opens the AI Fix tab
   (`openAiFixForCi`) with ONLY the CI failures ticked — the latest AI review's picker when there is
   one, else THE CI-ONLY SEED (a `review` seed with no `sourceReviewId`: the C items alone, no
   threads, Sonar or ticket items; the fix row reads "Fix from the CI check"). Nothing starts until
@@ -4925,7 +4933,7 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   AI Fix tab, reached also from the Claude Review tab) and `plain` (an instruction — the route still
   accepts it, the SPA no longer offers it; the tab's CI list, AI summary and text box are gone). With
   no succeeded Claude review the tab says so and offers "Open Claude Review" — unless the CI review
-  has fixable items at the current head: then it shows THE CI-ONLY picker (§ CI review, AI Fix). ⚠ The picked-comments
+  has explained items at the current head: then it shows THE CI-ONLY picker (§ CI review, AI Fix). ⚠ The picked-comments
   basket (`comments`) and the old CI diagnosis (`ci_analysis`) were REMOVED as seeds: the route
   answers `400 SeedRemoved`, but rows stored under them still READ (`AiFixStoredSeed`) and render
   as history ("no longer offered"). Their `comment_targets` / `comment_verdicts` columns are dormant.
@@ -4966,8 +4974,9 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
     older review, from before story findings). A story finding arrives as an `F` item and its `S`
     item is dropped, so each issue appears once; one the reader IGNORED is in neither. Refs keep
     their own numbering (the criterion's ref, the gap's position), so a dropped item moves no other.
-  - `C<n>` the CI REVIEW's items (§ CI review) that are `diagnosed` with `fixableInPr === true`, from
-    its latest succeeded run at the PR's current head — never the code review's legacy `ciFailures`.
+  - `C<n>` the CI REVIEW's items (§ CI review) that are `diagnosed`, from its latest succeeded run at
+    the PR's current head — never the code review's legacy `ciFailures`. One not judged
+    `fixableInPr === true` is unticked and manual only (§ CI review, AI Fix).
   Every item is nonce-fenced (`pickReviewNonce`, re-rolled against all fenced text), its body
   clipped to 3,000 chars. A 40,000-char budget decides what is SHOWN, in priority order (CI and
   blockers first, nits last; the first item always); the rest are NAMED in the prompt as left out

@@ -46,6 +46,7 @@ vi.mock('../../review/clone-manager.js', async (orig) => ({
 vi.mock('../../review/ci-review/persist.js', async (orig) => ({
   ...(await orig<typeof import('../../review/ci-review/persist.js')>()),
   getFixableCiItemsForPr: async () => G.ci,
+  getDiagnosedCiItemsForPr: async () => G.ci,
 }));
 // GitHub, for the dependency tick: the live PR read only. Nothing here writes to GitHub.
 vi.mock('../../github/mutations.js', async (orig) => ({

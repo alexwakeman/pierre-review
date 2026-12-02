@@ -344,6 +344,15 @@ describe("AI Fix's CI half and the delete path", () => {
     expect(await persist.getFixableCiItemsForPr(ctx, 2, pr.red!)).toEqual([]);
   });
 
+  it('a manual fix sees every EXPLAINED item, fixable in this PR or not', async () => {
+    const items = await persist.getDiagnosedCiItemsForPr(ctx, 1, pr.red!);
+    expect(items.map((i) => [i.checkName, i.fixableInPr]).sort()).toEqual([
+      ['build', false],
+      ['test', true],
+    ]);
+    expect(await persist.getDiagnosedCiItemsForPr(ctx, 2, pr.red!)).toEqual([]);
+  });
+
   it('pruneCiReviewsForPrs removes the runs and their items', async () => {
     const { pruneCiReviewsForPrs } = await import('../../db/ci-review-prune.js');
     await runTransaction(async (tx: any) => pruneCiReviewsForPrs(tx, [pr.red!]));

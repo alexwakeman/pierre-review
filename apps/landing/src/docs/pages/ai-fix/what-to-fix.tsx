@@ -87,7 +87,9 @@ export default function Page(): JSX.Element {
       <p>
         <Ui>Fix with AI</Ui>, in the <Ui>CI check</Ui> section of the <Ui>AI Review</Ui> tab, opens <Ui>AI Fix</Ui> with
         only the CI failures ticked. You can tick more before you press <Ui>Start fix</Ui>. With no AI review at all, the
-        tab says <Ui>No AI review yet. This fix works on the CI check’s failures.</Ui>
+        tab says <Ui>No AI review yet. This fix works on the CI check’s failures.</Ui> A failure marked{' '}
+        <Ui>Not from this change</Ui> is listed too, but when you open the tab yourself it is not ticked. Automatic
+        fixes never pick it.
       </p>
 
       <H2 id="add-your-own-words">Add your own words</H2>
