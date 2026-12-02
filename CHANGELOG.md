@@ -13,6 +13,10 @@ no internals.
 
 ## [Unreleased]
 
+### Fixed
+
+- AI review → CI check: when the only failure is marked "Not from this change" (for example a security audit that also fails on the base branch), Fix with AI is now offered, and AI Fix lists that failure so you can tick it. Before, the AI Fix tab offered nothing when the pull request had no AI review.
+
 ## [1.0.86] - 2026-12-01
 
 ### Fixed

@@ -239,9 +239,9 @@ export function CiCheckSection({
               ))}
         </ul>
       )}
-      {/* THE HAND-OFF TO AI FIX: only the CURRENT run's items this PR can fix (never the legacy
-          history). It opens the AI Fix tab with just the CI failures ticked; the fix starts only
-          on that tab's Start fix (its AiRunGate kind="fix"). */}
+      {/* THE HAND-OFF TO AI FIX: the CURRENT run's explained items (never the legacy history),
+          fixable in this PR or not. It opens the AI Fix tab with just the CI failures ticked; the
+          fix starts only on that tab's Start fix (its AiRunGate kind="fix"). */}
       {show === 'ci' && shown != null && !running && ciFixableCount(items) > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -255,9 +255,8 @@ export function CiCheckSection({
           </button>
           <InfoButton title="Fix the failing CI">
             <p>
-              Opens AI Fix with the failures this PR can fix ticked. {ai.providerName} edits the code in a
-              private copy. Nothing changes until you press Start fix, and nothing is pushed until you
-              press Push.
+              Opens AI Fix with the failing checks ticked. {ai.providerName} edits the code in a private
+              copy. Nothing changes until you press Start fix, and nothing is pushed until you press Push.
             </p>
           </InfoButton>
         </div>

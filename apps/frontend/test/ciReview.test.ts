@@ -204,7 +204,7 @@ describe('source guards', () => {
 });
 
 describe('the CI check → AI Fix hand-off', () => {
-  it('counts only explained failures this PR can fix (the server’s C-item rule)', () => {
+  it('counts every explained failure, fixable in this PR or not (the server’s C-item rule)', () => {
     expect(
       ciFixableCount([
         { status: 'diagnosed', fixableInPr: true },
@@ -212,7 +212,10 @@ describe('the CI check → AI Fix hand-off', () => {
         { status: 'diagnosed', fixableInPr: null },
         { status: 'not_checked', fixableInPr: true },
       ]),
-    ).toBe(1);
+    ).toBe(3);
+    // A CI check whose one cause is not from this change (an npm audit failure on the base too) still
+    // offers "Fix with AI".
+    expect(ciFixableCount([{ status: 'diagnosed', fixableInPr: false }])).toBe(1);
     expect(ciFixableCount([])).toBe(0);
   });
 

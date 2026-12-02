@@ -706,10 +706,11 @@ export async function getLatestSucceededCiReviewAtHead(
 }
 
 /**
- * AI Fix's CI half: the explained failures a change to THIS PR would fix, from the latest succeeded
- * CI review AT THE PR'S SYNCED HEAD. [] when the head moved since, or there is none.
+ * AI Fix's CI half: every EXPLAINED failure (`diagnosed`) of the latest succeeded CI review AT THE
+ * PR'S SYNCED HEAD — fixable in this PR or not (the seed ticks only the fixable ones and keeps the
+ * rest manual only: review-seed.ts). [] when the head moved since, or there is none.
  */
-export async function getFixableCiItemsForPr(
+export async function getDiagnosedCiItemsForPr(
   ctx: AgentContext,
   accountId: number,
   prId: number,
@@ -717,7 +718,19 @@ export async function getFixableCiItemsForPr(
   const pr = await getCiPrContext(ctx, accountId, prId);
   if (!pr?.headSha) return [];
   const run = await getLatestSucceededCiReviewAtHead(ctx, accountId, prId, pr.headSha);
-  return (run?.items ?? []).filter((i) => i.status === 'diagnosed' && i.fixableInPr === true);
+  return (run?.items ?? []).filter((i) => i.status === 'diagnosed');
+}
+
+/**
+ * The explained failures a change to THIS PR would fix (`fixableInPr === true`) — what an AUTO fix
+ * may work on. [] when the head moved since, or there is none.
+ */
+export async function getFixableCiItemsForPr(
+  ctx: AgentContext,
+  accountId: number,
+  prId: number,
+): Promise<CiReviewItem[]> {
+  return (await getDiagnosedCiItemsForPr(ctx, accountId, prId)).filter((i) => i.fixableInPr === true);
 }
 
 /**

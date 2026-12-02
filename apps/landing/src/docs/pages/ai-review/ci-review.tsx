@@ -103,9 +103,12 @@ export default function Page(): JSX.Element {
 
       <H2 id="fix-it">Fix it</H2>
       <p>
-        When at least one failure can be fixed in this pull request, <Ui>Fix with AI</Ui> opens the <Ui>AI Fix</Ui> tab
-        with just those failures ticked. Nothing changes until you press <Ui>Start fix</Ui>, and nothing is pushed until
-        you press <Ui>Push</Ui>. This works even when the pull request has no AI review yet. See{' '}
+        When Ensemble explained at least one failure, <Ui>Fix with AI</Ui> opens the <Ui>AI Fix</Ui> tab with just those
+        failures ticked. This includes a failure marked <Ui>Not from this change</Ui>, for example a security audit
+        that also fails on the base branch: the agent is told so, and makes the smallest change in this pull request
+        that makes the check pass, or says why it cannot. Nothing changes until you press <Ui>Start fix</Ui>, and
+        nothing is pushed until you press <Ui>Push</Ui>. This works even when the pull request has no AI review yet.
+        See{' '}
         <DocLink to="ai-fix/what-to-fix">Choose what to fix</DocLink>.
       </p>
       <p>

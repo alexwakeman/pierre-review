@@ -24,7 +24,7 @@ import {
 } from './review-seed.js';
 import { loadSeedThreads } from './thread-candidates.js';
 import { getOwnedTicketItemsForPr } from '../../review/ticket-review/persist.js';
-import { getFixableCiItemsForPr } from '../../review/ci-review/persist.js';
+import { getDiagnosedCiItemsForPr } from '../../review/ci-review/persist.js';
 import { getSonarIssuesForPrHead } from '../../sonar/store.js';
 import { freshenSonarForPrHead } from '../../sonar/snapshot.js';
 import { getFixById, insertQueuedFix, markFixRanOn, reconcileOrphanedFixes, updateFixSession } from './persist.js';
@@ -164,8 +164,9 @@ async function loadSeedInputs(
           return [];
         })
       : Promise.resolve<SeedTicketItem[]>([]),
-    // The CI review's fixable items at the PR's CURRENT head (manual and auto fixes alike).
-    getFixableCiItemsForPr(ctx, accountId, prId).catch((err: unknown) => {
+    // The CI review's explained items at the PR's CURRENT head (manual and auto fixes alike; one judged
+    // not fixable in this PR is manual only — review-seed.ts `manualOnly`).
+    getDiagnosedCiItemsForPr(ctx, accountId, prId).catch((err: unknown) => {
       ctx.log.warn({ err }, 'ai-fix: loading CI review items failed');
       return [];
     }),
@@ -227,8 +228,8 @@ export async function loadReviewSeed(
 }
 
 /**
- * THE CI-ONLY SEED (a MANUAL fix with no AI review — "Fix with AI" beside a finished CI check): the
- * CI review's fixable items at the PR's current head, nothing else (review-seed.ts
+ * THE CI-ONLY SEED (a fix with no AI review — "Fix with AI" beside a finished CI check): the
+ * CI review's explained items at the PR's current head (one not fixable in this PR only when picked), nothing else (review-seed.ts
  * `collectSeedCandidates` with a null review). Never throws; an empty seed is the caller's
  * `nothing_to_fix`.
  */
@@ -238,7 +239,7 @@ export async function loadCiOnlySeed(
 ): Promise<ReviewSeed> {
   try {
     const [ciItems, merge] = await Promise.all([
-      getFixableCiItemsForPr(ctx, input.accountId, input.prId),
+      getDiagnosedCiItemsForPr(ctx, input.accountId, input.prId),
       loadMergeOffer(ctx, input.accountId, input.prId),
     ]);
     return buildReviewSeed(null, { nonce: pickReviewNonce, ciItems, merge, selection: input.selection });
@@ -251,7 +252,7 @@ export async function loadCiOnlySeed(
 /**
  * The fix picker's preview for a MANUAL fix (ticket items included, like the manual start). null
  * when the review is not this PR's succeeded run. `reviewId === null` ⇒ the CI-ONLY preview (the CI
- * check's fixable items alone; `sourceReviewId: null`). Never throws.
+ * check's explained items alone; `sourceReviewId: null`). Never throws.
  */
 export async function loadFixPreview(
   ctx: AgentContext,
@@ -260,7 +261,7 @@ export async function loadFixPreview(
   try {
     if (input.reviewId == null) {
       const [ciItems, merge] = await Promise.all([
-        getFixableCiItemsForPr(ctx, input.accountId, input.prId),
+        getDiagnosedCiItemsForPr(ctx, input.accountId, input.prId),
         loadMergeOffer(ctx, input.accountId, input.prId),
       ]);
       return buildPickerPreview(null, { ciItems, merge });
@@ -341,7 +342,7 @@ export interface StartFixInput {
   model: string;
   seed: AiFixSeed;
   // seed === 'review': the Claude review to fix from. The seed is built from the STORED run.
-  // null/absent ⇒ THE CI-ONLY SEED (the CI review's fixable items at the current head, nothing else).
+  // null/absent ⇒ THE CI-ONLY SEED (the CI review's explained items at the current head, nothing else).
   sourceReviewId?: number | null;
   // seed === 'plain': the reader's instruction.
   instruction?: string;

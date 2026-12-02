@@ -43,6 +43,7 @@ vi.mock('../../review/clone-manager.js', async (orig) => ({
 vi.mock('../../review/ci-review/persist.js', async (orig) => ({
   ...(await orig<typeof import('../../review/ci-review/persist.js')>()),
   getFixableCiItemsForPr: async () => G.ci,
+  getDiagnosedCiItemsForPr: async () => G.ci,
 }));
 
 const HEAD = 'd'.repeat(40);

@@ -266,7 +266,7 @@ function parseStartBody(
     }
     return { model, provider, seed, instruction, sourceReviewId: null, include: null, pushWhenDone: (body as { pushWhenDone?: unknown }).pushWhenDone === true };
   }
-  // Absent / null ⇒ THE CI-ONLY SEED (no AI review: the CI check's fixable items at the current
+  // Absent / null ⇒ THE CI-ONLY SEED (no AI review: the CI check's explained items at the current
   // head — manager.ts `loadCiOnlySeed`). Anything else must be a positive integer id.
   const rawId = (body as { sourceReviewId?: unknown }).sourceReviewId;
   const raw = rawId ?? null;
@@ -666,7 +666,7 @@ function registerAiFixSessionRoutes(app: FastifyInstance, ctx: AgentContext, par
       const pr = await getFixPrContext(ctx, accountId, prId);
       if (!pr) return reply.code(404).send({ error: 'not found' });
       const reviewId = picked ?? (await getLatestSucceededReviewId(ctx, prId, accountId));
-      // No succeeded AI review: THE CI-ONLY preview (the CI check's fixable items at the current
+      // No succeeded AI review: THE CI-ONLY preview (the CI check's explained items at the current
       // head, `sourceReviewId: null`) — unless there are none, which is the old 409.
       if (reviewId == null) {
         const ciOnly = await loadFixPreview(ctx, { accountId, prId, reviewId: null });
