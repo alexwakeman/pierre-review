@@ -58,9 +58,9 @@ code { font: 500 22px ui-monospace, SFMono-Regular, Menlo, monospace; background
 .motto span { font-size: 14px; margin-top: 6px; color: #2a1d05; }
 </style></head><body>
 <div class="tile say">
-  <p class="kick">${brandMarkSvg(4)}<span><b>Ensemble</b> · a software factory on your own machine</span></p>
-  <h1>Refine, build and review as an ensemble.</h1>
-  <p class="lead">You decide what to build. Ensemble does the prompting, checking and re-reviewing, with your own Claude or Codex, on your machine.</p>
+  <p class="kick">${brandMarkSvg(4)}<span><b>Ensemble</b></span></p>
+  <h1>Automated code review that knows your tickets and your docs.</h1>
+  <p class="lead">Checked against the ticket, across repositories, and fixed. You set how much runs on its own.</p>
   <div class="foot"><code>npx ensemble-review</code><span class="url">ensemble.ac</span></div>
 </div>
 <div class="tile art">${chainSvg()}</div>

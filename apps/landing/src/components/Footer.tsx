@@ -47,8 +47,8 @@ export default function Footer(): JSX.Element {
         <div>
           <Link to="/docs">Docs</Link>
           <Link to="/docs/changelog">Changelog</Link>
-          <Link to="/build">Build</Link>
           <Link to="/ensemble-review">Ensemble review</Link>
+          <Link to="/build">Build</Link>
           <Link to="/automation">Automation</Link>
           <Link to="/everything-else">Everything else</Link>
         </div>
