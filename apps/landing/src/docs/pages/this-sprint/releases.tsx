@@ -66,48 +66,9 @@ export default function Page(): JSX.Element {
         <Ui>Refresh</Ui> reads the tickets that are not Complete, not read yet or not found from the tracker again, then
         checks again.
       </p>
-      <H3 id="holding-the-release">Holding the release</H3>
-      <p>
-        Under the header, <Ui>Holding the release</Ui> shows the ticket that stops each repository&rsquo;s next tag, and
-        names the repositories it holds back. It is always shown while a ticket holds one back.
-      </p>
-      <H3 id="do-these-first">Do these first</H3>
-      <p>
-        <Ui>Do these first</Ui> follows the ticket list below, upwards from the ★. Each step names the tickets to finish
-        and the tickets in the list that can then be released, with the tags they are in. The first step is the best
-        next step. <Ui>Show all</Ui> lists the rest. Releasing a tag ships everything below it, so each step also needs
-        the steps before it.
-      </p>
-      <p>
-        Every ticket shows its key, its title and its status in your tracker, for example &ldquo;PAY-150 Saved cards
-        on mobile · In review&rdquo;. Select a ticket to open its story in the panel on the right, the same panel as
-        the sprint boards. A ticket marked &ldquo;a tracker link&rdquo; is one your tracker says a needed ticket is
-        blocked by. A pull request still open for a ticket follows it: select it to open it.
-      </p>
-      <p>
-        &ldquo;Still checking from PAY-160&rdquo; means that ticket is not read yet, so the steps stop there. In the
-        ticket list, a ticket that holds a newer tag back says &ldquo;Unlocks api 0.330.0&rdquo; when finishing it alone
-        makes that tag releasable, or &ldquo;Holds back api 0.330.0&rdquo; when more is needed.
-      </p>
-      <H3 id="repositories">Repositories with no candidate</H3>
-      <p>
-        Above the tickets, a repository you release gets a line only when it has no candidate. Repositories with a
-        candidate are named on the candidate ticket (see below).
-      </p>
-      <ul>
-        <li>&ldquo;No tag can be released&rdquo;, or after a release &ldquo;No tag since 0.380.0-rc can be released&rdquo;.</li>
-        <li>
-          &ldquo;Checking…&rdquo;, with a progress bar and one line of what is happening now, for example &ldquo;Reading
-          main&rsquo;s history: 1,200 of 5,400 commits&rdquo; or &ldquo;Reading tickets from Jira: 300 of 420&rdquo;. The
-          tab updates by itself until every repository is checked. A candidate is shown once the whole history is
-          read, because a tag far down can still hold one back.
-        </li>
-        <li>&ldquo;Nothing new since 0.390.0-rc&rdquo;. This repository is left out of the release.</li>
-        <li>&ldquo;No version tags on main yet&rdquo;.</li>
-      </ul>
       <H3 id="the-ticket-list">The ticket list</H3>
       <p>
-        Below the repositories is one list of tickets for all of them, newest tag first. A ticket with work in two
+        First under the header is one list of tickets for all the repositories you release, newest tag first. A ticket with work in two
         repositories is one card. It sits where its latest tag sits, in either repository. The list opens on the newest
         ticket in the release candidates, marked ★, with one ticket either side. <Ui>Show next 3 of 7</Ui> and{' '}
         <Ui>Show previous 3 of 12</Ui> add three more each way. The second number is how many are still hidden that
@@ -137,8 +98,8 @@ export default function Page(): JSX.Element {
         example &ldquo;9 PRs, the last by robin&rdquo;.
       </p>
       <p>
-        Below the list, in a separate box, <Ui>Not in a tag yet</Ui> lists tickets whose only work is an open pull
-        request. Pull requests with no ticket are narrow rows between the cards, for example &ldquo;14 PRs with no ticket · 13 by
+        At the bottom of the tab, in a separate box, <Ui>Not in a tag yet</Ui> lists tickets whose only work is an open
+        pull request. Pull requests with no ticket are narrow rows between the cards, for example &ldquo;14 PRs with no ticket · 13 by
         bots&rdquo;. Select one to list them. Bot pull requests are left out of these lists unless you tick{' '}
         <Ui>Show bot PRs</Ui> at the top of the list. These rows are hidden until you tick <Ui>Show PRs with no ticket</Ui>. The
         marks sit on a line down the left side of the list, with a merge mark for each group of pull requests with no
@@ -150,6 +111,45 @@ export default function Page(): JSX.Element {
         yet&rdquo;). <Ui>Open in Jira</Ui> opens the ticket, and <Ui>Story</Ui> opens its story. Select a pull request to
         open it.
       </p>
+      <H3 id="holding-the-release">Holding the release</H3>
+      <p>
+        Below the ticket list, <Ui>Holding the release</Ui> shows the ticket that stops each repository&rsquo;s next tag, and
+        names the repositories it holds back. It is always shown while a ticket holds one back.
+      </p>
+      <H3 id="do-these-first">Do these first</H3>
+      <p>
+        <Ui>Do these first</Ui> follows the ticket list above, upwards from the ★. Each step names the tickets to finish
+        and the tickets in the list that can then be released, with the tags they are in. The first step is the best
+        next step. <Ui>Show all</Ui> lists the rest. Releasing a tag ships everything below it, so each step also needs
+        the steps before it.
+      </p>
+      <p>
+        Every ticket shows its key, its title and its status in your tracker, for example &ldquo;PAY-150 Saved cards
+        on mobile · In review&rdquo;. Select a ticket to open its story in the panel on the right, the same panel as
+        the sprint boards. A ticket marked &ldquo;a tracker link&rdquo; is one your tracker says a needed ticket is
+        blocked by. A pull request still open for a ticket follows it: select it to open it.
+      </p>
+      <p>
+        &ldquo;Still checking from PAY-160&rdquo; means that ticket is not read yet, so the steps stop there. In the
+        ticket list, a ticket that holds a newer tag back says &ldquo;Unlocks api 0.330.0&rdquo; when finishing it alone
+        makes that tag releasable, or &ldquo;Holds back api 0.330.0&rdquo; when more is needed.
+      </p>
+      <H3 id="repositories">Repositories with no candidate</H3>
+      <p>
+        Below <Ui>Do these first</Ui>, a repository you release gets a line only when it has no candidate. Repositories with a
+        candidate are named on the candidate ticket (see below).
+      </p>
+      <ul>
+        <li>&ldquo;No tag can be released&rdquo;, or after a release &ldquo;No tag since 0.380.0-rc can be released&rdquo;.</li>
+        <li>
+          &ldquo;Checking…&rdquo;, with a progress bar and one line of what is happening now, for example &ldquo;Reading
+          main&rsquo;s history: 1,200 of 5,400 commits&rdquo; or &ldquo;Reading tickets from Jira: 300 of 420&rdquo;. The
+          tab updates by itself until every repository is checked. A candidate is shown once the whole history is
+          read, because a tag far down can still hold one back.
+        </li>
+        <li>&ldquo;Nothing new since 0.390.0-rc&rdquo;. This repository is left out of the release.</li>
+        <li>&ldquo;No version tags on main yet&rdquo;.</li>
+      </ul>
       <H3 id="the-whole-history">The whole history</H3>
       <p>
         There is nothing to pick. The first check of a repository reads the history of main once, from the newest

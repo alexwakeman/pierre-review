@@ -3041,10 +3041,10 @@ component state; `noTicketShownPrs`) is ticked, and are shown at all only while 
 (off by default; `listedItems`) is ticked. THE RAIL copies `pr/PrActivityTab.tsx`: one `w-px` line behind a disc per row
 (`RailMarker`) holding the card's mark (`TicketCard railed`) or, for a no-ticket group, `MergeIcon`. The ★ card carries `CandidateBlock`: each repo's candidate
 ("0.316.0 → 0.316.0-rc"), its commit (short sha → GitHub, `safeExternalUrl`) and day, "Latest 0.418.0"
-(`repoLatestNote`), and ONE "Release…" (HIDDEN unless `showCreateRelease`) opening `ReleaseDialog`. Below
-the list, in a second bordered box: "Not in a tag yet" (`notTagged`: only open PRs). "Holding the release"
-(`releaseHolders`, always shown; `HoldingSection`) is FIRST under the header (2026-12-04), its cards' "Story"
-opening the story tray. A card: `ticketMark` (✓ · ✗ `CloseIcon` · ⊘ `SkipIcon` amber · ? `QuestionIcon`, dashed
+(`repoLatestNote`), and ONE "Release…" (HIDDEN unless `showCreateRelease`) opening `ReleaseDialog`. PANEL ORDER
+(2026-12-04): the ticket list FIRST under the header, then "Holding the release" (`releaseHolders`, always
+shown; `HoldingSection`, its cards' "Story" opening the story tray), "Do these first", the repositories with no
+candidate, and "Not in a tag yet" (`NotTaggedSection`, `notTagged`: only open PRs) in its own box at the bottom. A card: `ticketMark` (✓ · ✗ `CloseIcon` · ⊘ `SkipIcon` amber · ? `QuestionIcon`, dashed
 card · part-circle), key, title, `ticketCardStatus`, "merged 23 Oct" (`ticketMergedWords`: the newest `mergedAt`, from `ticketLatest`),
 the latest tag per repo (`repoTagWords`) and ONE line
 (`ticketCardLine`: "Waits on FIN-1061: In Code Review" + "Show FIN-1061", which scrolls to and opens the holder

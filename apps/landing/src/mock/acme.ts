@@ -533,9 +533,9 @@ export interface ReleaseMockNoTicket {
 }
 
 /** This Sprint → Releases (Sprint/ReleasesView.tsx; the words of Sprint/releaseTicketsModel.ts). Release suffix
- *  `-rc`. "Holding the release" first, then "Do these first", a line per repository with no candidate, then ONE
- *  list of ticket cards, newest tag first, opened on the candidate ticket (★) with one either side; "Not in a tag
- *  yet" below it; PRs with no ticket as narrow rows between the cards. */
+ *  `-rc`. ONE list of ticket cards first, newest tag first, opened on the candidate ticket (★) with one either side
+ *  (PRs with no ticket as narrow rows between the cards); then "Holding the release", "Do these first", a line per
+ *  repository with no candidate, and "Not in a tag yet". */
 export const SPRINT_RELEASES = {
   latest: 'Latest release: 14 Oct',
   /** The dialog opened from the candidate ticket's Release… (Sprint/ReleaseDialog.tsx). */

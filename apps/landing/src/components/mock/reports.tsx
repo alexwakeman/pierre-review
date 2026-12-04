@@ -806,10 +806,10 @@ function ReleaseTrayMock({ w, onClose }: { w: ReleaseMockWork; onClose: () => vo
   );
 }
 
-/** This Sprint → Releases: the latest release, "Holding the release", "Do these first", a line per repository with
- *  NO candidate, then the ticket list in its own box — "Show bot PRs", the candidate ticket (★) with each
- *  repository's candidate, its commit and ONE Release…, one ticket either side, "Show next 3 of 4" / "Show previous
- *  3 of 9" — and below it, apart, "Not in a tag yet". */
+/** This Sprint → Releases: the latest release, then the ticket list in its own box — "Show bot PRs", the candidate
+ *  ticket (★) with each repository's candidate, its commit and ONE Release…, one ticket either side, "Show next 3
+ *  of 4" / "Show previous 3 of 9" — then "Holding the release", "Do these first", a line per repository with NO
+ *  candidate and, apart, "Not in a tag yet". */
 function ReleasesPanel(): JSX.Element {
   const R = SPRINT_RELEASES;
   const [open, setOpen] = useState(false);
@@ -841,32 +841,6 @@ function ReleasesPanel(): JSX.Element {
         <b>{R.latest}</b>
       </div>
       {open ? <p className="dlg">{R.dialog}</p> : null}
-      <p className="sec">Holding the release</p>
-      <ul className="cards">
-        {R.holding.map((c) => (
-          <ReleaseCard key={c.key} c={c} />
-        ))}
-      </ul>
-      <ReleasePlanMock onOpen={setTray} />
-      {tray != null ? <ReleaseTrayMock w={tray} onClose={() => setTray(null)} /> : null}
-      <ul className="repos">
-        {R.repos.map((r) => (
-          <li key={r.name}>
-            <div className="row">
-              <span className="name">{r.name}</span>
-              <span className="txt">{r.text}</span>
-            </div>
-            {r.progress ? (
-              <div className="prog">
-                <span className="bar" role="progressbar" aria-label={r.progress.line} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress.share * 100)}>
-                  <span style={{ width: `${Math.round(r.progress.share * 100)}%` }} />
-                </span>
-                <small>{r.progress.line}</small>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
       <div className="box">
         <div className="toggles">
           <label className="bots">
@@ -896,6 +870,32 @@ function ReleasesPanel(): JSX.Element {
           <span className="more">⌄ {R.showEarlier}</span>
         </p>
       </div>
+      <p className="sec">Holding the release</p>
+      <ul className="cards">
+        {R.holding.map((c) => (
+          <ReleaseCard key={c.key} c={c} />
+        ))}
+      </ul>
+      <ReleasePlanMock onOpen={setTray} />
+      {tray != null ? <ReleaseTrayMock w={tray} onClose={() => setTray(null)} /> : null}
+      <ul className="repos">
+        {R.repos.map((r) => (
+          <li key={r.name}>
+            <div className="row">
+              <span className="name">{r.name}</span>
+              <span className="txt">{r.text}</span>
+            </div>
+            {r.progress ? (
+              <div className="prog">
+                <span className="bar" role="progressbar" aria-label={r.progress.line} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress.share * 100)}>
+                  <span style={{ width: `${Math.round(r.progress.share * 100)}%` }} />
+                </span>
+                <small>{r.progress.line}</small>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
       <div className="box apart">
         <p className="sec">Not in a tag yet</p>
         <ul className="cards">

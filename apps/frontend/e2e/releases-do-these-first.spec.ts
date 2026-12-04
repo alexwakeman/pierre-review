@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { foldReleaseCheck, type ReleaseCheckInput, type ReleaseCheckTicketInput, type ReleasesResponse } from '@pierre-review/shared';
 import { installMockApi } from './mock-api.js';
 
-// THIS SPRINT → RELEASES (docs/RELEASES.md § Releases tab 2a, 3b): "Holding the release" first, then "Do these
+// THIS SPRINT → RELEASES (docs/RELEASES.md § Releases tab 2a, 3b): the ticket list (★) first, then "Holding the release" and "Do these
 // first" read off the ticket list (the cards above the ★), every ticket with its title and tracker status,
 // and a ticket opening the story TRAY — the sprint boards' drawer. No ladders, no AI panel.
 //
@@ -75,14 +75,14 @@ test('Releases: holders first, "Do these first" names titles and statuses, a tic
   const view = page.getByTestId('releases-view');
   await expect(view).toBeVisible();
 
-  // Holding the release sits above "Do these first", which sits above the ticket list.
+  // The ticket list (★) comes first, then Holding the release, then "Do these first".
   const holders = view.getByTestId('release-holders');
   const plan = view.getByTestId('release-plan');
   const list = view.getByTestId('release-tickets');
   await expect(holders).toContainText('ACME-2');
   const [h, p, l] = await Promise.all([holders.boundingBox(), plan.boundingBox(), list.boundingBox()]);
+  expect(l!.y).toBeLessThan(h!.y);
   expect(h!.y).toBeLessThan(p!.y);
-  expect(p!.y).toBeLessThan(l!.y);
 
   // No ladders and no AI panel.
   await expect(view.getByTestId('release-ladders')).toHaveCount(0);

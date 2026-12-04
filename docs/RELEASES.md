@@ -169,9 +169,10 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
    - "Nothing new since 0.390.0-rc" / "No version tags on main yet".
    The tab polls `GET /api/releases` every ~3 s ONLY while a repo is checking, and stops when none is. There
    is no separate tickets panel and nothing to pick.
-2a. **Top of the tab, in this order (owner, 2026-12-04):** "Holding the release" (the holders' cards, under the
-   header), then "Do these first" (3b), then the repository lines (2b), then the ticket list.
-2b. Above the list, ONLY the repositories with NO candidate get a line (no version tags, nothing new, none can be
+2a. **The panels, in this order (owner, 2026-12-04):** the TICKET LIST (3, the ★ — the main content) first under
+   the header, then "Holding the release", then "Do these first" (3b), then the repository lines (2b), then "Not
+   in a tag yet".
+2b. Below "Do these first", ONLY the repositories with NO candidate get a line (no version tags, nothing new, none can be
    released, "Checking…"). The repositories WITH one are named on the candidate ticket (★): each candidate, its
    COMMIT — the HEAD that would be released — as a short sha linked to GitHub, and its day, with ONE "Release…"
    for all of them (shown only with a candidate the reader can push to — HIDE, never disable).
@@ -208,11 +209,11 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
      ("Show next 2 of 2" when fewer are left). While a repository has older tags the server has not read
      (`older.moreAvailable`), the total below is NOT KNOWN and is not given: "Show previous 3". Past the
      tickets sent, "Read earlier tags" asks the server for more.
-   - **Holding the release** (`releaseHolders`, always shown, at the TOP of the tab since 2026-12-04; its cards' "Story"
-     opens the story TRAY): the ticket that stops the tag
+   - **Holding the release** (`releaseHolders`, always shown, its own panel right BELOW the list since 2026-12-04;
+     its cards' "Story" opens the story TRAY): the ticket that stops the tag
      just above each repository's candidate — a split followed to its ROOT — once, naming the repositories it
      holds ("Holds back ledger-metric-backend and ledger-metric-frontend").
-   - **Not in a tag yet**, in its own box below the list: tickets whose only work is an open pull request. A ticket with
+   - **Not in a tag yet**, in its own box at the bottom of the tab: tickets whose only work is an open pull request. A ticket with
      tagged work AND an open PR stays in the list; its line names the open PR.
    - **The card** is simple: the mark (✓ in the candidates · ✗ RED not Complete or an open PR · ⊘ AMBER Complete
      but held back · ? the tracker could not give it — a DASHED card, "Not found in Jira — check it by hand",
