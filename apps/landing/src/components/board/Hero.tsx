@@ -28,6 +28,7 @@ import { CopyCommand } from './CopyCommand';
 // bottom-left corner, the cool one hangs from the top-right corner.
 const R = 480;
 // dx/dy 0: the layers sit home, so the scroll-driven gather has nothing to move.
+// ⚠ scripts/make-og-image.mjs draws the same PAIR on the social card: change both together.
 const PAIR: Quarter[] = [
   { cx: 0, cy: R, R, corner: 'bl', run: 'ember', dx: 0, dy: 0 },
   { cx: 2 * R, cy: 0, R, corner: 'tr', run: 'dusk', dx: 0, dy: 0 },
