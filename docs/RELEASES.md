@@ -169,6 +169,8 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
    - "Nothing new since 0.390.0-rc" / "No version tags on main yet".
    The tab polls `GET /api/releases` every ~3 s ONLY while a repo is checking, and stops when none is. There
    is no separate tickets panel and nothing to pick.
+2a. **Top of the tab, in this order (owner, 2026-12-04):** "Holding the release" (the holders' cards, under the
+   header), then "Do these first" (3b), then the repository lines (2b), then the ticket list.
 2b. Above the list, ONLY the repositories with NO candidate get a line (no version tags, nothing new, none can be
    released, "Checking…"). The repositories WITH one are named on the candidate ticket (★): each candidate, its
    COMMIT — the HEAD that would be released — as a short sha linked to GitHub, and its day, with ONE "Release…"
@@ -196,9 +198,6 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
    │ Not in a tag yet                                                                          │
    │ ✗ FIN-1045 PI ASSET DETAILS: Edit an AREA enhancement · In Code Review                 ›│
    │     ledger-metric-frontend: open PR   Open PR: ledger-metric-frontend #518                      │
-   │ Holding the release                                                                       │
-   │ ✗ FIN-1061 ASSET EDITING: Edit Baseline references · In Code Review                    ›│
-   │     ledger-metric-backend 0.324.0  ledger-metric-frontend 0.341.0   Holds back ledger-metric-…     │
    └───────────────────────────────────────────────────────────────────────────────────────────┘
    ```
    - **Order** (`ticketList`): a ticket sits where its LATEST TAG sits — the newest tag, in any releasable
@@ -209,10 +208,11 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
      ("Show next 2 of 2" when fewer are left). While a repository has older tags the server has not read
      (`older.moreAvailable`), the total below is NOT KNOWN and is not given: "Show previous 3". Past the
      tickets sent, "Read earlier tags" asks the server for more.
-   - **Holding the release** (`releaseHolders`, always shown, in the box BELOW the list): the ticket that stops the tag
+   - **Holding the release** (`releaseHolders`, always shown, at the TOP of the tab since 2026-12-04; its cards' "Story"
+     opens the story TRAY): the ticket that stops the tag
      just above each repository's candidate — a split followed to its ROOT — once, naming the repositories it
      holds ("Holds back ledger-metric-backend and ledger-metric-frontend").
-   - **Not in a tag yet**, in that same box below the list: tickets whose only work is an open pull request. A ticket with
+   - **Not in a tag yet**, in its own box below the list: tickets whose only work is an open pull request. A ticket with
      tagged work AND an open PR stays in the list; its line names the open PR.
    - **The card** is simple: the mark (✓ in the candidates · ✗ RED not Complete or an open PR · ⊘ AMBER Complete
      but held back · ? the tracker could not give it — a DASHED card, "Not found in Jira — check it by hand",
@@ -234,40 +234,36 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
      a disc on it — ★ the candidate ticket, ✓, ✗, ⊘, ?, a part-circle — and a merge mark for each group of PRs
      with no ticket. In the list the card carries no mark of its own.
    - "Released" is never said unless a release tag contains it.
-3b. **THE PATH TO NEWER RELEASES** (owner, 2026-11-24; `Sprint/ReleasePath.tsx`, `Sprint/releaseGraphModel.ts`).
-   The release graph (§ The path to newer releases) folded ON READ from the check the tab already has
-   (`useMemo(() => releaseGraph(check))` — nothing new fetches). A LADDER, never a free node-link graph.
+3b. **"DO THESE FIRST", READ OFF THE TICKET LIST** (owner, 2026-12-04; `Sprint/ReleasePath.tsx`,
+   `Sprint/releaseGraphModel.ts` `releaseSteps`). Replaced the greedy cross-ladder plan cards, "Path to newer
+   releases" (the ladders) and "Explain what's blocking" (removed). The release graph (§ The path to newer
+   releases) is still folded ON READ from the check the tab already has (nothing new fetches); the steps now
+   CORRELATE with the list the reader sees:
    ```
-   Do these first
-   ┌ ① Best next step ───────────────┐ ┌ ② Finish PAY-2 ─────┐ ┌ ③ Finish PAY-4 api #60 ┐
-   │ Finish PAY-11                   │ │ Unlocks api 0.328.0 │ │ Unlocks api 0.329.0    │
-   │ Unlocks api 0.327.0 · web w1.2.0│ └─────────────────────┘ └────────────────────────┘
-   └─────────────────────────────────┘   Show all 4
-   ┌ Path to newer releases ⓘ ─────────────────────────────────────────────────────────────────┐
-   │ api  [★ 0.326.0 Releasable now] → [0.327.0 ① Needs PAY-11 · with web w1.1.0] → [0.328.0 ②…]│
-   │ web  [★ w1.0.0  Releasable now] → [w1.2.0 2 tags ① Needs PAY-11] → [w1.3.0 Still reading…]│
+   Do these first ⓘ
+   ┌ ① Best next step: finish                       Then releasable                           ┐
+   │   PAY-150 Saved cards on mobile · In review      PAY-152 Card form labels · Done          │
+   │   DES-12 Card form spacing · In Progress (a tracker link)   acme/web v1.9.1               │
+   └───────────────────────────────────────────────────────────────────────────────────────────┘
+   ┌ ② Finish                                       Then releasable                           ┐
+   │   PAY-146 Rename ledger tables · Done · PR open  payments #611   PAY-155 … · Done        │
    └───────────────────────────────────────────────────────────────────────────────────────────┘
    ```
-   - **"Do these first"** (top of the tab, only while the plan has moves): the plan's first 3 moves as cards
-     ("Show all n" for the rest), each "Finish <work chips>" and "Unlocks api 0.330.0 · web w1.1.0"
-     (`releasePointWords`). The FIRST card is THE best next move: accent border, a filled step disc, "Best
-     next step".
-   - **"Path to newer releases"** (above the ticket list, its ⓘ explains the ladder and the plan): ONE ROW
-     PER REPOSITORY, left → right: the candidate (★ "Releasable now", or "Nothing releasable yet") → each
-     stop (its tag, "3 tags" when it covers more than one, "Needs" + its `adds`, "Waits on X-9 (link in Jira)"
-     for `via` in a dashed chip, "with web w1.1.0", "Still reading its tickets" on a `partial` stop, dashed) →
-     "Still checking from v6" (`checkingFrom`). A stop carries the number of the plan step that releases it
-     (a move names only the highest point per repository; the stops below it take its number); step 1's stops
-     have the accent border. A repository with no stops and nothing checking gets NO row (its state is the
-     repository line above; never "nothing needed"); no rows ⇒ no section. A row scrolls sideways INSIDE
-     itself; the page never does.
-   - **Picked together is a MARKER, not a drawn line**: "with web w1.1.0" scrolls the other row to the stop
-     that holds that tag (a stop may cover several tags) and rings it briefly. Each row scrolls on its own at
-     phone width, so a connector drawn between two rows would detach as soon as either one scrolls.
-   - **Work chips**: a ticket in the check opens its STORY (`useOpenStory()`), its title naming key, title,
-     status and assignee; its open PRs follow it (the PR tab via `openPrDetailTab`, else GitHub through
-     `safeExternalUrl`); a ticket only a tracker link names links to the tracker (`safeExternalUrl`); merged
-     work in no tag reads "New version tag in web for #40"; a ticket in a loop of links adds "waits in a loop".
+   - **The walk**: `ticketList`'s cards ABOVE the ★ (all of them when there is no ★), upwards from it — the order
+     the reader sees. A card's needs = the graph's CUMULATIVE needs + `via` of the stop holding its latest tag, in
+     every repository where its work is `after_candidate` (plus the ticket itself when it is ✗). A step = the work a
+     card adds to what the steps below already finish; a card that adds nothing joins the step below it ("Then
+     releasable"). ≤ `RELEASE_PLAN_MOVES_MAX` steps; 3 shown, "Show all n".
+   - ⚠ **Unknown is never zero**: a card not read yet, or whose tag lies past a tag still checking (no stop), ENDS
+     the walk ("Still checking from PAY-160"); a `partial` stop marks its step ("Still reading some tickets: there
+     may be more"). A ? card (the tracker could not give it) never blocks and is skipped; a card whose needs the
+     graph does not hold is skipped too (never "nothing needed").
+   - **Every ticket names key, title and the tracker's status** (a Complete ticket with an open PR: "Done · PR
+     open", its PRs after it → the PR tab or GitHub). A ticket OPENS THE STORY TRAY (`SprintStoryTray`, the sprint
+     boards' drawer, `?sprintStory=`; `ReleasesView` provides `StoryOpenOverride`). A ticket only a tracker link
+     names gets an ident built from the check's own tracker (`identForKey`) so it opens the tray too; without one
+     it links to the tracker (`safeExternalUrl`). "(a tracker link)" marks `tracker_link` work. Merged work in no
+     tag reads "New version tag in web for #40".
    - **The card badge**: in the ticket list, a ticket that is work in the graph carries ONE pill —
      "Unlocks api 0.330.0" (`unlocksAlone`, several joined with " · ") else "Holds back api 0.330.0" (the
      first of `holds`).
@@ -298,7 +294,8 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
 ## The path to newer releases — the release graph (owner, 2026-11-24)
 
 Shared `release-graph.ts` `releaseGraph(check)`: ONE pure fold over the release check's result (no fetch,
-no clock, no AI). The SPA folds it on read; the backend folds the same for "Explain what's blocking".
+no clock, no AI). The SPA folds it on read ("Do these first" and the card badges, § Releases tab 3b). The
+ladders are no longer DRAWN (2026-12-04); the steps read the stops' cumulative needs.
 
 - **The shape.** At or below a repository's candidate everything can be released: a straight line. Above
   it each repository is a LADDER — releasing a tag ships everything below it, so a newer tag needs what an
@@ -323,62 +320,12 @@ no clock, no AI). The SPA folds it on read; the backend folds the same for "Expl
   folds into the stop below, nothing is promised from it upward, and the plan stops there. A tag still
   `checking` ends the ladder (`checkingFrom`).
 
-## Explain what's blocking (owner, 2026-11-23)
+## Explain what's blocking — REMOVED (2026-12-04)
 
-An AGENTIC report on the Releases tab, for action: which in-flight work (tickets and pull requests, named)
-unlocks which newer release, why each repository's newer tags are blocked, and the order to do things in.
-The order is the code's (the release graph's plan); the model only words it.
-
-- **The panel** ("What's blocking", `Sprint/ReleaseBlockersPanel.tsx`) sits above the ticket list. It is VISIBLE
-  only while `me.ai.enabled` and GET /api/releases carries `blockers` with a report or `explainable` (the check is
-  decided — no repository checking — and some repository with a candidate or none has a newer tag that does not
-  qualify). The button "Explain what's blocking" ("Explain again" once a report exists) shows only while
-  `explainable` (HIDE, never disable), inside `AiRunGate kind="complete"`; its explanation is behind the ⓘ.
-- **Nothing runs on its own and nothing fetches on mount**: the stored report rides GET /api/releases (ONE fetch
-  on mount stays true); "Out of date" when the input hash differs from the one the report was written from.
-- **ONE completion per press** (`POST /api/releases/blockers`, docs/CLAUDE-REVIEW.md § Release blockers) over
-  the RELEASE GRAPH (§ The path to newer releases) of the check the server already folded — no GitHub or
-  tracker read. ⚠ **THE CODE PLANS, THE MODEL EXPLAINS** (owner, 2026-11-24: the old input made the model work
-  out the structure from each tag's cumulative "Needs", which was slow and long). The input
-  (`releases/blockers-input.ts`, pure) defines every item ONCE with a short id — tickets `T1…` (key, why it
-  holds, assignee, open PRs, tracker links, title), pull requests `P1…` ("repo #n", open / merged in no tag
-  yet, title), release points `R1…` ("repo tag") — then names ids only: the LADDERS (each stop: `adds`, `via`,
-  `with`, `partial`; "still being checked" from a tag) and the code's PLAN (`moves`: work → the points it
-  unlocks). Example:
-
-  ```
-  T1 FIN-1061 · not done (In Code Review) · assigned to Robin · “Edit baseline”
-  P1 frontend #518 · open · “Area edit”
-  R3 backend 0.324.0
-  backend · can be released now: R1 · newest: R2
-    R3 adds T1
-    R2 adds T2; with R4
-  Plan (in order):
-  1. T1 → R3
-  2. T2 → R2 R4
-  ```
-
-  On a three-repository test check (36 tags) this is 2,160 characters where the old input
-  was 5,357. ⚠ Titles, statuses, names, repository and tag names are UNTRUSTED: one line each, capped, inside
-  ONE nonce fence.
-- **The answer** is a headline, ONE short step per plan move IN THE PLAN'S ORDER (it may merge or skip a
-  trivial move, never reorder), and a line per blocked repository. It cites work ONLY as `{T3}` / `{P7}` /
-  `{R2}`; the stored report keeps those texts and a `refs` map resolving each id, and the panel draws the texts
-  as segments with INLINE links (shared `releaseBlockersSegments`): a ticket opens its STORY view
-  (`useOpenStory`, the tracker a small icon beside it), a pull request its PR tab (else GitHub), a ticket only
-  the tracker names (`k:`) its tracker page, a release point plain text. Every URL through `safeExternalUrl`.
-- **Refuse rather than guess, by id**: a text citing an id the input does not define, or a bare key or `#n` not
-  in the input, is dropped and counted ("1 point left out: it named work not in the check"); a dropped headline
-  leaves the steps. ONE retry, only when the answer is not JSON of the shape; nothing kept ⇒ nothing stored and
-  the old report stays.
-- **Stored per workspace** (`release_blocker_reports`, migration 0217) with the input's hash: sha256 of
-  `RELEASE_BLOCKERS_VERSION` + the input text — no clock-derived field. `report_json` also holds the shape's
-  `version` (2) and the run's `durationMs`. ⚠ A row in the OLD shape (no `version`) reads as NO report: its
-  hash is stale anyway, and it has no ids to draw. The next press replaces it.
-- **Timing**: each attempt is logged (`release blockers: completion attempt`: ms, tokens in/out, input size)
-  and the total (`release blockers: done`). **What runs is ONE constant**, `RELEASE_BLOCKERS_RUN` (model +
-  role, `review/release-blockers/prompt.ts`): a one-line switch to a faster model once one is verified on
-  real data.
+The agentic "What's blocking" report on the Releases tab (2026-11-23) is gone: the panel, `POST
+/api/releases/blockers`, its prompt, validator and input fold, and `ReleasesResponse.blockers`. "Do these first"
+(§ Releases tab 3b) says what to finish, from code. The `release_blocker_reports` table (migration 0217) is
+DORMANT: kept, never dropped, still erased with the account. Do not bring the panel back.
 
 ## Release notes
 

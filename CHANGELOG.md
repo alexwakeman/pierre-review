@@ -13,6 +13,15 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- This Sprint → Releases: "Holding the release" is now at the top of the tab.
+- This Sprint → Releases: "Do these first" now follows the ticket list, upwards from the ★. Each step names the tickets to finish and the tickets that can then be released. Every ticket shows its title and its status in your tracker, and opens its story in the panel on the right, as on the sprint boards.
+
+### Removed
+
+- This Sprint → Releases: "Path to newer releases" and "Explain what's blocking".
+
 ## [1.0.87] - 2026-12-02
 
 ### Fixed

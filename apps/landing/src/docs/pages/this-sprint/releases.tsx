@@ -66,6 +66,29 @@ export default function Page(): JSX.Element {
         <Ui>Refresh</Ui> reads the tickets that are not Complete, not read yet or not found from the tracker again, then
         checks again.
       </p>
+      <H3 id="holding-the-release">Holding the release</H3>
+      <p>
+        Under the header, <Ui>Holding the release</Ui> shows the ticket that stops each repository&rsquo;s next tag, and
+        names the repositories it holds back. It is always shown while a ticket holds one back.
+      </p>
+      <H3 id="do-these-first">Do these first</H3>
+      <p>
+        <Ui>Do these first</Ui> follows the ticket list below, upwards from the ★. Each step names the tickets to finish
+        and the tickets in the list that can then be released, with the tags they are in. The first step is the best
+        next step. <Ui>Show all</Ui> lists the rest. Releasing a tag ships everything below it, so each step also needs
+        the steps before it.
+      </p>
+      <p>
+        Every ticket shows its key, its title and its status in your tracker, for example &ldquo;PAY-150 Saved cards
+        on mobile · In review&rdquo;. Select a ticket to open its story in the panel on the right, the same panel as
+        the sprint boards. A ticket marked &ldquo;a tracker link&rdquo; is one your tracker says a needed ticket is
+        blocked by. A pull request still open for a ticket follows it: select it to open it.
+      </p>
+      <p>
+        &ldquo;Still checking from PAY-160&rdquo; means that ticket is not read yet, so the steps stop there. In the
+        ticket list, a ticket that holds a newer tag back says &ldquo;Unlocks api 0.330.0&rdquo; when finishing it alone
+        makes that tag releasable, or &ldquo;Holds back api 0.330.0&rdquo; when more is needed.
+      </p>
       <H3 id="repositories">Repositories with no candidate</H3>
       <p>
         Above the tickets, a repository you release gets a line only when it has no candidate. Repositories with a
@@ -82,37 +105,6 @@ export default function Page(): JSX.Element {
         <li>&ldquo;Nothing new since 0.390.0-rc&rdquo;. This repository is left out of the release.</li>
         <li>&ldquo;No version tags on main yet&rdquo;.</li>
       </ul>
-      <H3 id="the-path-to-newer-releases">The path to newer releases</H3>
-      <p>
-        When a newer tag can&rsquo;t be released yet, <Ui>Do these first</Ui> at the top of the tab says what to finish
-        first. Each card names the tickets to finish and what that unlocks, for example &ldquo;Finish PAY-11 · Unlocks
-        api 0.327.0 · web w1.2.0&rdquo;. The first card is the best next step. <Ui>Show all</Ui> lists the rest.
-      </p>
-      <p>
-        <Ui>Path to newer releases</Ui> has one row per repository. Each row starts at the candidate (★) and moves right
-        through the newer tags. Releasing a tag ships everything below it, so each box needs what the boxes before it
-        need, plus the tickets it shows. A box that covers several tags with the same needs says so (&ldquo;2
-        tags&rdquo;). The number on a box is the step in <Ui>Do these first</Ui> that releases it.
-      </p>
-      <ul>
-        <li>
-          &ldquo;Waits on OPS-9&rdquo; is a ticket your tracker says a needed ticket is blocked by. It is not part of the
-          release rule, but the plan counts it.
-        </li>
-        <li>
-          &ldquo;with web w1.1.0&rdquo; means the two tags must be released together, because a ticket has work in
-          both. Select it to go to that tag.
-        </li>
-        <li>
-          &ldquo;Still reading its tickets&rdquo; and &ldquo;Still checking&rdquo; mean the work shown is the least the
-          tag needs. There may be more.
-        </li>
-      </ul>
-      <p>
-        Select a ticket to open its story, or a pull request to open it. A ticket that is only in your tracker opens
-        there. In the ticket list, a ticket that holds a newer tag back says &ldquo;Unlocks api 0.330.0&rdquo; when
-        finishing it alone makes that tag releasable, or &ldquo;Holds back api 0.330.0&rdquo; when more is needed.
-      </p>
       <H3 id="the-ticket-list">The ticket list</H3>
       <p>
         Below the repositories is one list of tickets for all of them, newest tag first. A ticket with work in two
@@ -146,8 +138,7 @@ export default function Page(): JSX.Element {
       </p>
       <p>
         Below the list, in a separate box, <Ui>Not in a tag yet</Ui> lists tickets whose only work is an open pull
-        request, and <Ui>Holding the release</Ui> always shows the ticket that stops each repository&rsquo;s next tag.
-        Pull requests with no ticket are narrow rows between the cards, for example &ldquo;14 PRs with no ticket · 13 by
+        request. Pull requests with no ticket are narrow rows between the cards, for example &ldquo;14 PRs with no ticket · 13 by
         bots&rdquo;. Select one to list them. Bot pull requests are left out of these lists unless you tick{' '}
         <Ui>Show bot PRs</Ui> at the top of the list. These rows are hidden until you tick <Ui>Show PRs with no ticket</Ui>. The
         marks sit on a line down the left side of the list, with a merge mark for each group of pull requests with no
@@ -166,25 +157,6 @@ export default function Page(): JSX.Element {
         days Ensemble normally syncs. The tickets are then read from your tracker in batches (Jira: up to 100 in one
         request). Later checks read only the commits that are new since the last one. It works within your GitHub rate
         limit and waits when the limit is low.
-      </p>
-
-      <H2 id="whats-blocking">Explain what&rsquo;s blocking</H2>
-      <p>
-        With AI on, and a newer tag that can&rsquo;t be released, <Ui>Explain what&rsquo;s blocking</Ui> sits above the
-        ticket list. Press it and Ensemble works out, from the check on this tab, which work unlocks which newer
-        release and the order to do it in. Claude (or Codex) then explains that plan in a short report: one line on
-        what holds back the newest release you could reach soon, the steps in order with what each unlocks, and one
-        line per repository on why its newer tags are blocked.
-      </p>
-      <p>
-        The tickets and pull requests in the report are links. A ticket opens its story in Ensemble, and the small
-        arrow beside it opens your tracker. A pull request opens its tab, or GitHub when Ensemble has not stored it.
-      </p>
-      <p>
-        It reads nothing else and changes nothing. It may name only tickets and pull requests that are in the check: a
-        point that names anything else is left out, and the report says so. The report stays until you press{' '}
-        <Ui>Explain again</Ui>. It reads <Ui>Out of date</Ui> when the check has changed since it was written. It runs
-        only when you press the button, on your own AI subscription or key.
       </p>
 
       <H2 id="the-rules">The rules</H2>

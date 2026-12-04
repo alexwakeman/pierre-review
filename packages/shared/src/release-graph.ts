@@ -1,8 +1,8 @@
 import type { ReleaseBlocker, ReleaseCheckResult, ReleaseOpenPr, ReleaseRepoCheck, ReleaseTagCheck, ReleaseTicketCheck } from './release-check.js';
 
 // THE RELEASE GRAPH (docs/RELEASES.md § The path to newer releases). ONE pure fold over the release check
-// (`foldReleaseCheck`'s result): no fetch, no clock, no AI. The SPA folds it on read; the backend folds
-// the same thing for "Explain what's blocking" (releases/blockers-input.ts).
+// (`foldReleaseCheck`'s result): no fetch, no clock, no AI. The SPA folds it on read (This Sprint → Releases:
+// "Do these first" and the card badges).
 //
 // THE SHAPE. At or below a repository's candidate everything can be released: a straight line, nothing to
 // plan. Above it, the version tags of ONE repository are a LADDER: releasing a tag ships everything below

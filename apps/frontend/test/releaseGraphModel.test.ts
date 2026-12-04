@@ -1,4 +1,4 @@
-// This Sprint → Releases, the path to newer releases: the pure display half (components/Sprint/releaseGraphModel.ts)
+// This Sprint → Releases, "Do these first" and the card badge: the pure display half (components/Sprint/releaseGraphModel.ts)
 // over REAL results of the shared folds (`foldReleaseCheck` → `releaseGraph`). docs/RELEASES.md § Releases tab.
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/releaseGraphModel.test.ts
@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   foldReleaseCheck,
   releaseGraph,
+  trackerTicketIdent,
   type ReleaseCheckInput,
   type ReleaseCheckOpenPrInput,
   type ReleaseCheckPrInput,
@@ -16,14 +17,15 @@ import {
 } from '@pierre-review/shared';
 import {
   PLAN_CARDS_SHOWN,
-  ladderRows,
+  identForKey,
   newTagWords,
-  planCards,
   planWindow,
+  releaseSteps,
   ticketGraphBadges,
   unlocksWords,
   workChip,
 } from '../src/components/Sprint/releaseGraphModel.js';
+import { ticketList } from '../src/components/Sprint/releaseTicketsModel.js';
 
 const SETTINGS = { releaseSuffix: '-rc', hotfixSuffix: '-hotfix' };
 const day = (d: number) => new Date(Date.UTC(2026, 10, d, 12));
@@ -71,67 +73,70 @@ const fiveTickets = (over: Partial<Record<string, Partial<ReleaseCheckTicketInpu
   done('T1', over.T1), wip('T2', { assigneeName: 'Robin Lee', ...over.T2 }), done('T3', over.T3), wip('T4', over.T4), done('T5', over.T5),
 ];
 
-describe('Do these first — the plan as cards', () => {
-  const g = releaseGraph(run({ repos: [fiveTags()], prs: fivePrs(), openPrs: [openPr(50, 1, 'api', ['T5'])], tickets: fiveTickets() }));
-  const cards = planCards(g, names);
+// The steps walk THE TICKET LIST the reader sees (`ticketList`), upwards from the ★.
+const stepsOf = (check: ReleaseCheckResult) => releaseSteps(ticketList(check), releaseGraph(check), check, names);
+const brief = (r: ReturnType<typeof stepsOf>) =>
+  r.steps.map((c) => [c.step, c.best, c.work.map((w) => w.label), c.releases.map((t) => t.key), c.tags]);
 
-  it('one card per move, the first THE best next move, each saying what it unlocks', () => {
-    expect(cards.map((c) => [c.step, c.best, c.work.map((w) => w.label), c.unlocks])).toEqual([
-      [1, true, ['T2'], 'Unlocks api v3'],
-      [2, false, ['T4'], 'Unlocks api v4'],
-      [3, false, ['T5'], 'Unlocks api v5'],
+describe('Do these first — read off the ticket list, upwards from the ★', () => {
+  const check = run({ repos: [fiveTags()], prs: fivePrs(), openPrs: [openPr(50, 1, 'api', ['T5'])], tickets: fiveTickets() });
+  const plan = stepsOf(check);
+
+  it('the cards above the ★, nearest first; a card that adds no work is released by the step below it', () => {
+    const list = ticketList(check);
+    expect(list.tickets.map((c) => [c.ticket.key, c.isAnchor])).toEqual([['T5', false], ['T4', false], ['T3', false], ['T2', false], ['T1', true]]);
+    expect(brief(plan)).toEqual([
+      [1, true, ['T2'], ['T2', 'T3'], ['api v2', 'api v3']],
+      [2, false, ['T4'], ['T4'], ['api v4']],
+      [3, false, ['T5'], ['T5'], ['api v5']],
     ]);
+    expect(plan.stoppedAt).toBeNull();
   });
 
-  it('a ticket chip opens the story; its title names status and assignee; a Complete ticket carries its open PR', () => {
-    const t2 = cards[0]!.work[0]!;
-    expect(t2).toMatchObject({ kind: 'story', ident: 'T2', key: 'T2', ticketTitle: 'T2 title', prs: [] });
+  it('every ticket names its key, title and the tracker status; a Complete ticket with an open PR carries it', () => {
+    const t2 = plan.steps[0]!.work[0]!;
+    expect(t2).toMatchObject({ kind: 'story', ident: 'T2', key: 'T2', ticketTitle: 'T2 title', status: 'In Progress', prs: [] });
     expect(t2.title).toBe('T2 “T2 title” · In Progress · Robin Lee');
-    const t5 = cards[2]!.work[0]!;
-    expect(t5.title).toBe('T5 “T5 title” · Done, pull request still open');
+    expect(plan.steps[0]!.releases).toEqual([
+      { ident: 'T2', key: 'T2', title: 'T2 title', status: 'In Progress' },
+      { ident: 'T3', key: 'T3', title: 'T3 title', status: 'Done' },
+    ]);
+    const t5 = plan.steps[2]!.work[0]!;
+    expect(t5).toMatchObject({ status: 'Done · PR open' });
     expect(t5.prs).toEqual([{ key: '1#50', label: 'api #50', prId: 950, repoId: 1, repoFullName: 'acme/api', number: 50, url: 'https://github.com/acme/api/pull/50' }]);
   });
 
   it(`shows ${PLAN_CARDS_SHOWN}, then all`, () => {
-    const many = [...cards, { ...cards[0]!, step: 4, best: false }, { ...cards[0]!, step: 5, best: false }];
+    const many = [...plan.steps, { ...plan.steps[0]!, step: 4, best: false }, { ...plan.steps[0]!, step: 5, best: false }];
     expect(planWindow(many, false)).toMatchObject({ hidden: 2 });
     expect(planWindow(many, false).shown.map((c) => c.step)).toEqual([1, 2, 3]);
     expect(planWindow(many, true)).toMatchObject({ hidden: 0 });
-    expect(planWindow(cards, false)).toMatchObject({ hidden: 0 });
+    expect(planWindow(plan.steps, false)).toMatchObject({ hidden: 0 });
   });
 
-  it('no moves, no cards', () => {
-    const none = releaseGraph(run({ repos: [repo(1, 'api', [{ name: 'v1', d: 1, prs: [1] }])], prs: [pr(1, 1, ['T1'])], tickets: [done('T1')] }));
-    expect(planCards(none)).toEqual([]);
-  });
-});
-
-describe('Path to newer releases — one ladder per repository', () => {
-  it('stops left to right with what each adds, how many tags it covers, and the plan step that releases it', () => {
-    const g = releaseGraph(run({ repos: [fiveTags()], prs: fivePrs(), openPrs: [openPr(50, 1, 'api', ['T5'])], tickets: fiveTickets() }));
-    const [api] = ladderRows(g);
-    expect(api).toMatchObject({ repoName: 'api', candidate: 'v1', checkingFrom: null });
-    expect(api!.stops.map((s) => [s.tagName, s.tagsWords, s.adds.map((w) => w.label), s.step, s.partial])).toEqual([
-      ['v3', '2 tags', ['T2'], 1, false],
-      ['v4', null, ['T4'], 2, false],
-      ['v5', null, ['T5'], 3, false],
-    ]);
+  it('nothing above the ★: no steps', () => {
+    expect(stepsOf(run({ repos: [repo(1, 'api', [{ name: 'v1', d: 1, prs: [1] }])], prs: [pr(1, 1, ['T1'])], tickets: [done('T1')] }))).toEqual({ steps: [], stoppedAt: null });
   });
 
-  it("the tracker's links are kept apart (via), a tracker-only ticket links out, a loop is marked", () => {
-    const g = releaseGraph(run({ repos: [fiveTags()], prs: fivePrs(), tickets: fiveTickets({ T2: { blockedBy: [link('X-9')] } }) }));
-    const stop = ladderRows(g)[0]!.stops[0]!;
-    expect(stop.adds.map((w) => w.id)).toEqual(['t:T2']);
-    expect(stop.via).toHaveLength(1);
-    expect(stop.via[0]).toMatchObject({ id: 'k:X-9', kind: 'tracker', label: 'X-9', viaLink: true, url: 'https://acme.atlassian.net/browse/X-9' });
-    expect(stop.via[0]!.title).toBe('X-9 “X-9 title” · In Progress · in the way through a tracker link');
+  it("the tracker's links count as work (a tracker-only ticket keeps its title and status); a loop is marked", () => {
+    const linked = stepsOf(run({ repos: [fiveTags()], prs: fivePrs(), tickets: fiveTickets({ T2: { blockedBy: [link('X-9')] } }) }));
+    const work = linked.steps[0]!.work;
+    expect(work.map((w) => w.id)).toEqual(['t:T2', 'k:X-9']);
+    expect(work[1]).toMatchObject({ kind: 'tracker', label: 'X-9', ticketTitle: 'X-9 title', status: 'In Progress', viaLink: true, url: 'https://acme.atlassian.net/browse/X-9' });
 
-    const loop = releaseGraph(run({ repos: [fiveTags()], prs: fivePrs(), tickets: fiveTickets({ T2: { blockedBy: [link('T4')] }, T4: { blockedBy: [link('T2')] } }) }));
-    expect(planCards(loop)[0]!.work.map((w) => [w.label, w.inCycle])).toEqual([['T2', true], ['T4', true]]);
+    const loop = stepsOf(run({ repos: [fiveTags()], prs: fivePrs(), tickets: fiveTickets({ T2: { blockedBy: [link('T4')] }, T4: { blockedBy: [link('T2')] } }) }));
+    expect(loop.steps[0]!.work.map((w) => [w.label, w.inCycle])).toEqual([['T2', true], ['T4', true]]);
   });
 
-  it('a picked-together point is named once, on the first stop that needs it; one move releases both rows', () => {
-    const check = run({
+  it('a ticket only a tracker link names opens in the tray when the check tells its tracker', () => {
+    const root = 'https://acme.atlassian.net';
+    const ident = trackerTicketIdent('jira', root, 'FIN-1');
+    expect(identForKey({ tickets: [{ ident } as ReleaseCheckResult['tickets'][number]] }, 'FIN-9')).toBe(trackerTicketIdent('jira', root, 'FIN-9'));
+    expect(identForKey({ tickets: [] }, 'FIN-9')).toBeNull();
+  });
+
+  it('work picked together across repositories is one step, in list order', () => {
+    const check2 = run({
       repos: [
         repo(1, 'api', [{ name: 'v1.0.0', d: 1, prs: [1] }, { name: 'v1.1.0', d: 3, prs: [2] }]),
         repo(2, 'web', [{ name: 'w1.0.0', d: 1, prs: [21] }, { name: 'w1.1.0', d: 4, prs: [22] }]),
@@ -139,33 +144,16 @@ describe('Path to newer releases — one ladder per repository', () => {
       prs: [pr(1, 1, ['T1']), pr(2, 1, ['T2']), pr(21, 2, ['W1']), pr(22, 2, ['T2', 'W9'])],
       tickets: [done('T1'), done('T2'), done('W1'), wip('W9')],
     });
-    const g = releaseGraph(check);
-    const rows = ladderRows(g, check);
-    const api = rows.find((r) => r.repoName === 'api')!;
-    expect(api.stops[0]!.withPoints).toEqual([{ key: '2:w1.1.0', words: 'web w1.1.0', target: '2:w1.1.0' }]);
-    expect(rows.find((r) => r.repoName === 'web')!.stops[0]!.key).toBe('2:w1.1.0');
-    expect(rows.flatMap((r) => r.stops.map((s) => s.step))).toEqual([1, 1]);
+    const r = stepsOf(check2);
+    expect(r.steps).toHaveLength(1);
+    expect(r.steps[0]!.work.map((w) => w.label)).toEqual(['W9']);
+    expect(r.steps[0]!.releases.map((t) => t.key).sort()).toEqual(['T2', 'W9']);
   });
 
-  it('"with web w1.1.0" points at the stop that HOLDS that tag when a stop covers several', () => {
-    const check = run({
-      repos: [
-        repo(1, 'api', [{ name: 'v1.0.0', d: 1, prs: [1] }, { name: 'v1.1.0', d: 3, prs: [2] }]),
-        repo(2, 'web', [{ name: 'w1.0.0', d: 1, prs: [21] }, { name: 'w1.1.0', d: 4, prs: [22] }, { name: 'w1.2.0', d: 5, prs: [23] }]),
-      ],
-      prs: [pr(1, 1, ['T1']), pr(2, 1, ['T2']), pr(21, 2, ['W1']), pr(22, 2, ['T2', 'W9']), pr(23, 2, ['W2'])],
-      tickets: [done('T1'), done('T2'), done('W1'), wip('W9'), done('W2')],
-    });
-    const rows = ladderRows(releaseGraph(check), check);
-    expect(rows.find((r) => r.repoName === 'web')!.stops.map((s) => [s.key, s.tagsWords])).toEqual([['2:w1.2.0', '2 tags']]);
-    expect(rows.find((r) => r.repoName === 'api')!.stops[0]!.withPoints).toEqual([{ key: '2:w1.1.0', words: 'web w1.1.0', target: '2:w1.2.0' }]);
-  });
-
-  it('unknown is never zero: nothing above the candidate is NO row; a partial stop says so and has no step', () => {
-    const flat = releaseGraph(run({ repos: [repo(1, 'api', [{ name: 'v1', d: 1, prs: [1] }])], prs: [pr(1, 1, ['T1'])], tickets: [done('T1')] }));
-    expect(ladderRows(flat)).toEqual([]);
-    const g = releaseGraph(run({ repos: [fiveTags()], prs: fivePrs(), tickets: fiveTickets({ T4: { readState: 'not_read', done: false, statusName: null } }) }));
-    expect(ladderRows(g)[0]!.stops.map((s) => [s.tagName, s.partial, s.step])).toEqual([['v3', false, 1], ['v5', true, null]]);
+  it('unknown is never zero: a card still being read ends the steps', () => {
+    const r = stepsOf(run({ repos: [fiveTags()], prs: fivePrs(), tickets: fiveTickets({ T4: { readState: 'not_read', done: false, statusName: null } }) }));
+    expect(brief(r)).toEqual([[1, true, ['T2'], ['T2', 'T3'], ['api v2', 'api v3']]]);
+    expect(r.stoppedAt).toMatchObject({ key: 'T4' });
   });
 });
 

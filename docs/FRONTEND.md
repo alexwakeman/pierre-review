@@ -3042,23 +3042,25 @@ component state; `noTicketShownPrs`) is ticked, and are shown at all only while 
 (`RailMarker`) holding the card's mark (`TicketCard railed`) or, for a no-ticket group, `MergeIcon`. The ★ card carries `CandidateBlock`: each repo's candidate
 ("0.316.0 → 0.316.0-rc"), its commit (short sha → GitHub, `safeExternalUrl`) and day, "Latest 0.418.0"
 (`repoLatestNote`), and ONE "Release…" (HIDDEN unless `showCreateRelease`) opening `ReleaseDialog`. Below
-the list, in a second bordered box: "Not in a tag yet" (`notTagged`: only open PRs) and "Holding the release"
-(`releaseHolders`, always shown). A card: `ticketMark` (✓ · ✗ `CloseIcon` · ⊘ `SkipIcon` amber · ? `QuestionIcon`, dashed
+the list, in a second bordered box: "Not in a tag yet" (`notTagged`: only open PRs). "Holding the release"
+(`releaseHolders`, always shown; `HoldingSection`) is FIRST under the header (2026-12-04), its cards' "Story"
+opening the story tray. A card: `ticketMark` (✓ · ✗ `CloseIcon` · ⊘ `SkipIcon` amber · ? `QuestionIcon`, dashed
 card · part-circle), key, title, `ticketCardStatus`, "merged 23 Oct" (`ticketMergedWords`: the newest `mergedAt`, from `ticketLatest`),
 the latest tag per repo (`repoTagWords`) and ONE line
 (`ticketCardLine`: "Waits on FIN-1061: In Code Review" + "Show FIN-1061", which scrolls to and opens the holder
 card; "9 PRs, the last by robin-dunn"); opened, facts, "Open in Jira", "Story" and every PR
 (`ticketCardPrLines`) — all from the check, NO fetch on open. A PR known only from the history read (`prId`
 null) links to GitHub. "Released" is never said of a ticket.
-THE PATH TO NEWER RELEASES (2026-11-24, docs/RELEASES.md § Releases tab 3b): `ReleasesView` folds the shared
-`releaseGraph(check)` ONCE per check in a `useMemo` (no fetch) into `Sprint/releaseGraphModel.ts`
-(`planCards`, `ladderRows`, `ticketGraphBadges`; test/releaseGraphModel.test.ts) and draws
-`Sprint/ReleasePath.tsx`: "Do these first" at the top (the plan's first 3 moves, the first THE best next
-move), "Path to newer releases" above the list (ONE LADDER ROW PER REPOSITORY, scrolling sideways inside
-itself; picked-together points are a "with web w1.1.0" MARKER that scrolls to and rings the other row's
-stop — NO drawn connectors, NO force graph), and a one-line card badge ("Unlocks api 0.330.0" / "Holds back
-…"). Ticket chips → `useOpenStory()`; their open PRs → `openPrDetailTab` (or GitHub); tracker-only tickets →
-the tracker via `safeExternalUrl`.
+"DO THESE FIRST" (2026-12-04, docs/RELEASES.md § Releases tab 3b): `ReleasesView` folds `ticketList(check)`,
+`releaseHolders(check)` and the shared `releaseGraph(check)` ONCE per check in a `useMemo` (no fetch) and reads
+"Do these first" off THE TICKET LIST (`Sprint/releaseGraphModel.ts` `releaseSteps`: the cards above the ★,
+nearest first, each step the work its card adds; test/releaseGraphModel.test.ts), drawn by
+`Sprint/ReleasePath.tsx` `ReleasePlanStrip` (3, then "Show all n"). Every ticket shows key, title and the
+tracker's status and opens THE STORY TRAY: `ReleasesView` provides `StoryOpenOverride` (`useStoryLinkOpener`)
+and mounts `SprintStoryTray` on `sprintStoryIdent` (`?sprintStory=`), padding its right side by the tray's width.
+Open PRs → `openPrDetailTab` (or GitHub). The card badge ("Unlocks api 0.330.0" / "Holds back …",
+`ticketGraphBadges`) stays. ⚠ The ladders ("Path to newer releases") and the AI "What's blocking" panel were
+REMOVED 2026-12-04 — do not bring them back.
 The words are pure in `Sprint/releasesModel.ts` (test/releasesModel.test.ts); the check is the SHARED
 fold, never a second one here. The dialog (`Sprint/ReleaseDialog.tsx`, on `InfoModal`) reads the preview only
 while open; each repo is judged on its own, so only "none ticked" hides Confirm (`confirmStops`); it
