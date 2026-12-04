@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.88] - 2026-12-04
+
 ### Changed
 
 - Settings → Auto review: automatic approval is now for Low impact pull requests only, by default. A Medium or
