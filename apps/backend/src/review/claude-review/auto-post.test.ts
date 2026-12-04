@@ -56,6 +56,8 @@ const liveReviews = vi.fn(async () => {
 });
 const deps = () => ({
   ...ap.defaultAutoPostDeps,
+  // Low impact: auto-approvable by default, so the other gates decide. The impact tests pass their own level.
+  impactLevel: vi.fn(async (): Promise<'high' | 'medium' | 'low' | null> => 'low'),
   livePr: vi.fn(async () => live ?? { headSha: 'HEAD', state: 'open' as const, draft: false, merged: false }),
   liveReviews,
   settle,
@@ -1026,7 +1028,7 @@ describe('auto verdict', () => {
       }),
     });
     try {
-      await setPost(true, { scope: 'all', autoVerdict: true, approveImpact: { high: false, low: false } });
+      await setPost(true, { scope: 'all', autoVerdict: true, approveImpact: { high: false, medium: true, low: false } });
       for (const [level, sent, impact] of [
         ['high', 'COMMENT', 'high'],
         [null, 'COMMENT', 'unknown'],
@@ -1068,7 +1070,7 @@ describe('auto verdict', () => {
       expect(postReview.mock.calls[0]![0].verdict).toBe('REQUEST_CHANGES');
       expect(d.impactLevel).not.toHaveBeenCalled();
     } finally {
-      await setPost(true, { approveImpact: { high: true, medium: true, low: true } });
+      await setPost(true, { approveImpact: { high: false, medium: false, low: true } });
     }
   });
 
@@ -1111,13 +1113,13 @@ describe("lifting Limn's own automatic request for changes", () => {
     dismissReview.mockImplementation(async () => ({ ok: true }));
   });
   afterAll(async () => {
-    await setPost(true, { autoVerdict: false, approveImpact: { high: true, medium: true, low: true } });
+    await setPost(true, { autoVerdict: false, approveImpact: { high: false, medium: false, low: true } });
   });
 
   it('a later clean run APPROVES over it (the regression): superseded, nothing dismissed', async () => {
     const pr = await blockedPr();
     const b = await run(pr, [], 'auto', 'APPROVE');
-    await ap.maybeAutoPostReview(ctx, { accountId: 1, prId: pr, reviewId: b }, liftDeps('high'));
+    await ap.maybeAutoPostReview(ctx, { accountId: 1, prId: pr, reviewId: b }, liftDeps('low'));
     expect(postReview.mock.calls[0]![0].verdict).toBe('APPROVE');
     expect(dismissReview).not.toHaveBeenCalled();
     const r = await rec(b);

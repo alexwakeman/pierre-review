@@ -636,17 +636,17 @@ describe('auto verdict, auto resolve and auto fix settings (0091)', () => {
     expect(row2.f).toBeNull();
   });
 
-  it('approveImpact: all allowed by default, overrides only, a level left out keeps its value', async () => {
-    expect(AUTO_POST_DEFAULT_APPROVE_IMPACT).toEqual({ high: true, medium: true, low: true });
-    expect(s.resolveAutoPostSettings(true, { approveImpact: { high: 'no' as any, low: false } }).approveImpact).toEqual({
-      high: true,
-      medium: true,
+  it('approveImpact: Low only by default, overrides only, a level left out keeps its value', async () => {
+    expect(AUTO_POST_DEFAULT_APPROVE_IMPACT).toEqual({ high: false, medium: false, low: true });
+    expect(s.resolveAutoPostSettings(true, { approveImpact: { high: 'yes' as any, low: false } }).approveImpact).toEqual({
+      high: false,
+      medium: false,
       low: false,
     });
-    const a = await s.setWorkspaceAutoReview(ctx, 1, wsA2, { autoPost: { approveImpact: { high: false } } });
-    expect(a?.autoPost.approveImpact).toEqual({ high: false, medium: true, low: true });
-    const b = await s.setWorkspaceAutoReview(ctx, 1, wsA2, { autoPost: { approveImpact: { medium: false } } });
-    expect(b?.autoPost.approveImpact).toEqual({ high: false, medium: false, low: true });
+    const a = await s.setWorkspaceAutoReview(ctx, 1, wsA2, { autoPost: { approveImpact: { high: true } } });
+    expect(a?.autoPost.approveImpact).toEqual({ high: true, medium: false, low: true });
+    const b = await s.setWorkspaceAutoReview(ctx, 1, wsA2, { autoPost: { approveImpact: { medium: true } } });
+    expect(b?.autoPost.approveImpact).toEqual({ high: true, medium: true, low: true });
     expect(await s.readWorkspaceAutoReview(ctx, 1, wsA2)).toEqual(b);
     const read = async () =>
       (
@@ -656,8 +656,8 @@ describe('auto verdict, auto resolve and auto fix settings (0091)', () => {
           .where(eq((ctx.schema as any).workspaces.id, wsA2))
           .execute()
       )[0].p;
-    expect(await read()).toEqual({ approveImpact: { high: false, medium: false } });
-    await s.setWorkspaceAutoReview(ctx, 1, wsA2, { autoPost: { approveImpact: { high: true, medium: true } } });
+    expect(await read()).toEqual({ approveImpact: { high: true, medium: true } });
+    await s.setWorkspaceAutoReview(ctx, 1, wsA2, { autoPost: { approveImpact: { high: false, medium: false } } });
     expect(await read()).toBeNull();
   });
 

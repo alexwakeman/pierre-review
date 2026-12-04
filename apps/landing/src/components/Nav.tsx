@@ -17,10 +17,11 @@ import { SITE_NAME } from '../lib/site';
 // ---------------------------------------------------------------------------
 
 const NAV_LINKS = [
-  // The home page's first chapter. On the home page it scrolls; elsewhere it lands there.
-  { to: '/build', label: 'Build' },
-  // How each teammate's local agent joins one review, with GitHub as the source of truth.
+  // Review leads (the product's first chapter): how each teammate's local agent joins one
+  // review, with GitHub as the source of truth.
   { to: '/ensemble-review', label: 'Ensemble review' },
+  // Ticket to pull request, second.
+  { to: '/build', label: 'Build' },
   { to: '/automation', label: 'Automation' },
   // The rest: the product chapters, reporting and metrics, how we measure.
   { to: '/everything-else', label: 'Everything else' },

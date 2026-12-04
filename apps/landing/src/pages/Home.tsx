@@ -21,16 +21,16 @@ import './home.css';
 
 // THE TWO SCENES (components/arcs/Scene.tsx): a picture pinned full width while the
 // page scrolls over it. Timing in vh of scroll once the scene reaches the top.
-//   RING     behind the hero's text (one screen tall): the text scrolls away while the
-//            ring's lines travel through 3D space into one disc (0 → 130, the rim
-//            last) and it brightens (0 → 70); "Review as an ensemble" enters at
-//            100 + runway − 100 = 110, about 85% through, and the ring dims behind it
-//            (110 → 170).
-//   RING OUT after "Dependency updates, handled": the hero's ring in REVERSE (Scene
+//   RING     after the hero (which has its own picture, Hero.tsx): it scrolls in whole,
+//            then its lines travel through 3D space into one disc (0 → 120, the rim
+//            last) as it brightens (0 → 60); "Review as an ensemble" enters at
+//            runway − 100 = 85 and the ring dims behind it (85 → 145). RING OUT,
+//            below, plays it in reverse with the same numbers.
+//   RING OUT after "Dependency updates, handled": the first ring in REVERSE (Scene
 //            `reverse`). It scrolls in whole, then its lines fly apart (0 → 120) as it
 //            brightens (0 → 60); the close enters at runway − 100 = 85 and it dims
 //            (85 → 145).
-const RING_SCENE: SceneTiming = { gather: 130, fadeIn: 70, runway: 110, outStart: 110, outEnd: 170 };
+const RING_SCENE: SceneTiming = { gather: 120, fadeIn: 60, runway: 185, outStart: 85, outEnd: 145 };
 const RING_OUT_SCENE: SceneTiming = { gather: 120, fadeIn: 60, runway: 185, outStart: 85, outEnd: 145 };
 
 export default function Home(): JSX.Element {
@@ -38,11 +38,11 @@ export default function Home(): JSX.Element {
   const ref = useReveal<HTMLDivElement>();
   return (
     <div className="lb home" ref={ref}>
+      <Hero />
       <Scene
         className="scene-ring"
         timing={RING_SCENE}
         art={<Ring label="The lines of banded quarter-circles, scattered in space, coming together as one ring" />}
-        before={<Hero />}
         after={<EnsembleSection />}
       />
       <HowItWorks />

@@ -143,7 +143,8 @@ export default function Page(): JSX.Element {
       </p>
       <ul>
         <li>
-          <Ui>Approve</Ui>: tick <Ui>High impact PRs</Ui>, <Ui>Medium impact PRs</Ui> and <Ui>Low impact PRs</Ui>.
+          <Ui>Approve</Ui>: tick <Ui>High impact PRs</Ui>, <Ui>Medium impact PRs</Ui> and <Ui>Low impact PRs</Ui>. Only
+          <Ui>Low impact PRs</Ui> is ticked by default.
           Impact is the blast radius chip. A pull request at an impact you untick gets a comment-only review. A pull
           request whose impact Ensemble could not measure counts as High. See{' '}
           <DocLink to="settings/pull-requests">Pull requests</DocLink>.

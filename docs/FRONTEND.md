@@ -2306,7 +2306,7 @@ reappears.
     you, COMMENT only, counts as your review, never twice, never on merged/closed/draft/bot PRs, team
     requests do not count, failures stay visible) sit behind one `InfoButton`, not in the copy.
   - **Approve by impact**: under "Approve or request changes for me", an "Approve" fieldset with one
-    checkbox per blast-radius level (`IMPACT_ROWS` — "High / Medium / Low impact PRs", all ticked by
+    checkbox per blast-radius level (`IMPACT_ROWS` — "High / Medium / Low impact PRs", only Low ticked by
     default; `autoPost.approveImpact`, stored overrides-only). It dims with the verdict switch and
     stays editable. An unticked level turns an auto APPROVE into a comment-only review; REQUEST_CHANGES
     is never held by it. ⚠ The level is the SAME one the PR's chip shows — the server folds it through
