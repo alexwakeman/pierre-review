@@ -13,6 +13,12 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Settings → Auto review: automatic approval is now for Low impact pull requests only, by default. A Medium or
+  High impact pull request gets a comment-only review until you tick its level under "Approve". If you had
+  never changed these boxes, your workspace changes too.
+
 ## [1.0.87] - 2026-12-02
 
 ### Fixed

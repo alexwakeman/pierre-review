@@ -4582,7 +4582,9 @@ export interface AutoApproveImpact {
   medium: boolean;
   low: boolean;
 }
-export const AUTO_POST_DEFAULT_APPROVE_IMPACT: AutoApproveImpact = { high: true, medium: true, low: true };
+// Low only by default since 2026-11-28: a Medium or High impact PR gets a comment-only auto review until a
+// workspace ticks that level. Stored overrides-only, so a workspace that never touched it moved too.
+export const AUTO_POST_DEFAULT_APPROVE_IMPACT: AutoApproveImpact = { high: false, medium: false, low: true };
 export const AUTO_POST_DEFAULT_RESOLVE_OWN_PRS = true;
 
 // What `workspaces.auto_post_settings` stores: OVERRIDES ONLY (NULL / a missing field = the default).
