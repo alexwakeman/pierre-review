@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.89] - 2026-12-05
+
 ### Changed
 
 - This Sprint → Releases: the ticket list with the ★ is now first on the tab, followed by "Holding the release", "Do these first", the repositories with no candidate and "Not in a tag yet".
