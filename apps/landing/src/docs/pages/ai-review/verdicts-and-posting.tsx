@@ -109,8 +109,8 @@ export default function Page(): JSX.Element {
           <b>Your own standing review.</b> If you approved or requested changes by hand, Ensemble never overrides you.
         </li>
         <li>
-          <b>Impact.</b> <Ui>Approve by impact</Ui> can allow approval at High, Medium and Low impact (all ticked by
-          default). An unticked level gets a comment instead. A pull request whose impact Ensemble could not measure
+          <b>Impact.</b> <Ui>Approve by impact</Ui> can allow approval at High, Medium and Low impact (only Low is ticked
+          by default). An unticked level gets a comment instead. A pull request whose impact Ensemble could not measure
           counts as High. Requesting changes is never limited by impact. See{' '}
           <DocLink to="pull-request/blast-radius">Blast radius</DocLink>.
         </li>

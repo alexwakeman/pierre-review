@@ -86,7 +86,7 @@ import { TeamPolicyNote } from './TeamPolicySection.js';
  * dimmed by auto review. Explained behind its ⓘ.
  *
  * Under "Approve or request changes", three checkboxes — one per blast-radius level
- * (`autoPost.approveImpact`, overrides-only JSON, all on by default) — say which PRs may be
+ * (`autoPost.approveImpact`, overrides-only JSON, Low only by default) — say which PRs may be
  * APPROVED automatically. A PR at an unticked level gets a comment-only review instead; requesting
  * changes is never held by them. Dimmed while the verdict switch is off (they do nothing then).
  * The level is the chip's level: the server folds the same shared `blastRadius()` with the

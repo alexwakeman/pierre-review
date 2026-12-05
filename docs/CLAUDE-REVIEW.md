@@ -3833,7 +3833,7 @@ auto-posting: claim before any GitHub write, never retried.
   meaning too — so a person's review the author dismissed no longer holds it). A person's standing
   verdict ⇒ `prior_review` ("…: your own review on GitHub still stands."); a failed
   read is `reviews_unreadable`, never a guess, and (c) for an APPROVE, when the workspace allows
-  auto-approve at the PR's IMPACT level (`approveImpact: {high, medium, low}`, all on by default,
+  auto-approve at the PR's IMPACT level (`approveImpact: {high, medium, low}`, Low only by default since 2026-11-28,
   overrides-only inside `auto_post_settings`; the level is the blast-radius chip's, read by
   `getPrImpactLevel` through the shared resolver + the account's config; UNKNOWN is held as HIGH; a
   failed read is unknown) — else `heldReason: 'impact'` with `impact` recorded ("Not approved: High

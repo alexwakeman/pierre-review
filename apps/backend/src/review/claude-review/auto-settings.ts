@@ -77,8 +77,8 @@ import { effectivePrTeamPolicy } from '../../db/team-policy.js';
 // while auto review is off, but switching auto review off and on keeps it. The `autoVerdict` (ON by
 // default since 2026-11-04: absent = on, a stored false = off) and `resolveOwnPrs` ("Resolve my Limn
 // threads when addressed", ON by default: absent = on) switches ride the same overrides JSON (no
-// column), and so does `approveImpact` (which blast-radius levels an auto verdict may APPROVE; all by
-// default).
+// column), and so does `approveImpact` (which blast-radius levels an auto verdict may APPROVE; Low only by
+// default since 2026-11-28).
 // ⚠ ALWAYS ON SINCE 2026-11-10, NO SETTING: auto resolve ("Resolve Limn's threads once fixed") and the
 // two TEAMMATE-LIFT opt-ins (docs/CLAUDE-REVIEW.md § Lifting a teammate's block). Their old JSON keys
 // (`autoResolve`, `teamLiftConsent`, `liftTeammateBlocks`) are DORMANT: never read, dropped on the next

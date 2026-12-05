@@ -54,8 +54,8 @@ export type RouteSeo = {
  */
 export const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
-    title: `${SITE_NAME} — refine, build and review as an ensemble`,
-    description: `${SITE_NAME} takes a ticket from your tracker, checks it against your docs and code, implements it, reviews it in rounds and opens the pull request, with your own Claude or Codex. You decide what to build; it does the prompting, checking and re-reviewing, on your machine, with no added service. Teammates can join in. Free for up to ${FREE_TEAM_SIZE} people: npx ${NPM_PACKAGE}.`,
+    title: `${SITE_NAME} — automated code review that knows your tickets and your docs`,
+    description: `${SITE_NAME} reviews every pull request with your own Claude and Codex: against its ticket, with your team's docs, across every repository the ticket touches, and fixes what it finds. You set how much runs on its own, from comments only to automatic approval. It runs on your machine. Free for up to ${FREE_TEAM_SIZE} people: npx ${NPM_PACKAGE}.`,
   },
   '/build': {
     title: `Build — one click from ticket to pull request · ${SITE_NAME}`,

@@ -3067,7 +3067,7 @@ export async function installMockApi(
               },
               autoVerdict: true,
               resolveOwnPrs: true,
-              approveImpact: { high: true, medium: true, low: true },
+              approveImpact: { high: false, medium: false, low: true },
               approveLeftovers: 'nits_questions',
             },
           },
