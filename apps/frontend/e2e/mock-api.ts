@@ -68,6 +68,7 @@ import type {
   TicketLinksResponse,
   TicketMergedPrsResponse,
   TicketStoryResponse,
+  TicketPrsResponse,
   TicketUpdateCurrent,
   TicketAssignablesResponse,
   TicketAssignResponse,
@@ -3116,6 +3117,21 @@ export async function installMockApi(
         return json(route, { workspaceId: WORKSPACE.id, changeToken: SPRINT_GRAPH.changeToken } satisfies SprintGraphTokenResponse);
       }
       // The story view's lean read (a story tab restored from the URL asks it at boot).
+      // The story view's PRs (the ticket tab and the story TRAY): none stored. Typed: the catch-all `{}` has no
+      // `open` and the story view would crash on it.
+      if (path.endsWith('/api/ticket-prs')) {
+        return json(route, {
+          workspaceId: WORKSPACE.id,
+          ident: new URL(route.request().url()).searchParams.get('ident') ?? '',
+          found: false,
+          ticket: null,
+          open: [],
+          merged: [],
+          closed: [],
+          outsideWorkspace: 0,
+          truncated: false,
+        } satisfies TicketPrsResponse);
+      }
       if (path.endsWith('/api/ticket-story')) {
         return json(route, {
           workspaceId: WORKSPACE.id,

@@ -13,7 +13,7 @@ import {
   SPRINT_RELEASES,
   WHERE,
 } from '../../mock/acme';
-import type { PeriodGrain, ReleaseMark, ReleaseMockCard, ReleaseMockNoTicket, ReleaseMockStop, ReleaseMockWork, SprintCard, SprintView } from '../../mock/acme';
+import type { PeriodGrain, ReleaseMark, ReleaseMockCard, ReleaseMockNoTicket, ReleaseMockWork, SprintCard, SprintView } from '../../mock/acme';
 import { Act, Chip, CourtBar, Group, HBar, MiniTable, MockFrame, MockTabs, Segmented, Stat } from './kit';
 
 // The Reporting and How we measure pages' mocks. Words and numbers:
@@ -739,43 +739,32 @@ function ReleaseNoTicket({ n, showBots }: { n: ReleaseMockNoTicket; showBots: bo
   );
 }
 
-/** A work chip (Sprint/ReleasePath.tsx `WorkChip`): the ticket, then its open PRs. */
-function ReleaseWorkChips({ work }: { work: ReleaseMockWork[] }): JSX.Element {
+/** A ticket in "Do these first" (Sprint/ReleasePath.tsx `WorkChip`): key, title, status — it opens the story
+ *  drawer; a ticket to finish carries its open PRs. */
+function ReleaseTicketLines({ work, onOpen }: { work: ReleaseMockWork[]; onOpen: (w: ReleaseMockWork) => void }): JSX.Element {
   return (
-    <>
+    <ul className="tl">
       {work.map((w) => (
-        <span key={w.key} className="wk">
-          <span className="chip key">{w.key}</span>
+        <li key={w.key}>
+          <button type="button" className="tk-line" onClick={() => onOpen(w)}>
+            <b>{w.key}</b> <span className="ti">{w.title}</span> <small>· {w.status}</small>
+          </button>
+          {w.link ? <small> (a tracker link)</small> : null}
           {(w.prs ?? []).map((p) => (
             <small key={p} className="pr">
+              {' '}
               {p}
             </small>
           ))}
-        </span>
+        </li>
       ))}
-    </>
+    </ul>
   );
 }
 
-/** A report text: each `{…}` drawn as an inline link (the panel opens the story or the PR tab). */
-function BlockersText({ text }: { text: string }): JSX.Element {
-  return (
-    <>
-      {text.split(/(\{[^}]+\})/).map((part, i) =>
-        part.startsWith('{') && part.endsWith('}') ? (
-          <span key={i} className="ref">
-            {part.slice(1, -1)}
-          </span>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-/** "Do these first" (Sprint/ReleasePath.tsx `ReleasePlanStrip`): the plan's moves, the first THE best next step. */
-function ReleasePlanMock(): JSX.Element {
+/** "Do these first" (Sprint/ReleasePath.tsx `ReleasePlanStrip`): the steps up the ticket list from the ★; the
+ *  first THE best next step. A ticket opens the story drawer (Sprint/SprintStoryTray.tsx). */
+function ReleasePlanMock({ onOpen }: { onOpen: (w: ReleaseMockWork) => void }): JSX.Element {
   return (
     <div className="plan">
       <p className="sec">Do these first</p>
@@ -783,12 +772,16 @@ function ReleasePlanMock(): JSX.Element {
         {SPRINT_RELEASES.plan.map((m) => (
           <li key={m.step} className={m.step === 1 ? 'best' : undefined}>
             <span className="step">{m.step}</span>
-            <div>
-              {m.step === 1 ? <b className="bestw">Best next step</b> : null}
-              <span className="row">
-                <small>Finish</small> <ReleaseWorkChips work={m.work} />
-              </span>
-              <small className="unl">{m.unlocks}</small>
+            <div className="cols">
+              <div>
+                {m.step === 1 ? <b className="bestw">Best next step: finish</b> : <small>Finish</small>}
+                <ReleaseTicketLines work={m.work} onOpen={onOpen} />
+              </div>
+              <div>
+                <small>Then releasable</small>
+                <ReleaseTicketLines work={m.releases} onOpen={onOpen} />
+                <small>{m.tags}</small>
+              </div>
             </div>
           </li>
         ))}
@@ -797,101 +790,32 @@ function ReleasePlanMock(): JSX.Element {
   );
 }
 
-/** "Path to newer releases" (Sprint/ReleasePath.tsx `ReleaseLadders`): one ladder per repository, left → right. */
-function ReleaseLaddersMock(): JSX.Element {
-  const stop = (s: ReleaseMockStop): JSX.Element => (
-    <li key={s.tag} className={`stop${s.step === 1 ? ' best' : ''}${s.partial ? ' partial' : ''}`}>
-      <span className="hd">
-        <b>{s.tag}</b>
-        {s.tags ? <small> {s.tags}</small> : null}
-        {s.step ? <span className="step">{s.step}</span> : null}
-      </span>
-      {s.needs.length > 0 ? (
-        <span className="row">
-          <small>Needs</small> <ReleaseWorkChips work={s.needs} />
-        </span>
-      ) : null}
-      {s.via ? (
-        <span className="row">
-          <small>Waits on</small> <ReleaseWorkChips work={s.via} /> <small>(link in Jira)</small>
-        </span>
-      ) : null}
-      {s.with ? <small className="with">with {s.with}</small> : null}
-      {s.partial ? <small>Still reading its tickets</small> : null}
-    </li>
-  );
+/** The story drawer (Sprint/SprintStoryTray.tsx), as the mock draws it: the ticket, its status, close. */
+function ReleaseTrayMock({ w, onClose }: { w: ReleaseMockWork; onClose: () => void }): JSX.Element {
   return (
-    <div className="box ladders">
-      <b>Path to newer releases</b>
-      {SPRINT_RELEASES.ladders.map((l) => (
-        <div key={l.name} className="ladder">
-          <small className="repo">{l.name}</small>
-          <ol>
-            <li className="cand">{l.candidate ? <><b>★ {l.candidate}</b><small>Releasable now</small></> : <small>Nothing releasable yet</small>}</li>
-            {l.stops.map((s) => [
-              <li key={`${s.tag}-arrow`} className="arrow" aria-hidden="true">
-                →
-              </li>,
-              stop(s),
-            ])}
-          </ol>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** "What's blocking" (Sprint/ReleaseBlockersPanel.tsx): the button, then the report it writes — a headline, the
- *  steps in the plan's order and one line per repository, the tickets and PRs as inline links. */
-function ReleaseBlockersBox(): JSX.Element {
-  const B = SPRINT_RELEASES.blockers;
-  const [shown, setShown] = useState(false);
-  return (
-    <div className="box blockers">
+    <aside className="tray" aria-label={`${w.key} ticket`}>
       <div className="top">
-        <b>What’s blocking</b>
-        <Act pressed={shown} onClick={() => setShown((s) => !s)}>
-          {shown ? 'Explain again' : B.button}
-        </Act>
+        <b>{w.key}</b>
+        <Act onClick={onClose}>Close</Act>
       </div>
-      {shown ? (
-        <>
-          <p>
-            <BlockersText text={B.headline} />
-          </p>
-          <ol>
-            {B.steps.map((st) => (
-              <li key={st}>
-                <BlockersText text={st} />
-              </li>
-            ))}
-          </ol>
-          <ul>
-            {B.repos.map((r) => (
-              <li key={r.name}>
-                <b>{r.name}</b>{' '}
-                <small>
-                  <BlockersText text={r.text} />
-                </small>
-              </li>
-            ))}
-          </ul>
-          <small>{B.meta}</small>
-        </>
-      ) : null}
-    </div>
+      <p>
+        <b>{w.title}</b>
+      </p>
+      <small>{w.status}</small>
+    </aside>
   );
 }
 
-/** This Sprint → Releases: the latest release, a line per repository with NO candidate, then the ticket list in its
- *  own box — "Show bot PRs", the candidate ticket (★) with each repository's candidate, its commit and ONE
- *  Release…, one ticket either side, "Show next 3 of 4" / "Show previous 3 of 9" — and below it, apart, "Not in a tag yet"
- *  and "Holding the release". */
+/** This Sprint → Releases: the latest release, then the ticket list in its own box — "Show bot PRs", the candidate
+ *  ticket (★) with each repository's candidate, its commit and ONE Release…, one ticket either side, "Show next 3
+ *  of 4" / "Show previous 3 of 9" — then "Holding the release", "Do these first", a line per repository with NO
+ *  candidate and, apart, "Not in a tag yet". */
 function ReleasesPanel(): JSX.Element {
   const R = SPRINT_RELEASES;
   const [open, setOpen] = useState(false);
   const [showBots, setShowBots] = useState(false);
   const [showNoTicket, setShowNoTicket] = useState(false);
+  const [tray, setTray] = useState<ReleaseMockWork | null>(null);
   const candidates = (
     <div className="cands">
       <ul>
@@ -917,27 +841,6 @@ function ReleasesPanel(): JSX.Element {
         <b>{R.latest}</b>
       </div>
       {open ? <p className="dlg">{R.dialog}</p> : null}
-      <ReleasePlanMock />
-      <ul className="repos">
-        {R.repos.map((r) => (
-          <li key={r.name}>
-            <div className="row">
-              <span className="name">{r.name}</span>
-              <span className="txt">{r.text}</span>
-            </div>
-            {r.progress ? (
-              <div className="prog">
-                <span className="bar" role="progressbar" aria-label={r.progress.line} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress.share * 100)}>
-                  <span style={{ width: `${Math.round(r.progress.share * 100)}%` }} />
-                </span>
-                <small>{r.progress.line}</small>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <ReleaseBlockersBox />
-      <ReleaseLaddersMock />
       <div className="box">
         <div className="toggles">
           <label className="bots">
@@ -967,16 +870,36 @@ function ReleasesPanel(): JSX.Element {
           <span className="more">⌄ {R.showEarlier}</span>
         </p>
       </div>
+      <p className="sec">Holding the release</p>
+      <ul className="cards">
+        {R.holding.map((c) => (
+          <ReleaseCard key={c.key} c={c} />
+        ))}
+      </ul>
+      <ReleasePlanMock onOpen={setTray} />
+      {tray != null ? <ReleaseTrayMock w={tray} onClose={() => setTray(null)} /> : null}
+      <ul className="repos">
+        {R.repos.map((r) => (
+          <li key={r.name}>
+            <div className="row">
+              <span className="name">{r.name}</span>
+              <span className="txt">{r.text}</span>
+            </div>
+            {r.progress ? (
+              <div className="prog">
+                <span className="bar" role="progressbar" aria-label={r.progress.line} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress.share * 100)}>
+                  <span style={{ width: `${Math.round(r.progress.share * 100)}%` }} />
+                </span>
+                <small>{r.progress.line}</small>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
       <div className="box apart">
         <p className="sec">Not in a tag yet</p>
         <ul className="cards">
           {R.notTagged.map((c) => (
-            <ReleaseCard key={c.key} c={c} />
-          ))}
-        </ul>
-        <p className="sec">Holding the release</p>
-        <ul className="cards">
-          {R.holding.map((c) => (
             <ReleaseCard key={c.key} c={c} />
           ))}
         </ul>

@@ -156,7 +156,7 @@ export async function eraseAccountData(accountId: number): Promise<EraseResult> 
     await tx.delete(schema.workspacePolicyChoices).where(eq(schema.workspacePolicyChoices.accountId, accountId)).execute();
     // Team policies read from each repo (migration 0220).
     await tx.delete(schema.repoTeamPolicies).where(eq(schema.repoTeamPolicies.accountId, accountId)).execute();
-    // "Explain what's blocking" reports (migration 0217).
+    // "Explain what's blocking" reports (migration 0217; DORMANT since the feature was removed 2026-12-04).
     await tx.delete(schema.releaseBlockerReports).where(eq(schema.releaseBlockerReports.accountId, accountId)).execute();
     // Story chats (migration 0192): turns first (their FK names the chat), then the chats.
     await tx.delete(schema.storyChatTurns).where(eq(schema.storyChatTurns.accountId, accountId)).execute();
@@ -602,7 +602,7 @@ export function accountScopedTables(): {
     { name: 'workspacePolicyChoices', col: schema.workspacePolicyChoices.accountId, table: schema.workspacePolicyChoices },
     // Team policies read from each repo (migration 0220).
     { name: 'repoTeamPolicies', col: schema.repoTeamPolicies.accountId, table: schema.repoTeamPolicies },
-    // "Explain what's blocking" reports (migration 0217).
+    // "Explain what's blocking" reports (migration 0217; DORMANT since the feature was removed 2026-12-04).
     { name: 'releaseBlockerReports', col: schema.releaseBlockerReports.accountId, table: schema.releaseBlockerReports },
     // The one history pass (migration 0202).
     { name: 'releaseHistoryScans', col: schema.releaseHistoryScans.accountId, table: schema.releaseHistoryScans },

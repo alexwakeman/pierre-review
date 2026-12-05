@@ -822,22 +822,6 @@
   border-radius: 8px;
   padding: 10px;
 }
-.lb .rp-releases .box.blockers p {
-  margin: 0;
-}
-.lb .rp-releases .box.blockers .ref {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.lb .rp-releases .box.blockers ol {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding-left: 18px;
-}
 .lb .rp-releases .box.apart {
   margin-top: 18px;
 }
@@ -1057,10 +1041,10 @@
   color: #e0b860;
 }
 
-/* The path to newer releases (Sprint/ReleasePath.tsx): "Do these first", then one ladder per repository. */
+/* "Do these first" (Sprint/ReleasePath.tsx): the steps up the ticket list; a ticket opens the story drawer. */
 .lb .rp-releases .plan ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 6px;
 }
 .lb .rp-releases .plan li {
@@ -1070,22 +1054,45 @@
   border-radius: 6px;
   padding: 8px;
 }
-.lb .rp-releases .plan li.best,
-.lb .rp-releases .ladder .stop.best {
+.lb .rp-releases .plan li.best {
   border: 2px solid var(--accent, #6b8afd);
   background: rgba(255, 255, 255, 0.05);
 }
-.lb .rp-releases .plan li > div {
+.lb .rp-releases .plan .cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 4px 16px;
+  flex: 1;
+  min-width: 0;
+}
+.lb .rp-releases .plan .cols > div {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 .lb .rp-releases .plan .bestw {
   font-size: 12px;
 }
-.lb .rp-releases .plan .unl {
-  color: var(--ink);
+.lb .rp-releases .plan .tl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lb .rp-releases .plan .tk-line {
+  all: unset;
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+.lb .rp-releases .plan .tk-line:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.lb .rp-releases .plan .tk-line:focus-visible {
+  outline: 2px solid var(--accent, #6b8afd);
+}
+.lb .rp-releases .plan .pr {
+  color: #e0b860;
 }
 .lb .rp-releases .step {
   flex: 0 0 18px;
@@ -1102,18 +1109,11 @@
   background: var(--accent, #6b8afd);
   color: #fff;
 }
-.lb .rp-releases .row,
-.lb .rp-releases .wk {
+.lb .rp-releases .row {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-}
-.lb .rp-releases .chip.key {
-  color: var(--ink);
-}
-.lb .rp-releases .wk .pr {
-  color: #e0b860;
 }
 .lb .rp-releases .line + .graph,
 .lb .rp-releases .graph {
@@ -1122,57 +1122,16 @@
   background: #26272c;
   color: var(--ink);
 }
-.lb .rp-releases .ladders {
-  gap: 8px;
-}
-.lb .rp-releases .ladder ol {
-  display: flex;
-  align-items: stretch;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 3px 0 4px;
-}
-.lb .rp-releases .ladder li {
-  flex: 0 0 auto;
-}
-.lb .rp-releases .ladder .cand,
-.lb .rp-releases .ladder .stop {
+.lb .rp-releases .tray {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid #2e3036;
-  border-radius: 6px;
-  padding: 6px 8px;
-}
-.lb .rp-releases .ladder .cand {
-  width: 120px;
-}
-.lb .rp-releases .ladder .stop {
-  width: 200px;
-  justify-content: flex-start;
-}
-.lb .rp-releases .ladder .stop.partial {
-  border-style: dashed;
-}
-.lb .rp-releases .ladder .hd {
-  display: flex;
-  align-items: center;
   gap: 4px;
+  border: 1px solid #2e3036;
+  border-radius: 8px;
+  padding: 10px;
+  background: #1c1d21;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
-.lb .rp-releases .ladder .hd .step {
-  margin-left: auto;
-}
-.lb .rp-releases .ladder .arrow {
-  align-self: center;
-  color: var(--muted);
-}
-.lb .rp-releases .ladder .with {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  color: var(--ink);
-}
-.lb .rp-releases .ladder .repo {
-  color: var(--ink);
-  font-weight: 600;
+.lb .rp-releases .tray p {
+  margin: 0;
 }

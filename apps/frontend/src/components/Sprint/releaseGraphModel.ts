@@ -1,23 +1,32 @@
-import { releasePointWords, type ReleaseCheckResult, type ReleaseGraph, type ReleaseLadder, type ReleasePointRef, type ReleaseWork } from '@pierre-review/shared';
+import {
+  RELEASE_PLAN_MOVES_MAX,
+  isTrackerIdent,
+  parseTicketIdent,
+  releasePointWords,
+  trackerTicketIdent,
+  trackerTicketRow,
+  type ReleaseCheckResult,
+  type ReleaseGraph,
+  type ReleaseLadderStop,
+  type ReleasePointRef,
+  type ReleaseWork,
+} from '@pierre-review/shared';
+import { ticketCardStatus, type TicketCardModel, type TicketList } from './releaseTicketsModel.js';
 
-// THE PATH TO NEWER RELEASES — the pure display half (docs/RELEASES.md § Releases tab, "Do these first" and
-// "Path to newer releases"). Everything here reads the shared `releaseGraph(check)` fold, which the
-// Releases tab folds ON READ from the check it already has: nothing here fetches.
+// "DO THESE FIRST" AND THE CARD BADGE — the pure display half (docs/RELEASES.md § Releases tab). Everything
+// here reads the shared `releaseGraph(check)` fold, which the Releases tab folds ON READ from the check it
+// already has: nothing here fetches.
 //
-//   • `planCards`    — the "Do these first" strip: the plan's moves, the first one THE best next move.
-//   • `ladderRows`   — one row per repository: the candidate (★) → each stop → "Still checking".
-//   • `workChip`     — one work item as a chip: a ticket (the story), a tracker-only ticket (its link), a new tag.
+//   • `releaseSteps` — the "Do these first" strip, read off THE TICKET LIST: the cards above the ★, nearest
+//     first; each step the work that makes the next card(s) releasable.
+//   • `workChip`     — one work item as a chip: a ticket (key, title, status; the story tray), a new tag.
 //   • `ticketGraphBadges` — the ticket list's one-line badge: "Unlocks api 0.330.0" / "Holds back api 0.330.0".
 //
-// ⚠ UNKNOWN IS NEVER ZERO: a repository with no stops and nothing being checked gets NO row (never "nothing
-// needed"); a partial stop says its needs are still being read; a ladder past a checking tag ends in
-// "Still checking".
+// ⚠ UNKNOWN IS NEVER ZERO: a card still being read ends the steps ("Still reading FIN-9"); a partial stop says
+// its needs are a floor.
 
 /** How many moves the strip shows before "Show all n". */
 export const PLAN_CARDS_SHOWN = 3;
-
-/** A release point's key, for matching a stop to a move or a picked-together marker. */
-export const pointKey = (p: { repoId: number; tagName: string }): string => `${p.repoId}:${p.tagName}`;
 
 /** "api 0.330.0 · web w1.1.0". */
 export function pointsWords(points: ReleasePointRef[]): string {
@@ -44,7 +53,7 @@ export interface WorkPrChip {
 
 export interface WorkChipModel {
   id: string;
-  /** `story` opens the in-app story; `tracker` links to the tracker (not in the app); `tag` is words only. */
+  /** `story` opens the story tray; `tracker` links to the tracker (no ident for it); `tag` is words only. */
   kind: 'story' | 'tracker' | 'tag';
   /** "FIN-1061", or "New version tag in web for #40". */
   label: string;
@@ -54,6 +63,8 @@ export interface WorkChipModel {
   ident: string | null;
   key: string | null;
   ticketTitle: string | null;
+  /** The tracker's status ("In Code Review"); for a Complete ticket with an open PR, "Done · PR open". */
+  status: string | null;
   /** For a tracker-only ticket (→ `safeExternalUrl`). */
   url: string | null;
   /** Complete but a PR is still open: the PRs to finish. */
@@ -72,7 +83,8 @@ export function newTagWords(w: Pick<ReleaseWork, 'repoName' | 'number'>): string
 /** Repository id → full name ("acme/api"), for a PR tab's header. */
 export type RepoFullNames = ReadonlyMap<number, string>;
 
-export function workChip(w: ReleaseWork, fullNames: RepoFullNames = new Map()): WorkChipModel {
+/** `identOf`: an ident for a ticket only a tracker link names (`identForKey`), so the tray can open it too. */
+export function workChip(w: ReleaseWork, fullNames: RepoFullNames = new Map(), identOf: (key: string) => string | null = () => null): WorkChipModel {
   const prs: WorkPrChip[] = w.openPrs.map((p) => ({
     key: `${p.repoId}#${p.number}`,
     label: `${p.repoName} #${p.number}`,
@@ -84,7 +96,7 @@ export function workChip(w: ReleaseWork, fullNames: RepoFullNames = new Map()): 
   }));
   if (w.kind === 'new_tag') {
     const label = newTagWords(w);
-    return { id: w.id, kind: 'tag', label, title: `${label}: merged work no version tag holds yet`, ident: null, key: null, ticketTitle: null, url: null, prs: [], inCycle: false, viaLink: false };
+    return { id: w.id, kind: 'tag', label, title: `${label}: merged work no version tag holds yet`, ident: null, key: null, ticketTitle: null, status: null, url: null, prs: [], inCycle: false, viaLink: false };
   }
   const key = w.key ?? w.ident ?? w.id;
   const parts = [w.title != null ? `${key} “${w.title}”` : key];
@@ -92,14 +104,17 @@ export function workChip(w: ReleaseWork, fullNames: RepoFullNames = new Map()): 
   else if (w.statusName != null) parts.push(w.statusName);
   if (w.assigneeName != null) parts.push(w.assigneeName);
   if (w.state === 'tracker_link') parts.push('in the way through a tracker link');
+  const ident = w.id.startsWith('t:') ? w.ident : w.key != null ? identOf(w.key) : null;
+  const status = w.state === 'open_pr' ? `${w.statusName ?? 'Complete'} · PR open` : w.statusName;
   return {
     id: w.id,
-    kind: w.id.startsWith('t:') && w.ident != null ? 'story' : 'tracker',
+    kind: ident != null ? 'story' : 'tracker',
     label: key,
     title: parts.join(' · '),
-    ident: w.ident,
+    ident,
     key,
     ticketTitle: w.title,
+    status,
     url: w.url,
     prs,
     inCycle: w.inCycle,
@@ -107,116 +122,161 @@ export function workChip(w: ReleaseWork, fullNames: RepoFullNames = new Map()): 
   };
 }
 
-const chipsOf = (ids: string[], byId: Map<string, ReleaseWork>, fullNames: RepoFullNames): WorkChipModel[] =>
-  ids.map((id) => byId.get(id)).filter((w): w is ReleaseWork => w != null).map((w) => workChip(w, fullNames));
+/** A ticket the steps name (a card the step makes releasable): key, title and the tracker's status. */
+export interface StepTicketModel {
+  ident: string;
+  key: string;
+  title: string | null;
+  /** The tracker's own words ("In Code Review"); null = not read. */
+  status: string | null;
+}
 
-export interface PlanCard {
+export interface ReleaseStepModel {
   /** 1-based step. */
   step: number;
-  /** THE best next move. */
+  /** THE best next move: the work under the cards just above the ★. */
   best: boolean;
   work: WorkChipModel[];
-  unlocks: string | null;
+  /** The list's cards releasable once this step (and those before it) is done, oldest first — the cards
+   *  directly above the ★, in the list's own order. */
+  releases: StepTicketModel[];
+  /** The tags those cards sit in ("api 0.330.0"). */
+  tags: string[];
+  /** Some of that work is still being read: what it needs is a floor. */
+  partial: boolean;
 }
 
-/** The "Do these first" strip: the moves in plan order; the first is the best next move. */
-export function planCards(g: ReleaseGraph, fullNames: RepoFullNames = new Map()): PlanCard[] {
+export interface ReleaseSteps {
+  steps: ReleaseStepModel[];
+  /** The walk stopped at a card still being read (its needs are not known yet); null = it did not. */
+  stoppedAt: StepTicketModel | null;
+}
+
+const stepTicket = (c: TicketCardModel): StepTicketModel => ({
+  ident: c.ticket.ident,
+  key: c.ticket.key,
+  title: c.ticket.title,
+  status: ticketCardStatus(c.ticket),
+});
+
+/** A ticket only a tracker link names, as an ident the story tray can open: the check's own tickets' tracker
+ *  (provider and API root) with that key. null when the check has no ticket to read it from, or the key does
+ *  not fit the tracker. */
+export function identForKey(check: Pick<ReleaseCheckResult, 'tickets'>, key: string): string | null {
+  for (const t of check.tickets) {
+    const parsed = parseTicketIdent(t.ident);
+    if (!isTrackerIdent(parsed)) continue;
+    const row = trackerTicketRow(parsed);
+    const ident = trackerTicketIdent(row.provider, row.apiRoot, key);
+    return parseTicketIdent(ident) != null ? ident : null;
+  }
+  return null;
+}
+
+/**
+ * "DO THESE FIRST", read off THE TICKET LIST (owner, 2026-12-04): the cards ABOVE the ★, walked upwards from
+ * it — the order the reader sees them. Each card's needs are the release graph's CUMULATIVE needs (the
+ * tracker's links included) of the stop holding its latest tag, in every repository where its work is past
+ * the candidate. A step is the work a card adds to what the steps below it already finish; a card that adds
+ * nothing becomes releasable with the step below it. Pure.
+ *
+ * ⚠ UNKNOWN IS NEVER ZERO: a card still being read — or whose tag lies past a tag still being checked — ENDS
+ * the walk (`stoppedAt`); a partial stop marks the step `partial`. A card the tracker could not give never
+ * stops a release and is skipped; so is a card whose needs the graph does not hold (never "nothing needed").
+ */
+export function releaseSteps(
+  list: Pick<TicketList, 'tickets' | 'anchor'>,
+  g: ReleaseGraph,
+  check: ReleaseCheckResult,
+  fullNames: RepoFullNames = new Map(),
+): ReleaseSteps {
+  const stopOf = stopsByTag(g, check);
   const byId = new Map(g.work.map((w) => [w.id, w]));
-  return g.moves.map((m, i) => ({ step: i + 1, best: i === 0, work: chipsOf(m.work, byId, fullNames), unlocks: unlocksWords(m.unlocks) }));
+  const order = new Map(g.work.map((w, i) => [w.id, i]));
+  const repoNames = new Map(check.repos.map((r) => [r.repoId, r.name]));
+  const identOf = (key: string): string | null => identForKey(check, key);
+  const done = new Set<string>();
+  const steps: ReleaseStepModel[] = [];
+  let stoppedAt: StepTicketModel | null = null;
+  const top = list.anchor ?? list.tickets.length;
+  for (let i = top - 1; i >= 0; i -= 1) {
+    const c = list.tickets[i]!;
+    if (c.mark === 'ok' || c.mark === 'missing') continue;
+    if (c.mark === 'checking') {
+      stoppedAt = stepTicket(c);
+      break;
+    }
+    const needs = new Set<string>();
+    const tags: string[] = [];
+    let partial = false;
+    let unknown = false;
+    for (const r of c.ticket.repos) {
+      if (r.state !== 'after_candidate') continue;
+      const tag = c.latest.find((l) => l.repoId === r.repoId)?.tagName ?? null;
+      if (tag == null) continue;
+      const stop = stopOf.get(`${r.repoId}:${tag}`);
+      if (stop == null) {
+        unknown = true;
+        break;
+      }
+      for (const id of stop.needs) needs.add(id);
+      for (const id of stop.via) needs.add(id);
+      partial ||= stop.partial;
+      tags.push(`${repoNames.get(r.repoId) ?? ''} ${tag}`.trim());
+    }
+    if (unknown) {
+      stoppedAt = stepTicket(c);
+      break;
+    }
+    // Its own work, when the card is not ready itself (an open PR in a repository with no tag yet).
+    if (c.mark === 'blocked' && byId.has(`t:${c.ticket.ident}`)) needs.add(`t:${c.ticket.ident}`);
+    if (needs.size === 0) continue;
+    const rest = [...needs].filter((id) => !done.has(id) && byId.has(id));
+    const last = steps[steps.length - 1];
+    if (rest.length === 0 && last != null) {
+      last.releases.push(stepTicket(c));
+      for (const t of tags) if (!last.tags.includes(t)) last.tags.push(t);
+      last.partial ||= partial;
+      continue;
+    }
+    if (rest.length === 0) continue;
+    if (steps.length >= RELEASE_PLAN_MOVES_MAX) break;
+    rest.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+    for (const id of rest) done.add(id);
+    steps.push({
+      step: steps.length + 1,
+      best: steps.length === 0,
+      work: rest.map((id) => workChip(byId.get(id)!, fullNames, identOf)),
+      releases: [stepTicket(c)],
+      tags,
+      partial,
+    });
+  }
+  return { steps, stoppedAt };
 }
 
-/** The strip's window: the first `PLAN_CARDS_SHOWN`, or all; `hidden` = how many "Show all n" would add. */
-export function planWindow(cards: PlanCard[], all: boolean): { shown: PlanCard[]; hidden: number } {
+/** The steps' window: the first `PLAN_CARDS_SHOWN`, or all; `hidden` = how many "Show all n" would add. */
+export function planWindow<T>(cards: T[], all: boolean): { shown: T[]; hidden: number } {
   if (all || cards.length <= PLAN_CARDS_SHOWN) return { shown: cards, hidden: 0 };
   return { shown: cards.slice(0, PLAN_CARDS_SHOWN), hidden: cards.length - PLAN_CARDS_SHOWN };
 }
 
-export interface LadderStopModel {
-  key: string;
-  tagName: string;
-  /** "3 tags" when the stop covers more than one; else null. */
-  tagsWords: string | null;
-  adds: WorkChipModel[];
-  /** Work the tracker's links add (not the release rule). */
-  via: WorkChipModel[];
-  /** Picked together: the points first needed at THIS stop (the ones below are on the stops below). */
-  withPoints: Array<{ key: string; words: string; /** The stop (in the other row) that holds that tag. */ target: string }>;
-  partial: boolean;
-  /** The plan's step that makes it releasable (1 = the best next move); null = past the plan. */
-  step: number | null;
-}
-
-export interface LadderRowModel {
-  repoId: number;
-  repoName: string;
-  /** The candidate's tag, or null: nothing can be released yet. */
-  candidate: string | null;
-  stops: LadderStopModel[];
-  /** "Still checking from v6": the ladder ends there. */
-  checkingFrom: string | null;
-}
-
-/** One row per repository with something above its candidate. A repository with no stops and nothing still
- *  checking gets NO row (its state is the repository line above the list, never "nothing needed"). */
-export function ladderRows(g: ReleaseGraph, check: ReleaseCheckResult | null = null): LadderRowModel[] {
-  const fullNames: RepoFullNames = new Map((check?.repos ?? []).map((r) => [r.repoId, r.fullName]));
-  const stopOf = stopKeysByTag(g, check);
-  const byId = new Map(g.work.map((w) => [w.id, w]));
-  const steps = new Map<string, number>();
-  g.moves.forEach((m, i) => {
-    for (const p of m.unlocks) if (!steps.has(pointKey(p))) steps.set(pointKey(p), i + 1);
-  });
-  return g.ladders.filter((l) => l.stops.length > 0 || l.checkingFrom != null).map((l) => ladderRow(l, byId, steps, fullNames, stopOf));
-}
-
-/** Every newer tag → the key of the stop that holds it (a stop covers a run of `tags` tags, named by the
- *  highest). Without the check, only the stops' own tags are known. */
-function stopKeysByTag(g: ReleaseGraph, check: ReleaseCheckResult | null): Map<string, string> {
-  const out = new Map<string, string>();
+/** Every newer tag → the ladder stop that holds it (a stop covers a run of `tags` tags, named by the
+ *  highest). A tag past a tag still being checked has no stop. */
+function stopsByTag(g: ReleaseGraph, check: ReleaseCheckResult): Map<string, ReleaseLadderStop> {
+  const out = new Map<string, ReleaseLadderStop>();
   for (const l of g.ladders) {
     // The same order the fold reads: the newer tags (not the candidate, not the older band), oldest first.
-    const repo = check?.repos.find((r) => r.repoId === l.repoId);
+    const repo = check.repos.find((r) => r.repoId === l.repoId);
     const tags = (repo?.tags ?? []).filter((t) => !t.isCandidate && t.band !== 'older').reverse().map((t) => t.name);
     let i = 0;
     for (const st of l.stops) {
-      const key = pointKey({ repoId: l.repoId, tagName: st.tagName });
-      out.set(key, key);
-      for (const name of tags.slice(i, i + st.tags)) out.set(pointKey({ repoId: l.repoId, tagName: name }), key);
+      out.set(`${l.repoId}:${st.tagName}`, st);
+      for (const name of tags.slice(i, i + st.tags)) out.set(`${l.repoId}:${name}`, st);
       i += st.tags;
     }
   }
   return out;
-}
-
-function ladderRow(l: ReleaseLadder, byId: Map<string, ReleaseWork>, steps: Map<string, number>, fullNames: RepoFullNames, stopOf: Map<string, string>): LadderRowModel {
-  const seen = new Set<string>();
-  const stops = l.stops.map((st): LadderStopModel => {
-    const withPoints = st.withPoints
-      .filter((p) => !seen.has(pointKey(p)))
-      .map((p) => {
-        seen.add(pointKey(p));
-        return { key: pointKey(p), words: releasePointWords(p), target: stopOf.get(pointKey(p)) ?? pointKey(p) };
-      });
-    const key = pointKey({ repoId: l.repoId, tagName: st.tagName });
-    return {
-      key,
-      tagName: st.tagName,
-      tagsWords: st.tags > 1 ? `${st.tags} tags` : null,
-      adds: chipsOf(st.adds, byId, fullNames),
-      via: chipsOf(st.via, byId, fullNames),
-      withPoints,
-      partial: st.partial,
-      step: steps.get(key) ?? null,
-    };
-  });
-  // A move names only the HIGHEST point it unlocks per repository; the stops below it come free with it.
-  let min: number | null = null;
-  for (let i = stops.length - 1; i >= 0; i -= 1) {
-    const s = stops[i]!;
-    if (s.step != null && (min == null || s.step < min)) min = s.step;
-    s.step = min;
-  }
-  return { repoId: l.repoId, repoName: l.repoName, candidate: l.candidate, stops, checkingFrom: l.checkingFrom };
 }
 
 export interface TicketGraphBadge {

@@ -13,6 +13,15 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- This Sprint → Releases: the ticket list with the ★ is now first on the tab, followed by "Holding the release", "Do these first", the repositories with no candidate and "Not in a tag yet".
+- This Sprint → Releases: "Do these first" now follows the ticket list, upwards from the ★. Each step names the tickets to finish and the tickets that can then be released. Every ticket shows its title and its status in your tracker, and opens its story in the panel on the right, as on the sprint boards.
+
+### Removed
+
+- This Sprint → Releases: "Path to newer releases" and "Explain what's blocking".
+
 ## [1.0.88] - 2026-12-04
 
 ### Changed

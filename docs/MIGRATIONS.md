@@ -1850,7 +1850,8 @@ node id. Existing tables: erasure, `deleteRepo` and the export already cover the
 `release_blocker_reports_workspace_account_fk` → `workspaces (id, account_id)` cascade): the last report, its
 input hash and what ran. A new account-bearing table: erased explicitly, listed in `accountScopedTables()`.
 No backfill. Additive; journal idx 217, `when` `1795507200000`. [DATA-MODEL.md](DATA-MODEL.md) §
-`release_blocker_reports`; [RELEASES.md](RELEASES.md) § Explain what's blocking.
+`release_blocker_reports`; [RELEASES.md](RELEASES.md) § Explain what's blocking. DORMANT since the feature was
+removed (2026-12-04); never dropped.
 
 ### `0198_story_build_port_report` — the hotfix port report
 

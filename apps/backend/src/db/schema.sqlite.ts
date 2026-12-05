@@ -6353,10 +6353,10 @@ export const workspaceReleaseRepos = sqliteTable(
   }),
 );
 
-// "EXPLAIN WHAT'S BLOCKING" (migration 0217; docs/RELEASES.md § Explain what's blocking). ONE row per
+// "EXPLAIN WHAT'S BLOCKING" (migration 0217) — DORMANT: the feature was REMOVED 2026-12-04 (This Sprint →
+// Releases lost its AI summary). Nothing writes or reads it; kept, never dropped, and still erased. ONE row per
 // (account, workspace): the last report a reader's press wrote over the release check, the hash of the
-// input it was written from (stale = the check's input hash differs now; no clock in the hash), and what
-// ran. Written and read only by db/release-blocker-reports.ts. Tenancy via the named composite FK onto
+// input it was written from, and what ran. Tenancy via the named composite FK onto
 // `workspaces (id, account_id)`. ⚠ Every `onConflictDoUpdate` targets exactly [accountId, workspaceId].
 export const releaseBlockerReports = sqliteTable(
   'release_blocker_reports',

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RELEASE_OLDER_TAGS_MAX, releaseGraph, type ReleaseCheckPr, type ReleaseCheckResult, type ReleaseRepoCheck } from '@pierre-review/shared';
 import { useRefreshReleases, useReleases, useShowMoreOlderTags } from '../../hooks/useReleases.js';
-import { useOpenStory } from '../../lib/ticketTab.js';
+import { StoryOpenOverride, useOpenStory, useStoryLinkOpener, type OpenStoryArgs } from '../../lib/ticketTab.js';
 import { safeExternalUrl } from '../../lib/ui.js';
 import { useFilters } from '../../store/filters.js';
-import { usePinnedTabs } from '../../store/pinnedTabs.js';
+import { ticketKeyOfIdent, usePinnedTabs } from '../../store/pinnedTabs.js';
 import { useSettingsModal } from '../../store/settingsModal.js';
 import {
   CheckIcon,
@@ -24,9 +24,9 @@ import { InfoButton } from '../InfoModal.js';
 import { Button } from '../ui/Button.js';
 import { FOCUS_RING } from '../ui/cx.js';
 import { SprintProgressBar } from '../Activity/SprintProgressBar.js';
-import { ReleaseBlockersPanel } from './ReleaseBlockersPanel.js';
-import { ReleaseLadders, ReleasePlanStrip } from './ReleasePath.js';
-import { ladderRows, planCards, ticketGraphBadges, type TicketGraphBadge } from './releaseGraphModel.js';
+import { ReleasePlanStrip } from './ReleasePath.js';
+import { releaseSteps, ticketGraphBadges, type TicketGraphBadge } from './releaseGraphModel.js';
+import { SprintStoryTray } from './SprintStoryTray.js';
 import { ReleaseDetailModal, ReleaseDialog } from './ReleaseDialog.js';
 import {
   latestReleaseLine,
@@ -61,6 +61,7 @@ import {
   type NoTicketGroup,
   type ReleaseHolder,
   type TicketCardModel,
+  type TicketList,
   type TicketMark,
 } from './releaseTicketsModel.js';
 
@@ -68,6 +69,12 @@ import {
 //
 //   • Header: "Latest release: none" / "Latest release: 12 Nov", the ⓘ with the rules, "View notes" for
 //     the newest release made here, Refresh.
+//   • PANEL ORDER (owner, 2026-12-04): the ticket list (★) first, then "Holding the release", "Do these first",
+//     the repositories with no candidate, "Not in a tag yet".
+//   • "Holding the release" (always shown): the ticket stopping the tag just above each repository's candidate.
+//   • "Do these first" (ReleasePath.tsx, releaseGraphModel.ts `releaseSteps`): read off THE TICKET LIST — the
+//     cards above the ★, nearest first; each step the work (key, title, tracker status) that makes the next
+//     card(s) releasable, folded on read from the shared `releaseGraph(check)` (no fetch).
 //   • A line per releasable repo with NO candidate (no version tags, nothing new, none can be released, or
 //     "Checking…" with a bar and ONE line). The candidates are on the candidate ticket.
 //   • THE TICKET LIST (releaseTicketsModel.ts), in its own bordered box: ONE list of ticket cards in tag order,
@@ -79,14 +86,10 @@ import {
 //     disabled). PRs with no ticket are narrow rows between the cards; bot PRs are left out of their lists
 //     unless "Show bot PRs" is ticked (the counts always name them). A card: mark, key, title, status, the
 //     latest tag per repository and ONE line; its PRs and tags open behind the arrow.
-//   • Below it, apart in a second bordered box: "Not in a tag yet" (tickets with only open work) and "Holding
-//     the release" (always shown).
-//   • THE PATH TO NEWER RELEASES (ReleasePath.tsx, releaseGraphModel.ts): the shared `releaseGraph(check)`
-//     folded HERE on read (no fetch): "Do these first" (the plan's moves) at the top, "Path to newer
-//     releases" (one ladder per repository) above the list, and a card badge ("Unlocks api 0.330.0" /
-//     "Holds back api 0.330.0") on every ticket that is work in the graph.
-//   • "What's blocking" (ReleaseBlockersPanel.tsx, AI on only): above the list, the last "Explain what's
-//     blocking" report (it arrives with the GET; nothing runs unless the reader presses).
+//     A card badge ("Unlocks api 0.330.0" / "Holds back api 0.330.0") on every ticket that is work in the graph.
+//   • At the bottom, in its own bordered box: "Not in a tag yet" (tickets with only open work).
+//   • THE STORY TRAY (SprintStoryTray.tsx, `?sprintStory=`): a ticket in "Do these first" or "Holding the
+//     release" opens its story in the same drawer as the sprint boards (`StoryOpenOverride`).
 //
 // ⚠ ONE FETCH ON MOUNT: GET /api/releases (DB + memory only); it POLLS that same GET every ~3 s only
 // while a repo is checking or its older tags are read (hooks/useReleases.ts). "Read earlier tags" past
@@ -95,7 +98,7 @@ import {
 // from the tracker (POST /api/releases/refresh).
 // ⚠ Nothing renders while `workspaceId` is null. Not configured, or no repo ticked "Released from this
 // workspace": ONE setup line linking to Settings → Releases.
-// ⚠ "Story" opens the story through `useOpenStory()`; a pull request opens its PR tab (or GitHub).
+// ⚠ A card's "Story" opens the story TAB through `useOpenStory()`; a pull request opens its PR tab (or GitHub).
 
 export function ReleasesView(): JSX.Element | null {
   const workspaceId = useFilters((s) => s.workspaceId);
@@ -105,14 +108,25 @@ export function ReleasesView(): JSX.Element | null {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewRelease, setViewRelease] = useState<number | null>(null);
   const onRefresh = useCallback(() => refresh.mutate(), [refresh]);
-  // THE RELEASE GRAPH, folded on read from the check already here (docs/RELEASES.md § The path to newer releases).
+  // THE TICKET LIST and THE RELEASE GRAPH, folded on read from the check already here (docs/RELEASES.md
+  // § The path to newer releases): "Do these first" walks the list the reader sees.
   const graphCheck = q.data?.check ?? null;
   const path = useMemo(() => {
     if (graphCheck == null) return null;
     const g = releaseGraph(graphCheck);
+    const list = ticketList(graphCheck);
     const fullNames = new Map(graphCheck.repos.map((r) => [r.repoId, r.fullName]));
-    return { plan: planCards(g, fullNames), ladders: ladderRows(g, graphCheck), badges: ticketGraphBadges(g) };
+    return { list, holders: releaseHolders(graphCheck), plan: releaseSteps(list, g, graphCheck, fullNames), badges: ticketGraphBadges(g) };
   }, [graphCheck]);
+  // "Show FIN-1061" on a held card scrolls to (and opens) that holder's card at the top.
+  const [focus, setFocus] = useState<{ ident: string; seq: number } | null>(null);
+  const onFocus = useCallback((h: ReleaseHolder): void => setFocus((f) => ({ ident: h.ident, seq: (f?.seq ?? 0) + 1 })), []);
+  // THE STORY TRAY, the sprint boards' drawer: `?sprintStory=<ident>` (a navigation key — Back closes it).
+  const trayIdent = useFilters((s) => s.sprintStoryIdent);
+  const setTray = useFilters((s) => s.setSprintStory);
+  const trayId = useId();
+  const showInTray = useCallback((t: OpenStoryArgs): void => setTray(t.ident), [setTray]);
+  const [trayPx, setTrayPx] = useState<number | null>(null);
 
   if (workspaceId == null) return null;
   if (q.isLoading) return <p className="py-6 text-body text-ui-mute">Loading releases…</p>;
@@ -141,9 +155,13 @@ export function ReleasesView(): JSX.Element | null {
   const check = data.check;
   const busy = refresh.isPending;
   const otherRepos = reposWithoutCandidate(check);
+  const trayTicket = trayIdent != null ? check.tickets.find((t) => t.ident === trayIdent) : undefined;
+  // On a wide screen the tray lies over the right of the page: keep that much room so nothing hides under it.
+  const trayRoom = trayIdent != null ? (trayPx ?? 0) : 0;
 
   return (
-    <div data-testid="releases-view" className="space-y-5 pb-4">
+    <StoryOpenOverride.Provider value={showInTray}>
+    <div data-testid="releases-view" className="space-y-5 pb-4" style={trayRoom > 0 ? { paddingRight: trayRoom } : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-title text-ui-ink">{latestReleaseLine(data)}</h2>
         <InfoButton title="How releases are checked">
@@ -192,7 +210,23 @@ export function ReleasesView(): JSX.Element | null {
         <p className="text-meta text-ui-mute">The tracker did not answer for {refresh.data.unread.join(', ')}.</p>
       )}
 
-      {path != null && <ReleasePlanStrip cards={path.plan} />}
+      {path != null && (
+        <TicketListView
+          check={check}
+          list={path.list}
+          holders={path.holders}
+          workspaceId={workspaceId}
+          badges={path.badges}
+          onFocus={onFocus}
+          onRelease={() => setDialogOpen(true)}
+        />
+      )}
+
+      {path != null && (
+        <HoldingSection list={path.list} holders={path.holders} check={check} badges={path.badges} onFocus={onFocus} focus={focus} />
+      )}
+
+      {path != null && <ReleasePlanStrip plan={path.plan} trackerName={check.trackerName} />}
 
       {otherRepos.length > 0 && (
         <section aria-label="Repositories with no candidate">
@@ -204,11 +238,7 @@ export function ReleasesView(): JSX.Element | null {
         </section>
       )}
 
-      <ReleaseBlockersPanel workspaceId={workspaceId} state={data.blockers} check={check} />
-
-      {path != null && <ReleaseLadders rows={path.ladders} check={check} />}
-
-      <TicketListView check={check} workspaceId={workspaceId} badges={path?.badges ?? NO_BADGES} onRelease={() => setDialogOpen(true)} />
+      {path != null && <NotTaggedSection list={path.list} holders={path.holders} check={check} badges={path.badges} onFocus={onFocus} />}
 
       {dialogOpen && (
         <ReleaseDialog
@@ -223,6 +253,60 @@ export function ReleasesView(): JSX.Element | null {
       )}
       {viewRelease != null && <ReleaseDetailModal id={viewRelease} onClose={() => setViewRelease(null)} />}
     </div>
+    {trayIdent != null && (
+      <SprintStoryTray
+        id={trayId}
+        ident={trayIdent}
+        ticketKey={trayTicket?.key ?? ticketKeyOfIdent(trayIdent)}
+        title={trayTicket?.title ?? null}
+        onClose={() => setTray(null)}
+        onWidth={setTrayPx}
+      />
+    )}
+    </StoryOpenOverride.Provider>
+  );
+}
+
+/** "Holding the release", first under the header: the ticket that stops the tag just above each repository's
+ *  candidate, once. Always shown while there is one. */
+function HoldingSection({
+  list,
+  holders,
+  check,
+  badges,
+  onFocus,
+  focus,
+}: {
+  list: TicketList;
+  holders: ReleaseHolder[];
+  check: ReleaseCheckResult;
+  badges: ReadonlyMap<string, TicketGraphBadge>;
+  onFocus: (h: ReleaseHolder) => void;
+  focus: { ident: string; seq: number } | null;
+}): JSX.Element | null {
+  const repoNames = useMemo(() => new Map(check.repos.map((r) => [r.repoId, r.name])), [check]);
+  const byIdent = new Map([...list.tickets, ...list.notTagged].map((c) => [c.ticket.ident, c]));
+  const cards = holders.map((h) => byIdent.get(h.ident)).filter((c): c is TicketCardModel => c != null);
+  if (cards.length === 0) return null;
+  const ctx = { holders, repoNames, trackerName: check.trackerName };
+  return (
+    <section aria-label="Holding the release" className="space-y-1.5" data-testid="release-holders">
+      <h3 className="text-meta font-medium text-ui-mute">Holding the release</h3>
+      <ul className="space-y-1.5">
+        {cards.map((c) => (
+          <TicketCard
+            key={`hold-${c.ticket.ident}`}
+            card={c}
+            check={check}
+            ctx={ctx}
+            onFocus={onFocus}
+            focus={focus?.ident === c.ticket.ident ? focus.seq : null}
+            badge={badges.get(c.ticket.ident) ?? null}
+            storyInTray
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -302,34 +386,32 @@ function CandidateBlock({ check, onRelease }: { check: ReleaseCheckResult; onRel
   );
 }
 
-/** The candidate tickets in their own bordered box; below it, apart, "Not in a tag yet" and "Holding the release". */
-const NO_BADGES: ReadonlyMap<string, TicketGraphBadge> = new Map();
-
+/** The candidate tickets in their own bordered box — the FIRST panel under the header. */
 function TicketListView({
   check,
+  list,
+  holders,
   workspaceId,
   badges,
+  onFocus,
   onRelease,
 }: {
   check: ReleaseCheckResult;
+  list: TicketList;
+  holders: ReleaseHolder[];
   workspaceId: number;
   badges: ReadonlyMap<string, TicketGraphBadge>;
+  onFocus: (h: ReleaseHolder) => void;
   onRelease: () => void;
 }): JSX.Element {
-  const list = useMemo(() => ticketList(check), [check]);
-  const holders = useMemo(() => releaseHolders(check), [check]);
   const repoNames = useMemo(() => new Map(check.repos.map((r) => [r.repoId, r.name])), [check]);
   const [up, setUp] = useState(TICKET_WINDOW_START);
   const [down, setDown] = useState(TICKET_WINDOW_START);
   const [showBots, setShowBots] = useState(false);
   const [showNoTicket, setShowNoTicket] = useState(false);
-  const [focus, setFocus] = useState<{ ident: string; seq: number } | null>(null);
   const more = useShowMoreOlderTags(workspaceId);
   const w = ticketWindow(list, up, down);
   const ctx = { holders, repoNames, trackerName: check.trackerName };
-  const onFocus = (h: ReleaseHolder): void => setFocus((f) => ({ ident: h.ident, seq: (f?.seq ?? 0) + 1 }));
-  const byIdent = new Map(list.tickets.map((c) => [c.ticket.ident, c]));
-  const holderCards = holders.map((h) => byIdent.get(h.ident) ?? list.notTagged.find((c) => c.ticket.ident === h.ident)).filter((c): c is TicketCardModel => c != null);
   // Past the tickets sent: older tags the server has not read for the list yet.
   const olderToAsk = check.repos.filter((r) => r.candidate != null && r.older.moreAvailable);
   const loadingOlder = check.repos.some((r) => r.older.loading);
@@ -343,7 +425,7 @@ function TicketListView({
       check={check}
       ctx={ctx}
       onFocus={onFocus}
-      focus={where === 'hold' && focus?.ident === c.ticket.ident ? focus.seq : null}
+      focus={null}
       badge={badges.get(c.ticket.ident) ?? null}
       extra={where === 'list' && c.isAnchor ? <CandidateBlock check={check} onRelease={onRelease} /> : null}
       railed={where === 'list'}
@@ -403,24 +485,38 @@ function TicketListView({
         )}
         {more.isError && <p className="text-meta text-ui-danger">Couldn’t ask for earlier tags. Try again.</p>}
       </section>
-
-      {(list.notTagged.length > 0 || holderCards.length > 0) && (
-        <section aria-label="Not in a tag yet and holding the release" className="mt-8 space-y-4 rounded-ui border border-ui-line p-3" data-testid="release-elsewhere">
-          {list.notTagged.length > 0 && (
-            <div className="space-y-1.5" data-testid="release-not-tagged">
-              <h3 className="text-meta font-medium text-ui-mute">Not in a tag yet</h3>
-              <ul className="space-y-1.5">{list.notTagged.map((c) => card(c, 'open'))}</ul>
-            </div>
-          )}
-          {holderCards.length > 0 && (
-            <div className="space-y-1.5" data-testid="release-holders">
-              <h3 className="text-meta font-medium text-ui-mute">Holding the release</h3>
-              <ul className="space-y-1.5">{holderCards.map((c) => card(c, 'hold'))}</ul>
-            </div>
-          )}
-        </section>
-      )}
     </div>
+  );
+}
+
+/** "Not in a tag yet", at the bottom in its own box: tickets whose only work is an open pull request. */
+function NotTaggedSection({
+  list,
+  holders,
+  check,
+  badges,
+  onFocus,
+}: {
+  list: TicketList;
+  holders: ReleaseHolder[];
+  check: ReleaseCheckResult;
+  badges: ReadonlyMap<string, TicketGraphBadge>;
+  onFocus: (h: ReleaseHolder) => void;
+}): JSX.Element | null {
+  const repoNames = useMemo(() => new Map(check.repos.map((r) => [r.repoId, r.name])), [check]);
+  if (list.notTagged.length === 0) return null;
+  const ctx = { holders, repoNames, trackerName: check.trackerName };
+  return (
+    <section aria-label="Not in a tag yet" className="space-y-4 rounded-ui border border-ui-line p-3" data-testid="release-elsewhere">
+      <div className="space-y-1.5" data-testid="release-not-tagged">
+        <h3 className="text-meta font-medium text-ui-mute">Not in a tag yet</h3>
+        <ul className="space-y-1.5">
+          {list.notTagged.map((c) => (
+            <TicketCard key={`open-${c.ticket.ident}`} card={c} check={check} ctx={ctx} onFocus={onFocus} focus={null} badge={badges.get(c.ticket.ident) ?? null} />
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -469,6 +565,7 @@ function TicketCard({
   extra,
   badge,
   railed = false,
+  storyInTray = false,
 }: {
   card: TicketCardModel;
   check: ReleaseCheckResult;
@@ -481,6 +578,8 @@ function TicketCard({
   badge: TicketGraphBadge | null;
   /** In the ticket list: the mark sits on the rail at the left, not in the card. */
   railed?: boolean;
+  /** "Holding the release": "Story" opens the story tray (the page's drawer), not the tab. */
+  storyInTray?: boolean;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLLIElement>(null);
@@ -568,14 +667,16 @@ function TicketCard({
         </div>
         {extra}
       </div>
-      {open && <TicketCardDetail card={card} check={check} railed={railed} />}
+      {open && <TicketCardDetail card={card} check={check} railed={railed} storyInTray={storyInTray} />}
       </div>
     </li>
   );
 }
 
-function TicketCardDetail({ card, check, railed }: { card: TicketCardModel; check: ReleaseCheckResult; railed: boolean }): JSX.Element {
-  const openStory = useOpenStory();
+function TicketCardDetail({ card, check, railed, storyInTray }: { card: TicketCardModel; check: ReleaseCheckResult; railed: boolean; storyInTray: boolean }): JSX.Element {
+  const openTab = useOpenStory();
+  const openLink = useStoryLinkOpener();
+  const openStory = storyInTray ? openLink : openTab;
   const t = card.ticket;
   const tracker = check.trackerName ?? 'Tracker';
   const facts: string[] = [];

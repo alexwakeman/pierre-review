@@ -505,26 +505,23 @@ export interface ReleaseMockCard {
   graph?: string;
 }
 
-/** A work chip on the path to newer releases (Sprint/releaseGraphModel.ts `workChip`): a ticket, its open PR. */
+/** A ticket "Do these first" names (Sprint/releaseGraphModel.ts `workChip` / `releaseSteps`): key, title and
+ *  the tracker's status; a ticket to finish carries its open PRs. */
 export interface ReleaseMockWork {
   key: string;
+  title: string;
+  status: string;
   prs?: string[];
+  /** Work the tracker says a ticket is blocked by ("a tracker link"). */
+  link?: boolean;
 }
 
-/** One stop of a repository's ladder (`ladderRows`). */
-export interface ReleaseMockStop {
-  tag: string;
-  /** "2 tags" when the stop covers more than one. */
-  tags?: string;
-  /** The plan step that releases it. */
-  step?: number;
-  needs: ReleaseMockWork[];
-  /** "Waits on" — the tracker's own links. */
-  via?: ReleaseMockWork[];
-  /** "with acme/ledger v0.9.0" — picked together. */
-  with?: string;
-  /** "Still reading its tickets". */
-  partial?: boolean;
+/** One "Do these first" step (`releaseSteps`): finish these, then these cards of the list are releasable. */
+export interface ReleaseMockStep {
+  step: number;
+  work: ReleaseMockWork[];
+  releases: ReleaseMockWork[];
+  tags: string;
 }
 
 export interface ReleaseMockNoTicket {
@@ -536,9 +533,9 @@ export interface ReleaseMockNoTicket {
 }
 
 /** This Sprint → Releases (Sprint/ReleasesView.tsx; the words of Sprint/releaseTicketsModel.ts). Release suffix
- *  `-rc`. A strip per repository released from this workspace (its candidate, the candidate's commit, Release…),
- *  then ONE list of ticket cards, newest tag first, opened on the candidate ticket (★) with one either side;
- *  "Holding the release" and "Not in a tag yet" above it; PRs with no ticket as narrow rows between the cards. */
+ *  `-rc`. ONE list of ticket cards first, newest tag first, opened on the candidate ticket (★) with one either side
+ *  (PRs with no ticket as narrow rows between the cards); then "Holding the release", "Do these first", a line per
+ *  repository with no candidate, and "Not in a tag yet". */
 export const SPRINT_RELEASES = {
   latest: 'Latest release: 14 Oct',
   /** The dialog opened from the candidate ticket's Release… (Sprint/ReleaseDialog.tsx). */
@@ -550,38 +547,25 @@ export const SPRINT_RELEASES = {
     { name: REPOS.payments, text: 'v3.2.0 → v3.2.0-rc', sha: '9f8e7d6', day: '15 Oct' },
     { name: REPOS.web, text: 'v1.8.2 → v1.8.2-rc', sha: '3e2d1c0', day: '13 Oct', latest: 'Latest v1.9.1' },
   ] as Array<{ name: string; text: string; sha: string; day: string; latest?: string }>,
-  /** "Explain what's blocking" (Sprint/ReleaseBlockersPanel.tsx): the button, and the report it writes. A `{…}`
-   *  is an INLINE link, as the panel draws a cited ticket or pull request. */
-  blockers: {
-    button: 'Explain what’s blocking',
-    headline: 'Finish {PAY-150} first, so acme/web v1.9.1 can be released.',
-    steps: [
-      'Finish the review of {PAY-150} and move it to Done, so acme/web v1.9.1 can be released.',
-      'Merge {payments #611}, so {PAY-146} has no open pull request and acme/ledger v0.9.0 can be released.',
-    ],
-    repos: [
-      { name: REPOS.web, text: '{PAY-150} is In review, and {PAY-152} is in the same tags.' },
-      { name: REPOS.ledger, text: '{PAY-146} is Done but still has an open pull request in acme/payments.' },
-    ],
-    meta: 'Written 16 Oct · Claude',
-  },
-  /** The path to newer releases (Sprint/ReleasePath.tsx): "Do these first", then one ladder per repository. */
+  /** "Do these first" (Sprint/ReleasePath.tsx): read off the list, upwards from the ★ — step 1 releases PAY-152,
+   *  the card just above it; step 2 the next cards up (behind "Show next 3 of 4"). */
   plan: [
-    { step: 1, work: [{ key: 'DES-12' }, { key: 'PAY-150' }], unlocks: 'Unlocks acme/web v1.9.1' },
-    { step: 2, work: [{ key: 'PAY-146', prs: ['payments #611'] }], unlocks: 'Unlocks acme/payments v3.3.0 · acme/ledger v0.9.0' },
-  ] as Array<{ step: number; work: ReleaseMockWork[]; unlocks: string }>,
-  ladders: [
-    { name: REPOS.payments, candidate: 'v3.2.0', stops: [{ tag: 'v3.3.0', step: 2, needs: [{ key: 'PAY-146', prs: ['payments #611'] }], with: 'acme/ledger v0.9.0' }] },
-    { name: REPOS.web, candidate: 'v1.8.2', stops: [{ tag: 'v1.9.1', tags: '2 tags', step: 1, needs: [{ key: 'PAY-150' }], via: [{ key: 'DES-12' }] }] },
     {
-      name: REPOS.ledger,
-      candidate: null,
-      stops: [
-        { tag: 'v0.9.0', step: 2, needs: [{ key: 'PAY-146', prs: ['payments #611'] }], with: 'acme/payments v3.3.0' },
-        { tag: 'v0.9.1', needs: [], partial: true },
+      step: 1,
+      work: [
+        { key: 'PAY-150', title: 'Saved cards on mobile', status: 'In review' },
+        { key: 'DES-12', title: 'Card form spacing', status: 'In Progress', link: true },
       ],
+      releases: [{ key: 'PAY-152', title: 'Card form labels', status: 'Done' }],
+      tags: 'acme/web v1.9.1',
     },
-  ] as Array<{ name: string; candidate: string | null; stops: ReleaseMockStop[] }>,
+    {
+      step: 2,
+      work: [{ key: 'PAY-146', title: 'Rename ledger tables', status: 'Done · PR open', prs: ['payments #611'] }],
+      releases: [{ key: 'PAY-155', title: 'Ledger totals by day', status: 'Done' }],
+      tags: 'acme/payments v3.3.0 · acme/ledger v0.9.0',
+    },
+  ] as ReleaseMockStep[],
   showBots: 'Show bot PRs',
   showNoTicket: 'Show PRs with no ticket',
   /** Only the repositories with NO candidate get a line above the list. */

@@ -1044,11 +1044,11 @@ values; ONE reader/writer `db/release-settings.ts`, validated by shared `validat
   `TeamPolicy`, null when invalid), `errors_json`, `commit_oid`, `read_at`. Composite FK to `repos` (cascade).
   ONE writer `recordRepoTeamPolicy` (⚠ deleted only on GitHub's positive "no file"); every enforcement point
   reads `effectiveRepoTeamPolicy` (null without a licence key or evaluation). Erased and exported.
-- **`release_blocker_reports`** (migration `0217`) — one row per `(account_id, workspace_id)`: the last
+- **`release_blocker_reports`** (migration `0217`) — ⚠ DORMANT since 2026-12-04 ("Explain what's blocking"
+  was removed: nothing reads or writes it; kept, still erased). One row per `(account_id, workspace_id)`: the last
   "Explain what's blocking" report (`report_json`: headline, steps, repos, dropped), `input_hash` (sha256 of
   the prompt version + the input text; no clock), `model` / `provider` / `cost_usd` / `input_tokens` /
-  `output_tokens`, `written_at`. Composite FK to `workspaces` (cascade). ONE reader/writer
-  `db/release-blocker-reports.ts`; ⚠ `onConflictDoUpdate` targets `[accountId, workspaceId]`. Erased and in
+  `output_tokens`, `written_at`. Composite FK to `workspaces` (cascade). Erased and in
   `accountScopedTables()`.
 - **`workspace_release_repos`** (migration `0199`) — one row per `(account_id, workspace_id, repo_id)`
   the reader ticked "Released from this workspace" (Settings → Releases; default: none). ONLY these are
