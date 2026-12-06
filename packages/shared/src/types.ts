@@ -8704,12 +8704,18 @@ export const RELATED_REPOS_MAX_PER_REPO = 8;
  */
 export type ReviewPeerKind = 'pr' | 'branch' | 'default_branch';
 
-/** One peer a review run read (`ClaudeReview.alsoRead`) — only those that were checked out. */
+/** Why a review read a peer (see `ReviewPeerRead.source`). */
+export type ReviewPeerSource = 'ticket' | 'related_repo' | 'discovered' | 'on_demand';
+
+/** One peer a review run read (`ClaudeReview.alsoRead`) — only those that were checked out (or, for
+ *  `on_demand`, read through the reviewer's lookup tools). */
 export interface ReviewPeerRead {
   repoFullName: string;
   kind: ReviewPeerKind;
-  // Why it was read: it shares a ticket with the PR, or its repo is a related repo.
-  source: 'ticket' | 'related_repo';
+  // Why it was read: it shares a ticket with the PR, its repo is a related repo, Ensemble found it on
+  // GitHub before the run (same branch name, a link, the ticket key in its title), or the reviewer
+  // looked it up DURING the run with its read-only tools (`read_pr`, `read_file_at_ref`).
+  source: ReviewPeerSource;
   // The PR number (kind 'pr'), else null.
   number: number | null;
   // The branch read (kinds 'branch' and 'default_branch'; the head branch for a PR when known).

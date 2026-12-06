@@ -2377,7 +2377,7 @@ export function peersReadFromStored(v: unknown): ReviewPeerRead[] | null {
     out.push({
       repoFullName: r.repoFullName,
       kind,
-      source: r.source === 'related_repo' ? 'related_repo' : 'ticket',
+      source: r.source === 'related_repo' || r.source === 'discovered' || r.source === 'on_demand' ? r.source : 'ticket',
       number: typeof r.number === 'number' ? r.number : null,
       branch: typeof r.branch === 'string' ? r.branch : null,
     });

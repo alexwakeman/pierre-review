@@ -2545,6 +2545,22 @@ check(
   check('setWorkspaceClashChoice(B, A’s workspace, A’s repo) refuses (IDOR blocked)', (await tp.setWorkspaceClashChoice(2, wsA.workspaceId, A.repoId)) === false);
   check('workspaceClashChoice(B, A’s workspace) reads nothing', (await tp.workspaceClashChoice(2, wsA.workspaceId)) === null);
   check('workspaceClashChoice(B, B’s workspace) is not A’s choice', (await tp.workspaceClashChoice(2, wsB.workspaceId)) !== A.repoId);
+  // ACCEPTANCES (migration 0222): keyed (account, repo, file hash); the repo id arrives in a BODY, so the named
+  // composite FK must refuse B accepting A's repo. Non-vacuous: A accepting its own repo is recorded.
+  const hash = tp.teamPolicyFileHash('{"version": 2}');
+  await tp.recordTeamPolicyAcceptance(1, A.repoId, hash);
+  check('teamPolicyAccepted(A, A’s repo) after A accepts', (await tp.teamPolicyAccepted(1, A.repoId, hash)) === true);
+  check('teamPolicyAccepted(B, A’s repo) reads nothing', (await tp.teamPolicyAccepted(2, A.repoId, hash)) === false);
+  let crossAccept = false;
+  try {
+    await tp.recordTeamPolicyAcceptance(2, A.repoId, hash);
+    crossAccept = true;
+  } catch {
+    crossAccept = false;
+  }
+  check('recordTeamPolicyAcceptance(B, A’s repo) is refused by the composite FK', !crossAccept);
+  check('acceptedTeamRules(B, A’s workspace) reads nothing', (await tp.acceptedTeamRules(2, wsA.workspaceId)) === null);
+  await db.delete(schema.teamPolicyAcceptances).where(eq(schema.teamPolicyAcceptances.repoId, A.repoId)).execute();
   await tp.setWorkspaceClashChoice(1, wsA.workspaceId, null);
 }
 

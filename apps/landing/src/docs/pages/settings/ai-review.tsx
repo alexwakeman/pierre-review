@@ -249,6 +249,12 @@ export default function Page(): JSX.Element {
         Only deep reviews read related repositories, and only a few per review. Moving a repository to another
         workspace removes its links.
       </Note>
+      <p>
+        Without related repositories or a tracker, a review still looks on GitHub for the matching pull request in
+        another repository: one with the same branch name, one this pull request links to, or one with the same ticket
+        key. It can also open other pull requests and files in your organisation&rsquo;s repositories while it works,
+        and says what it searched when it finds nothing.
+      </p>
     </>
   );
 }

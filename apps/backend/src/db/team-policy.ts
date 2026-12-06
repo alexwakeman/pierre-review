@@ -6,18 +6,31 @@
 //   • text        — parse it (strictly) and store the policy or the problems.
 // ⚠ A row is cleared only on a POSITIVE statement from GitHub (CLAUDE.md § Conventions).
 //
-// ONE reader for enforcement, `effectiveRepoTeamPolicy`: the policy every automation and AI run on
-// that repo's PRs must obey, or null. Null when there is no file, when the file is invalid, OR when
+// ONE reader for enforcement, `effectiveRepoTeamPolicy`: the RESTRICTIONS every automation and AI run
+// on that repo's PRs must obey, or null. Null when there is no file, when the file is invalid, OR when
 // this copy has no licence key and no running evaluation (an organisation feature). Callers never
 // read the table or the licence themselves.
+//
+// VERSION 2 (2026-12-06): a file may also ENABLE and SET things. Those come ONLY from the workspace's
+// TEAM RULES repository (`workspace_policy_choices`) and only once THIS reader accepted that exact file
+// (`team_policy_acceptances`, keyed by the file's sha256). `acceptedTeamRules` is the ONE reader of
+// that; the writes happen at Accept (team-policy/apply.ts), and two keys are read at run time instead:
+// `related_repos` (`acceptedRelatedRepos`, fed to `relatedRepoScope`) and a raised review effort
+// (`teamEffortForPr`).
+import { createHash } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import {
+  normalizeTeamPolicy,
   parseTeamPolicy,
   policyAllowsAutomation,
+  policyAllowsDependencySwitch,
   resolvePolicyClash,
+  restrictiveTeamPolicy,
   TEAM_POLICY_MAX_BYTES,
   type PolicyClashSource,
+  type TeamEffort,
   type TeamPolicy,
+  type TeamPolicyDependencySwitch,
 } from '@pierre-review/shared';
 import { db, schema } from './client.js';
 import { orgFeaturesUnlockedFor } from '../licence/status.js';
@@ -27,6 +40,11 @@ const { repoTeamPolicies } = schema;
 
 /** What one snapshot learnt about a repo's policy file. */
 export type PolicyFileObservation = { text: string | null; commitOid: string | null; unreadable?: string } | undefined;
+
+/** The hash a reader accepts: sha256 of the file's exact text, hex. */
+export function teamPolicyFileHash(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
 
 export async function recordRepoTeamPolicy(
   accountId: number,
@@ -53,6 +71,7 @@ export async function recordRepoTeamPolicy(
         : parseTeamPolicy(seen.text);
   const values = {
     policyJson: parsed.ok ? parsed.policy : null,
+    fileHash: teamPolicyFileHash(seen.text),
     errorsJson: parsed.ok ? [] : parsed.errors,
     commitOid: seen.commitOid,
     readAt: new Date(nowMs),
@@ -73,6 +92,7 @@ export interface StoredRepoTeamPolicy {
   errors: string[];
   commitOid: string | null;
   readAt: Date;
+  fileHash: string | null;
 }
 
 /** The stored rows for these repos (no licence check: Settings shows them either way). */
@@ -87,10 +107,11 @@ export async function storedRepoTeamPolicies(accountId: number, repoIds: readonl
   for (const r of rows) {
     out.set(r.repoId, {
       repoId: r.repoId,
-      policy: (r.policyJson as TeamPolicy | null) ?? null,
+      policy: normalizeTeamPolicy(r.policyJson),
       errors: r.errorsJson ?? [],
       commitOid: r.commitOid,
       readAt: r.readAt,
+      fileHash: r.fileHash ?? null,
     });
   }
   return out;
@@ -114,12 +135,14 @@ async function storedPolicyOf(src: { d: any; t: any }, accountId: number, repoId
     .where(and(eq(rp.accountId, accountId), eq(rp.repoId, repoId)))
     .limit(1)
     .execute()) as Array<{ policy: unknown }>;
-  return (rows[0]?.policy as TeamPolicy | null | undefined) ?? null;
+  return normalizeTeamPolicy(rows[0]?.policy);
 }
 
 /**
- * THE policy to obey for this repo's PRs, or null (no file, an invalid file, or this copy does not
- * unlock organisation features). Every enforcement point calls this or `effectivePrTeamPolicy`.
+ * THE RESTRICTIONS to obey for this repo's PRs (shared `restrictiveTeamPolicy`: switches set false, a
+ * held approval, a trusted-bot list, an effort to lower to), or null (no file, an invalid file, or this
+ * copy does not unlock organisation features). ⚠ Never an enabling value: those reach a workspace only
+ * through Accept. Every enforcement point calls this or `effectivePrTeamPolicy`.
  */
 export async function effectiveRepoTeamPolicy(
   accountId: number,
@@ -131,7 +154,7 @@ export async function effectiveRepoTeamPolicy(
   if (src == null) return null;
   const policy = await storedPolicyOf(src, accountId, repoId);
   if (policy == null) return null;
-  return (await orgFeaturesUnlockedFor(accountId, nowMs)) ? policy : null;
+  return (await orgFeaturesUnlockedFor(accountId, nowMs)) ? restrictiveTeamPolicy(policy) : null;
 }
 
 /** The same, by PR id (scoped to the account: another account's PR, or an unknown one, reads null). */
@@ -166,10 +189,16 @@ export async function policyAllowsAutoReview(on: GateSource | undefined, account
  * trusted bots and the PR's author is not one of them. Asked by `beginDependencyAction` before any
  * claim or write. Core db (dependency automation reads it directly).
  */
-export async function dependencyActionAllowedByPolicy(accountId: number, prId: number): Promise<boolean> {
+export async function dependencyActionAllowedByPolicy(
+  accountId: number,
+  prId: number,
+  // Which switch the action belongs to (version 2's `"dependencies": {"auto_merge": false}` …). Absent = any.
+  action?: TeamPolicyDependencySwitch,
+): Promise<boolean> {
   const policy = await effectivePrTeamPolicy(accountId, prId);
   if (policy == null) return true;
   if (!policyAllowsAutomation(policy, 'dependencies')) return false;
+  if (action != null && !policyAllowsDependencySwitch(policy, action)) return false;
   const trusted = policy.dependencies.trustedBots;
   if (trusted == null) return true;
   const { pullRequests, users } = schema;
@@ -260,4 +289,119 @@ export async function effectiveMultiRepoTeamPolicy(
   const chosen = chosenRepoId == null ? null : await storedPolicyOf(src, accountId, chosenRepoId);
   const r = resolvePolicyClash(involved, chosen);
   return { ...r, chosenRepoId: r.source === 'chosen' ? chosenRepoId : null };
+}
+
+// ── Version 2: the team rules, accepted ─────────────────────────────────────────────────────────
+
+/** Has this reader accepted this exact file of this repo? */
+export async function teamPolicyAccepted(accountId: number, repoId: number, fileHash: string | null, on?: GateSource): Promise<boolean> {
+  const src = sourceOf(on);
+  const tpa = src?.t.teamPolicyAcceptances;
+  if (src == null || tpa == null || fileHash == null) return false;
+  const rows = (await src.d
+    .select({ id: tpa.id })
+    .from(tpa)
+    .where(and(eq(tpa.accountId, accountId), eq(tpa.repoId, repoId), eq(tpa.fileHash, fileHash)))
+    .limit(1)
+    .execute()) as Array<{ id: number }>;
+  return rows.length > 0;
+}
+
+/** Record that this reader accepted this exact file (idempotent). The caller proved the repo is a member. */
+export async function recordTeamPolicyAcceptance(accountId: number, repoId: number, fileHash: string, nowMs = Date.now()): Promise<void> {
+  const { teamPolicyAcceptances: tpa } = schema;
+  await db
+    .insert(tpa)
+    .values({ accountId, repoId, fileHash, acceptedAt: new Date(nowMs) })
+    .onConflictDoNothing({ target: [tpa.accountId, tpa.repoId, tpa.fileHash] })
+    .execute();
+}
+
+/** One repo's stored policy WITH its file hash (null when none / invalid). */
+async function storedPolicyWithHash(
+  src: { d: any; t: any }, // eslint-disable-line @typescript-eslint/no-explicit-any
+  accountId: number,
+  repoId: number,
+): Promise<{ policy: TeamPolicy; fileHash: string | null } | null> {
+  const rp = src.t.repoTeamPolicies;
+  const rows = (await src.d
+    .select({ policy: rp.policyJson, fileHash: rp.fileHash })
+    .from(rp)
+    .where(and(eq(rp.accountId, accountId), eq(rp.repoId, repoId)))
+    .limit(1)
+    .execute()) as Array<{ policy: unknown; fileHash: string | null }>;
+  const policy = normalizeTeamPolicy(rows[0]?.policy);
+  return policy == null ? null : { policy, fileHash: rows[0]?.fileHash ?? null };
+}
+
+/**
+ * THE WORKSPACE'S ACCEPTED TEAM RULES: the team rules repository's policy, with its enabling values, when
+ * (1) a team rules repository is chosen, (2) its file parsed, (3) this reader accepted that exact file and
+ * (4) this copy unlocks organisation features. Otherwise null — nothing enabling applies. Never throws for
+ * a fake context (reads null).
+ */
+export async function acceptedTeamRules(
+  accountId: number,
+  workspaceId: number,
+  on?: GateSource,
+  nowMs = Date.now(),
+): Promise<{ repoId: number; policy: TeamPolicy } | null> {
+  const src = sourceOf(on);
+  if (src == null || src.t.teamPolicyAcceptances == null) return null;
+  const repoId = await workspaceClashChoice(accountId, workspaceId, on);
+  if (repoId == null) return null;
+  const stored = await storedPolicyWithHash(src, accountId, repoId);
+  if (stored == null || stored.policy.version < 2) return null;
+  if (!(await teamPolicyAccepted(accountId, repoId, stored.fileHash, on))) return null;
+  if (!(await orgFeaturesUnlockedFor(accountId, nowMs))) return null;
+  return { repoId, policy: stored.policy };
+}
+
+/** The workspace holding this PR's repo (its home row), or null. */
+async function workspaceOfPr(src: { d: any; t: any }, accountId: number, prId: number): Promise<{ workspaceId: number; repoId: number } | null> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { pullRequests: pr, workspaceRepos: wr } = src.t;
+  if (wr == null) return null;
+  const rows = (await src.d
+    .select({ workspaceId: wr.workspaceId, repoId: pr.repoId })
+    .from(pr)
+    .innerJoin(wr, and(eq(wr.repoId, pr.repoId), eq(wr.accountId, accountId)))
+    .where(and(eq(pr.id, prId), eq(pr.accountId, accountId)))
+    .limit(1)
+    .execute()) as Array<{ workspaceId: number; repoId: number }>;
+  return rows[0] ?? null;
+}
+
+/**
+ * THE REVIEW EFFORT the team policy sets for this PR's review (shared `teamEffortLevel`): `lowerTo` from
+ * the PR's own repository's file (a restriction, at once), `raiseTo` from the workspace's ACCEPTED team
+ * rules. Null when neither says anything. Never throws (a failed read is "nothing").
+ */
+export async function teamEffortForPr(accountId: number, prId: number, on?: GateSource): Promise<TeamEffort | null> {
+  try {
+    const src = sourceOf(on);
+    if (src == null) return null;
+    const own = await effectivePrTeamPolicy(accountId, prId, on);
+    const ws = await workspaceOfPr(src, accountId, prId);
+    const rules = ws == null ? null : await acceptedTeamRules(accountId, ws.workspaceId, on);
+    const out: TeamEffort = {
+      ...(own?.review.effort != null ? { lowerTo: own.review.effort } : {}),
+      ...(rules?.policy.review.effort != null ? { raiseTo: rules.policy.review.effort } : {}),
+    };
+    return out.lowerTo == null && out.raiseTo == null ? null : out;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The repositories the workspace's ACCEPTED team rules relate to `owner/name` (lower-cased "owner/repo"),
+ * ADDED to the workspace's own relations by `relatedRepoScope`. [] when there are none. Never throws.
+ */
+export async function acceptedRelatedRepos(accountId: number, workspaceId: number, repoKey: string, on?: GateSource): Promise<string[]> {
+  try {
+    const rules = await acceptedTeamRules(accountId, workspaceId, on);
+    return rules?.policy.relatedRepos[repoKey.toLowerCase()] ?? [];
+  } catch {
+    return [];
+  }
 }

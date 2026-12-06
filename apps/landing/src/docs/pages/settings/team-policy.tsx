@@ -3,16 +3,19 @@ import { DocLink, H2, Steps, Ui } from '../../kit';
 
 export const meta: DocMeta = {
   title: 'Team policy',
-  summary: 'Rules a team commits to a repository, applied on every copy of Ensemble.',
+  summary: 'Rules and settings a team commits to a repository, for every copy of Ensemble.',
 };
 
 const EXAMPLE = `{
-  "version": 1,
+  "version": 2,
   "automation": {
-    "auto_push": false,
-    "dependencies": false
+    "auto_review": true,
+    "auto_push": false
   },
   "ai": { "approve": false },
+  "review": { "effort": "high" },
+  "related_repos": { "acme/web": ["acme/api"] },
+  "tracker": { "kind": "jira", "site": "https://acme.atlassian.net", "project_keys": ["WEB"] },
   "note": "Agreed by the platform team, March 2027."
 }`;
 
@@ -21,8 +24,9 @@ export default function Page(): JSX.Element {
     <>
       <p>
         A team policy is a file your team commits to a repository. Every copy of Ensemble that syncs the repository
-        reads it and applies its rules to that repository&rsquo;s pull requests. Ten people no longer need ten matching
-        sets of settings, and a change to the rules is a pull request your team reviews like any other.
+        reads it. It can switch things off for that repository&rsquo;s pull requests, and it can share your
+        team&rsquo;s settings. Ten people no longer need ten matching sets of settings, and a change to the rules is a
+        pull request your team reviews like any other.
       </p>
 
       <H2 id="needs-a-licence-key">Needs a licence key</H2>
@@ -47,12 +51,38 @@ export default function Page(): JSX.Element {
           Open <Ui>Settings → Team policy</Ui> to check what each copy reads: the rules in plain English, or the problems
           in the file.
         </li>
+        <li>
+          To share settings, pick the repository under <Ui>Team rules</Ui>. Each person then sees the changes in plain
+          English and presses <Ui>Accept</Ui>.
+        </li>
       </Steps>
+      <p>
+        To start from the settings you already have, press <Ui>Export as team config</Ui> in{' '}
+        <Ui>Settings → Team policy</Ui>, then copy or download the file. It holds only the settings that are on, and
+        never a token.
+      </p>
+
+      <H2 id="off-and-on">Switching off, and switching on</H2>
+      <ul>
+        <li>
+          A <code>false</code>, or a lower review effort, switches something off. It applies at once to that
+          repository&rsquo;s pull requests, from any repository in the workspace.
+        </li>
+        <li>
+          A <code>true</code>, a related repository, a tracker or a higher review effort comes only from the{' '}
+          <Ui>Team rules</Ui> repository, and only after you press <Ui>Accept</Ui>. If the file changes, you accept it
+          again.
+        </li>
+        <li>
+          A file never holds a sign-in, a token, the spending limit, which AI provider runs, or your My Turn mutes.
+          Your spending limit stays the limit.
+        </li>
+      </ul>
 
       <H2 id="the-rules">The rules</H2>
       <p>
-        A policy only switches things off. A rule you leave out keeps each person&rsquo;s own setting, and{' '}
-        <code>true</code> changes nothing.
+        A rule you leave out keeps each person&rsquo;s own setting. Each <code>automation</code> key also takes{' '}
+        <code>true</code>, which switches it on once accepted.
       </p>
       <ul>
         <li>
@@ -75,6 +105,10 @@ export default function Page(): JSX.Element {
           <code>automation.auto_resolve: false</code>: Ensemble never resolves review threads by itself.
         </li>
         <li>
+          <code>automation.auto_verdict: false</code>: an automatically posted review never approves or asks for
+          changes. It comments.
+        </li>
+        <li>
           <code>automation.dependencies: false</code>: no dependency automation at all. A merge it armed earlier is
           disarmed.
         </li>
@@ -86,20 +120,37 @@ export default function Page(): JSX.Element {
           Dependency automation acts only on these bots&rsquo; pull requests.
         </li>
         <li>
+          <code>dependencies.auto_merge</code>, <code>auto_approve</code>, <code>resolve_conflicts</code>,{' '}
+          <code>ai_fix</code>: the switches in <Ui>Settings → Dependencies</Ui>.
+        </li>
+        <li>
+          <code>review.effort</code>: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> or{' '}
+          <code>max</code>, for reviews of this workspace&rsquo;s pull requests.
+        </li>
+        <li>
+          <code>related_repos</code>: reviews of a repository also read the listed repositories. Settings offers{' '}
+          <Ui>Add to workspace</Ui> for one you do not have. A review reads it from GitHub either way.
+        </li>
+        <li>
+          <code>tracker</code>: <code>kind</code> (<code>jira</code>, <code>github</code>, <code>linear</code> or{' '}
+          <code>notion</code>), <code>site</code> and <code>project_keys</code>. Each person connects their own
+          account.
+        </li>
+        <li>
           <code>note</code>: text shown in Settings, for the reason behind the rules.
         </li>
       </ul>
       <p>
         A file with a mistake, such as a misspelt rule, is not applied at all, so a typo never quietly drops a rule.{' '}
-        <Ui>Settings → Team policy</Ui> lists each problem. Rules for allowed AI providers and a spending limit per run
-        are not available yet.
+        <Ui>Settings → Team policy</Ui> lists each problem. Files with <code>&quot;version&quot;: 1</code> still work,
+        and only switch things off. Rules for allowed AI providers and a spending limit per run are not available yet.
       </p>
 
       <H2 id="different-rules">When repositories have different rules</H2>
       <p>
-        Rules never clash. Each repository&rsquo;s file governs only that repository&rsquo;s pull requests, and every
-        pull request belongs to one repository. Two repositories in one workspace can have different rules, or one can
-        have none.
+        Each repository&rsquo;s <code>false</code> rules govern only that repository&rsquo;s pull requests, and every
+        pull request belongs to one repository. Settings that switch on come from one place, the <Ui>Team rules</Ui>{' '}
+        repository.
       </p>
       <ul>
         <li>
@@ -108,10 +159,8 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           Implement story pushes to several repositories at once, so one set of rules has to decide. When the
-          repositories agree, theirs applies. When they differ, the strictest rule from each applies. Under{' '}
-          <Ui>When repositories&rsquo; rules differ</Ui> in <Ui>Settings → Team policy</Ui>, your workspace can add
-          one repository&rsquo;s rules on top, for example a repository that holds your team&rsquo;s rules. That
-          choice can only add rules, never remove one.
+          repositories agree, theirs applies. When they differ, the strictest rule from each applies, plus the{' '}
+          <Ui>Team rules</Ui>. A <code>false</code> always wins.
         </li>
         <li>
           There is no rule for a whole GitHub organisation yet. To apply the same rules everywhere, commit the same
@@ -126,7 +175,7 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           <Ui>Settings → Team policy</Ui> lists every repository in the workspace with a policy, its rules and the commit
-          it was read at.
+          it was read at, the changes the team rules would make, and <Ui>Export as team config</Ui>.
         </li>
         <li>
           Under <Ui>Settings → AI Review → Auto review</Ui> and <Ui>Settings → Dependencies</Ui>, a line names the

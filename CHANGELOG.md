@@ -13,6 +13,22 @@ no internals.
 
 ## [Unreleased]
 
+### Added
+
+- AI review: a review can now read the matching pull request in another repository even with no tracker or
+  related repositories set up. It looks on GitHub for a pull request with the same branch name, one this pull
+  request links to, or one with the same ticket key, and it can open other pull requests and files while it
+  works. It no longer calls such a pull request "not part of this review".
+- Settings → Team policy: a team policy file can now switch settings on and share them (auto review, posting,
+  the auto verdict, auto fix, dependency automation, review effort, related repositories and the tracker). Pick
+  the repository under "Team rules", read the changes and press Accept. A changed file asks again.
+- Settings → Team policy: "Export as team config" builds a policy file from your workspace's settings.
+
+### Changed
+
+- Team policy files now use `"version": 2`. Files with `"version": 1` still work.
+- Settings → Team policy: "When repositories' rules differ" is now "Team rules".
+
 ## [1.0.89] - 2026-12-05
 
 ### Changed

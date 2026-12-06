@@ -275,7 +275,7 @@ export async function readWorkspaceAutoPostForPr(
   // ticket review's post all read these switches, so all of them read OFF here. A "Review and post"
   // press needs no switch (the press is the consent) and still posts — as COMMENT.
   const external = repoModeOf(r.repoMode) === 'external';
-  // THE TEAM POLICY (db/team-policy.ts; docs/TEAM-POLICY.md): it can only switch these OFF, the same
+  // THE TEAM POLICY'S RESTRICTIONS (db/team-policy.ts; docs/TEAM-POLICY.md): they can only switch these OFF, the same
   // way as an external repo. `auto_post: false` stops automatic posts (a "Review and post" press still
   // posts: the press is the consent); `auto_resolve: false` stops Ensemble resolving threads; an AI
   // approval is held by `verdictGate`; `auto_review: false` reads auto review off for the callers here.
@@ -284,6 +284,8 @@ export async function readWorkspaceAutoPostForPr(
     ...settings,
     ...(policyAllowsAutomation(policy, 'auto_post') ? {} : { enabled: false }),
     ...(policyAllowsAutomation(policy, 'auto_resolve') ? {} : { resolveOwnPrs: false }),
+    // Version 2: `auto_verdict: false` keeps every automatic post a COMMENT.
+    ...(policyAllowsAutomation(policy, 'auto_verdict') ? {} : { autoVerdict: false }),
   };
   return {
     workspaceId: r.workspaceId,

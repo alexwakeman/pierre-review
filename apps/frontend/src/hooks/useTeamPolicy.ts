@@ -14,6 +14,23 @@ export function useSetTeamPolicyClash(workspaceId: number | null) {
   });
 }
 
+/**
+ * ACCEPT the team rules file (this exact version): the answer is the new state. Its changes were written to
+ * the workspace's settings, so every settings query is refetched.
+ */
+export function useAcceptTeamPolicy(workspaceId: number | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { repoId: number; fileHash: string }) => api.acceptTeamPolicy(workspaceId!, body),
+    onSuccess: (data) => {
+      qc.setQueryData(['team-policy', `ws:${workspaceId ?? 'none'}`], data);
+      void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'team-policy' });
+    },
+    // A changed file (409): read the new one, so the reader sees its changes before accepting again.
+    onError: () => void qc.invalidateQueries({ queryKey: ['team-policy', `ws:${workspaceId ?? 'none'}`] }),
+  });
+}
+
 export function useTeamPolicy(workspaceId: number | null) {
   return useQuery({
     queryKey: ['team-policy', `ws:${workspaceId ?? 'none'}`],

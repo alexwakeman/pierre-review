@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW, type ClaudeFindingLens } from '@pierre-review/shared';
+import { teamEffortLevel, TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW, type ClaudeFindingLens } from '@pierre-review/shared';
 import {
   claudeModelChoice,
   ranOn,
@@ -10,7 +10,7 @@ import {
   type ModelChoice,
 } from '../ai/provider.js';
 import { runCodexSpecialists } from '../ai/codex/specialists.js';
-import { aiEffortEnvSetting, runEffortFor, surfaceEffortLevel } from '../ai/effort.js';
+import { aiEffortEnvSetting, defaultRunEffort, runEffortFor, surfaceEffortLevel } from '../ai/effort.js';
 import { loadZod } from '../ai/runtime.js';
 import type { RunReviewArgs, RunReviewResult } from '../platform/contract.js';
 import { config } from '../config.js';
@@ -144,14 +144,23 @@ export function reviewToolPolicy(
  */
 export const DIFF_ONLY_DOCS_MIN_TURNS = 14;
 
+/**
+ * A diff-only run with the LOOKUP TOOLS (read another PR, a file at a ref) needs turns for them: a
+ * `find_related_prs` → `read_pr` → `read_file_at_ref` walk before submit_review. Without them the
+ * tool-less cap stands.
+ */
+export const DIFF_ONLY_LOOKUP_MIN_TURNS = 12;
+
 /** The turn cap for one run. Pure, so the docs case is pinned without the SDK. */
 export function reviewMaxTurnsFor(
   mode: 'diff_only' | 'worktree',
   docs: boolean,
   caps: { worktree: number; diffOnly: number } = { worktree: config.reviewMaxTurns, diffOnly: config.reviewDiffOnlyMaxTurns },
+  lookups = false,
 ): number {
   if (mode === 'worktree') return caps.worktree;
-  return docs ? Math.max(caps.diffOnly, DIFF_ONLY_DOCS_MIN_TURNS) : caps.diffOnly;
+  const floor = Math.max(docs ? DIFF_ONLY_DOCS_MIN_TURNS : 0, lookups ? DIFF_ONLY_LOOKUP_MIN_TURNS : 0);
+  return Math.max(caps.diffOnly, floor);
 }
 
 // How many recent-activity lines to keep in the live progress ring buffer.
@@ -211,7 +220,14 @@ export async function runReview(args: RunReviewArgs): Promise<RunReviewResult> {
   // lower diff-only but never below Default's (diffOnlyEffortAt); Default = each provider's own depth (Claude medium, Codex by role). Read once, at
   // the start, and stored on the run (`ranOn.effort`) so its label says what it used.
   // A reader's level for THIS run (`args.effort`, a local branch review) stands in for the setting's.
-  const oneRun = args.effort != null && aiEffortEnvSetting() == null ? args.effort : null;
+  // THE TEAM POLICY'S EFFORT (`args.teamEffort`, shared `teamEffortLevel`) next, from the reader's level (their
+  // setting, else Default's).
+  const named = args.effort != null && aiEffortEnvSetting() == null ? args.effort : null;
+  const team =
+    named == null && args.teamEffort != null && aiEffortEnvSetting() == null
+      ? teamEffortLevel(surfaceEffortLevel('review', provider.id) ?? defaultRunEffort(provider.id, modelChoice.role, 'worktree'), args.teamEffort)
+      : null;
+  const oneRun = named ?? team;
   const level = oneRun ?? surfaceEffortLevel('review', provider.id);
   const levelEffort = runEffortFor(provider.id, modelChoice, mode, oneRun);
   const effort: string = override?.effort ?? levelEffort;
@@ -280,8 +296,9 @@ export async function runReview(args: RunReviewArgs): Promise<RunReviewResult> {
     } else {
       tempCwd = mkdtempSync(join(tmpdir(), 'pierre-review-'));
       cwd = tempCwd;
-      // With the library, the cap leaves room for the INDEX → CONTENTS → sections walk.
-      maxTurns = reviewMaxTurnsFor(mode, docsDir != null);
+      // With the library, the cap leaves room for the INDEX → CONTENTS → sections walk; with the lookup
+      // tools, for reading another PR.
+      maxTurns = reviewMaxTurnsFor(mode, docsDir != null, undefined, (args.lookups?.tools.length ?? 0) > 0);
     }
     // Establish this run's auth (prefer ambient, strip an explicit key). The plugin decides
     // whether it's safe to mutate process.env (its concurrency === 1); restored in finally.
@@ -381,6 +398,8 @@ export async function runReview(args: RunReviewArgs): Promise<RunReviewResult> {
       roots: peerDirs,
       readOnlyRoots: docsDir != null ? [docsDir] : [],
       writeRoots: [],
+      // THE LOOKUP TOOLS (another PR, a file at a ref), answered by the host. Absent ⇒ as before.
+      ...(args.lookups && args.lookups.tools.length > 0 ? { lookups: args.lookups } : {}),
       tools: {
         server: 'review',
         tools: [

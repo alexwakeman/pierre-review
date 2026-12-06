@@ -5,6 +5,7 @@ import type {
 } from 'fastify';
 import type {
   AiEffort,
+  TeamEffort,
   BotWindowKind,
   CheckLogsResponse,
   ClaudeFindingSeverity,
@@ -24,6 +25,7 @@ import type {
   LimnActionOrigin,
 } from '@pierre-review/shared';
 import type { CompareDiffResult } from '../github/compare.js';
+import type { AgentLookupTools } from '../ai/provider.js';
 import type { PrReviewCommentHunks } from '../sync/hydrate-detail.js';
 import type { AiUsageRecord } from '../db/usage.js';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
@@ -391,6 +393,10 @@ export interface RunReviewArgs {
   // used in place of Settings → AI → Review's level (a diff-only run one step lower, as the setting). A set
   // REVIEW_EFFORT still wins. Absent ⇒ exactly as before. Core-only.
   effort?: AiEffort;
+  // THE TEAM POLICY'S REVIEW EFFORT for this PR (docs/TEAM-POLICY.md, shared `teamEffortLevel`): the PR's repo's
+  // file may LOWER the run's level (at once); the workspace's accepted team rules may RAISE it. `effort` above
+  // wins over it; REVIEW_EFFORT wins over both. Absent ⇒ exactly as before. Core-only.
+  teamEffort?: TeamEffort;
   // Asked before EACH specialist starts on a CODEX deep review, where Limn runs them as separate runs
   // (ai/codex/specialists.ts `allowStart`; the manager passes the spend-budget gate for an automatic
   // review). Claude's specialists are sub-agents of the one run and never ask it. Core-only.
@@ -400,6 +406,10 @@ export interface RunReviewArgs {
   // or a LOCAL PINNED REF ({localRef, sha}: review/local-refs.ts, never fetched). `prNumber` is then 0 and
   // unused. Absent ⇒ exactly as before. Core-only.
   checkout?: { remoteRef: string; destRef: string; sha: string } | { localRef: string; sha: string };
+  // THE REVIEWER'S LOOKUP TOOLS (review/peer-tools/session.ts; docs/CLAUDE-REVIEW.md § Peers): read
+  // another PR or a file at a ref on GitHub DURING the run, answered by the host. Given on both modes
+  // (a diff-only run too). Absent ⇒ the run is exactly as before. Core-only.
+  lookups?: AgentLookupTools;
 }
 
 /** One peer a deep review checks out read-only (RunReviewArgs.peers). */

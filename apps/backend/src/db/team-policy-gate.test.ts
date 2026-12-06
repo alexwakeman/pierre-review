@@ -15,6 +15,7 @@ const POINTS: Array<{ file: string; token: string; what: string }> = [
   { file: 'review/claude-review/thread-check.ts', token: 'policyAllowsAutoReview(ctx, a.accountId, a.prId)', what: 'the automatic thread check' },
   { file: 'review/claude-review/auto-settings.ts', token: "policyAllowsAutomation(policy, 'auto_post')", what: 'auto-posting' },
   { file: 'review/claude-review/auto-settings.ts', token: "policyAllowsAutomation(policy, 'auto_resolve')", what: 'resolving threads' },
+  { file: 'review/claude-review/auto-settings.ts', token: "policyAllowsAutomation(policy, 'auto_verdict')", what: 'the auto verdict' },
   { file: 'review/claude-review/auto-settings.ts', token: 'policyNoApprove: !policyAllowsAiApproval(policy)', what: 'the AI approval' },
   { file: 'review/claude-review/auto-settings.ts', token: "policyAllowsAutomation(policy, 'auto_fix')", what: 'auto fix' },
   { file: 'review/claude-review/auto-settings.ts', token: "policyAllowsAutomation(policy, 'auto_push')", what: 'auto fix’s automatic push' },
@@ -23,8 +24,8 @@ const POINTS: Array<{ file: string; token: string; what: string }> = [
   { file: 'coding/ai-fix/push.ts', token: "'auto_push')", what: 'every automatic AI Fix push' },
   { file: 'coding/story-build/loop/driver.ts', token: "policyAllowsAutomation(decided.policy, 'auto_push')", what: 'Implement story’s automatic push' },
   { file: 'coding/story-build/loop/driver.ts', token: 'effectiveMultiRepoTeamPolicy(accountId, b.workspaceId', what: 'the workspace’s choice when policies differ' },
-  { file: 'merge/dependency-automation.ts', token: 'dependencyActionAllowedByPolicy(pr.accountId, pr.id)', what: 'every dependency action' },
-  { file: 'merge/auto-merge-runner.ts', token: 'work.armedByPolicy && !(await dependencyActionAllowedByPolicy(', what: 'a dependency merge armed earlier' },
+  { file: 'merge/dependency-automation.ts', token: 'dependencyActionAllowedByPolicy(pr.accountId, pr.id, policySwitchOfAction(action))', what: 'every dependency action' },
+  { file: 'merge/auto-merge-runner.ts', token: "work.armedByPolicy && !(await dependencyActionAllowedByPolicy(work.accountId, work.prId, 'auto_merge'))", what: 'a dependency merge armed earlier' },
   { file: 'sync/branch-status.ts', token: 'recordRepoTeamPolicy(accountId, repoId, teamPolicyObservation(resp, partial, headSha))', what: 'reading the file' },
 ];
 

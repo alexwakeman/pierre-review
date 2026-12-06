@@ -90,6 +90,32 @@ export interface AgentToolServer {
   tools: AgentResultTool[];
 }
 
+/**
+ * One READ-ONLY LOOKUP TOOL the host answers mid-run (review/peer-tools/session.ts: `find_related_prs`,
+ * `read_pr`, `read_file_at_ref`). Unlike a result tool it is called as often as the model needs, and
+ * its input is a plain JSON Schema (string / integer / boolean properties only), so Codex's MCP list
+ * and Claude's zod shape come from ONE description. The handler runs in the host (it may hold the
+ * reader's token); the agent only sees its answer.
+ */
+export interface AgentLookupTool {
+  name: string;
+  description: string;
+  inputSchema: {
+    type: 'object';
+    properties: Record<string, { type: 'string' | 'integer' | 'boolean'; description: string; minimum?: number }>;
+    required: string[];
+    additionalProperties: false;
+  };
+  handle(args: unknown): Promise<AgentToolReply>;
+}
+
+/** A run's lookup tools, under one server name. Claude: `mcp__<server>__<tool>`; Codex: served through
+ *  Ensemble's workspace MCP server (ai/codex/host-tools.ts), which forwards each call to the host. */
+export interface AgentLookupTools {
+  server: string;
+  tools: AgentLookupTool[];
+}
+
 /** A PreToolUse hook entry in the Agent SDK's shape (Claude only). */
 export interface ClaudePreToolUseEntry {
   hooks: Array<(input: { hook_event_name: string; tool_name?: string; tool_input?: unknown }) => Promise<unknown>>;
@@ -176,6 +202,8 @@ export interface AgentRunSpec {
   writeRoots: string[];
   /** The result tools. Absent ⇒ the run has none (a chat answering in text). */
   tools?: AgentToolServer;
+  /** Read-only lookup tools the host answers (reviewer runs: other PRs). Absent ⇒ none, run unchanged. */
+  lookups?: AgentLookupTools;
   // `turns` undefined = no turn limit (a worktree review unless REVIEW_MAX_TURNS is set).
   budget: { usd: number | undefined; turns: number | undefined };
   abortController: AbortController;

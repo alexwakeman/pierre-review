@@ -4,6 +4,8 @@ import type { AgentContext } from '../agent-context.js';
 import type { PriorFindingForFollowUp } from './follow-up.js';
 import { relatedRepoScope } from './related-repos.js';
 import { judgeableReplies } from './reply-text.js';
+import { discoverGithubPeersCached } from '../peer-tools/discover.js';
+import { peerContextForPr } from '../peer-tools/for-pr.js';
 
 // THE PULL REQUESTS A REPLY POINTS TO (docs/CLAUDE-REVIEW.md § The replies pass). "Fixed on the
 // backend in FINCO/ledger-metric-backend#556" can only be checked against #556's code, so the replies
@@ -19,7 +21,9 @@ import { judgeableReplies } from './reply-text.js';
 // whose every quantifier is bounded (no nesting, no unbounded repetition), so it is linear in the
 // text; it returns at most LINKS_PER_REPLY links per reply. A link counts ONLY when it names the
 // PR's own repo or a repo RELATED to it in the PR's current workspace (`relatedRepoScope`), and only
-// when Limn has that PR stored: nothing here ever makes Limn fetch an arbitrary repository. At most
+// when Limn has that PR stored — else, within the reviewer's ALLOW-LIST (the PR's owner, or a repo this
+// machine syncs), read from GitHub (`linkedFromGithub`): nothing here ever makes Limn fetch an arbitrary
+// repository. At most
 // REPLIES_LINKED_PR_MAX linked PRs per pass, the most severe thread's newest reply first.
 
 /** At most this many linked PRs are checked out per pass. */
@@ -96,8 +100,9 @@ export function repoOfLink(link: PrLink, self: LinkableRepo, allowed: readonly L
 export interface LinkedPr {
   // L1, L2 — its ref in the prompt and its checkout's.
   ref: string;
-  prId: number;
-  repoId: number;
+  // The stored PR and repo; null for one read from GitHub (a repo this machine does not sync).
+  prId: number | null;
+  repoId: number | null;
   owner: string;
   name: string;
   repoFullName: string;
@@ -168,6 +173,8 @@ export async function linkedPrsFor(
     if (perThread.every((t) => t.links.length === 0)) return [];
     const scope = await relatedRepoScope(ctx, accountId, prId);
     if (!scope) return [];
+    // Every link no stored PR answers, for the GitHub fallback below.
+    const unresolved: Array<{ link: PrLink; findingId: number }> = [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { pullRequests: prs, repos } = ctx.schema as any;
     const selfRepo = (
@@ -191,9 +198,10 @@ export async function linkedPrsFor(
       for (const l of t.links) {
         const repo = repoOfLink(l, self, allowed);
         if (repo) wanted.push({ repo, number: l.number, findingId: t.findingId });
+        else unresolved.push({ link: l, findingId: t.findingId });
       }
     }
-    if (wanted.length === 0) return [];
+    if (wanted.length === 0) return linkedFromGithub(ctx, accountId, prId, self, unresolved, []);
     const rows = (await ctx.db
       .select({ id: prs.id, repoId: prs.repoId, number: prs.number, title: prs.title, state: prs.state, headSha: prs.headSha, baseRefName: prs.baseRefName })
       .from(prs)
@@ -209,7 +217,13 @@ export async function linkedPrsFor(
     const out: LinkedPr[] = [];
     for (const w of wanted) {
       const row = byKey.get(`${w.repo.repoId}#${w.number}`);
-      if (!row || row.id === prId) continue;
+      if (!row) {
+        // Not stored here (an older PR, or a bare #N that is really another repo's): GitHub may know it.
+        const isSelf = w.repo.repoId === self.repoId;
+        unresolved.push({ link: { owner: isSelf ? null : w.repo.owner, name: isSelf ? null : w.repo.name, number: w.number }, findingId: w.findingId });
+        continue;
+      }
+      if (row.id === prId) continue;
       if (row.state !== 'merged' && !(row.state === 'open' && row.headSha)) continue;
       const have = out.find((o) => o.prId === row.id);
       if (have) {
@@ -233,9 +247,94 @@ export async function linkedPrsFor(
         findingIds: [w.findingId],
       });
     }
-    return out;
+    return linkedFromGithub(ctx, accountId, prId, self, unresolved, out);
   } catch (err) {
     ctx.log.warn(`replies check pr ${prId}: linked PRs not read: ${err instanceof Error ? err.message : String(err)}`);
     return [];
+  }
+}
+
+/**
+ * THE GITHUB FALLBACK (docs/CLAUDE-REVIEW.md § The replies pass → linked PRs): a link no stored PR
+ * answers is read from GitHub through the host, so "fixed in DEFRA/bng-metric-frontend#591" is checked
+ * against #591's code even when this machine does not sync that repo.
+ *   • `owner/name#N` and URLs: only within the allow-list (the PR's owner, or a repo this machine syncs —
+ *     review/peer-tools/session.ts `peerAllowList`); anything else is ignored, never fetched.
+ *   • a bare `#N` this repo has no PR for: the PR numbered N among the PRs that go with this one on
+ *     GitHub (same branch, links, ticket key; review/peer-tools/discover.ts, cached), since a reply on a
+ *     backend PR often writes the frontend PR's number bare.
+ * Open PRs are checked out at their head, merged ones at the branch they landed on (as stored links are).
+ * Up to REPLIES_LINKED_PR_MAX in all, after the stored ones. Never throws.
+ */
+async function linkedFromGithub(
+  ctx: AgentContext,
+  accountId: number,
+  prId: number,
+  self: LinkableRepo,
+  unresolved: ReadonlyArray<{ link: PrLink; findingId: number }>,
+  out: LinkedPr[],
+): Promise<LinkedPr[]> {
+  if (unresolved.length === 0 || out.length >= REPLIES_LINKED_PR_MAX) return out;
+  try {
+    const pc = await peerContextForPr(ctx, accountId, prId);
+    if (!pc) return out;
+    let discovered: Awaited<ReturnType<typeof discoverGithubPeersCached>> | null = null;
+    const keyOf = (o: string, n: string, num: number): string => `${o}/${n}#${num}`.toLowerCase();
+    const have = new Map(out.map((o) => [keyOf(o.owner, o.name, o.number), o]));
+    for (const u of unresolved) {
+      let target: { owner: string; name: string; number: number } | null = null;
+      if (u.link.name != null) {
+        const owner = u.link.owner ?? self.owner;
+        if (pc.allows(owner, u.link.name)) target = { owner, name: u.link.name, number: u.link.number };
+      } else {
+        discovered ??= await discoverGithubPeersCached(accountId, pc.headSha, pc.github, {
+          reviewed: pc.reviewed,
+          ticketKeys: pc.ticketKeys,
+          allows: pc.allows,
+          max: 4,
+          withFiles: false,
+        });
+        const hit = discovered.peers.find((d) => d.number === u.link.number);
+        if (hit) target = { owner: hit.owner, name: hit.name, number: hit.number };
+      }
+      if (!target) continue;
+      const k = keyOf(target.owner, target.name, target.number);
+      const prior = have.get(k);
+      if (prior) {
+        if (!prior.findingIds.includes(u.findingId)) prior.findingIds.push(u.findingId);
+        continue;
+      }
+      if (out.length >= REPLIES_LINKED_PR_MAX) continue;
+      let meta;
+      try {
+        meta = await pc.github.pr(target.owner, target.name, target.number);
+      } catch {
+        continue;
+      }
+      if (meta.state === 'closed' || (meta.state === 'open' && !meta.headSha)) continue;
+      const isSelfRepo = target.owner.toLowerCase() === self.owner.toLowerCase() && target.name.toLowerCase() === self.name.toLowerCase();
+      if (isSelfRepo && target.number === pc.reviewed.number) continue;
+      const l: LinkedPr = {
+        ref: `L${out.length + 1}`,
+        prId: null,
+        repoId: null,
+        owner: target.owner,
+        name: target.name,
+        repoFullName: `${target.owner}/${target.name}`,
+        number: target.number,
+        title: meta.title,
+        state: meta.state,
+        headSha: meta.state === 'open' ? meta.headSha : null,
+        defaultBranch: isSelfRepo ? self.defaultBranch : null,
+        mergedInto: meta.state === 'merged' ? meta.baseRef : null,
+        findingIds: [u.findingId],
+      };
+      out.push(l);
+      have.set(k, l);
+    }
+    return out;
+  } catch (err) {
+    ctx.log.warn(`replies check pr ${prId}: linked PRs on GitHub not read: ${err instanceof Error ? err.message : String(err)}`);
+    return out;
   }
 }

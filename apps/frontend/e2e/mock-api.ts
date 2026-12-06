@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import type {
   LicenceStatusResponse,
+  TeamPolicyExportResponse,
   TeamPolicyResponse,
   AskablePeopleResponse,
   StoryChatListResponse,
@@ -2256,11 +2257,13 @@ const TEAM_POLICY: TeamPolicyResponse = {
       repoId: 1,
       repo: 'acme/web',
       state: 'ok',
-      policy: { version: 1, automation: { auto_push: false }, ai: { approve: false }, dependencies: {} },
+      policy: { version: 2, automation: { auto_push: false }, ai: { approve: false }, review: {}, dependencies: { switches: {} }, relatedRepos: {}, tracker: null },
       rules: ['Nothing is pushed automatically.', 'An AI review never approves; an approval is posted as a comment.'],
       errors: [],
       commitOid: 'a1b2c3d4e5f6',
       readAt: '2026-11-24T10:00:00.000Z',
+      fileHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      hasSettings: false,
     },
   ],
   clash: { repoId: null, repo: null, usable: true },
@@ -2776,6 +2779,9 @@ export async function installMockApi(
       if (path.endsWith('/api/storage/clones')) return json(route, CLONE_STORAGE);
       if (path.endsWith('/api/licence')) return json(route, LICENCE_STATUS);
       if (path.endsWith('/api/team-policy')) return json(route, TEAM_POLICY);
+      if (path.endsWith('/api/team-policy/export')) {
+        return json(route, { workspaceId: 1, json: '{\n  "version": 2\n}\n' } satisfies TeamPolicyExportResponse);
+      }
       // The one-time AI runtime download streams `AiRuntimeInstallEvent` SSE frames; one `done`
       // frame is a complete, successful install.
       if (path.endsWith('/api/ai/runtime/install'))

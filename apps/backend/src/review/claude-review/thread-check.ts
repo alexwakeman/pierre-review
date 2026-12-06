@@ -46,6 +46,8 @@ import {
 } from './threads.js';
 import { withWorktreeOwner } from '../worktree-owner.js';
 import { policyAllowsAutoReview } from '../../db/team-policy.js';
+import { peerLookupForPr } from '../peer-tools/for-pr.js';
+import { PEER_LOOKUP_RULES } from './prompts.js';
 
 // CHECK THREADS — a light, threads-only Claude pass (docs/CLAUDE-REVIEW.md § Check threads).
 //
@@ -418,12 +420,16 @@ async function runPipeline(
     scratch = mkdtempSync(join(tmpdir(), 'pierre-thread-check-'));
 
     progress({ phase: 'checking' });
+    // THE LOOKUP TOOLS (docs/CLAUDE-REVIEW.md § Peers): a thread about another repository is judged
+    // against that repository's code, read during the run.
+    const lookup = await peerLookupForPr(ctx, accountId, prId);
     const { runThreadCheckAgent } = await import('./thread-check-agent.js');
     const res = await runThreadCheckAgent({
       model: THREAD_CHECK_MODEL,
       cwd: scratch,
       worktrees: worktreePath ? [worktreePath] : [],
-      systemPrompt: THREAD_CHECK_SYSTEM_PROMPT,
+      systemPrompt: lookup ? `${THREAD_CHECK_SYSTEM_PROMPT}\n\n${PEER_LOOKUP_RULES}` : THREAD_CHECK_SYSTEM_PROMPT,
+      lookups: lookup,
       prompt,
       applyAuthEnv: REVIEW_APPLY_AUTH_ENV,
       abortController: controller,

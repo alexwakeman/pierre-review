@@ -30,8 +30,10 @@ import {
   REVIEW_APPLY_AUTH_ENV,
   pumpReviewLane,
   registerReviewSlotPeer,
+  peersReadOf,
   reviewPeersFor,
   runPeerOf,
+  withOnDemandReads,
   type ReviewPeer,
   reviewHeldForPr,
   reviewLaneWaiting,
@@ -47,6 +49,7 @@ import {
   markReviewCancelled,
   markReviewCommentsSeen,
   markReviewFailed,
+  markReviewPeersRead,
   markReviewRanOn,
   markReviewRunning,
   saveReviewSuccess,
@@ -62,7 +65,7 @@ import type { ReviewFollowUpReport } from '../../platform/contract.js';
 import type { AutoPostDeps } from './auto-post.js';
 import type { PairCoverHold } from './auto-verdict.js';
 import type { AutoResolveDeps } from './auto-resolve.js';
-import { peerTexts, pickReviewNonce } from './prompts.js';
+import { PEER_LOOKUP_RULES, peerTexts, pickReviewNonce } from './prompts.js';
 import { checkOutPeers } from '../peer-checkouts.js';
 import { linkedPrsFor, linkedRunPeer, type LinkedPr } from './replies-linked-prs.js';
 import {
@@ -89,6 +92,7 @@ import {
 import { withWorktreeOwner } from '../worktree-owner.js';
 import { automationAllowedForPr } from '../../db/external-repos.js';
 import { policyAllowsAutoReview } from '../../db/team-policy.js';
+import { peerLookupForPr } from '../peer-tools/for-pr.js';
 
 // THE REPLIES PASS — the I/O half (docs/CLAUDE-REVIEW.md § The replies pass; the pure half is
 // replies-pass.ts). A cheap run that judges ONLY people's replies on Limn's own posted findings, at
@@ -849,12 +853,14 @@ async function runCoverGroup(
       nonce,
       provider: g.provider,
     });
+    const lookup = await peerLookupForPr(ctx, accountId, prId);
     const { runRepliesCheckAgent } = await import('./replies-check-agent.js');
     const res = await runRepliesCheckAgent({
       model: REPLIES_CHECK_MODEL,
       cwd: run.scratch,
       worktrees: worktreePath ? [worktreePath] : [],
-      systemPrompt: coverSystemPrompt(g.provider),
+      systemPrompt: lookup ? `${coverSystemPrompt(g.provider)}\n\n${PEER_LOOKUP_RULES}` : coverSystemPrompt(g.provider),
+      lookups: lookup,
       prompt,
       applyAuthEnv: REVIEW_APPLY_AUTH_ENV,
       abortController: run.controller,
@@ -862,6 +868,8 @@ async function runCoverGroup(
       provider: g.provider,
     });
     if (res.ranOn) await markReviewRanOn(ctx, g.reviewId, res.ranOn);
+    const coverRead = withOnDemandReads([], lookup);
+    if (coverRead.length > 0) await markReviewPeersRead(ctx, g.reviewId, coverRead);
     telemetry = { costUsd: res.costUsd, inputTokens: res.inputTokens, outputTokens: res.outputTokens, numTurns: res.numTurns };
     usageRecorded = res.usageRecorded === true;
     if (res.aborted) {
@@ -1093,12 +1101,16 @@ async function runJob(job: Job, controller: AbortController): Promise<void> {
         ...(worktreePath ? [worktreePath] : []),
         ...checkouts.flatMap((c) => (c.path ? [c.path] : [])),
       ];
+      // THE LOOKUP TOOLS (docs/CLAUDE-REVIEW.md § Peers): a reply that links a PR this pass could not
+      // check out is read during the run, never judged "addressed; not checked" unread.
+      const lookup = await peerLookupForPr(ctx, accountId, prId);
       const { runRepliesCheckAgent } = await import('./replies-check-agent.js');
       const res = await runRepliesCheckAgent({
         model: REPLIES_CHECK_MODEL,
         cwd: scratch,
         worktrees: [...new Set(roots)],
-        systemPrompt: repliesSystemPrompt(g.provider),
+        systemPrompt: lookup ? `${repliesSystemPrompt(g.provider)}\n\n${PEER_LOOKUP_RULES}` : repliesSystemPrompt(g.provider),
+        lookups: lookup,
         prompt,
         applyAuthEnv: REVIEW_APPLY_AUTH_ENV,
         abortController: controller,
@@ -1106,6 +1118,10 @@ async function runJob(job: Job, controller: AbortController): Promise<void> {
         provider: g.provider,
       });
       if (res.ranOn) await markReviewRanOn(ctx, g.reviewId, res.ranOn);
+      // What the pass read beside the PR: the related peers it checked out, then its own lookups
+      // (`source: 'on_demand'`).
+      const passRead = withOnDemandReads(peersReadOf(related.peers, [...related.paths.keys()]), lookup);
+      if (passRead.length > 0) await markReviewPeersRead(ctx, g.reviewId, passRead);
       const telemetry = {
         costUsd: res.costUsd,
         inputTokens: res.inputTokens,

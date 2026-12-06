@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { RELATED_REPOS_MAX_PER_REPO } from '@pierre-review/shared';
+import { acceptedRelatedRepos } from '../../db/team-policy.js';
 import type { AgentContext } from '../agent-context.js';
 // detect.ts is pure (no DB at import), so it is safe to import here; tracker/runtime.ts is not.
 import { extractTicketKeys, parseProjectKeys } from '../../tracker/detect.js';
@@ -195,7 +196,21 @@ export async function relatedRepoScope(ctx: AgentContext, accountId: number, prI
       ),
     )
     .execute()) as Array<{ relatedRepoId: number }>;
-  const relatedIds = [...new Set(relRows.map((r) => r.relatedRepoId))].filter((id) => id !== self.repoId);
+  // THE TEAM RULES' `related_repos` (docs/TEAM-POLICY.md), once this reader accepted the file: ADDED to the
+  // workspace's own relations, never replacing them. Only repos this copy syncs into the same workspace are
+  // read here; the others are named to the reviewer and read through its lookup tools.
+  const fromRules = await acceptedRelatedRepos(accountId, membership.workspaceId, `${self.owner}/${self.name}`, ctx);
+  const ruleIds: number[] = [];
+  if (fromRules.length > 0) {
+    const all = (await ctx.db
+      .select({ id: repos.id, owner: repos.owner, name: repos.name })
+      .from(repos)
+      .where(eq(repos.accountId, accountId))
+      .execute()) as Array<{ id: number; owner: string; name: string }>;
+    const want = new Set(fromRules);
+    for (const r of all) if (want.has(`${r.owner}/${r.name}`.toLowerCase())) ruleIds.push(r.id);
+  }
+  const relatedIds = [...new Set([...relRows.map((r) => r.relatedRepoId), ...ruleIds])].filter((id) => id !== self.repoId);
   if (relatedIds.length === 0) return out;
   // Only repos that are members of the SAME workspace now (a stale row is never read).
   out.related = (await ctx.db

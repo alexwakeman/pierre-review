@@ -3,7 +3,8 @@
 //
 // What this pins:
 //   1. The parser is STRICT: an unknown key, a wrong type or a missing version makes the whole file
-//      invalid, with every problem in words. A policy can only restrict.
+//      invalid, with every problem in words. A VERSION 1 policy can only restrict (its `true` is dropped);
+//      version 2 is pinned by team-policy-v2.test.ts.
 //   2. The snapshot's observation: a partial response or no repository changes nothing; a null blob is
 //      "no file"; a directory or binary blob is a problem, not a crash.
 //   3. The store: undefined leaves the row, null deletes it (only GitHub's positive "no file"), text is
@@ -15,6 +16,7 @@ import { rmSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   describeTeamPolicy,
+  emptyTeamPolicy,
   orgFeaturesUnlocked,
   parseTeamPolicy,
   policyAllowsAiApproval,
@@ -52,7 +54,8 @@ describe('parseTeamPolicy', () => {
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.policy.automation).toEqual({ auto_review: false, auto_post: true, auto_push: false });
+    // Version 1 can only restrict: its `true` is dropped on read.
+    expect(r.policy.automation).toEqual({ auto_review: false, auto_push: false });
     expect(r.policy.ai.approve).toBe(false);
     expect(r.policy.dependencies.trustedBots).toEqual(['dependabot[bot]']);
     expect(describeTeamPolicy(r.policy)).toEqual([
@@ -80,7 +83,9 @@ describe('parseTeamPolicy', () => {
   it('refuses bad JSON, a non-object, a wrong version and bad logins', () => {
     expect(parseTeamPolicy('{').ok).toBe(false);
     expect(parseTeamPolicy('[]').ok).toBe(false);
-    expect(parseTeamPolicy('{"version": 2}').ok).toBe(false);
+    expect(parseTeamPolicy('{"version": 0}').ok).toBe(false);
+    const newer = parseTeamPolicy('{"version": 3}');
+    expect(newer.ok ? [] : newer.errors.join(' ')).toMatch(/Update Ensemble/);
     expect(parseTeamPolicy('{}').ok).toBe(false);
     expect(parseTeamPolicy(JSON.stringify({ version: 1, dependencies: { trusted_bots: ['not a login!'] } })).ok).toBe(false);
   });
@@ -354,7 +359,7 @@ describe('the store and the gate (sqlite)', () => {
   });
 
   it('a policy object never carries more than the parser made', () => {
-    const p: TeamPolicy = { version: 1, automation: {}, ai: {}, dependencies: {} };
+    const p: TeamPolicy = emptyTeamPolicy(1);
     expect(describeTeamPolicy(p)).toEqual([]);
   });
 });

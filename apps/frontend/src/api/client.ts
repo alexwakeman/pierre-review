@@ -373,7 +373,9 @@ import type {
   LicenceKeyProblem,
   LicenceKeyRequest,
   LicenceStatusResponse,
+  TeamPolicyAcceptBody,
   TeamPolicyClashChoiceBody,
+  TeamPolicyExportResponse,
   TeamPolicyResponse,
 } from '@pierre-review/shared';
 import { aiFixSessionPath, buildPlanPath, sandboxSessionPath, storyBuildPath } from '@pierre-review/shared';
@@ -1154,6 +1156,12 @@ export const api = {
     fetch(`/api/team-policy/clash?${workspaceParam(workspaceId)}`, jsonBody('PUT', { repoId } satisfies TeamPolicyClashChoiceBody)).then((r) =>
       handle<TeamPolicyResponse>(r),
     ),
+  // Make this repo the team rules and accept THIS file (its hash): its changes are written at once. 409 when the
+  // file changed since it was read here (refetch and show the new changes), 403 without a licence key.
+  acceptTeamPolicy: (workspaceId: number, body: TeamPolicyAcceptBody) =>
+    fetch(`/api/team-policy/accept?${workspaceParam(workspaceId)}`, jsonBody('POST', body)).then((r) => handle<TeamPolicyResponse>(r)),
+  // A version-2 `.ensemble/policy.json` built from this workspace's shareable settings (DB only; fetched on a press).
+  exportTeamPolicy: (workspaceId: number) => get<TeamPolicyExportResponse>(`/api/team-policy/export?${workspaceParam(workspaceId)}`),
   // THE AI PROVIDER CHOICE (Settings → AI; backend api/routes/ai-provider.ts). 409 while
   // LIMN_AI_PROVIDER is set (the environment decides). The read side is `/api/me` (`ai.provider`,
   // `ai.providerSetting`): invalidate `['me']` after a write.

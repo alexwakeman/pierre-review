@@ -6406,11 +6406,40 @@ export const repoTeamPolicies = sqliteTable(
     /** The default-branch commit the file was read at. */
     commitOid: text('commit_oid'),
     readAt: integer('read_at', { mode: 'timestamp' }).notNull(),
+    /** sha256 of the file's text (migration 0222): what a reader accepts (`teamPolicyAcceptances`). Null on
+     *  a row read before 0222, until the next sync reads the file again. */
+    fileHash: text('file_hash'),
   },
   (t) => ({
     accountRepoUx: uniqueIndex('repo_team_policies_account_repo').on(t.accountId, t.repoId),
     repoAccountFk: foreignKey({
       name: 'repo_team_policies_repo_account_fk',
+      columns: [t.repoId, t.accountId],
+      foreignColumns: [repos.id, repos.accountId],
+    }).onDelete('cascade'),
+  }),
+);
+
+// THE TEAM CONFIG, ACCEPTED (migration 0222; docs/TEAM-POLICY.md § Accepting a file). ONE row per (account,
+// repo, file hash) its reader accepted in Settings → Team policy: a version-2 file's ENABLING keys (switching an
+// automation on, adding related repositories, a higher review effort) apply on this copy only while the stored
+// file's hash has a row here. A changed file has a new hash, so it asks again. Restrictions never need one.
+// The repo id arrives in a request BODY: guarded by the named composite FK; deleting the repo drops its rows.
+export const teamPolicyAcceptances = sqliteTable(
+  'team_policy_acceptances',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    repoId: integer('repo_id').notNull(),
+    fileHash: text('file_hash').notNull(),
+    acceptedAt: integer('accepted_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({
+    accountRepoHashUx: uniqueIndex('team_policy_acceptances_account_repo_hash').on(t.accountId, t.repoId, t.fileHash),
+    repoAccountFk: foreignKey({
+      name: 'team_policy_acceptances_repo_account_fk',
       columns: [t.repoId, t.accountId],
       foreignColumns: [repos.id, repos.accountId],
     }).onDelete('cascade'),

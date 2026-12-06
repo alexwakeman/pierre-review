@@ -10,6 +10,7 @@ import {
   type AgentOutcome,
   type ModelChoice,
 } from '../../ai/provider.js';
+import type { AgentLookupTools } from '../../ai/provider.js';
 import { config } from '../../config.js';
 import { DISALLOWED_TOOLS, isJsonAnswerLine } from '../agent.js';
 import { applyClaudeReviewAuth } from '../auth.js';
@@ -47,6 +48,9 @@ export function repliesCheckToolPolicy(): { allowedTools: string[]; disallowedTo
 }
 
 export interface RunRepliesCheckArgs {
+  // THE REVIEWER'S LOOKUP TOOLS (review/peer-tools/session.ts): read another PR or a file at a ref on
+  // GitHub during the run, answered by the host. Absent ⇒ the run is exactly as before.
+  lookups?: AgentLookupTools | null;
   model: ClaudeReviewModel;
   cwd: string;
   // [] = no checkout (the code around each line is in the prompt when it could be read).
@@ -143,6 +147,7 @@ export async function runRepliesCheckAgent(args: RunRepliesCheckArgs): Promise<R
       readOnlyRoots: [],
       writeRoots: [],
       tools,
+      ...(args.lookups && args.lookups.tools.length > 0 ? { lookups: args.lookups } : {}),
       budget: { usd: config.threadCheckBudgetUsd, turns: config.threadCheckMaxTurns },
       abortController,
       ...(args.usage

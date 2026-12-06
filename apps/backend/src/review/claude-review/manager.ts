@@ -16,6 +16,9 @@ import {
 } from '@pierre-review/shared';
 import type { ReviewRunPeer, RunReviewResult } from '../../platform/contract.js';
 import { relatedRepoCompanions } from './related-repos.js';
+import { discoverGithubPeersCached } from '../peer-tools/discover.js';
+import { peerContextForPr, peerLookupForPr } from '../peer-tools/for-pr.js';
+import type { PeerLookup } from '../peer-tools/session.js';
 import type { CompareDiffResult } from '../../github/compare.js';
 import { config } from '../../config.js';
 import type { AgentContext } from '../agent-context.js';
@@ -37,11 +40,15 @@ import { offeredSpecialists } from './specialists.js';
 import {
   buildUserPrompt,
   peerRef,
+  peerSearchNote,
+  peerSummarySection,
+  peerSummaryTexts,
   pickReviewNonce,
   skipSummary,
   sonarHasContent,
   systemPromptForMode,
   untrustedTexts,
+  type PeerSummary,
   type PromptPairInput,
   type PromptPeer,
 } from './prompts.js';
@@ -111,7 +118,7 @@ import { openPointsForPrompt, reconcileOpenPoints, type OpenPointsPlan } from '.
 import { cleanPushSummary, planPushes, previousFullReviewHead } from './push-summary.js';
 import { bindAutoFixQueueFacts } from '../../coding/ai-fix/auto-fix-queue.js';
 import { automationAllowedForPr } from '../../db/external-repos.js';
-import { effectivePrTeamPolicy } from '../../db/team-policy.js';
+import { effectivePrTeamPolicy, teamEffortForPr } from '../../db/team-policy.js';
 
 // The Claude Review queue/concurrency/SSE manager (CORE, free, local-only) — the analog of the
 // AI-Fix manager. It owns the product pipeline (prepare → route → prompt → run → persist), calling
@@ -1546,8 +1553,14 @@ async function runPipeline(
   // ⚠ NO CI. Failing checks are explained by the CI review, its own process (review/ci-review/);
   // this run neither reads logs nor stores `ci_failures` (older rows keep theirs as history).
 
-  // ---- other PRs on the same ticket (a DEEP review only; read-only, for cross-repo interactions) ----
-  const peers = mode === 'worktree' ? await reviewPeersFor(item) : [];
+  // ---- other PRs that go with this one (read-only, for cross-repo interactions; docs/CLAUDE-REVIEW.md
+  // § Peers): the ticket's, the related repos', or — when this machine has neither — found on GitHub.
+  // A DEEP review checks them out; a DIFF-ONLY one gets a summary (files + part of each diff). Both get
+  // THE LOOKUP TOOLS, to read any other PR of the owner during the run. ----
+  const peerPlan = await reviewPeerPlan(item);
+  const peers = mode === 'worktree' ? peerPlan.peers : [];
+  const lookup = await peerLookupForPr(ctx, item.accountId, item.prId);
+  const summaries = mode === 'worktree' ? [] : await diffOnlyPeerSummaries(ctx, item.accountId, peerPlan.peers);
 
   // ---- SonarCloud (docs/SONARCLOUD.md § Claude Review): the head's snapshot, read now or reused.
   // Only when the PR's workspace has SonarCloud set up; never throws — a failure is a stored, named
@@ -1594,9 +1607,10 @@ async function runPipeline(
     pushes = null;
   }
 
-  const nonce = pickReviewNonce(
-    untrustedTexts(plan, since, threadPlan, peers, settled, sonar, pairInput, openPointsPlan?.prompt ?? null, pushes),
-  );
+  const nonce = pickReviewNonce([
+    ...untrustedTexts(plan, since, threadPlan, peers, settled, sonar, pairInput, openPointsPlan?.prompt ?? null, pushes),
+    ...peerSummaryTexts(summaries),
+  ]);
 
   // ---- the workspace's reference library (docs/REFERENCE-DOCS.md § Use in reviews) ----
   // Only when its switch is on and something is built; null ⇒ prompt, tools and output unchanged.
@@ -1604,8 +1618,8 @@ async function runPipeline(
 
   // A deep review offers the lead its specialist sub-agents (specialists.ts); a diff-only one none.
   const specialists = mode === 'worktree' ? offeredSpecialists(prep.changedFiles) : [];
-  const systemPrompt = systemPromptForMode(mode, specialists, docs?.dir ?? null);
-  const prompt = buildUserPrompt({
+  const systemPrompt = systemPromptForMode(mode, specialists, docs?.dir ?? null, lookup != null);
+  const basePrompt = buildUserPrompt({
     repoFullName: prCtx.repoFullName,
     prNumber: prCtx.number,
     title: prCtx.title,
@@ -1627,7 +1641,12 @@ async function runPipeline(
     ...(pushes != null ? { pushes } : {}),
     nonce,
   });
+  // The diff-only summaries, and what GitHub was searched for when nothing turned up (lookups only).
+  const prompt = `${basePrompt}${peerSummarySection(summaries, nonce)}${lookup != null ? peerSearchNote(peerPlan.searched) : ''}`;
 
+  // THE TEAM POLICY'S REVIEW EFFORT (docs/TEAM-POLICY.md): the repo's file may lower it, the accepted team rules
+  // may raise it. Null = the reader's setting, exactly as before.
+  const teamEffort = await teamEffortForPr(item.accountId, item.prId, ctx);
   const res = await withWorktreeOwner({ kind: 'review', accountId: item.accountId, prId: item.prId, runId: reviewId }, () => ctx.review.runReview({
     owner: prCtx.owner,
     name: prCtx.name,
@@ -1642,6 +1661,8 @@ async function runPipeline(
     strippedDiff: prep.strippedDiff,
     specialists,
     peers: peers.map(runPeerOf),
+    ...(lookup != null ? { lookups: lookup } : {}),
+    ...(teamEffort != null ? { teamEffort } : {}),
     ...(docs != null ? { docsDir: docs.dir } : {}),
     ...(openPointsPlan != null ? { openPoints: true } : {}),
     ...(pushes != null ? { pushSummary: true } : {}),
@@ -1666,7 +1687,12 @@ async function runPipeline(
   // What ran (provider + model id), whatever the outcome — before the row's status moves.
   if (res.ranOn) await markReviewRanOn(ctx, reviewId, res.ranOn);
   // What it read beside the PR (ticket peers, related repos) — the "Also read" line.
-  const alsoRead = peersReadOf(peers, res.peersCheckedOut);
+  // A diff-only run "read" the peers it was shown a summary of; the lookup tools add what the run
+  // fetched itself (`source: 'on_demand'`).
+  const alsoRead = withOnDemandReads(
+    mode === 'worktree' ? peersReadOf(peers, res.peersCheckedOut) : peersReadOf(peerPlan.peers, summaries.map((x) => x.peer.ref)),
+    lookup,
+  );
   if (alsoRead.length > 0) await markReviewPeersRead(ctx, reviewId, alsoRead);
   const telemetry = {
     costUsd: res.costUsd,
@@ -1839,6 +1865,46 @@ export function runPeerOf(p: ReviewPeer): ReviewRunPeer {
   return { ref: p.ref, owner: p.owner, name: p.name, kind, branch: p.branch ?? null };
 }
 
+/**
+ * The run's own lookups (`source: 'on_demand'`) after what it was handed, each repo+PR (or repo+ref)
+ * once: a PR it was handed and then read again with read_pr stays under its first source.
+ */
+export function withOnDemandReads(read: readonly ReviewPeerRead[], lookup: Pick<PeerLookup, 'reads'> | null): ReviewPeerRead[] {
+  const out = [...read];
+  const key = (r: ReviewPeerRead): string => `${r.repoFullName}#${r.kind === 'pr' ? r.number : `@${r.branch ?? ''}`}`.toLowerCase();
+  const have = new Set(out.map(key));
+  for (const r of lookup?.reads() ?? []) {
+    if (have.has(key(r))) continue;
+    have.add(key(r));
+    out.push(r);
+  }
+  return out;
+}
+
+/**
+ * A DIFF-ONLY review's peers, summarised (no checkout): each PR peer's changed files with their patches,
+ * read from GitHub through the host (`ctx.github.peerGithub`). A peer whose files cannot be read keeps the
+ * files the plan knew. Branch and default-branch peers have no diff and are not summarised. Never throws.
+ */
+export async function diffOnlyPeerSummaries(ctx: AgentContext, accountId: number, peers: readonly ReviewPeer[]): Promise<PeerSummary[]> {
+  const prPeers = peers.filter((p) => (p.kind ?? 'pr') === 'pr' && p.number != null);
+  if (prPeers.length === 0) return [];
+  const github = ctx.github?.peerGithub?.(accountId);
+  const out: PeerSummary[] = [];
+  for (const p of prPeers) {
+    let files: PeerSummary['files'] = [];
+    if (github) {
+      try {
+        files = await github.prFiles(p.owner, p.name, p.number!, 100);
+      } catch {
+        files = [];
+      }
+    }
+    out.push({ peer: p, files });
+  }
+  return out;
+}
+
 /** What a run read, for `claude_reviews.peers_read`: the peers whose refs were checked out. */
 export function peersReadOf(peers: readonly ReviewPeer[], checkedOut: readonly string[] | undefined): ReviewPeerRead[] {
   const ok = new Set(checkedOut ?? []);
@@ -1873,6 +1939,24 @@ export function peersReadOf(peers: readonly ReviewPeer[], checkedOut: readonly s
 export async function reviewPeersFor(
   item: Pick<QueueItem, 'ctx' | 'accountId' | 'prId'>,
 ): Promise<ReviewPeer[]> {
+  return (await reviewPeerPlan(item)).peers;
+}
+
+/** The peers, and — when GitHub was searched and found nothing — what was searched (for the prompt). */
+export interface ReviewPeerPlan {
+  peers: ReviewPeer[];
+  searched: string[] | null;
+}
+
+/**
+ * `reviewPeersFor`'s order, plus THE GITHUB DISCOVERY (review/peer-tools/discover.ts) when the local
+ * sources found NO CHANGE (a related repo's default branch alone is not one): PRs in other repositories of
+ * the same owner with the same branch name, linked to this one, or with its ticket key in their title —
+ * whatever this machine has set up (no tracker, the other repo unsynced, no relation). They go after the
+ * local changes and before the plain references, under the one shared cap; a reference to a repo a found
+ * PR sits in is dropped (the PR is the better read). Never throws.
+ */
+export async function reviewPeerPlan(item: Pick<QueueItem, 'ctx' | 'accountId' | 'prId'>): Promise<ReviewPeerPlan> {
   const { ctx, accountId, prId } = item;
   const ticket = await ticketPeersFor(item);
   const repoKey = (p: { owner: string; name: string }): string => `${p.owner}/${p.name}`.toLowerCase();
@@ -1917,9 +2001,62 @@ export async function reviewPeersFor(
         };
   const changes = related.filter((r) => r.match !== 'default_branch').map(asPeer);
   const references = related.filter((r) => r.match === 'default_branch').map(asPeer);
-  return [...changes, ...leadTicket, ...otherTicket, ...references]
-    .slice(0, TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW)
-    .map((p, i) => ({ ...p, ref: peerRef(i) }));
+  const local = [...changes, ...leadTicket, ...otherTicket];
+  let discovered: Array<Omit<ReviewPeer, 'ref'>> = [];
+  let searched: string[] | null = null;
+  if (local.length === 0) {
+    const found = await discoveredPeersFor(item);
+    discovered = found.peers;
+    if (found.searched != null && discovered.length === 0) searched = found.searched;
+  }
+  const foundRepos = new Set(discovered.map(repoKey));
+  const keptReferences = references.filter((r) => !foundRepos.has(repoKey(r)));
+  return {
+    peers: [...local, ...discovered, ...keptReferences]
+      .slice(0, TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW)
+      .map((p, i) => ({ ...p, ref: peerRef(i) })),
+    searched,
+  };
+}
+
+/** The GitHub discovery for this PR (see `reviewPeerPlan`), as peers. Never throws. */
+async function discoveredPeersFor(
+  item: Pick<QueueItem, 'ctx' | 'accountId' | 'prId'>,
+): Promise<{ peers: Array<Omit<ReviewPeer, 'ref'>>; searched: string[] | null }> {
+  const { ctx, accountId, prId } = item;
+  try {
+    const pc = await peerContextForPr(ctx, accountId, prId);
+    if (!pc) return { peers: [], searched: null };
+    const r = await discoverGithubPeersCached(accountId, pc.headSha, pc.github, {
+      reviewed: pc.reviewed,
+      ticketKeys: pc.ticketKeys,
+      allows: pc.allows,
+      max: TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW,
+    });
+    const mine = new Set(pc.ticketKeys.map((k) => k.toUpperCase()));
+    return {
+      searched: r.searched,
+      peers: r.peers.map((d) => ({
+        kind: 'pr' as const,
+        source: 'discovered' as const,
+        match: d.match,
+        branch: d.headRef,
+        repoFullName: `${d.owner}/${d.name}`,
+        number: d.number,
+        title: d.title,
+        state: d.state,
+        ticketKeys: [...mine].filter((k) => d.title.toUpperCase().includes(k)),
+        files: d.files,
+        owner: d.owner,
+        name: d.name,
+        // A merged PR is read at its last head: GitHub keeps a PR's head commit (refs/pull/N/head).
+        headSha: d.headSha,
+      })),
+    };
+  } catch (err) {
+    ctx.log.warn(`claude review pr ${prId}: GitHub discovery failed: ${err instanceof Error ? err.message : String(err)}`);
+    return { peers: [], searched: null };
+  }
 }
 
 /**

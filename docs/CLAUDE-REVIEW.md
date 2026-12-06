@@ -1158,6 +1158,42 @@ the partner) to toggle the DRAFT. An `aria-hidden` SVG draws a
 - **Not the ticket review.** It reads every PR on its ticket already (and the default branch of the
   merged members' repos); it does not use `reviewPeersFor` and is unchanged.
 
+## Peers whatever the local setup (2026-12-06)
+
+A review of `#760` called the matching backend PR `#591` "not part of this review": it had no tracker, no
+related repos and no synced copy of the other repo, so `reviewPeersFor` (local state only) returned `[]`, and
+the agent had no way to look. Now (fixture `review/peer-tools/__fixtures__/bmd-847-same-branch.json`):
+
+- **GitHub discovery** (`review/peer-tools/discover.ts` `discoverGithubPeers`, via `manager.ts`
+  `reviewPeerPlan`): ONLY when the local sources found no CHANGE. In order: the SAME HEAD BRANCH across the
+  owner (`head:<branch>` search, `org:` then `user:`), the PRs the PR LINKS (timeline cross-references and
+  connected events, links in the body and comments; a bare `#N` is skipped), then the TICKET KEYS in titles
+  (`"KEY" in:title`, ≤ 2 keys). Same repo, closed PRs and repos outside the allow-list are skipped. Found PRs
+  lead the peers (their repos' references dropped), checked out through the clone cache like a ticket peer,
+  under ONE cap (`TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW`). Cached 10 min per (account, head). A rate-limited
+  read STOPS the walk (pre-empted, never an error); nothing here throws.
+- **The lookup tools**, on EVERY reviewer run (full review, follow-up, replies pass, cover check, Check
+  runs): `find_related_prs`, `read_pr`, `read_file_at_ref` (`review/peer-tools/session.ts`). They run IN THE
+  HOST with the reader's token (`github.ts` `hostPeerGithub` → `getAccessToken`); the agent never holds a
+  token and `Bash` stays denied. ⚠ ALLOW-LIST: the reviewed PR's owner plus every repo this account syncs
+  (plus the accepted team rules' `related_repos`), refused before any read. ⚠ CAPS: 12 calls per run, 24 000
+  characters per answer, a diff 16 000, 100 files, 400 lines a file, 8 results a search. Every answer is
+  FENCED with a per-run random tag (untrusted). Claude: an own-tool MCP server through the
+  `ai/providers/claude.ts` seam (`AgentRunSpec.lookups`, in `ownServers`). Codex: the workspace MCP server
+  lists them and forwards each call over a per-run private socket (`ai/codex/host-tools.ts`, a 0700 folder,
+  a random token), and the PreToolUse hook allows exactly these names (`HOST_LOOKUP_TOOLS`); `LOCKED_SETTINGS`
+  is untouched.
+- **Recorded**: every PR or file read lands in `peers_read` with `source: 'on_demand'` (Check runs have no
+  such column and record nothing).
+- **Diff-only reviews** get a capped summary of each peer (3 000 characters of diff each, 10 000 in all) plus
+  the tools, and at least 12 turns.
+- **The prompt rule** (`PEER_LOOKUP_RULES`): never call another PR "not part of this review"; look it up,
+  and say what was searched when nothing turned up (`peerSearchNote`). Goldens `systemWorktreeLookups`,
+  `systemDiffOnlyLookups`, `worktreeDiscovered`; Codex wording through `ai/prompt-tools.ts`.
+- **Replies and follow-ups**: a reply's link to a PR not stored here is fetched from GitHub
+  (`replies-linked-prs.ts` `linkedFromGithub`) when allow-listed.
+- No new route; automatic runs still ask `automaticRunAllowed` first.
+
 ## Reference docs in a review
 
 When the PR's workspace has "Use reference docs in Claude Review" on and its library has a built

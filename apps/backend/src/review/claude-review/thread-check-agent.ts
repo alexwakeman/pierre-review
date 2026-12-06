@@ -9,6 +9,7 @@ import {
   type AgentOutcome,
   type ModelChoice,
 } from '../../ai/provider.js';
+import type { AgentLookupTools } from '../../ai/provider.js';
 import { config } from '../../config.js';
 import type { ReviewThreadReport } from '../../platform/contract.js';
 import { DISALLOWED_TOOLS, isJsonAnswerLine } from '../agent.js';
@@ -49,6 +50,9 @@ export function threadCheckToolPolicy(): { allowedTools: string[]; disallowedToo
 }
 
 export interface RunThreadCheckArgs {
+  // THE REVIEWER'S LOOKUP TOOLS (review/peer-tools/session.ts): read another PR or a file at a ref on
+  // GitHub during the run, answered by the host. Absent ⇒ the run is exactly as before.
+  lookups?: AgentLookupTools | null;
   model: ClaudeReviewModel;
   cwd: string;
   // [] = diff-only (the checkout could not be prepared).
@@ -153,6 +157,7 @@ export async function runThreadCheckAgent(args: RunThreadCheckArgs): Promise<Run
       readOnlyRoots: [],
       writeRoots: [],
       tools,
+      ...(args.lookups && args.lookups.tools.length > 0 ? { lookups: args.lookups } : {}),
       budget: { usd: config.threadCheckBudgetUsd, turns: config.threadCheckMaxTurns },
       abortController,
       ...(args.usage

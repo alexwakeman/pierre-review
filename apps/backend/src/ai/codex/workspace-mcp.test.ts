@@ -34,7 +34,10 @@ describe('workspaceMcpConfig', () => {
   });
 
   it('round-trips through the entry argv parser', () => {
-    expect(parseServerArgv(['--read', '/a', '--read', '/b', '--log', '/l'])).toEqual({ read: ['/a', '/b'], logFile: '/l' });
+    expect(parseServerArgv(['--read', '/a', '--read', '/b', '--log', '/l'])).toEqual({ read: ['/a', '/b'], logFile: '/l', host: null });
+    // The host's lookup tools: the run's socket and token travel together, or not at all.
+    expect(parseServerArgv(['--read', '/a', '--host-socket', '/s', '--host-token', 't'])).toEqual({ read: ['/a'], logFile: null, host: { socket: '/s', token: 't' } });
+    expect(parseServerArgv(['--read', '/a', '--host-socket', '/s']).host).toBeNull();
     expect(() => parseServerArgv(['--write', '/a'])).toThrow(/unexpected argument/);
   });
 });

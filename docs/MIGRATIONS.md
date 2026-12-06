@@ -1815,6 +1815,16 @@ typed, re-checked on every read), `licence_evaluation_ends_at` and `licence_remi
 timestamps). An existing account-bearing table: erasure and the export already cover it. Journal idx 218, `when`
 `1795593600000`. [LICENSING.md](LICENSING.md) § In the app.
 
+### `0222_team_policy_acceptances` — accepting a team config (2026-12-06)
+
+`ALTER TABLE repo_team_policies ADD file_hash text` (sha256 of the file's text; null until the next sync reads
+the file) and `CREATE TABLE team_policy_acceptances` (one row per `(account_id, repo_id, file_hash)` the reader
+accepted, unique index `team_policy_acceptances_account_repo_hash`; `account_id` → `accounts` cascade; the named
+composite FK `team_policy_acceptances_repo_account_fk` → `repos (id, account_id)` cascade — the repo id arrives in
+a request body). A version-2 file's enabling keys apply only while its current hash has a row. A new
+account-bearing table: erased explicitly, listed in `accountScopedTables()`, covered by `verify:isolation`.
+Additive, no backfill; journal idx 222, `when` `1795939200000`. [TEAM-POLICY.md](TEAM-POLICY.md) § Accepting a file.
+
 ### `0221_workspace_policy_choices` — when team policies differ (2026-11-24)
 
 `CREATE TABLE workspace_policy_choices` (one row per `(account_id, workspace_id)`, unique index

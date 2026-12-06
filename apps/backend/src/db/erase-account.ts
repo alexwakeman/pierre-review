@@ -154,6 +154,8 @@ export async function eraseAccountData(accountId: number): Promise<EraseResult> 
     await tx.delete(schema.workspaceReleaseRepos).where(eq(schema.workspaceReleaseRepos.accountId, accountId)).execute();
     // The workspace's choice when team policies differ (migration 0221).
     await tx.delete(schema.workspacePolicyChoices).where(eq(schema.workspacePolicyChoices.accountId, accountId)).execute();
+    // The team configs this reader accepted (migration 0222).
+    await tx.delete(schema.teamPolicyAcceptances).where(eq(schema.teamPolicyAcceptances.accountId, accountId)).execute();
     // Team policies read from each repo (migration 0220).
     await tx.delete(schema.repoTeamPolicies).where(eq(schema.repoTeamPolicies.accountId, accountId)).execute();
     // "Explain what's blocking" reports (migration 0217; DORMANT since the feature was removed 2026-12-04).
@@ -602,6 +604,7 @@ export function accountScopedTables(): {
     { name: 'workspacePolicyChoices', col: schema.workspacePolicyChoices.accountId, table: schema.workspacePolicyChoices },
     // Team policies read from each repo (migration 0220).
     { name: 'repoTeamPolicies', col: schema.repoTeamPolicies.accountId, table: schema.repoTeamPolicies },
+    { name: 'teamPolicyAcceptances', col: schema.teamPolicyAcceptances.accountId, table: schema.teamPolicyAcceptances },
     // "Explain what's blocking" reports (migration 0217; DORMANT since the feature was removed 2026-12-04).
     { name: 'releaseBlockerReports', col: schema.releaseBlockerReports.accountId, table: schema.releaseBlockerReports },
     // The one history pass (migration 0202).

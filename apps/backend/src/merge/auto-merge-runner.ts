@@ -767,7 +767,7 @@ async function processOne(
   // THE TEAM POLICY (docs/TEAM-POLICY.md): a POLICY intent (dependency automation armed it) is disarmed
   // when the repo's policy now switches dependency automation off or no longer trusts the PR's bot. A
   // person's click is theirs, and lands.
-  if (work.armedByPolicy && !(await dependencyActionAllowedByPolicy(work.accountId, work.prId))) {
+  if (work.armedByPolicy && !(await dependencyActionAllowedByPolicy(work.accountId, work.prId, 'auto_merge'))) {
     await resolve(work.id, 'disarmed_blocked', 'the repository’s team policy does not allow dependency automation here');
     return;
   }
