@@ -22,8 +22,8 @@ export function useLicenceAction<A>(fn: (arg: A) => Promise<LicenceStatusRespons
     mutationFn: fn,
     onSuccess: (status) => {
       qc.setQueryData(LICENCE_QUERY_KEY, status);
-      // Whether team policies apply follows the licence (docs/TEAM-POLICY.md).
-      void qc.invalidateQueries({ queryKey: ['team-policy'] });
+      // Whether the team config can be applied follows the licence (docs/TEAM-CONFIG.md).
+      void qc.invalidateQueries({ queryKey: ['team-config'] });
     },
   });
 }

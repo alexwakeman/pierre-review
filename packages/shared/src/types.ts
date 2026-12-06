@@ -20,7 +20,7 @@ import type { FeaturesStatus } from './features.js';
 import type { ToolSwitchesStatus } from './tool-switches.js';
 import type { SonarIssue } from './sonar.js';
 import type { AiPickerModel, AiProviderSetting } from './ai-run-label.js';
-import type { AiEffortSettingStatus } from './ai-effort.js';
+import type { AiEffort, AiEffortSettingStatus } from './ai-effort.js';
 import type { AiRunProfilesStatus } from './ai-run-profiles.js';
 import type { AiApiKeySettingStatus } from './ai-api-key.js';
 import type { ReferenceDocCitation, ReviewDocReference } from './reference-docs.js';
@@ -4408,6 +4408,8 @@ export interface SetWorkspaceAutoReviewBody {
   autoDiagramsEnabled?: boolean;
   // "Story checks read every repository" (`WorkspaceAutoReviewSettings.storyCheckAllRepos`).
   storyCheckAllRepos?: boolean;
+  // The workspace's review effort; null = the reader's Settings → AI level.
+  reviewEffort?: AiEffort | null;
   // Who runs auto reviews (`WorkspaceAutoReviewSettings.autoReviewProviders`).
   autoReviewProviders?: AutoReviewProviders;
   // How a Claude + Codex pair's verdict is folded (`WorkspaceAutoReviewSettings.pairStrictness`).
@@ -4461,6 +4463,8 @@ export interface WorkspaceAutoReviewSettings {
   // STORY_CHECK_OUTSIDE_REPOS_MAX) and open same-branch PRs not linked to the ticket. ON by default
   // (anything but a stored false reads ON); independent of `enabled`. Absent from an older server.
   storyCheckAllRepos?: boolean;
+  // The workspace's review effort (migration 0223; `workspaces.review_effort`): null = the reader's Settings → AI level.
+  reviewEffort?: AiEffort | null;
   // WHO RUNS AUTO REVIEWS (`workspaces.auto_review_providers`, migration 0135): 'default' = the
   // default provider (Settings → AI); 'both' = Claude, then Codex, as one PAIR (docs/CLAUDE-REVIEW.md
   // § Claude + Codex). With 'both' and only one provider signed in when a run starts, that one runs.
@@ -4703,8 +4707,8 @@ export type AutoVerdictHeldReason =
   // A replies pass's APPROVE held: a teammate's Limn judged, after the full review, a point this pass
   // settled still open (replies-pass.ts `teammateStillOpenHold`).
   | 'team_open'
-  // The repository's TEAM POLICY says an AI review never approves (`"ai": {"approve": false}`;
-  // docs/TEAM-POLICY.md).
+  // DORMANT (read only from stored records): the per-repository team policy, removed 2026-12-06 (the team
+  // config by link replaced it, docs/TEAM-CONFIG.md), said an AI review never approves.
   | 'team_policy';
 export interface ClaudeAutoVerdictRecord {
   wanted: AutoVerdictEvent;
@@ -7968,7 +7972,7 @@ export interface ClaudeReviewSummary {
   // One half of a Claude + Codex pair (see ClaudeReview.pair). Absent on an ordinary run.
   pair?: ClaudeReviewPairInfo | null;
   // What auto-posting put on GitHub when it HELD the run's verdict (an Approve held to a Comment by
-  // an open point, impact, team policy…): the verdict GitHub holds, which the list shows first.
+  // an open point, impact…): the verdict GitHub holds, which the list shows first.
   // Absent when nothing was held or nothing went out.
   postedVerdict?: AutoVerdictEvent;
 }

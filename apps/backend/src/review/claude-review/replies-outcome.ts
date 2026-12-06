@@ -420,7 +420,6 @@ async function postOutcome(
       authorIsMe: facts.authorIsMe,
       ownLatest: standing.state,
       ...(impact ? { impact } : {}),
-      policyNoApprove: ws.policyNoApprove,
     });
     if (verdict.submitted === 'APPROVE' && standing.state === 'LIMN_AUTO_CHANGES_REQUESTED' && blockersRemain) {
       verdict = { ...verdict, submitted: 'COMMENT', heldReason: 'already_requested' };

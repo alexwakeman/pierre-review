@@ -26,8 +26,8 @@ export default function Page(): JSX.Element {
         The <Ui>AI review</Ui> tab holds two settings for the current workspace: <Ui>Auto review</Ui>, which reviews
         new pull requests without anyone pressing a button, and <Ui>Related repos</Ui>, which lets a review read code
         in the repositories a change depends on. Each workspace has its own settings. What a review does is explained
-        in <DocLink to="ai-review/overview">AI review</DocLink>; this page lists the switches. A repository&rsquo;s{' '}
-        <DocLink to="settings/team-policy">team policy</DocLink> can switch some of them off for its pull requests.
+        in <DocLink to="ai-review/overview">AI review</DocLink>; this page lists the switches. A{' '}
+        <DocLink to="settings/team-config">team config</DocLink> can set them as starting settings.
       </p>
 
       <H2 id="auto-review">Auto review</H2>
@@ -214,6 +214,13 @@ export default function Page(): JSX.Element {
         <Ui>Draw a design diagram after each review</Ui> draws a design diagram after every review. Turning it off saves
         about a third of the review&rsquo;s AI usage. See <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>
         .
+      </p>
+
+      <H2 id="review-effort">Review effort</H2>
+      <p>
+        <Ui>Review effort</Ui> sets how hard every review of this workspace&rsquo;s pull requests thinks, from{' '}
+        <Ui>low</Ui> to <Ui>max</Ui>. <Ui>Each person&rsquo;s setting</Ui>, the default, uses the level in{' '}
+        <DocLink to="settings/ai">Settings → AI</DocLink>. It never picks which AI runs.
       </p>
 
       <H2 id="story-checks-read-every-repository">Story checks read every repository</H2>

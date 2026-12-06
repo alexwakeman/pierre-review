@@ -2634,6 +2634,10 @@ export const workspaces = sqliteTable(
     // sweeper reviews from (only PRs OPENED at or after it), so a first sync, a backfill or a new
     // repo can never make an old PR look new. Re-stamped on every off -> on; cleared on off. The
     // ONE writer is `setWorkspaceAutoReview` (review/claude-review/auto-settings.ts).
+    // THE WORKSPACE'S REVIEW EFFORT (migration 0223): used in place of the reader's Settings → AI → Review level for
+    // this workspace's PRs (`RunReviewArgs.workspaceEffort`). NULL = the reader's level. Set in Settings → AI Review or
+    // by a team config. ⚠ Never which AI agent runs.
+    reviewEffort: text('review_effort'),
     autoReviewEnabled: integer('auto_review_enabled', { mode: 'boolean' }),
     autoReviewEnabledAt: integer('auto_review_enabled_at', { mode: 'timestamp' }),
     // AUTO AI FIX (migration 0083 / pg 0070): may a succeeded AUTO review of the reader's OWN PR
@@ -6386,7 +6390,8 @@ export const releaseBlockerReports = sqliteTable(
   }),
 );
 
-// THE TEAM POLICY (migration 0220; docs/TEAM-POLICY.md). ONE row per (account, repo): the
+// ⚠ DORMANT since 2026-12-06 (replaced by the team config, `workspaceTeamConfigs`): never read or written,
+// still erased. WAS: THE TEAM POLICY (migration 0220). ONE row per (account, repo): the
 // `.ensemble/policy.json` read from the repo's DEFAULT BRANCH by the default-branch snapshot. No row =
 // GitHub said there is no file (or it was never read). ⚠ The row is DELETED only on a positive
 // statement from GitHub that the file is absent; a failed read leaves it as it was. Whether a copy
@@ -6406,8 +6411,7 @@ export const repoTeamPolicies = sqliteTable(
     /** The default-branch commit the file was read at. */
     commitOid: text('commit_oid'),
     readAt: integer('read_at', { mode: 'timestamp' }).notNull(),
-    /** sha256 of the file's text (migration 0222): what a reader accepts (`teamPolicyAcceptances`). Null on
-     *  a row read before 0222, until the next sync reads the file again. */
+    /** DORMANT (migration 0222): the sha256 of the file's text. */
     fileHash: text('file_hash'),
   },
   (t) => ({
@@ -6420,11 +6424,8 @@ export const repoTeamPolicies = sqliteTable(
   }),
 );
 
-// THE TEAM CONFIG, ACCEPTED (migration 0222; docs/TEAM-POLICY.md § Accepting a file). ONE row per (account,
-// repo, file hash) its reader accepted in Settings → Team policy: a version-2 file's ENABLING keys (switching an
-// automation on, adding related repositories, a higher review effort) apply on this copy only while the stored
-// file's hash has a row here. A changed file has a new hash, so it asks again. Restrictions never need one.
-// The repo id arrives in a request BODY: guarded by the named composite FK; deleting the repo drops its rows.
+// ⚠ DORMANT since 2026-12-06 (never read or written, still erased). WAS: the team policy files a reader
+// accepted (migration 0222), one row per (account, repo, file hash). The repo id is guarded by the named composite FK.
 export const teamPolicyAcceptances = sqliteTable(
   'team_policy_acceptances',
   {
@@ -6446,7 +6447,56 @@ export const teamPolicyAcceptances = sqliteTable(
   }),
 );
 
-// WHEN REPOSITORIES' TEAM POLICIES DIFFER (migration 0221; docs/TEAM-POLICY.md § Different rules). ONE row
+// THE TEAM CONFIG (migration 0223; docs/TEAM-CONFIG.md). ONE row per (account, workspace): the GitHub file that
+// defines the workspace (its name, repos and settings), loaded by the reader from a link. `appliedHash` is the
+// sha256 of the text last APPLIED (its settings written through each setting's own writer); `seen*` is the
+// latest read (the periodic check, "Check now"). A seen hash that differs from the applied one is a change
+// the reader is asked about; `autoAppliedHash` is the seen version whose switch-OFF changes were applied
+// without asking (once per version). Settings are STARTING settings: the reader may change any of them later.
+// ⚠ Never a token: the file is read with the reader's own `gh` login.
+export const workspaceTeamConfigs = sqliteTable(
+  'workspace_team_configs',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id').notNull(),
+    /** The link as the reader pasted it. */
+    url: text('url').notNull(),
+    owner: text('owner').notNull(),
+    repo: text('repo').notNull(),
+    /** A branch or tag name, or a commit sha (`refKind`). */
+    ref: text('ref').notNull(),
+    refKind: text('ref_kind').notNull(),
+    path: text('path').notNull(),
+    appliedHash: text('applied_hash'),
+    appliedAt: integer('applied_at', { mode: 'timestamp' }),
+    /** The version last applied, as text: a newer version's changes are listed against it. */
+    appliedText: text('applied_text'),
+    seenHash: text('seen_hash'),
+    /** The latest read's text (≤ 64 KB), so a change can be shown without another read. */
+    seenText: text('seen_text'),
+    /** The latest read's problem in words (no access, gone, not a file); null when it read. */
+    checkError: text('check_error'),
+    checkedAt: integer('checked_at', { mode: 'timestamp' }),
+    /** The ETag of the latest read: the periodic check asks "changed?" for free. */
+    etag: text('etag'),
+    /** The version whose switch-off changes were applied at once (once per seen version). */
+    autoAppliedHash: text('auto_applied_hash'),
+  },
+  (t) => ({
+    accountWsUx: uniqueIndex('workspace_team_configs_account_ws').on(t.accountId, t.workspaceId),
+    workspaceAccountFk: foreignKey({
+      name: 'workspace_team_configs_workspace_account_fk',
+      columns: [t.workspaceId, t.accountId],
+      foreignColumns: [workspaces.id, workspaces.accountId],
+    }).onDelete('cascade'),
+  }),
+);
+
+// ⚠ DORMANT since 2026-12-06 (the team config replaced per-repo policies): never read or written, still erased.
+// WAS: WHEN REPOSITORIES' TEAM POLICIES DIFFER (migration 0221). ONE row
 // per (account, workspace): the repo whose rules the workspace ADDS to the strictest rule from each when the
 // repos a piece of work spans clash (it can only tighten). No row = nothing added. Both ids are guarded by named
 // composite FKs (the repo id arrives in a request BODY); deleting the repo or the workspace drops the row.

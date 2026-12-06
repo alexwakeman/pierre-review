@@ -373,10 +373,14 @@ import type {
   LicenceKeyProblem,
   LicenceKeyRequest,
   LicenceStatusResponse,
-  TeamPolicyAcceptBody,
-  TeamPolicyClashChoiceBody,
-  TeamPolicyExportResponse,
-  TeamPolicyResponse,
+  TeamConfigAcceptBody,
+  TeamConfigApplyBody,
+  TeamConfigApplyResponse,
+  TeamConfigExportResponse,
+  TeamConfigLoadingResponse,
+  TeamConfigPreviewBody,
+  TeamConfigPreviewResponse,
+  TeamConfigResponse,
 } from '@pierre-review/shared';
 import { aiFixSessionPath, buildPlanPath, sandboxSessionPath, storyBuildPath } from '@pierre-review/shared';
 
@@ -392,6 +396,17 @@ class ApiError extends Error {
   ) {
     super(message);
     this.name = 'ApiError';
+  }
+}
+
+/** A team config file that is not valid: every problem, in words. */
+export class TeamConfigFileError extends ApiError {
+  constructor(
+    status: number,
+    message: string,
+    public errors: string[],
+  ) {
+    super(status, message, null, 'InvalidConfig');
   }
 }
 
@@ -1149,19 +1164,37 @@ export const api = {
   startLicenceEvaluation: () =>
     fetch('/api/licence/evaluating', jsonBody('POST')).then((r) => handle<LicenceStatusResponse>(r)),
   snoozeLicenceReminder: () => fetch('/api/licence/later', jsonBody('POST')).then((r) => handle<LicenceStatusResponse>(r)),
-  // The team policy (docs/TEAM-POLICY.md): DB only; each repo's `.ensemble/policy.json` as sync read it.
-  teamPolicy: (workspaceId: number) => get<TeamPolicyResponse>(`/api/team-policy?${workspaceParam(workspaceId)}`),
-  // When repositories' policies differ: the repo whose policy the workspace applies (null = the strictest).
-  setTeamPolicyClash: (workspaceId: number, repoId: number | null) =>
-    fetch(`/api/team-policy/clash?${workspaceParam(workspaceId)}`, jsonBody('PUT', { repoId } satisfies TeamPolicyClashChoiceBody)).then((r) =>
-      handle<TeamPolicyResponse>(r),
-    ),
-  // Make this repo the team rules and accept THIS file (its hash): its changes are written at once. 409 when the
-  // file changed since it was read here (refetch and show the new changes), 403 without a licence key.
-  acceptTeamPolicy: (workspaceId: number, body: TeamPolicyAcceptBody) =>
-    fetch(`/api/team-policy/accept?${workspaceParam(workspaceId)}`, jsonBody('POST', body)).then((r) => handle<TeamPolicyResponse>(r)),
-  // A version-2 `.ensemble/policy.json` built from this workspace's shareable settings (DB only; fetched on a press).
-  exportTeamPolicy: (workspaceId: number) => get<TeamPolicyExportResponse>(`/api/team-policy/export?${workspaceParam(workspaceId)}`),
+  // THE TEAM CONFIG (docs/TEAM-CONFIG.md): a workspace defined by a file on GitHub the reader links.
+  teamConfig: (workspaceId: number) => get<TeamConfigResponse>(`/api/team-config?${workspaceParam(workspaceId)}`),
+  // Every workspace still loading repositories (the toast). DB only.
+  teamConfigLoading: () => get<TeamConfigLoadingResponse>('/api/team-config/loading'),
+  // Reads the file from GitHub. An invalid file throws a `TeamConfigFileError` listing every problem.
+  previewTeamConfig: async (body: TeamConfigPreviewBody) => {
+    const r = await fetch('/api/team-config/preview', jsonBody('POST', body));
+    if (!r.ok) {
+      const b = (await r.clone().json().catch(() => ({}))) as { errors?: unknown };
+      if (Array.isArray(b.errors)) {
+        const err = await handle<never>(r).catch((e: unknown) => e as ApiError);
+        throw new TeamConfigFileError(err.status, err.message, b.errors.filter((x): x is string => typeof x === 'string'));
+      }
+    }
+    return handle<TeamConfigPreviewResponse>(r);
+  },
+  // 409 when the file changed since the preview (preview again).
+  applyTeamConfig: (body: TeamConfigApplyBody) =>
+    fetch('/api/team-config/apply', jsonBody('POST', body)).then((r) => handle<TeamConfigApplyResponse>(r)),
+  acceptTeamConfig: (workspaceId: number, body: TeamConfigAcceptBody) =>
+    fetch(`/api/team-config/accept?${workspaceParam(workspaceId)}`, jsonBody('POST', body)).then((r) => handle<TeamConfigApplyResponse>(r)),
+  checkTeamConfig: (workspaceId: number) =>
+    fetch(`/api/team-config/check?${workspaceParam(workspaceId)}`, jsonBody('POST')).then((r) => handle<TeamConfigResponse>(r)),
+  retryTeamConfig: (workspaceId: number) =>
+    fetch(`/api/team-config/retry?${workspaceParam(workspaceId)}`, jsonBody('POST')).then((r) => handle<TeamConfigResponse>(r)),
+  moveTeamConfigRepo: (workspaceId: number, repoId: number) =>
+    fetch(`/api/team-config/move?${workspaceParam(workspaceId)}`, jsonBody('POST', { repoId })).then((r) => handle<TeamConfigResponse>(r)),
+  unlinkTeamConfig: (workspaceId: number) =>
+    fetch(`/api/team-config?${workspaceParam(workspaceId)}`, jsonBody('DELETE')).then((r) => handle<TeamConfigResponse>(r)),
+  // The workspace as a team config file (DB only; fetched on a press).
+  exportTeamConfig: (workspaceId: number) => get<TeamConfigExportResponse>(`/api/team-config/export?${workspaceParam(workspaceId)}`),
   // THE AI PROVIDER CHOICE (Settings → AI; backend api/routes/ai-provider.ts). 409 while
   // LIMN_AI_PROVIDER is set (the environment decides). The read side is `/api/me` (`ai.provider`,
   // `ai.providerSetting`): invalidate `['me']` after a write.

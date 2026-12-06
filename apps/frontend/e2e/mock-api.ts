@@ -1,8 +1,9 @@
 import type { Page, Route } from '@playwright/test';
 import type {
   LicenceStatusResponse,
-  TeamPolicyExportResponse,
-  TeamPolicyResponse,
+  TeamConfigExportResponse,
+  TeamConfigLoadingResponse,
+  TeamConfigResponse,
   AskablePeopleResponse,
   StoryChatListResponse,
   StoryChatLive,
@@ -2247,27 +2248,8 @@ const LICENCE_STATUS: LicenceStatusResponse = {
   users: { count: 1, owner: null },
   reminder: { show: false, reason: null, evaluationEndsAt: null, canEvaluate: true },
 };
-// Settings → Team policy (GET /api/team-policy): one repo with a policy, not applied (no key).
-const TEAM_POLICY: TeamPolicyResponse = {
-  workspaceId: 1,
-  applied: false,
-  notAppliedReason: 'no_licence',
-  repos: [
-    {
-      repoId: 1,
-      repo: 'acme/web',
-      state: 'ok',
-      policy: { version: 2, automation: { auto_push: false }, ai: { approve: false }, review: {}, dependencies: { switches: {} }, relatedRepos: {}, tracker: null },
-      rules: ['Nothing is pushed automatically.', 'An AI review never approves; an approval is posted as a comment.'],
-      errors: [],
-      commitOid: 'a1b2c3d4e5f6',
-      readAt: '2026-11-24T10:00:00.000Z',
-      fileHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-      hasSettings: false,
-    },
-  ],
-  clash: { repoId: null, repo: null, usable: true },
-};
+// Settings → Team config (GET /api/team-config): no link yet, no licence key.
+const TEAM_CONFIG: TeamConfigResponse = { workspaceId: 1, licensed: false, config: null };
 // Settings → AI → Disk space (GET /api/storage/clones): two repositories cloned, no checkouts left.
 const CLONE_STORAGE: CloneStorageResponse = {
   cloneBytes: 412 * 1024 * 1024,
@@ -2778,9 +2760,11 @@ export async function installMockApi(
       }
       if (path.endsWith('/api/storage/clones')) return json(route, CLONE_STORAGE);
       if (path.endsWith('/api/licence')) return json(route, LICENCE_STATUS);
-      if (path.endsWith('/api/team-policy')) return json(route, TEAM_POLICY);
-      if (path.endsWith('/api/team-policy/export')) {
-        return json(route, { workspaceId: 1, json: '{\n  "version": 2\n}\n' } satisfies TeamPolicyExportResponse);
+      if (path.endsWith('/api/team-config')) return json(route, TEAM_CONFIG);
+      // Boot-time: the toast's one read. Nothing loading.
+      if (path.endsWith('/api/team-config/loading')) return json(route, { workspaces: [] } satisfies TeamConfigLoadingResponse);
+      if (path.endsWith('/api/team-config/export')) {
+        return json(route, { workspaceId: 1, json: '{\n  "version": 2\n}\n' } satisfies TeamConfigExportResponse);
       }
       // The one-time AI runtime download streams `AiRuntimeInstallEvent` SSE frames; one `done`
       // frame is a complete, successful install.

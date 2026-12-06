@@ -2533,35 +2533,34 @@ check(
   );
 }
 
-// ── TEAM POLICY: THE WORKSPACE'S CHOICE WHEN POLICIES DIFFER (db/team-policy.ts) ──────────
-// PUT /api/team-policy/clash carries a repo id in its BODY: another tenant's repo, or another tenant's
-// workspace, must be refused. Non-vacuous: A choosing A's own repo in A's workspace succeeds.
+// ── TEAM CONFIG (team-config/service.ts; migration 0223) ─────────────────────────────────────
+// One row per (account, workspace), guarded by the named composite FK onto workspaces (id, account_id). Every
+// route resolves `?workspace=` through `resolveWorkspaceScope`; the service functions take the id, so each must
+// refuse another tenant's workspace itself. Non-vacuous: A's own row reads, and survives B's unlink.
 {
-  const tp = await import('../src/db/team-policy.js');
+  const svc = await import('../src/team-config/service.js');
+  const { readTeamConfigOfWorkspace } = await import('../src/team-config/settings.js');
+  const { buildAgentContext } = await import('../src/review/agent-context.js');
+  const quiet = { info() {}, warn() {}, error() {}, debug() {}, child() { return quiet; } };
   const wsA = await q.resolveWorkspaceScope(1, null);
-  const wsB = await q.resolveWorkspaceScope(2, null);
-  check('setWorkspaceClashChoice(A, A’s workspace, A’s repo) is allowed', (await tp.setWorkspaceClashChoice(1, wsA.workspaceId, A.repoId)) === true);
-  check('setWorkspaceClashChoice(A, A’s workspace, B’s repo) refuses (IDOR blocked)', (await tp.setWorkspaceClashChoice(1, wsA.workspaceId, B.repoId)) === false);
-  check('setWorkspaceClashChoice(B, A’s workspace, A’s repo) refuses (IDOR blocked)', (await tp.setWorkspaceClashChoice(2, wsA.workspaceId, A.repoId)) === false);
-  check('workspaceClashChoice(B, A’s workspace) reads nothing', (await tp.workspaceClashChoice(2, wsA.workspaceId)) === null);
-  check('workspaceClashChoice(B, B’s workspace) is not A’s choice', (await tp.workspaceClashChoice(2, wsB.workspaceId)) !== A.repoId);
-  // ACCEPTANCES (migration 0222): keyed (account, repo, file hash); the repo id arrives in a BODY, so the named
-  // composite FK must refuse B accepting A's repo. Non-vacuous: A accepting its own repo is recorded.
-  const hash = tp.teamPolicyFileHash('{"version": 2}');
-  await tp.recordTeamPolicyAcceptance(1, A.repoId, hash);
-  check('teamPolicyAccepted(A, A’s repo) after A accepts', (await tp.teamPolicyAccepted(1, A.repoId, hash)) === true);
-  check('teamPolicyAccepted(B, A’s repo) reads nothing', (await tp.teamPolicyAccepted(2, A.repoId, hash)) === false);
-  let crossAccept = false;
+  const t = schema.workspaceTeamConfigs;
+  const cols = { url: 'https://github.com/a/b/blob/main/team.json', owner: 'a', repo: 'b', ref: 'main', refKind: 'branch', path: 'team.json' };
+  await db.insert(t).values({ accountId: 1, workspaceId: wsA.workspaceId, ...cols, appliedText: '{"version":2,"workspace":{"name":"A","repos":[]}}' }).execute();
+  check('configRow(A, A’s workspace) reads A’s link', (await svc.configRow(1, wsA.workspaceId))?.owner === 'a');
+  check('configRow(B, A’s workspace) reads nothing', (await svc.configRow(2, wsA.workspaceId)) === null);
+  check('unlinkTeamConfig(B, A’s workspace) deletes nothing', (await svc.unlinkTeamConfig(2, wsA.workspaceId)) === false && (await svc.configRow(1, wsA.workspaceId)) != null);
+  check('moveRepoHere(B, A’s workspace, A’s repo) refuses', (await svc.moveRepoHere(2, wsA.workspaceId, A.repoId)) === false);
+  check('teamConfigState(B, A’s workspace) shows no link', (await svc.teamConfigState(2, wsA.workspaceId)).config === null);
+  check('readTeamConfigOfWorkspace(B, A’s workspace) exports nothing', (await readTeamConfigOfWorkspace(buildAgentContext(quiet as any), 2, wsA.workspaceId)) === null);
+  let cross = false;
   try {
-    await tp.recordTeamPolicyAcceptance(2, A.repoId, hash);
-    crossAccept = true;
+    await db.insert(t).values({ accountId: 2, workspaceId: wsA.workspaceId, ...cols }).execute();
+    cross = true;
   } catch {
-    crossAccept = false;
+    cross = false;
   }
-  check('recordTeamPolicyAcceptance(B, A’s repo) is refused by the composite FK', !crossAccept);
-  check('acceptedTeamRules(B, A’s workspace) reads nothing', (await tp.acceptedTeamRules(2, wsA.workspaceId)) === null);
-  await db.delete(schema.teamPolicyAcceptances).where(eq(schema.teamPolicyAcceptances.repoId, A.repoId)).execute();
-  await tp.setWorkspaceClashChoice(1, wsA.workspaceId, null);
+  check('a team config row (B, A’s workspace) is refused by the composite FK', !cross);
+  await db.delete(t).where(eq(t.workspaceId, wsA.workspaceId)).execute();
 }
 
 // ── DEPENDENCY AUTO-MERGE (merge/dependency-policy.ts) ──────────────────────────

@@ -2,7 +2,6 @@ import { runHasOpenPoints, withoutUnbackedOpenPoints } from './open-point-prose.
 import {
   aiRunProvider,
   CLAUDE_REVIEW_MAX_TICKETS,
-  policyAllowsAutomation,
   TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW,
   type ActiveReview,
   type ClaudeReviewModel,
@@ -118,7 +117,7 @@ import { openPointsForPrompt, reconcileOpenPoints, type OpenPointsPlan } from '.
 import { cleanPushSummary, planPushes, previousFullReviewHead } from './push-summary.js';
 import { bindAutoFixQueueFacts } from '../../coding/ai-fix/auto-fix-queue.js';
 import { automationAllowedForPr } from '../../db/external-repos.js';
-import { effectivePrTeamPolicy, teamEffortForPr } from '../../db/team-policy.js';
+import { workspaceReviewEffortForPr } from '../../db/workspace-effort.js';
 
 // The Claude Review queue/concurrency/SSE manager (CORE, free, local-only) — the analog of the
 // AI-Fix manager. It owns the product pipeline (prepare → route → prompt → run → persist), calling
@@ -644,10 +643,6 @@ async function startAutoItem(a: AutoItem): Promise<void> {
     });
   };
   try {
-    // THE TEAM POLICY (docs/TEAM-POLICY.md): `"auto_review": false` drops every item of the AUTO LANE
-    // for this repo's PRs — the tick, "Run auto reviews now", a retry — with no row and no skip line.
-    // A reader's Review press on the PR (`startReview`) is not this lane and still runs.
-    if (!policyAllowsAutomation(await effectivePrTeamPolicy(accountId, prId, ctx), 'auto_review')) return;
     // AI went away since the sweep (runtime removed, signed out): drop the item BEFORE its row
     // exists, or the PR's one automatic review is spent on a failure (ai-ready.ts).
     if (!agenticRunReady(ctx, 'review', singleReviewProvider(ctx))) {
@@ -1644,9 +1639,8 @@ async function runPipeline(
   // The diff-only summaries, and what GitHub was searched for when nothing turned up (lookups only).
   const prompt = `${basePrompt}${peerSummarySection(summaries, nonce)}${lookup != null ? peerSearchNote(peerPlan.searched) : ''}`;
 
-  // THE TEAM POLICY'S REVIEW EFFORT (docs/TEAM-POLICY.md): the repo's file may lower it, the accepted team rules
-  // may raise it. Null = the reader's setting, exactly as before.
-  const teamEffort = await teamEffortForPr(item.accountId, item.prId, ctx);
+  // THE WORKSPACE'S REVIEW EFFORT (db/workspace-effort.ts): null = the reader's setting, exactly as before.
+  const workspaceEffort = await workspaceReviewEffortForPr(ctx, item.accountId, item.prId);
   const res = await withWorktreeOwner({ kind: 'review', accountId: item.accountId, prId: item.prId, runId: reviewId }, () => ctx.review.runReview({
     owner: prCtx.owner,
     name: prCtx.name,
@@ -1662,7 +1656,7 @@ async function runPipeline(
     specialists,
     peers: peers.map(runPeerOf),
     ...(lookup != null ? { lookups: lookup } : {}),
-    ...(teamEffort != null ? { teamEffort } : {}),
+    ...(workspaceEffort != null ? { workspaceEffort } : {}),
     ...(docs != null ? { docsDir: docs.dir } : {}),
     ...(openPointsPlan != null ? { openPoints: true } : {}),
     ...(pushes != null ? { pushSummary: true } : {}),

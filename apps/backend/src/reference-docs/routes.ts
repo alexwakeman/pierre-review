@@ -145,7 +145,7 @@ export function uploadFileName(raw: unknown): string | null {
 const titleFromName = (name: string): string =>
   name.replace(/\.[a-z0-9]{1,8}$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Document';
 
-const titleFromUrl = (u: URL): string => {
+export const titleFromUrl = (u: URL): string => {
   let path = u.pathname;
   try {
     path = decodeURIComponent(path); // a malformed escape (`%zz`) keeps the raw path
@@ -158,7 +158,7 @@ const titleFromUrl = (u: URL): string => {
 };
 
 /** Insert a row with a slug unique in the workspace (one retry for a concurrent add of the same name). */
-async function insertWithSlug(base: Omit<NewDoc, 'slug'>): Promise<Awaited<ReturnType<typeof insertDocRow>>> {
+export async function insertWithSlug(base: Omit<NewDoc, 'slug'>): Promise<Awaited<ReturnType<typeof insertDocRow>>> {
   for (let attempt = 0; ; attempt++) {
     const slug = uniqueDocSlug(base.title, await takenSlugs(base.accountId, base.workspaceId));
     try {

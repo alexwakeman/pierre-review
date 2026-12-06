@@ -392,6 +392,53 @@ export async function ghRestGetContentRaw(
   return { status: res.status, ok: res.ok, text };
 }
 
+// REST GET a repo file's RAW contents at a ref, CONDITIONALLY (the team config's link: docs/TEAM-CONFIG.md).
+// Sends `If-None-Match` when an ETag is known: a 304 is free (no primary rate-limit cost). Never throws on a
+// status: the caller branches on it. A body over `maxBytes` is not returned (`tooLarge`). `rateLimited` as in
+// `ghRestGetConditional`.
+export async function ghRestGetContentConditional(
+  token: string,
+  owner: string,
+  repo: string,
+  path: string,
+  ref: string,
+  etag: string | null,
+  maxBytes: number,
+): Promise<{ status: number; etag: string | null; text: string | null; tooLarge: boolean; rateLimited?: { resumeAt: Date | null } }> {
+  const encPath = path.split('/').map(encodeURIComponent).join('/');
+  const res = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encPath}?ref=${encodeURIComponent(ref)}`,
+    {
+      method: 'GET',
+      headers: {
+        authorization: `token ${token}`,
+        accept: 'application/vnd.github.raw',
+        'x-github-api-version': '2022-11-28',
+        ...(etag ? { 'if-none-match': etag } : {}),
+      },
+    },
+  );
+  const newEtag = res.headers.get('etag');
+  if (res.status === 304) return { status: 304, etag: newEtag ?? etag, text: null, tooLarge: false };
+  const len = Number(res.headers.get('content-length') ?? '0');
+  if (res.ok && len > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    return { status: res.status, etag: newEtag, text: null, tooLarge: true };
+  }
+  const text = await res.text().catch(() => '');
+  if (res.status === 403 || res.status === 429) {
+    const headers: Record<string, string> = {};
+    for (const h of ['retry-after', 'x-ratelimit-reset', 'x-ratelimit-remaining']) {
+      const v = res.headers.get(h);
+      if (v != null) headers[h] = v;
+    }
+    const rl = isRateLimitError({ status: res.status, message: text, headers });
+    if (rl.limited) return { status: res.status, etag: newEtag, text: null, tooLarge: false, rateLimited: { resumeAt: rl.resumeAt } };
+  }
+  if (res.ok && text.length > maxBytes) return { status: res.status, etag: newEtag, text: null, tooLarge: true };
+  return { status: res.status, etag: newEtag, text: res.ok ? text : null, tooLarge: false };
+}
+
 // REST GET in GitHub's raw `diff` media type (Accept: application/vnd.github.diff),
 // NOT throwing on a non-2xx — returns the status + body so the caller can branch. GitHub
 // caps this media type at 20,000 lines and 406s past it (a huge PR), which the caller

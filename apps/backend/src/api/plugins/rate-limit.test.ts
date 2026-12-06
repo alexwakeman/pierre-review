@@ -88,6 +88,20 @@ describe('tierFor — AI generation', () => {
 
 // The ticket review: one family, three costs. Only the start spends model money; the batched
 // states read is a POST only because it carries a list; posting an item is one GitHub write.
+describe('tierFor — team config', () => {
+  it('puts the GitHub reads on search, the repo loads on sync and the rest on read', () => {
+    expect(tierFor('POST', '/api/team-config/preview')).toEqual([TIERS.search, TIERS.read]);
+    expect(tierFor('POST', '/api/team-config/check')).toEqual([TIERS.search, TIERS.read]);
+    expect(tierFor('POST', '/api/team-config/apply')).toEqual([TIERS.sync]);
+    expect(tierFor('POST', '/api/team-config/accept')).toEqual([TIERS.sync]);
+    expect(tierFor('POST', '/api/team-config/retry')).toEqual([TIERS.sync]);
+    expect(tierFor('POST', '/api/team-config/move')).toEqual([TIERS.read]);
+    expect(tierFor('DELETE', '/api/team-config')).toEqual([TIERS.read]);
+    expect(tierFor('GET', '/api/team-config')).toEqual([TIERS.read]);
+    expect(tierFor('GET', '/api/team-config/export')).toEqual([TIERS.read]);
+  });
+});
+
 describe('tierFor — ticket review', () => {
   it('bills only the start as AI generation', () => {
     expect(tiers('POST', '/api/ticket-reviews')).toEqual(['ai', 'ai_hourly']);

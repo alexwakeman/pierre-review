@@ -66,7 +66,6 @@ import {
   type DependencyBot,
   type DependencyEcosystem,
   type WorkspaceDependencyAutomationResponse,
-  type TeamPolicyDependencySwitch,
 } from '@pierre-review/shared';
 import { db, schema } from '../db/client.js';
 import { onOff, recordWorkspaceSettingEvent } from '../db/workspace-setting-events.js';
@@ -133,7 +132,6 @@ import {
 import { dbDepsClaimLedger, ownRebaseLineAt, updateDepsClaimLine } from './deps-claim-ledger.js';
 import { limnOriginForPr, orReader } from '../db/limn-actions.js';
 import type { WriteOrigin } from '../github/write-origin.js';
-import { dependencyActionAllowedByPolicy } from '../db/team-policy.js';
 
 const {
   autoMergePolicySkips,
@@ -602,21 +600,6 @@ export interface ActionClaim {
  * done before, never again); (3) post our pending line and re-read — a teammate who won the race ⇒
  * our claim becomes their skip. null ⇒ do nothing. Never throws for GitHub (it acts unmarked).
  */
-/** The team policy's dependency switch (version 2) an action belongs to. */
-function policySwitchOfAction(action: ClaimAction): TeamPolicyDependencySwitch {
-  switch (action) {
-    case 'approve':
-      return 'auto_approve';
-    case 'rebase_request':
-    case 'ai_resolve':
-      return 'resolve_conflicts';
-    case 'ai_fix':
-      return 'ai_fix';
-    default:
-      return 'auto_merge';
-  }
-}
-
 export async function beginDependencyAction(
   c: ClaimCtx,
   pr: { id: number; accountId: number; owner: string; name: string; headSha: string },
@@ -625,9 +608,6 @@ export async function beginDependencyAction(
   opts: { ciGreen?: boolean } = {},
 ): Promise<ActionClaim | null> {
   if (depsHeldNow(pr.accountId, pr.id, pr.headSha, familyOfAction(action), now, action)) return null;
-  // THE TEAM POLICY (docs/TEAM-POLICY.md): the repo's policy may switch dependency automation off, or
-  // trust only some bots. Asked before any claim or write, so a refused PR leaves no row and no line.
-  if (!(await dependencyActionAllowedByPolicy(pr.accountId, pr.id, policySwitchOfAction(action)))) return null;
   const target = { accountId: pr.accountId, prId: pr.id, owner: pr.owner, name: pr.name, headSha: pr.headSha, action };
   const read = await readDepsClaim(target, c.log, now, opts);
   if (read.awaitingCi) {

@@ -19,15 +19,18 @@ no internals.
   related repositories set up. It looks on GitHub for a pull request with the same branch name, one this pull
   request links to, or one with the same ticket key, and it can open other pull requests and files while it
   works. It no longer calls such a pull request "not part of this review".
-- Settings → Team policy: a team policy file can now switch settings on and share them (auto review, posting,
-  the auto verdict, auto fix, dependency automation, review effort, related repositories and the tracker). Pick
-  the repository under "Team rules", read the changes and press Accept. A changed file asks again.
-- Settings → Team policy: "Export as team config" builds a policy file from your workspace's settings.
+- Settings → Team config: paste the link to a file on GitHub that defines a workspace (its name, its
+  repositories and its settings). Preview shows what changes, Apply creates or updates the workspace and adds
+  the repositories, and each repository's progress shows while it loads. Repositories in another workspace
+  move only when you tick them. The settings are starting settings: you can change any of them afterwards.
+  When the file changes, a change that switches something off applies at once, and any other change waits for
+  Accept. "Export this workspace" builds the file. Needs a licence key.
+- Settings → AI Review: "Review effort" for every review of the workspace's pull requests.
 
-### Changed
+### Removed
 
-- Team policy files now use `"version": 2`. Files with `"version": 1` still work.
-- Settings → Team policy: "When repositories' rules differ" is now "Team rules".
+- Team policy: Ensemble no longer reads `.ensemble/policy.json` from each repository. Load a team config from
+  its link instead. A `"version": 1` policy file still loads from a link.
 
 ## [1.0.89] - 2026-12-05
 

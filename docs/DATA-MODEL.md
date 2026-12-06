@@ -1035,15 +1035,19 @@ values; ONE reader/writer `db/release-settings.ts`, validated by shared `validat
   `refused` row holds no name, so a later press is a new claim on a new row.
 - **`release_ticket_comments`** — one row per `(release, ticket_key)`: `tracker_kind`, `state`
   (`pending`→`claimed`→`posted`|`failed`|`skipped`), `comment_id`, `error`, `claimed_at`, `posted_at`.
-- **`workspace_policy_choices`** (migration `0221`; docs/TEAM-POLICY.md § Different rules) — one row per
-  `(account_id, workspace_id)`: `clash_repo_id`, the repo whose rules are ADDED to the strictest rule when
-  the repos a piece of work spans have different policies (it only tightens). No row = nothing added. Composite FKs to `workspaces` and `repos`
-  (cascade). ONE writer `setWorkspaceClashChoice` (member repos only). Erased and exported.
-- **`repo_team_policies`** (migration `0220`; docs/TEAM-POLICY.md) — one row per `(account_id, repo_id)`:
-  the repo's `.ensemble/policy.json` as the default-branch snapshot read it — `policy_json` (shared
-  `TeamPolicy`, null when invalid), `errors_json`, `commit_oid`, `read_at`. Composite FK to `repos` (cascade).
-  ONE writer `recordRepoTeamPolicy` (⚠ deleted only on GitHub's positive "no file"); every enforcement point
-  reads `effectiveRepoTeamPolicy` (null without a licence key or evaluation). Erased and exported.
+- **`workspace_team_configs`** (migration `0223`; docs/TEAM-CONFIG.md) — one row per `(account_id,
+  workspace_id)`: the GitHub file that defines the workspace (`url`, `owner`, `repo`, `ref`, `ref_kind`
+  `branch`·`tag`·`commit`, `path`), the version APPLIED (`applied_hash`, `applied_at`, `applied_text`), the latest
+  read (`seen_hash`, `seen_text`, `check_error`, `checked_at`, `etag`) and `auto_applied_hash` (the seen version
+  whose switch-offs were applied once). Changes are listed against `applied_text`, never against the current
+  settings. Composite FK to `workspaces` (cascade). Written only by `team-config/service.ts`. Erased and exported.
+  Never a token: the file is read with the reader's `gh` login.
+- **`workspaces.review_effort`** (migration `0223`) — the workspace's review effort (`AiEffort`; NULL = each
+  reader's Settings → AI level; `REVIEW_EFFORT` still wins). ONE writer `setWorkspaceAutoReview`; ONE reader
+  `db/workspace-effort.ts`. Never which agent runs.
+- **`team_policy_acceptances`** (`0222`), **`workspace_policy_choices`** (`0221`), **`repo_team_policies`**
+  (`0220`, + `file_hash`) — ⚠ DORMANT since 2026-12-06: the per-repository team policy (`.ensemble/policy.json`
+  read during sync) was replaced by the team config. Never read or written; kept, still erased.
 - **`release_blocker_reports`** (migration `0217`) — ⚠ DORMANT since 2026-12-04 ("Explain what's blocking"
   was removed: nothing reads or writes it; kept, still erased). One row per `(account_id, workspace_id)`: the last
   "Explain what's blocking" report (`report_json`: headline, steps, repos, dropped), `input_hash` (sha256 of

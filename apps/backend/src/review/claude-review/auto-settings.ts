@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { and, eq } from 'drizzle-orm';
 import {
+  AI_EFFORTS,
   AUTO_FIX_DEFAULT_AUTO_PUSH,
   AUTO_FIX_DEFAULT_INCLUDE,
   AUTO_POST_DEFAULT_APPROVE_IMPACT,
@@ -8,8 +9,7 @@ import {
   AUTO_POST_DEFAULT_KINDS,
   AUTO_POST_DEFAULT_RESOLVE_OWN_PRS,
   AUTO_POST_DEFAULT_SCOPE,
-  policyAllowsAiApproval,
-  policyAllowsAutomation,
+  type AiEffort,
   type ApproveLeftovers,
   type AutoApproveImpact,
   type AutoFixInclude,
@@ -37,7 +37,6 @@ import {
 } from './auto-verdict.js';
 import { onOff, writeSettingEvent } from '../../db/setting-event-write.js';
 import { repoModeOf } from '../../db/external-repos.js';
-import { effectivePrTeamPolicy } from '../../db/team-policy.js';
 
 // AUTO CLAUDE REVIEW — THE PER-WORKSPACE SWITCH (CORE since migration 0074 / pg 0061; it lived on
 // the plugin's `pro_workspace_settings` until Claude Review left the plugin, and plugin migration
@@ -101,6 +100,9 @@ import { effectivePrTeamPolicy } from '../../db/team-policy.js';
 // in the writer. Independent of `auto_review_enabled`. Off stops only the automatic draw; the
 // Draw / Redraw button still works. Read by the trigger through `diagramsSwitchedOnForPr`
 // (review/diagrams/persist.ts).
+
+/** A stored effort word, or null (an unknown word reads as "the reader's level"). */
+const effortOf = (v: unknown): AiEffort | null => (typeof v === 'string' && (AI_EFFORTS as readonly string[]).includes(v) ? (v as AiEffort) : null);
 
 const AUTO_POST_KIND_KEYS = Object.keys(AUTO_POST_DEFAULT_KINDS) as Array<keyof AutoPostKinds>;
 export const APPROVE_IMPACT_KEYS = Object.keys(AUTO_POST_DEFAULT_APPROVE_IMPACT) as Array<keyof AutoApproveImpact>;
@@ -200,6 +202,8 @@ interface AutoRow {
   autoDiagramsEnabled: boolean | null;
   // Story checks read every repository (migration 0211): NULL = on.
   storyCheckAllRepos?: boolean | null;
+  // The workspace's review effort (migration 0223): NULL = the reader's level.
+  reviewEffort?: string | null;
   autoPostEnabled: boolean | null;
   autoPostSettings: StoredAutoPostSettings | null;
   autoFixSettings: StoredAutoFixSettings | null;
@@ -217,6 +221,7 @@ export function autoReviewOf(row: AutoRow | null): WorkspaceAutoReviewSettings {
     autoDiagramsEnabled: row?.autoDiagramsEnabled !== false,
     // ON unless explicitly switched off (0211).
     storyCheckAllRepos: row?.storyCheckAllRepos !== false,
+    reviewEffort: effortOf(row?.reviewEffort),
     autoReviewProviders: resolveAutoReviewProviders(row?.providers),
     pairStrictness: resolvePairStrictness(row?.pairStrictness),
     autoPost: resolveAutoPostSettings(row?.autoPostEnabled, row?.autoPostSettings, row?.approveLeftovers),
@@ -240,8 +245,6 @@ export async function readWorkspaceAutoPostForPr(
   // Is AUTO REVIEW on for this workspace? Auto-posting is ON by default, so a caller that may act on a
   // PR outside the workspace that started the run (a ticket review's member PRs) checks this too.
   autoReviewOn: boolean;
-  // The repo's TEAM POLICY forbids an AI approval (`verdictGate` holds APPROVE as COMMENT).
-  policyNoApprove: boolean;
 } | null> {
   const { workspaces: w, workspaceRepos: wr, pullRequests: prs } = ctx.schema;
   const rows = (await ctx.db
@@ -275,24 +278,11 @@ export async function readWorkspaceAutoPostForPr(
   // ticket review's post all read these switches, so all of them read OFF here. A "Review and post"
   // press needs no switch (the press is the consent) and still posts — as COMMENT.
   const external = repoModeOf(r.repoMode) === 'external';
-  // THE TEAM POLICY'S RESTRICTIONS (db/team-policy.ts; docs/TEAM-POLICY.md): they can only switch these OFF, the same
-  // way as an external repo. `auto_post: false` stops automatic posts (a "Review and post" press still
-  // posts: the press is the consent); `auto_resolve: false` stops Ensemble resolving threads; an AI
-  // approval is held by `verdictGate`; `auto_review: false` reads auto review off for the callers here.
-  const policy = await effectivePrTeamPolicy(accountId, prId, ctx);
-  const policed = {
-    ...settings,
-    ...(policyAllowsAutomation(policy, 'auto_post') ? {} : { enabled: false }),
-    ...(policyAllowsAutomation(policy, 'auto_resolve') ? {} : { resolveOwnPrs: false }),
-    // Version 2: `auto_verdict: false` keeps every automatic post a COMMENT.
-    ...(policyAllowsAutomation(policy, 'auto_verdict') ? {} : { autoVerdict: false }),
-  };
   return {
     workspaceId: r.workspaceId,
-    settings: external ? { ...policed, enabled: false, autoVerdict: false, resolveOwnPrs: false } : policed,
+    settings: external ? { ...settings, enabled: false, autoVerdict: false, resolveOwnPrs: false } : settings,
     pairStrictness: resolvePairStrictness(r.pairStrictness),
-    autoReviewOn: !external && r.autoReviewOn === true && policyAllowsAutomation(policy, 'auto_review'),
-    policyNoApprove: !policyAllowsAiApproval(policy),
+    autoReviewOn: !external && r.autoReviewOn === true,
   };
 }
 
@@ -362,14 +352,11 @@ export async function readWorkspaceAutoFixSettingsForPr(
     .execute()) as Array<{ workspaceId: number; on: boolean | null; stored: StoredAutoFixSettings | null; repoMode?: string | null }>;
   const r = rows[0];
   if (!r) return null;
-  // EXTERNAL REPOS (db/external-repos.ts): never an auto fix there. THE TEAM POLICY may switch auto fix
-  // and the automatic push off for this repo (docs/TEAM-POLICY.md).
-  const policy = await effectivePrTeamPolicy(accountId, prId, ctx);
-  const settings = resolveAutoFixSettings(r.stored);
+  // EXTERNAL REPOS (db/external-repos.ts): never an auto fix there.
   return {
     workspaceId: r.workspaceId,
-    enabled: r.on === true && repoModeOf(r.repoMode) !== 'external' && policyAllowsAutomation(policy, 'auto_fix'),
-    settings: policyAllowsAutomation(policy, 'auto_push') ? settings : { ...settings, autoPush: false },
+    enabled: r.on === true && repoModeOf(r.repoMode) !== 'external',
+    settings: resolveAutoFixSettings(r.stored),
   };
 }
 
@@ -381,6 +368,7 @@ const autoCols = (w: AgentContext['schema'][string]) => ({
   autoFixEnabled: w.autoFixEnabled,
   autoDiagramsEnabled: w.autoDiagramsEnabled,
   storyCheckAllRepos: w.storyCheckAllRepos,
+  ...(w.reviewEffort ? { reviewEffort: w.reviewEffort } : {}),
   autoPostEnabled: w.autoPostEnabled,
   autoPostSettings: w.autoPostSettings,
   autoFixSettings: w.autoFixSettings,
@@ -435,7 +423,9 @@ export async function setWorkspaceAutoReview(
     autoFix,
     autoReviewProviders,
     pairStrictness,
+    reviewEffort,
   } = change;
+  const effortWas = effortOf(existing.reviewEffort);
   const wasOn = existing.enabled === true && toMs(existing.enabledAt) != null;
   let review: Pick<AutoRow, 'enabled' | 'enabledAt'>;
   if (enabled === undefined || (enabled && wasOn)) review = existing;
@@ -508,6 +498,7 @@ export async function setWorkspaceAutoReview(
     autoDiagramsEnabled: diagrams,
     // NULL stays NULL until someone changes it (overrides only).
     storyCheckAllRepos: storyCheckAllRepos !== undefined && storyCheckAllRepos !== allReposWas ? storyCheckAllRepos : (existing.storyCheckAllRepos ?? null),
+    reviewEffort: reviewEffort !== undefined ? reviewEffort : effortWas,
     autoPostEnabled: postAfter.enabled,
     autoPostSettings: postOverrides,
     autoFixSettings: fixOverrides,
@@ -525,6 +516,9 @@ export async function setWorkspaceAutoReview(
   }
   if (storyCheckAllRepos !== undefined && storyCheckAllRepos !== allReposWas) {
     set.storyCheckAllRepos = allRepos;
+  }
+  if (reviewEffort !== undefined && reviewEffort !== effortWas) {
+    set.reviewEffort = reviewEffort;
   }
   if (autoReviewProviders !== undefined && providers !== providersWas) {
     set.autoReviewProviders = storedAutoReviewProviders(providers);
@@ -576,6 +570,9 @@ function settingChanges(
   }
   if ('autoDiagramsEnabled' in set) {
     out.push(['auto_review', `Design diagrams after each review ${onOff(next.autoDiagramsEnabled !== false)}`]);
+  }
+  if ('reviewEffort' in set) {
+    out.push(['auto_review', next.reviewEffort == null ? 'Review effort follows each person’s setting' : `Review effort ${next.reviewEffort}`]);
   }
   if ('storyCheckAllRepos' in set) {
     out.push(['auto_review', `Story checks read every repository ${onOff(next.storyCheckAllRepos !== false)}`]);
@@ -748,6 +745,7 @@ export function registerAutoReviewSettingsRoutes(app: FastifyInstance, ctx: Agen
             autoFixEnabled: { type: 'boolean' },
             autoDiagramsEnabled: { type: 'boolean' },
             storyCheckAllRepos: { type: 'boolean' },
+            reviewEffort: { type: ['string', 'null'], enum: [...AI_EFFORTS, null] },
             autoReviewProviders: { type: 'string', enum: ['default', 'both'] },
             pairStrictness: { type: 'string', enum: ['strict', 'relaxed'] },
             autoPost: {

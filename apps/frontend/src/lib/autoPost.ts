@@ -128,7 +128,7 @@ export function autoVerdictLine(
         ? `${verb}: ${v.impact[0]!.toUpperCase()}${v.impact.slice(1)} impact.`
         : `${verb}: impact unknown.`;
     case 'team_policy':
-      return `${verb}: the repository’s team policy does not let an AI review approve.`;
+      return `${verb}: the repository’s team policy did not let an AI review approve.`;
     case 'refused':
       return a.status === 'posted' || a.status === 'partial'
         ? `${verb}: GitHub refused it, so the comments were posted on their own.`

@@ -405,8 +405,9 @@ export function heldReasonText(v: Pick<ClaudeAutoVerdictRecord, 'heldReason' | '
     }
     case 'refused':
       return sentence('GitHub refused it.');
+    // A stored record from the removed per-repo team policy (2026-11-24 → 2026-12-06; docs/TEAM-CONFIG.md replaced it).
     case 'team_policy':
-      return sentence('the repository’s team policy does not let an AI review approve.');
+      return sentence('the repository’s team policy did not let an AI review approve.');
     default:
       return null;
   }

@@ -51,6 +51,11 @@ export default function Page(): JSX.Element {
           To delete one, choose <Ui>Delete workspace</Ui> and confirm. Its repositories move to Default.
         </li>
       </Steps>
+      <p>
+        A team can also share one workspace as a file on GitHub. Paste its link in <Ui>Settings → Team config</Ui>, and
+        Ensemble creates the workspace with its repositories and settings. See{' '}
+        <DocLink to="settings/team-config">Team config</DocLink>.
+      </p>
 
       <H2 id="move-a-repository">Add, move and remove repositories</H2>
       <p>

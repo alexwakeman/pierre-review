@@ -5,7 +5,6 @@ import type {
 } from 'fastify';
 import type {
   AiEffort,
-  TeamEffort,
   BotWindowKind,
   CheckLogsResponse,
   ClaudeFindingSeverity,
@@ -393,10 +392,10 @@ export interface RunReviewArgs {
   // used in place of Settings → AI → Review's level (a diff-only run one step lower, as the setting). A set
   // REVIEW_EFFORT still wins. Absent ⇒ exactly as before. Core-only.
   effort?: AiEffort;
-  // THE TEAM POLICY'S REVIEW EFFORT for this PR (docs/TEAM-POLICY.md, shared `teamEffortLevel`): the PR's repo's
-  // file may LOWER the run's level (at once); the workspace's accepted team rules may RAISE it. `effort` above
-  // wins over it; REVIEW_EFFORT wins over both. Absent ⇒ exactly as before. Core-only.
-  teamEffort?: TeamEffort;
+  // THE WORKSPACE'S REVIEW EFFORT (`workspaces.review_effort`, migration 0223; set in Settings → AI Review or by a
+  // team config): used in place of Settings → AI → Review's level for this workspace's PRs. `effort` above wins
+  // over it; REVIEW_EFFORT wins over both. Absent ⇒ exactly as before. Core-only.
+  workspaceEffort?: AiEffort;
   // Asked before EACH specialist starts on a CODEX deep review, where Limn runs them as separate runs
   // (ai/codex/specialists.ts `allowStart`; the manager passes the spend-budget gate for an automatic
   // review). Claude's specialists are sub-agents of the one run and never ask it. Core-only.

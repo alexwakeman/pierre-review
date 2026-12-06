@@ -7,7 +7,9 @@ import {
   AUTO_POST_DEFAULT_KINDS,
   AUTO_POST_DEFAULT_SCOPE,
   STORY_CHECK_OUTSIDE_REPOS_MAX,
+  AI_EFFORTS,
   aiProviderName,
+  type AiEffort,
   type ApproveLeftovers,
   type AutoApproveImpact,
   type AutoFixInclude,
@@ -33,7 +35,6 @@ import { SaveState, useAutoSave } from './autosave.js';
 import { ScopePendingSection, useSettingsWorkspace } from './workspaceScope.js';
 import { Select } from '../ui/index.js';
 import { useSettingsModal } from '../../store/settingsModal.js';
-import { TeamPolicyNote } from './TeamPolicySection.js';
 
 /**
  * AUTO CLAUDE REVIEW for the currently-selected workspace — CORE, on the workspace row (migration
@@ -179,6 +180,13 @@ export function AutoReviewSection(): JSX.Element {
   // When Claude and Codex disagree (migration 0145): strict unless a stored 'relaxed' says otherwise.
   const storedStrictness: PairVerdictStrictness = stored?.pairStrictness === 'relaxed' ? 'relaxed' : 'strict';
   const [strictness, setStrictness] = useState<PairVerdictStrictness>(storedStrictness);
+  // THE WORKSPACE'S REVIEW EFFORT (migration 0223): every review of this workspace's PRs runs at it; 'each' =
+  // each person's own level (Settings → AI). A team config may set it. REVIEW_EFFORT still wins.
+  const storedEffort: AiEffort | 'each' = stored?.reviewEffort ?? 'each';
+  const [effort, setEffort] = useState<AiEffort | 'each'>(storedEffort);
+  useEffect(() => {
+    setEffort(storedEffort);
+  }, [workspaceId, storedEffort]);
   const openSettings = useSettingsModal((st) => st.openSettings);
   const storedPost = stored?.autoPost ?? null;
   // Posting and the auto verdict: ON unless switched off (2026-11-04).
@@ -273,6 +281,7 @@ export function AutoReviewSection(): JSX.Element {
       allRepos !== storedAllRepos ||
       providers !== storedProviders ||
       strictness !== storedStrictness ||
+      effort !== storedEffort ||
       postDirty ||
       fixSettingsDirty);
   // Only what changed, plus the two switches the route always takes.
@@ -283,6 +292,7 @@ export function AutoReviewSection(): JSX.Element {
     ...(allRepos !== storedAllRepos ? { storyCheckAllRepos: allRepos } : {}),
     ...(providers !== storedProviders ? { autoReviewProviders: providers } : {}),
     ...(strictness !== storedStrictness ? { pairStrictness: strictness } : {}),
+    ...(effort !== storedEffort ? { reviewEffort: effort === 'each' ? null : effort } : {}),
     ...(postDirty
       ? {
           autoPost: {
@@ -353,7 +363,6 @@ export function AutoReviewSection(): JSX.Element {
         </InfoButton>
       }
     >
-      {workspaceId != null && <TeamPolicyNote workspaceId={workspaceId} />}
       <label className="flex items-start gap-2 text-body">
         <CheckInput
           className="mt-0.5"
@@ -401,6 +410,28 @@ export function AutoReviewSection(): JSX.Element {
               “Only” runs one vendor: the default provider in Settings → AI, or, once Review is set up
               there, the first vendor that is on and signed in. Each vendor’s model and effort are there too.
             </p>
+          </InfoButton>
+        </div>
+        <div className="flex items-start gap-1" data-review-effort>
+          <div className="flex flex-wrap items-center gap-2 text-ui-ink">
+            <span className="font-medium">Review effort</span>
+            <Select
+              label="Review effort"
+              size="sm"
+              value={effort}
+              onChange={(v) => n(setEffort)(v)}
+              options={[
+                { value: 'each' as const, label: 'Each person’s setting' },
+                ...AI_EFFORTS.map((e) => ({ value: e, label: e })),
+              ]}
+            />
+          </div>
+          <InfoButton title="Review effort">
+            <p>
+              Every AI review of this workspace’s PRs runs at this effort, on Claude and on Codex, automatic or
+              started by hand. “Each person’s setting” uses the level in Settings → AI.
+            </p>
+            <p>A team config can set it. The REVIEW_EFFORT environment variable still wins.</p>
           </InfoButton>
         </div>
         {pairReady && (

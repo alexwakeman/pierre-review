@@ -11,8 +11,9 @@ for an organisation where no more than three people use Ensemble; a commercial l
    licensing. The one network step happens on the website, in the buyer's browser, when they choose.
 2. **A reminder, never a block.** The colleague count and the reminder block nothing: the reminder is
    a circle in the one toast cluster, and every choice on it quiets it.
-2a. **Organisation features need a key** (2026-11-24). Team policy (docs/TEAM-POLICY.md) is applied
-   only while the copy holds a VALID key or its one 30-day evaluation runs: `orgFeaturesUnlockedFor`
+2a. **Organisation features need a key** (2026-11-24). The team config (docs/TEAM-CONFIG.md; it
+   replaced team policy 2026-12-06) can be previewed, applied, accepted and checked only while the copy holds a
+   VALID key or its one 30-day evaluation runs; settings already applied stay when the key lapses: `orgFeaturesUnlockedFor`
    (licence/status.ts; cheap, no count) on the server, shared `orgFeaturesUnlocked` over a status.
    Team size does not matter (a small team asks for a free key). Nothing else is locked. The licence
    text (`LICENSE`) is unchanged: it governs who may use the software, not which features exist.

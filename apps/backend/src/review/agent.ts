@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { teamEffortLevel, TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW, type ClaudeFindingLens } from '@pierre-review/shared';
+import { TICKET_REVIEW_PEER_MAX_FOR_PR_REVIEW, type ClaudeFindingLens } from '@pierre-review/shared';
 import {
   claudeModelChoice,
   ranOn,
@@ -10,7 +10,7 @@ import {
   type ModelChoice,
 } from '../ai/provider.js';
 import { runCodexSpecialists } from '../ai/codex/specialists.js';
-import { aiEffortEnvSetting, defaultRunEffort, runEffortFor, surfaceEffortLevel } from '../ai/effort.js';
+import { aiEffortEnvSetting, runEffortFor, surfaceEffortLevel } from '../ai/effort.js';
 import { loadZod } from '../ai/runtime.js';
 import type { RunReviewArgs, RunReviewResult } from '../platform/contract.js';
 import { config } from '../config.js';
@@ -220,14 +220,9 @@ export async function runReview(args: RunReviewArgs): Promise<RunReviewResult> {
   // lower diff-only but never below Default's (diffOnlyEffortAt); Default = each provider's own depth (Claude medium, Codex by role). Read once, at
   // the start, and stored on the run (`ranOn.effort`) so its label says what it used.
   // A reader's level for THIS run (`args.effort`, a local branch review) stands in for the setting's.
-  // THE TEAM POLICY'S EFFORT (`args.teamEffort`, shared `teamEffortLevel`) next, from the reader's level (their
-  // setting, else Default's).
   const named = args.effort != null && aiEffortEnvSetting() == null ? args.effort : null;
-  const team =
-    named == null && args.teamEffort != null && aiEffortEnvSetting() == null
-      ? teamEffortLevel(surfaceEffortLevel('review', provider.id) ?? defaultRunEffort(provider.id, modelChoice.role, 'worktree'), args.teamEffort)
-      : null;
-  const oneRun = named ?? team;
+  // THE WORKSPACE'S LEVEL (`args.workspaceEffort`) next, before the reader's machine-wide setting.
+  const oneRun = named ?? (args.workspaceEffort != null && aiEffortEnvSetting() == null ? args.workspaceEffort : null);
   const level = oneRun ?? surfaceEffortLevel('review', provider.id);
   const levelEffort = runEffortFor(provider.id, modelChoice, mode, oneRun);
   const effort: string = override?.effort ?? levelEffort;

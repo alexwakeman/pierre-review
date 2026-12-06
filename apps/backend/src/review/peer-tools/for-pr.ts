@@ -8,7 +8,6 @@
 // is exactly as before. Never throw.
 import { and, eq } from 'drizzle-orm';
 import type { AgentContext } from '../agent-context.js';
-import { acceptedRelatedRepos } from '../../db/team-policy.js';
 import { parseProjectKeys } from '../../tracker/detect.js';
 import { ticketKeysOf } from '../claude-review/related-repos.js';
 import type { ReviewedPr } from './discover.js';
@@ -76,28 +75,11 @@ export async function peerContextForPr(ctx: AgentContext, accountId: number, prI
     } catch {
       allowKeys = [];
     }
-    let ruleRepos: string[] = [];
-    try {
-      const ws = workspaceRepos
-        ? ((
-            await ctx.db
-              .select({ workspaceId: workspaceRepos.workspaceId })
-              .from(workspaceRepos)
-              .where(and(eq(workspaceRepos.accountId, accountId), eq(workspaceRepos.repoId, row.repoId)))
-              .limit(1)
-              .execute()
-          )[0] as { workspaceId: number } | undefined)
-        : undefined;
-      if (ws) ruleRepos = await acceptedRelatedRepos(accountId, ws.workspaceId, `${row.owner}/${row.name}`, ctx);
-    } catch {
-      ruleRepos = [];
-    }
     return {
       reviewed: { owner: row.owner, name: row.name, number: row.number, branch: row.headRefName, title: row.title ?? '', body: row.body },
       headSha: row.headSha,
       ticketKeys: ticketKeysOf(row.title, row.headRefName, allowKeys),
-      // The PR's owner, every synced repo, and the repos the workspace's accepted team rules relate to it.
-      allows: peerAllowList(row.owner, [...synced.map((r) => `${r.owner}/${r.name}`), ...ruleRepos]),
+      allows: peerAllowList(row.owner, synced.map((r) => `${r.owner}/${r.name}`)),
       github: make(accountId),
     };
   } catch (err) {

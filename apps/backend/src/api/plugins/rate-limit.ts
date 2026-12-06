@@ -906,6 +906,14 @@ function tierFor(method: string, path: string): readonly Tier[] {
   if (mutating && (path === '/api/repos' || /^\/api\/repos\/\d+\/sync$/.test(path))) {
     return [TIERS.sync];
   }
+  // ---- The team config (docs/TEAM-CONFIG.md) ----
+  // Preview and "Check now" read the linked file from GitHub (a few contents calls): the search bucket.
+  // Apply, Accept and Retry may add repositories and start their first syncs: the sync bucket. Move, the
+  // unlink and the reads are DB only.
+  if (mutating && (path === '/api/team-config/preview' || path === '/api/team-config/check')) return [TIERS.search, TIERS.read];
+  if (mutating && (path === '/api/team-config/apply' || path === '/api/team-config/accept' || path === '/api/team-config/retry')) {
+    return [TIERS.sync];
+  }
   // ---- The merge-conflict resolver (CORE / free, BOTH MODES) ----
   // SEVEN paths under one prefix with FOUR different costs, which is the exact shape this file
   // gets wrong when it guesses. ⚠ SEVEN ROUTES, FOUR BUCKETS — the edit route reuses the file
