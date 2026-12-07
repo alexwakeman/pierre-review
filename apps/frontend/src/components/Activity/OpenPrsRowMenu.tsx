@@ -1,25 +1,38 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { flip, FloatingPortal, offset, shift } from '@floating-ui/react';
-import type { ClaudeReviewPrState, TimelinePr } from '@pierre-review/shared';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import type { ClaudeReviewPrState, Mergeable, MergeStateStatus, PrBranchStack } from '@pierre-review/shared';
 import { landsAfterOf } from '@pierre-review/shared';
 import { useAiBudget } from '../../hooks/useAiBudget.js';
 import { usePrArmedIntent } from '../../hooks/useAutoMerge.js';
 import { useClaudeReviewStarting } from '../../hooks/useClaudeReview.js';
 import { useMe } from '../../hooks/useTriage.js';
+import { startBranchUpdate, updateBranchMutationKey, useMergeOptions } from '../../hooks/usePrWrites.js';
 import { hasActivePopover } from '../../lib/activePopover.js';
+import { branchUpdateLabel, branchUpdateOffer } from '../../lib/branchUpdate.js';
 import { githubPrUrl } from '../../lib/prLink.js';
 import { defaultReviewChoice, startReviewMenuItem, type DefaultReviewChoice } from '../../lib/startReviewMenu.js';
 import { mergeVerdict } from '../../lib/ui.js';
-import { CloseIcon, CoinIcon, CopyIcon, DiffIcon, MergeIcon, OverviewIcon, ReviewIcon, SparkleIcon, ThreadsIcon } from '../Icons.js';
+import { CloseIcon, CoinIcon, CopyIcon, DiffIcon, MergeIcon, OverviewIcon, RebaseIcon, ReviewIcon, SparkleIcon, ThreadsIcon } from '../Icons.js';
 import { writeClipboard } from '../CopyButton.js';
 import { MergeControl } from '../MergeControl.js';
 import { ContextMenu, cx, FOCUS_RING, type MenuEntry } from '../ui/index.js';
 import { usePlacedFloating } from '../ui/floating.js';
 
-// THE OPEN PRs ROW MENU (docs/FRONTEND.md § Open PRs → the row menu): a right-click on a row, or
-// Shift+F10 / the context-menu key on the selected one. Merge (only where it can land), then the
-// PR's Overview · Changes · Threads · AI Review — each opens the PR on that tab — then Start review,
-// then Copy GitHub URL (the PR's github.com address, `githubPrUrl`; absent when it cannot be built).
+// THE PR ROW MENU (docs/FRONTEND.md § Open PRs → the row menu): a right-click on a row, or
+// Shift+F10 / the context-menu key on the selected one — on Open PRs AND on every Pending row that
+// is about one pull request (`pendingCardPrId`). Merge (only where it can land), then the PR's
+// Overview · Changes · Threads · AI Review — each opens the PR on that tab — then Start review, then
+// Copy GitHub URL (the PR's github.com address, `githubPrUrl`; absent when it cannot be built), then
+// "Rebase on <base>" / "Merge <base> in" when the base has commits the branch lacks.
+//
+// UPDATING THE BRANCH (lib/branchUpdate.ts) is the ONE item that reads GitHub, and only because the
+// menu is open — a right-click is the click that buys it. Only the live merge options can say the
+// branch is behind (the synced state says `behind` only where protection requires an up-to-date
+// branch), so the menu asks for them on open, in a repo the reader can push to, unless GitHub's
+// merge queue holds the PR or a "merge when ready" intent is armed. "Checking for new commits…"
+// shows until the answer is in; then the two items, or nothing. They sit LAST so the answer arriving
+// never moves an item the reader may already be pointing at.
 //
 // START REVIEW (lib/startReviewMenu.ts) starts the run the AI Review tab's Run button starts with
 // nothing picked, gated by the same checks: shown only while `me.ai.enabled`; DISABLED with the reason
@@ -33,13 +46,27 @@ import { usePlacedFloating } from '../ui/floating.js';
 // HIDDEN, never disabled. Choosing Merge is the click that mounts `MergeControl` expanded, and only
 // that buys the live merge options (and their method picker).
 
+/** What the row menu reads of a pull request: an Open PRs row (`TimelinePr`) has all of it; a
+ *  Pending card carries the id fields and passes its own Merge gate (`canMerge`). */
+export interface RowMenuPr {
+  id: number;
+  number: number;
+  repoId: number;
+  title: string;
+  isDraft?: boolean;
+  mergeable?: Mergeable | null;
+  mergeStateStatus?: MergeStateStatus | null;
+  branchStack?: PrBranchStack | null;
+}
+
 /** Can the row menu offer Merge? Pure: the row's synced facts only. */
-export function rowCanMerge(pr: TimelinePr, writable: boolean, armed: boolean, queued = false): boolean {
-  if (!writable || armed || pr.isDraft) return false;
+export function rowCanMerge(pr: RowMenuPr, writable: boolean, armed: boolean, queued = false): boolean {
+  if (!writable || armed || pr.isDraft === true) return false;
   return mergeVerdict({
-    mergeable: pr.mergeable,
-    mergeStateStatus: pr.mergeStateStatus,
-    isDraft: pr.isDraft,
+    // ⚠ null is NOT OBSERVED — `unknown` is the honest input, and it never offers Merge.
+    mergeable: pr.mergeable ?? 'unknown',
+    mergeStateStatus: pr.mergeStateStatus ?? 'unknown',
+    isDraft: false, // a draft returned above
     // ⚠ A QUEUED PR never shows Merge: `mergeVerdict`'s queue branch runs first (canMerge false).
     inMergeQueue: queued,
     landsAfter: landsAfterOf(pr.branchStack),
@@ -54,6 +81,7 @@ export function OpenPrsRowMenu({
   pr,
   writable,
   queued = false,
+  canMerge,
   claudeOn,
   returnFocus,
   onClose,
@@ -67,10 +95,14 @@ export function OpenPrsRowMenu({
 }: {
   x: number;
   y: number;
-  pr: TimelinePr;
+  pr: RowMenuPr;
+  /** The reader can push to the PR's repo (synced; a visibility gate, never the authority). */
   writable: boolean;
-  /** GitHub's merge queue holds it (`OpenPrsResponse.queuedPrIds`). */
+  /** GitHub's merge queue holds it (`OpenPrsResponse.queuedPrIds`, a card's `inMergeQueue`). */
   queued?: boolean;
+  /** The caller's own Merge gate (Pending: `pendingMergeGate`). Absent: `rowCanMerge`. An armed
+   *  intent hides Merge either way. */
+  canMerge?: boolean;
   claudeOn: boolean;
   /** The row's reading from the list's ONE batched Claude Review states answer. */
   claudeState?: ClaudeReviewPrState | undefined;
@@ -86,6 +118,27 @@ export function OpenPrsRowMenu({
   githubUrl?: string | null;
 }): JSX.Element {
   const armed = usePrArmedIntent(pr.id) != null;
+  const qc = useQueryClient();
+  // The branch update: the live read, bought by the menu opening (see the header).
+  const updateEligible = writable && !queued && !armed;
+  const read = useMergeOptions(pr.id, updateEligible);
+  const updating = useIsMutating({ mutationKey: updateBranchMutationKey(pr.id) }) > 0;
+  const offer = branchUpdateOffer({ options: read.data, isLoading: read.isLoading, isError: read.isError });
+  const updateItems: MenuEntry[] = !updateEligible
+    ? []
+    : updating
+      ? [{ id: 'update-running', label: 'Updating the branch…', icon: <RebaseIcon size={14} />, disabled: true, onSelect: () => {} }]
+      : offer.kind === 'checking'
+        ? [{ id: 'update-checking', label: 'Checking for new commits…', icon: <RebaseIcon size={14} />, disabled: true, onSelect: () => {} }]
+        : offer.kind === 'offer'
+          ? offer.strategies.map((strategy) => ({
+              id: `update-${strategy}`,
+              label: branchUpdateLabel(strategy, offer.baseRef),
+              icon: strategy === 'rebase' ? <RebaseIcon size={14} /> : <MergeIcon size={14} />,
+              ...(offer.behindBy > 0 ? { hint: `${offer.behindBy} behind` } : {}),
+              onSelect: () => void startBranchUpdate(qc, pr, strategy, offer.baseRef),
+            }))
+          : [];
   const me = useMe().data;
   const choice = defaultReviewChoice(me);
   // The budget of the provider the run goes to (the tab's gate reads the same one).
@@ -95,7 +148,7 @@ export function OpenPrsRowMenu({
     ? startReviewMenuItem({ me, state: claudeState, starting, overBudget: budget?.status.overBudget === true })
     : ({ show: false } as const);
   const items: MenuEntry[] = [
-    ...(rowCanMerge(pr, writable, armed, queued)
+    ...((canMerge ?? rowCanMerge(pr, writable, false, queued)) && !armed
       ? ([
           { id: 'merge', label: 'Merge', icon: <MergeIcon size={14} />, onSelect: onMerge },
           { id: 'sep', separator: true },
@@ -125,6 +178,7 @@ export function OpenPrsRowMenu({
           { id: 'copy-url', label: 'Copy GitHub URL', icon: <CopyIcon size={14} />, onSelect: () => void writeClipboard(githubUrl) },
         ] as MenuEntry[])
       : []),
+    ...(updateItems.length > 0 ? ([{ id: 'sep-update', separator: true }, ...updateItems] as MenuEntry[]) : []),
   ];
   return <ContextMenu x={x} y={y} items={items} label={`Pull request #${pr.number}`} onClose={onClose} returnFocus={returnFocus} />;
 }
@@ -174,7 +228,7 @@ export function OpenPrsMergePopover({
 }: {
   x: number;
   y: number;
-  pr: TimelinePr;
+  pr: Pick<RowMenuPr, 'id' | 'number' | 'title'>;
   repoFullName: string;
   returnFocus: HTMLElement | null;
   onClose: () => void;

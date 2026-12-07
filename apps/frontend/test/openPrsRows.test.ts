@@ -215,13 +215,27 @@ describe('the row menu (OpenPrsRowMenu.tsx)', () => {
     expect(rowCanMerge(pr({}), true, false, true)).toBe(false);
   });
 
-  it('fetches nothing on open: no query in the menu, Merge mounts MergeControl only on a click', () => {
+  it('reads GitHub once, on open, for the branch update only — Merge mounts MergeControl on a click', () => {
     const menu = src('components/Activity/OpenPrsRowMenu.tsx');
-    expect(menu).not.toMatch(/useQuery|api\./);
+    // No query of its own: the ONE live read is the merge options, gated on a repo the reader can
+    // push to with nothing queued or armed — and the menu exists only after a right-click.
+    expect(menu).not.toMatch(/useQuery\(|api\./);
+    expect(menu.match(/useMergeOptions\(/g)).toHaveLength(1);
+    expect(menu).toMatch(/const updateEligible = writable && !queued && !armed;/);
+    expect(menu).toMatch(/useMergeOptions\(pr\.id, updateEligible\)/);
     expect(menu).toMatch(/<MergeControl[^>]*defaultOpen/);
-    // The rows open it from a right-click and from Shift+F10 / the context-menu key.
-    const rows = src('components/Activity/OpenPrsRows.tsx');
-    expect(rows).toMatch(/addEventListener\('contextmenu'/);
-    expect(rows).toMatch(/ev\.key === 'ContextMenu' \|\| \(ev\.shiftKey && ev\.key === 'F10'\)/);
+    // The rows open it from a right-click and from Shift+F10 / the context-menu key, through the
+    // shared list hook (Open PRs and Pending both).
+    const hook = src('hooks/useListContextMenu.ts');
+    expect(hook).toMatch(/addEventListener\('contextmenu'/);
+    expect(hook).toMatch(/ev\.key === 'ContextMenu' \|\| \(ev\.shiftKey && ev\.key === 'F10'\)/);
+    expect(src('components/Activity/OpenPrsRows.tsx')).toMatch(/useListContextMenu\(listRef/);
+    expect(src('components/Activity/AttentionCards.tsx')).toMatch(/useListContextMenu\(listRef/);
+  });
+
+  it('a Pending card with unobserved merge facts never offers Merge', async () => {
+    const { rowCanMerge } = await import('../src/components/Activity/OpenPrsRowMenu.js');
+    expect(rowCanMerge({ id: 1, number: 2, repoId: 3, title: 't' }, true, false)).toBe(false);
+    expect(rowCanMerge({ id: 1, number: 2, repoId: 3, title: 't', mergeable: null, mergeStateStatus: null }, true, false)).toBe(false);
   });
 });

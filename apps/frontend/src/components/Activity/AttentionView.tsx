@@ -716,6 +716,7 @@ export function AttentionView(): JSX.Element {
             explain={explain}
             focusRequest={focusRequest}
             sections={sections}
+            writableRepoIds={data?.writableRepoIds}
             before={
               <>
                 {/* ⚠ A NARROWED view with no cards still lists the review-load group — it counts

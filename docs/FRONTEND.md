@@ -444,8 +444,12 @@ One sidebar, one slim top bar, the page (`components/shell/`, docs/redesign/DESI
   buys the live merge options. Portalled (`data-floating-layer`, so a press in it never closes the
   drawer), holds the popover slot, Escape / outside press / Tab close it and focus returns to the list;
   a phone gets a bottom sheet. No shortcut labels on its items. Pinned in `test/openPrsRows.test.ts`.
-  Its last item is **Copy GitHub URL** (`githubPrUrl`, `writeClipboard`; absent when the URL cannot be
-  built). The side panel's **Merge queue** fact sits under "Can it land" ONLY while `queuedPrIds` holds the
+  Then **Copy GitHub URL** (`githubPrUrl`, `writeClipboard`; absent when the URL cannot be
+  built), and LAST the **branch update** — "Rebase on <base>" / "Merge <base> in" (§ Updating a branch
+  below): the menu's ONE live read, `useMergeOptions(pr.id, writable && !queued && !armed)`, bought by
+  the right-click; "Checking for new commits…" (disabled) until it answers, then the items or nothing.
+  Last so the answer never moves an item under the pointer. The SAME menu opens on **Pending** rows
+  (§ Updating a branch); both lists bind it through `hooks/useListContextMenu.ts`. The side panel's **Merge queue** fact sits under "Can it land" ONLY while `queuedPrIds` holds the
   PR, worded by Pending's `pendingQueueBadge` from `OpenPrsResponse.queueEntryStates` (synced, no fetch;
   "not queued" is never claimed).
   Selection, panel state and the drawn window survive Back (session memo). The icon columns sit
@@ -2499,6 +2503,47 @@ sessions.
   seed prints one source line ("Fix from picked comments (no longer offered).") and its diff.
 
 ---
+
+## Updating a branch — "Rebase on main" / "Merge main in" (`lib/branchUpdate.ts`)
+
+Bringing a PR's branch up to date with its BASE is its own action, never inside the Merge panel
+(`MergeControl` no longer has an update picker; a `behind` verdict there only says so). Three
+places offer it, all through the pure `branchUpdateOffer` and the words `branchUpdateLabel`:
+
+- **The PR pane, behind "Show actions"** (`BranchUpdateControl eager` in `PrActionControls`): push +
+  open, DRAFTS TOO (`prActionsVisible` now counts push + open without `!isDraft`), not while
+  `pr.inMergeQueue`. The reveal is the click, so it reads the merge options on mount; nothing shows
+  while checking or when there is nothing to offer.
+- **The Open PRs and Pending row menus** (`OpenPrsRowMenu`, § Open PRs → the row menu).
+- **The Pending `update_branch` card** (and a Dependencies card whose verb is `update_branch`):
+  `BranchUpdateControl` COLLAPSED — one "Update branch ▾" button; the press buys the read, then the
+  two buttons, or why not ("Already up to date with main", "It conflicts with main…").
+
+⚠ **ONLY THE LIVE MERGE OPTIONS SAY "BEHIND".** The synced `mergeStateStatus` is `behind` only where
+branch protection REQUIRES up-to-date branches; elsewhere a PR far behind syncs clean / blocked /
+unstable. So every surface asks `GET /api/prs/:id/merge-options`, and only after a click. Offered
+when `canUpdateBranch` (behind, not conflicting), not queued (`mergeQueue.inQueue`); rebase only
+where `canRebaseUpdate`. HIDDEN while a "merge when ready" intent is armed (the watcher updates the
+branch itself; a new head would disarm it), and where the reader cannot push.
+
+⚠ **THE BASE IS NAMED, NEVER "main" BY ASSUMPTION** (`options.baseRef`): a stacked PR's base is
+another PR's branch. Rebase is offered as-is, on anyone's PR (owner decision 2026-12-07).
+
+**The write** is `startBranchUpdate` (hooks/usePrWrites.ts), NOT a hook: built on the mutation cache
+under the SHARED `updateBranchMutationKey(prId)` (every mount reads "Updating the branch…" through
+`useIsMutating`; a second press while one runs is ignored), `invalidateAfterPrWrite` on success. Its
+outcome goes to `store/branchUpdates.ts` (one entry per PR) and ONE toast circle,
+`BranchUpdateToast` — "Rebasing #12 on main…", then "Rebased #12 on main" for 6 s, or the server's
+reason until dismissed.
+
+**The Pending row menu** (`AttentionCards`, `pendingMenuPr`): a right-click on a row about ONE PR
+(an `InsightPrRef` card), or Shift+F10 / the context-menu key on the selected row, selects it and
+opens `OpenPrsRowMenu`; a row about a person or a repository keeps the browser's menu. Merge follows
+the card's own gate (`pendingMergeGate`: action `merge`, not queued); write access is
+`AttentionCardsResponse.writableRepoIds` (route-only, the `/api/open-prs` rule) or the card's
+`viewerCanPush`. Tabs open through the board's `openPr`; AI Review through `openReview`; Start review
+reads the board's ONE batched Claude states answer. Pinned in `test/branchUpdate.test.ts`,
+`test/openPrsRows.test.ts` and `test/pendingCardControls.test.ts`.
 
 ## The calm-consolidation surfaces
 

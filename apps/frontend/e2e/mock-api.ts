@@ -3352,6 +3352,7 @@ export async function installMockApi(
 
 export const fixtures = {
   PRS,
+  OPEN_PRS,
   ASKABLE_PEOPLE,
   INBOX_IDS,
   REPO,

@@ -18,7 +18,10 @@ import {
   getWorkspaceMetricsDetail,
   getWorkspaceMetricsForScope,
   resolveWorkspaceScope,
+  WRITE_PERMISSIONS,
 } from '../../db/queries.js';
+import { and, eq, inArray } from 'drizzle-orm';
+import { db, schema } from '../../db/client.js';
 import { getWorkspaceRepoActivity } from '../../db/repo-activity.js';
 import { getWorkspaceMergedReach } from '../../db/merged-reach.js';
 import { getMergedPrsInWindow } from '../../db/merged-prs.js';
@@ -212,10 +215,29 @@ export async function insightsRoutes(app: FastifyInstance): Promise<void> {
     // THIS route only: failing-check names on red cards (the brief, the work plan and the Pro
     // payloads render no names, and must not pay for them or hash them) and suggested reviewers
     // for the top "Needs a reviewer" cards.
-    const { workspaceId: _ws, ...board } = await buildPendingBoard(accountIdOf(req), q.workspace, {
+    const accountId = accountIdOf(req);
+    const { workspaceId: _ws, ...board } = await buildPendingBoard(accountId, q.workspace, {
       live: true,
     });
-    return board;
+    // The listed cards' repos the viewer can PUSH to — the row menu's Merge and branch update show
+    // only there (the `/api/open-prs` field, same rule). THIS route only: the Slack digest reads the
+    // same fold and has no menu. One indexed read, no GitHub call.
+    const cardRepoIds = [
+      ...new Set(board.cards.flatMap((c) => ('repoId' in c && typeof c.repoId === 'number' ? [c.repoId] : []))),
+    ];
+    const writableRepoIds =
+      cardRepoIds.length === 0
+        ? []
+        : (
+            await db
+              .select({ id: schema.repos.id, viewerPermission: schema.repos.viewerPermission })
+              .from(schema.repos)
+              .where(and(eq(schema.repos.accountId, accountId), inArray(schema.repos.id, cardRepoIds)))
+              .execute()
+          )
+            .filter((r) => WRITE_PERMISSIONS.has(r.viewerPermission ?? ''))
+            .map((r) => r.id);
+    return { ...board, writableRepoIds };
   });
 
   // POST /api/attention/liveness — THE BOARD'S ONE GITHUB QUESTION.

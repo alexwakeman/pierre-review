@@ -17,6 +17,7 @@ import { BotDetailPanel } from './components/Activity/BotDetailPanel.js';
 import { ThemeThreadsDetail } from './components/Activity/ThemeThreadsDetail.js';
 import { SearchResultsTab } from './components/Search/SearchResultsTab.js';
 import { DetailPane } from './components/DetailPane.js';
+import { BranchUpdateToast } from './components/BranchUpdateToast.js';
 import { ClaudeReviewBanner } from './components/ClaudeReviewBanner.js';
 import { AiFixBanner } from './components/AiFixBanner.js';
 import { AutoFixToast } from './components/AutoFixToast.js';
@@ -267,6 +268,8 @@ export default function App(): JSX.Element {
       {/* Agentic AI-Fix runs started this session — the progress UI for a fix started outside the
           AI Fix tab. */}
       <AiFixBanner />
+      {/* "Rebase on main" / "Merge main in" the reader started (store/branchUpdates.ts). */}
+      <BranchUpdateToast />
       {/* Implement / Fill gaps builds: a ring while one works, a count for the ones waiting for the reader. */}
       <StoryBuildsToast />
       {/* Automatic AI fixes (the auto fix queue): running now, or ended in the last two hours. */}

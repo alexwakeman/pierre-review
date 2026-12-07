@@ -11,7 +11,9 @@ import type {
   RequestReviewersBody,
   UpdateBranchBody,
 } from '@pierre-review/shared';
-import { api } from '../api/client.js';
+import { api, ApiError } from '../api/client.js';
+import type { BranchUpdateStrategy } from '../lib/branchUpdate.js';
+import { useBranchUpdates } from '../store/branchUpdates.js';
 import { reviewerRequestView, type ReviewerRequestView } from '../lib/reviewerRequest.js';
 import { invalidateAfterPrWrite } from './prCacheSync.js';
 
@@ -219,20 +221,41 @@ export function useReopenPr(prId: number) {
   });
 }
 
-// Update the PR branch from trunk (rebase/merge). An `update_branch` card exists BECAUSE
+// Update the PR branch from its base (rebase / merge). An `update_branch` card exists BECAUSE
 // `mergeStateStatus === 'behind'`; the update retires it (or turns it into a `merge` card) once
 // GitHub has attached the new head — usually a few seconds after this answers, which is what the
 // fast `['repos']` poll the helper opens is for.
-export function useUpdatePrBranch(prId: number) {
-  const qc = useQueryClient();
-  return useMutation({
-    // EXPLICIT AND SHARED PER PR (the two-mounts-share-the-mutation-key rule): the Pending card's
-    // merge row reads this key through `useIsMutating` to say "Updating the branch…" while the
-    // POST is open, and it is mounted separately from the `MergeControl` that fires it.
-    mutationKey: updateBranchMutationKey(prId),
-    mutationFn: (body?: UpdateBranchBody) => api.updatePrBranch(prId, body),
-    onSuccess: () => void invalidateAfterPrWrite(qc, prId),
-  });
+//
+// ⚠ NOT A HOOK, BECAUSE EVERY CALLER IS A MENU OR A ROW THAT CAN CLOSE AS IT IS PRESSED (the Open PRs
+// and Pending row menus, "Show actions"). The mutation is built on the query client under the SHARED
+// per-PR key, so every mount reads "Updating…" through `useIsMutating(updateBranchMutationKey(id))`,
+// and the outcome goes to `useBranchUpdates` — the toast that says it landed or why it did not.
+// A second press while one is open for the same PR is ignored (it would race the first push).
+export async function startBranchUpdate(
+  qc: QueryClient,
+  pr: { id: number; number: number },
+  strategy: BranchUpdateStrategy,
+  baseRef: string,
+): Promise<void> {
+  if (qc.isMutating({ mutationKey: updateBranchMutationKey(pr.id) }) > 0) return;
+  const notes = useBranchUpdates.getState();
+  const id = notes.start({ prId: pr.id, prNumber: pr.number, baseRef, strategy });
+  const body: UpdateBranchBody = { strategy };
+  try {
+    await qc
+      .getMutationCache()
+      .build(qc, {
+        mutationKey: updateBranchMutationKey(pr.id),
+        mutationFn: () => api.updatePrBranch(pr.id, body),
+        onSuccess: () => invalidateAfterPrWrite(qc, pr.id),
+      })
+      .execute(undefined);
+    useBranchUpdates.getState().finish(id, null);
+  } catch (err) {
+    useBranchUpdates
+      .getState()
+      .finish(id, err instanceof ApiError ? err.message : 'Couldn’t update the branch.');
+  }
 }
 
 export function useAddReviewComment(prId: number) {
