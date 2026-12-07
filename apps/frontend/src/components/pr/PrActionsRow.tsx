@@ -9,12 +9,14 @@ import { usePrArmedIntent } from '../../hooks/useAutoMerge.js';
 import { ApproveControl } from '../ApproveControl.js';
 import { MergeControl } from '../MergeControl.js';
 import { MergeWhenReadyControl } from '../MergeWhenReadyControl.js';
+import { BranchUpdateControl } from '../BranchUpdateControl.js';
 import { ClosePrControl } from '../ClosePrControl.js';
 import { ReopenPrControl } from '../ReopenPrControl.js';
 
 /**
  * THE ACTIONS ROW — every viewer write action on the PR: approve (and withdraw an approval), merge,
- * "merge when ready", close without merging, reopen. Shared by the Overview tab (ChecksTab) and the
+ * "merge when ready", bring the branch up to date with its base ("Rebase on main" / "Merge main
+ * in", shown only when the base has moved on), close without merging, reopen. Shared by the Overview tab (ChecksTab) and the
  * top of the Claude Review tab. Each caller supplies its own row chrome; this renders the controls.
  *
  * ⚠ HIDDEN BY DEFAULT behind ONE reveal button ("Show actions"), so a write is never one stray
@@ -49,7 +51,7 @@ export function prBlockFacts(pr: PrDetailT): MergeBlockFacts {
 
 /**
  * Whether any control would render. Approve is not state-gated; merge/arm need push + open +
- * non-draft; close needs push OR author + open and HIDES while an auto-merge is armed ("close
+ * non-draft, the branch update push + open; close needs push OR author + open and HIDES while an auto-merge is armed ("close
  * without merging" and "merge when ready" are opposite promises); reopen is the mirror gate on a
  * closed PR. ⚠ No `armedIntent` condition on reopen: an armed intent and a closed PR are not a live
  * combination (the runner resolves an intent whose PR closed).
@@ -57,7 +59,8 @@ export function prBlockFacts(pr: PrDetailT): MergeBlockFacts {
 export function prActionsVisible(pr: PrDetailT, armed: boolean): boolean {
   return (
     pr.viewerCanApprove ||
-    (pr.viewerCanPush && pr.state === 'open' && !pr.isDraft) ||
+    // Push + open: merge and arm (not on a draft), and the branch update (drafts too).
+    (pr.viewerCanPush && pr.state === 'open') ||
     (pr.viewerCanClose && pr.state === 'open' && !armed) ||
     (pr.viewerCanReopen && pr.state === 'closed')
   );
@@ -149,6 +152,11 @@ export function PrActionControls({
             syncedAt={prSyncedAt}
           />
         </>
+      )}
+      {/* "Rebase on main" / "Merge main in" — their own buttons, not inside Merge. Drafts too: bringing
+          a draft up to date is harmless. Nothing shows unless the live read says the base moved on. */}
+      {pr.viewerCanPush && pr.state === 'open' && pr.inMergeQueue !== true && (
+        <BranchUpdateControl prId={pr.id} prNumber={pr.number} eager />
       )}
       {pr.viewerCanClose && pr.state === 'open' && armedIntent == null && (
         <ClosePrControl prId={pr.id} />

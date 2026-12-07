@@ -171,8 +171,12 @@ export default function Page(): JSX.Element {
           withdraw your approval; Ensemble asks first.
         </li>
         <li>
-          <Ui>Merge</Ui>, <Ui>Merge when ready</Ui> and <Ui>Update branch</Ui>, where the pull request allows them and
-          you can push. See <DocLink to="merging/can-it-land">Can it land?</DocLink>
+          <Ui>Merge</Ui> and <Ui>Merge when ready</Ui>, where the pull request allows them and you can push. See{' '}
+          <DocLink to="merging/can-it-land">Can it land?</DocLink>
+        </li>
+        <li>
+          <Ui>Rebase on main</Ui> and <Ui>Merge main in</Ui> (named for the pull request’s base branch), when the base
+          branch has commits the pull request’s branch does not, and you can push.
         </li>
         <li>
           <Ui>Close PR</Ui>, which asks "Close without merging?" first, and <Ui>Reopen</Ui> on a closed pull request.

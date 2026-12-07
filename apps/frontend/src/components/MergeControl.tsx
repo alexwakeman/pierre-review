@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import type { MergeBlockFacts, MergeMethod, MergeQueueEntryState } from '@pierre-review/shared';
 import {
@@ -7,7 +7,6 @@ import {
   useEnqueueMergeQueue,
   useMergeOptions,
   useMergePr,
-  useUpdatePrBranch,
 } from '../hooks/usePrWrites.js';
 import { useDisarmAutoMerge } from '../hooks/useAutoMerge.js';
 import { useQueueDisagreementRepair } from '../hooks/useMergeQueueStatus.js';
@@ -44,6 +43,10 @@ import type { ResolverTarget } from '../store/conflictResolver.js';
 //
 // Everything that says "can this land?" comes from the ONE `mergeVerdict` resolver in lib/ui,
 // so this control, the open-PR rows and the timeline tooltip can never disagree.
+//
+// ⚠ UPDATING THE BRANCH IS NOT HERE. "Rebase on main" / "Merge main in" are their own buttons
+// (BranchUpdateControl, lib/branchUpdate.ts) beside this one and in the row menus; a `behind`
+// verdict here only says so.
 
 const METHOD_LABEL: Record<MergeMethod, string> = {
   merge: 'Create a merge commit',
@@ -60,7 +63,6 @@ const METHOD_VERB: Record<MergeMethod, string> = {
 export function MergeControl({
   prId,
   githubUrl,
-  label = 'Merge',
   blockFacts,
   resolverTarget,
   inMergeQueue,
@@ -84,16 +86,6 @@ export function MergeControl({
    * generic sentence, exactly as before.
    */
   blockFacts?: MergeBlockFacts;
-  /**
-   * The COLLAPSED trigger's verb. Defaults to "Merge" (PrDetail's Actions row).
-   *
-   * The Pending board passes "Update branch" on an `update_branch` card: the panel this expands
-   * into is the same one either way — its Update-branch button already lives in it — but the verb
-   * on the button the reader clicks has to match what the card is about. "Merge" on a PR
-   * `mergeStateStatus === 'behind'` is exactly the 405 `mergeVerdict` exists to prevent, promised
-   * before the fetch that would have said so.
-   */
-  label?: string;
   /**
    * The pull request this control is about, for the "Resolve conflicts" button in the conflict
    * box below. OPTIONAL, and absent on the Pending board — a conflicts card never mounts this
@@ -145,7 +137,6 @@ export function MergeControl({
     dataUpdatedAt: optionsAt,
   } = useMergeOptions(prId, open);
   const merge = useMergePr(prId);
-  const update = useUpdatePrBranch(prId);
   const enqueue = useEnqueueMergeQueue(prId);
   const dequeue = useDequeueMergeQueue(prId);
   const disarm = useDisarmAutoMerge(prId);
@@ -166,7 +157,6 @@ export function MergeControl({
 
   // The chosen method — default to the repo's first allowed once options load.
   const [method, setMethod] = useState<MergeMethod | null>(null);
-  const [updateStrategy, setUpdateStrategy] = useState<'rebase' | 'merge'>('rebase');
   const effectiveMethod: MergeMethod =
     method && options?.allowedMethods.includes(method)
       ? method
@@ -175,15 +165,8 @@ export function MergeControl({
   const errText = (e: unknown, fallback: string): string | null =>
     e instanceof ApiError ? e.message : e ? fallback : null;
   const mergeError = errText(merge.error, 'Failed to merge the PR.');
-  const updateError = errText(update.error, 'Failed to update the branch.');
   const queueError = errText(enqueue.error ?? dequeue.error, 'Merge-queue action failed.');
   const armError = errText(disarm.error, 'Failed to change auto-merge.');
-
-  const behindLabel = useMemo(() => {
-    if (options == null || !options.behind) return null;
-    const n = options.behindBy;
-    return `${n > 0 ? n : 'Some'} commit${n === 1 ? '' : 's'} behind ${options.baseRef}`;
-  }, [options]);
 
   // 0. GitHub's queue holds it — open or not, this is the whole control.
   const queued = queueStatus != null;
@@ -203,7 +186,7 @@ export function MergeControl({
   if (!open) {
     return (
       <Button size="sm" onClick={() => setOpen(true)} icon={<MergeIcon />}>
-        {label}
+        Merge
         <CaretIcon />
       </Button>
     );
@@ -341,39 +324,6 @@ export function MergeControl({
         </div>
       )}
 
-      {/* Behind trunk — offer an update (rebase locally / merge). Hidden on conflicts. */}
-      {options.canUpdateBranch && (
-        <div className="flex flex-wrap items-center gap-2 text-meta">
-          <span className="text-ui-mute">{behindLabel}.</span>
-          {options.canRebaseUpdate && (
-            <Select<'rebase' | 'merge'>
-              label="How to bring in the base branch"
-              size="sm"
-              value={updateStrategy}
-              onChange={setUpdateStrategy}
-              disabled={update.isPending}
-              options={[
-                { value: 'rebase', label: `Rebase onto ${options.baseRef}` },
-                { value: 'merge', label: `Merge ${options.baseRef} in` },
-              ]}
-            />
-          )}
-          <Button
-            size="sm"
-            onClick={() =>
-              update.mutate(
-                options.canRebaseUpdate ? { strategy: updateStrategy } : { strategy: 'merge' },
-              )
-            }
-            disabled={update.isPending}
-            title="Bring in the latest base-branch changes before merging"
-          >
-            {update.isPending ? 'Updating…' : 'Update branch'}
-          </Button>
-          {updateError && <span className="text-ui-danger">{updateError}</span>}
-        </div>
-      )}
-
       {/* An armed intent — what it will do, and how to call it off. */}
       {isArmed && armed != null && (
         <div className="rounded-ui bg-ui-raise px-3 py-2 text-meta text-ui-ink">
@@ -442,7 +392,6 @@ export function MergeControl({
           onClick={() => {
             setOpen(false);
             merge.reset();
-            update.reset();
             enqueue.reset();
             dequeue.reset();
             disarm.reset();

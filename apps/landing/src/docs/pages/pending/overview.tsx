@@ -155,6 +155,16 @@ export default function Page(): JSX.Element {
         sent only when the offer ends.
       </p>
 
+      <H3>Use the row menu</H3>
+      <p>
+        Right-click an item about a pull request (or press <Kbd>⇧</Kbd> <Kbd>F10</Kbd> on the selected item) for
+        the same menu as on <DocLink to="open-pull-requests/overview">Open pull requests</DocLink>:{' '}
+        <Ui>Merge</Ui>, <Ui>Overview</Ui>, <Ui>Changes</Ui>, <Ui>Threads</Ui>, <Ui>AI Review</Ui>,{' '}
+        <Ui>Start review</Ui>, <Ui>Copy GitHub URL</Ui>, and <Ui>Rebase on main</Ui> and <Ui>Merge main in</Ui>{' '}
+        when the base branch has new commits. <Ui>Merge</Ui> shows only where the item's own Merge button would.
+        An item about a person or a repository has no menu.
+      </p>
+
       <H3>Narrow a tab</H3>
       <ul>
         <li>

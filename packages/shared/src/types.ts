@@ -11586,6 +11586,11 @@ export interface WorkspaceInsightsResponse {
 export interface AttentionCardsResponse {
   cards: InsightCard[];
   users: User[];
+  /** The listed cards' repos the viewer can PUSH to (synced `repos.viewerPermission` ∈
+   *  WRITE/MAINTAIN/ADMIN): the Pending row menu offers Merge and the branch update only there. A
+   *  visibility gate, never the authority — every write route re-checks. Absent on an older server
+   *  (neither offered). */
+  writableRepoIds?: number[];
   /**
    * THE SIX TABS (`PENDING_TABS`), each with its UNCAPPED count and its cards in score order.
    *

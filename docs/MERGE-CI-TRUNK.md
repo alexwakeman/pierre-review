@@ -43,7 +43,8 @@ answer; absent (the lean timeline PR doesn't carry it) the reason stays generic,
   **Conflicts** row's gate, `conflictsRowVisible(state, verdict)`, which consumes the RESOLVED
   verdict rather than re-reading `mergeStateStatus`/`mergeable` so the merge queue keeps outranking
   the conflict test — then `MergeControl`, the Open PRs row menu's Merge (`rowCanMerge`, synced
-  facts + `writableRepoIds`, no fetch; [FRONTEND.md](FRONTEND.md) § the row menu),
+  facts + `writableRepoIds`, no fetch; [FRONTEND.md](FRONTEND.md) § the row menu; the same menu on
+  Pending takes the card's `pendingMergeGate`),
   `Activity/RepoOpenPrList` + `Timeline/prBar` via **`mergeVerdictWarning()`**.
   **Landmine:** `mergeVerdict` returns `draft` before it looks at behind/blocked, and `draft`
   is not a compact warning — so a draft that was ALSO behind lost its ⚠ on the dense surfaces.
@@ -66,6 +67,14 @@ answer; absent (the lean timeline PR doesn't carry it) the reason stays generic,
 - `PrMergeOptions.mergeStateStatus` is GitHub's LIVE REST string (it can return values the enum
   doesn't model, `draft` among them), so the live path narrows through **`toMergeStateStatus()`**
   rather than casting — anything unrecognised becomes `unknown`.
+
+### Updating a branch from its base
+
+"Rebase on <base>" / "Merge <base> in" (`POST /api/prs/:id/update-branch`, `{strategy}`) are their own
+buttons and menu items, NOT part of `MergeControl` — offered only when the LIVE merge options say the
+branch is behind (`canUpdateBranch`), never from the synced state, which says `behind` only where
+protection requires up-to-date branches. The route refuses a conflicting PR (409). UI contract:
+[FRONTEND.md](FRONTEND.md) § Updating a branch.
 
 ### Why a blocked PR is blocked (`deriveMergeBlockers`, PR detail only)
 

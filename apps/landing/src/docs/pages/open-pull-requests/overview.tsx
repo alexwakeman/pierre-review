@@ -127,7 +127,15 @@ export default function Page(): JSX.Element {
         <DocLink to="open-pull-requests/ai-review-column">The AI review column</DocLink>.
       </p>
       <p>
-        <Ui>Copy GitHub URL</Ui>, at the bottom of the menu, copies the pull request&rsquo;s github.com address.
+        <Ui>Copy GitHub URL</Ui> copies the pull request&rsquo;s github.com address.
+      </p>
+      <p>
+        <Ui>Rebase on main</Ui> and <Ui>Merge main in</Ui>, at the bottom of the menu, bring the base branch&rsquo;s
+        new commits into the pull request&rsquo;s branch, with the base branch&rsquo;s own name in place of main.
+        Opening the menu asks GitHub whether the base has moved on: the two items show only when it has, in a
+        repository you can push to, when the pull request does not conflict, is not in GitHub&rsquo;s merge queue
+        and has no merge armed. Until GitHub answers, the menu shows <Ui>Checking for new commits…</Ui>. Choosing
+        one starts it at once; a card at the bottom right shows when it is done, or why it failed.
       </p>
 
       <H3>Sort and narrow the list</H3>

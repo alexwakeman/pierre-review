@@ -81,6 +81,7 @@ import { PrChips } from './PrChips.js';
 import { filesLabel } from './PrCardShell.js';
 import { TicketKeyButton, threadChipLabel } from './OpenPrsCards.js';
 import { useFillToPaneBottom } from '../ui/stickyFill.js';
+import { useListContextMenu } from '../../hooks/useListContextMenu.js';
 import { OpenPrsBudgetAsk, OpenPrsMergePopover, OpenPrsRowMenu, type RowMenuTab } from './OpenPrsRowMenu.js';
 
 // THE OPEN PRs ROWS — Activity → Open PRs in the redesign (docs/redesign/DESIGN.md): one LINE per
@@ -391,9 +392,9 @@ export function OpenPrsRows(props: OpenPrsRowsData): JSX.Element {
     unlockReviewSound(); // gesture-gated WebAudio, so the completion chime can play later
     void startDefaultReview(qc, pr, choice);
   };
-  const openRowMenu = (i: number, at: { x: number; y: number } | null): void => {
+  const openRowMenu = (i: number, at: { x: number; y: number } | null): boolean => {
     const e = drawn[i];
-    if (e == null) return;
+    if (e == null) return false;
     setSelectedKey(e.key);
     setMergeAt(null);
     setBudgetAsk(null);
@@ -403,39 +404,9 @@ export function OpenPrsRows(props: OpenPrsRowsData): JSX.Element {
       point = r != null ? { x: r.left + 24, y: r.bottom } : { x: 0, y: 0 };
     }
     setRowMenu({ ...point, key: e.key });
+    return true;
   };
-  // Latest values for the list's listeners, bound once.
-  const menuLive = useRef({ openRowMenu, sel });
-  menuLive.current = { openRowMenu, sel };
-  const hasList = drawn.length > 0;
-  useEffect(() => {
-    const ul = listRef.current;
-    if (ul == null) return;
-    const onContext = (ev: MouseEvent): void => {
-      const { openRowMenu: open, sel: at } = menuLive.current;
-      const li = ev.target instanceof Element ? ev.target.closest<HTMLElement>('[data-row-index]') : null;
-      // A right-click on a row; the context-menu key on the list (the event lands on the list).
-      if (li != null && ul.contains(li)) {
-        ev.preventDefault();
-        open(Number(li.dataset.rowIndex), { x: ev.clientX, y: ev.clientY });
-      } else if (ev.target === ul && at != null) {
-        ev.preventDefault();
-        open(at, null);
-      }
-    };
-    const onKey = (ev: KeyboardEvent): void => {
-      const { openRowMenu: open, sel: at } = menuLive.current;
-      if (at == null || !(ev.key === 'ContextMenu' || (ev.shiftKey && ev.key === 'F10'))) return;
-      ev.preventDefault();
-      open(at, null);
-    };
-    ul.addEventListener('contextmenu', onContext);
-    ul.addEventListener('keydown', onKey);
-    return () => {
-      ul.removeEventListener('contextmenu', onContext);
-      ul.removeEventListener('keydown', onKey);
-    };
-  }, [hasList]);
+  useListContextMenu(listRef, drawn.length > 0, openRowMenu, sel);
 
   // A press outside the docked drawer and outside every PR row closes it. The row stays selected (the
   // "last viewed" highlight) and the list takes keyboard focus, so j/k and Enter carry on from there.

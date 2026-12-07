@@ -81,6 +81,7 @@ import {
   clockSaysMore,
   openedAgeLabel,
   pendingCardIsPersonal,
+  pendingMenuPr,
   pendingMergeGate,
   pendingQueueBadge,
   pendingReviewerChips,
@@ -2018,5 +2019,34 @@ describe('a red build opens its checks, not the PR', () => {
     expect(checksPageHref('https://github.com/o/r')).toBeNull();
     expect(checksPageHref('javascript:alert(1)//github.com/o/r/pull/1')).toBeNull();
     expect(checksPageHref(null)).toBeNull();
+  });
+});
+
+describe('the Pending row menu (pendingMenuPr)', () => {
+  it('a row about one PR gets the menu, with the card\'s ids', () => {
+    const m = pendingMenuPr(mergeCard());
+    expect(m?.pr).toEqual({ id: 101, number: 42, repoId: 7, title: 'Bump the thing' });
+  });
+
+  it('offers Merge exactly where the card\'s own merge row would', () => {
+    expect(pendingMenuPr(mergeCard())?.canMerge).toBe(true);
+    expect(pendingMenuPr(mergeCard({ viewerCanPush: false }))?.canMerge).toBe(false);
+    expect(pendingMenuPr(mergeCard({ inMergeQueue: true }))?.canMerge).toBe(false);
+    // Behind: never Merge (the update is offered instead, from the live read).
+    expect(pendingMenuPr(updateBranchCard())?.canMerge).toBe(false);
+    // A conflicts card has no merge row at all.
+    expect(pendingMenuPr(conflictsCard())?.canMerge).toBe(false);
+  });
+
+  it('write access: the response\'s repo set, or the card\'s own viewerCanPush', () => {
+    const none = new Set<number>();
+    expect(pendingMenuPr(mergeCard())?.writable(none)).toBe(true);
+    expect(pendingMenuPr(conflictsCard())?.writable(none)).toBe(false);
+    expect(pendingMenuPr(conflictsCard())?.writable(new Set([7]))).toBe(true);
+  });
+
+  it('carries the queue membership only as a positive observation', () => {
+    expect(pendingMenuPr(mergeCard({ inMergeQueue: null }))?.queued).toBe(false);
+    expect(pendingMenuPr(mergeCard({ inMergeQueue: true }))?.queued).toBe(true);
   });
 });

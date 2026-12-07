@@ -15,6 +15,13 @@ no internals.
 
 ### Added
 
+- Pull request → Overview: "Show actions" now offers "Rebase on main" and "Merge main in" as buttons of their
+  own (named for the pull request's base branch), whenever the base branch has commits the pull request's
+  branch does not. They are no longer inside the Merge panel.
+- Open pull requests and Pending: the right-click menu offers "Rebase on main" and "Merge main in" when the
+  base branch has moved on. A card at the bottom right shows when the update is done, or why it failed.
+- Pending: right-click an item about a pull request (or press Shift+F10) for the same menu as on Open pull
+  requests: Merge, Overview, Changes, Threads, AI Review, Start review, Copy GitHub URL and the branch update.
 - AI review: a review can now read the matching pull request in another repository even with no tracker or
   related repositories set up. It looks on GitHub for a pull request with the same branch name, one this pull
   request links to, or one with the same ticket key, and it can open other pull requests and files while it

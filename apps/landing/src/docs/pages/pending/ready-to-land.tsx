@@ -69,8 +69,10 @@ export default function Page(): JSX.Element {
       </p>
       <H3>Update branch</H3>
       <p>
-        <Ui>Update branch</Ui> brings the base branch's new commits into the pull request's branch on GitHub.
-        The card then waits for the checks to run again.
+        <Ui>Update branch</Ui> asks GitHub how far behind the branch is, then offers <Ui>Rebase on main</Ui> and{' '}
+        <Ui>Merge main in</Ui> (named for the base branch). Either brings the base branch's new commits into the pull
+        request's branch on GitHub. The card then waits for the checks to run again. The same two choices are in the
+        row menu: right-click the item.
       </p>
       <H3>Merge queues</H3>
       <p>

@@ -67,7 +67,13 @@ import { usePushedSinceCommits } from '../../hooks/usePushedSince.js';
 import { pushedCommitHref, pushedSinceLabel, pushedSinceRows, pushedSinceTail } from '../../lib/pushedSince.js';
 import { useUsers } from '../../hooks/useTimeline.js';
 import { useAiCapabilities } from '../../hooks/useAiCapabilities.js';
-import { useClaudeReviewStates } from '../../hooks/useClaudeReview.js';
+import { startDefaultReview, useClaudeReviewStates } from '../../hooks/useClaudeReview.js';
+import { useListContextMenu } from '../../hooks/useListContextMenu.js';
+import { githubPrUrl } from '../../lib/prLink.js';
+import { unlockReviewSound } from '../../lib/sound.js';
+import type { DefaultReviewChoice } from '../../lib/startReviewMenu.js';
+import { useSettingsModal } from '../../store/settingsModal.js';
+import { OpenPrsBudgetAsk, OpenPrsMergePopover, OpenPrsRowMenu, type RowMenuPr } from './OpenPrsRowMenu.js';
 import { useCiReviewStates } from '../../hooks/useCiReview.js';
 import {
   mergePrMutationKey,
@@ -126,6 +132,7 @@ import { Markdown } from '../Markdown.js';
 import { ThreadCard } from '../ThreadView/index.js';
 import { armedPhaseHeadline, TERMINAL_LABEL } from '../AutoMergeBanner.js';
 import { MergeControl } from '../MergeControl.js';
+import { BranchUpdateControl } from '../BranchUpdateControl.js';
 import { MergeWhenReadyControl } from '../MergeWhenReadyControl.js';
 import {
   ResolveConflictsButton,
@@ -1761,11 +1768,15 @@ function PendingMergeActions({
           and came back found a Merge button. Mounted on the RESOLVED word — the card's, or a newer
           cached answer's — so a queue the card has not heard about yet still gets its row, and a
           queue a newer answer says it has left gets its verb back rather than a bare trigger. */}
-      {armed == null && (row.action != null || queued) && (
+      {/* "Update branch" — its own control (BranchUpdateControl): collapsed, and the press buys the
+          live read that names the base and offers "Rebase on <base>" / "Merge <base> in". */}
+      {armed == null && !queued && row.action === 'update_branch' && (
+        <BranchUpdateControl prId={card.prId} prNumber={card.prNumber} />
+      )}
+      {armed == null && (row.action === 'merge' || queued) && (
         <MergeControl
           prId={card.prId}
           githubUrl={card.githubUrl}
-          label={row.action === 'update_branch' ? 'Update branch' : 'Merge'}
           inMergeQueue={card.inMergeQueue}
           mergeQueueEntryState={card.mergeQueueEntryState}
           syncedAt={cardsAt}
@@ -3252,6 +3263,36 @@ function errorText(err: unknown, lead: string): string {
   return msg != null && msg !== '' ? `${lead} ${msg}` : lead;
 }
 
+/**
+ * WHAT THE ROW MENU READS OF A PENDING ROW (OpenPrsRowMenu.tsx), or null when the row is not about
+ * one pull request (a reviewer's load, a red default branch). Pure: the card's synced fields only —
+ * NOTHING ON THE BOARD MAY FETCH ON MOUNT; the menu's one live read happens when it opens.
+ *
+ * Merge follows the board's own gate (`pendingMergeGate`, the `m` key's): offered only where the
+ * card's merge row would offer it. Write access is the response's `writableRepoIds`, or the card's
+ * own `viewerCanPush` where it carries one.
+ */
+export function pendingMenuPr(card: InsightCard): {
+  pr: RowMenuPr;
+  ref: PrCardRef & InsightPrRef & { id: string };
+  queued: boolean;
+  canMerge: boolean;
+  writable: (writableRepoIds: ReadonlySet<number>) => boolean;
+} | null {
+  if (!('inMergeQueue' in card)) return null;
+  const ref = card as PrCardRef & InsightPrRef & { id: string };
+  const rowCard = mergeRowCardOf(card);
+  const gate = rowCard != null ? pendingMergeGate(rowCard) : null;
+  const ownPush = 'viewerCanPush' in card && card.viewerCanPush === true;
+  return {
+    pr: { id: ref.prId, number: ref.prNumber, repoId: ref.repoId, title: ref.prTitle },
+    ref,
+    queued: ref.inMergeQueue === true,
+    canMerge: gate != null && gate.show && gate.action === 'merge' && !gate.queued,
+    writable: (set) => ownPush || set.has(ref.repoId),
+  };
+}
+
 export function AttentionCards({
   cards,
   users,
@@ -3262,6 +3303,7 @@ export function AttentionCards({
   after,
   focusRequest,
   sections,
+  writableRepoIds,
 }: {
   /** The list on screen, highest score first. Do next is its first `doNextCount` cards. */
   cards: InsightCard[];
@@ -3283,6 +3325,9 @@ export function AttentionCards({
   before?: ReactNode;
   after?: ReactNode;
   focusRequest?: PendingFocusRequest | null;
+  /** `AttentionCardsResponse.writableRepoIds` — the row menu's Merge and branch update show only
+   *  in these repos. */
+  writableRepoIds?: readonly number[];
 }): JSX.Element {
   const qc = useQueryClient();
   const openPrDetailTab = usePinnedTabs((s) => s.openPrDetailTab);
@@ -3665,6 +3710,42 @@ export function AttentionCards({
     openTrunk: openTrunkStatus,
   };
 
+  // ── THE ROW MENU (OpenPrsRowMenu.tsx), the same one Open PRs opens: a right-click on a row about
+  // one pull request, or Shift+F10 / the context-menu key on the selected one. A row about a person
+  // or a repository has no menu (the browser keeps its own). It selects the row; it opens nothing.
+  const writableSet = useMemo(() => new Set(writableRepoIds ?? []), [writableRepoIds]);
+  const [rowMenu, setRowMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [mergeAt, setMergeAt] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [budgetAsk, setBudgetAsk] = useState<{ x: number; y: number; id: string; choice: DefaultReviewChoice } | null>(
+    null,
+  );
+  const openSettings = useSettingsModal((s) => s.openSettings);
+  const menuCard = rowMenu != null ? flat.find((c) => c.id === rowMenu.id) : undefined;
+  const menuPr = menuCard != null ? pendingMenuPr(menuCard) : null;
+  const mergeCard = mergeAt != null ? flat.find((c) => c.id === mergeAt.id) : undefined;
+  const mergePr = mergeCard != null ? pendingMenuPr(mergeCard) : null;
+  const askCard = budgetAsk != null ? flat.find((c) => c.id === budgetAsk.id) : undefined;
+  const askPr = askCard != null ? pendingMenuPr(askCard) : null;
+  const openRowMenu = (i: number, at: { x: number; y: number } | null): boolean => {
+    const c = flat[i];
+    if (c == null || pendingMenuPr(c) == null) return false;
+    select(i);
+    setMergeAt(null);
+    setBudgetAsk(null);
+    let point = at;
+    if (point == null) {
+      const r = listRef.current?.querySelector<HTMLElement>(`[data-row-index="${i}"]`)?.getBoundingClientRect();
+      point = r != null ? { x: r.left + 24, y: r.bottom } : { x: 0, y: 0 };
+    }
+    setRowMenu({ ...point, id: c.id });
+    return true;
+  };
+  useListContextMenu(listRef, flat.length > 0, openRowMenu, selIndex);
+  const startReview = (pr: { id: number; number: number }, choice: DefaultReviewChoice): void => {
+    unlockReviewSound(); // gesture-gated WebAudio, so the completion chime can play later
+    void startDefaultReview(qc, pr, choice);
+  };
+
   // ── keys ──
   // GO: straight to the item (`pendingActivation`) — a double-click, Shift+Enter, Enter on an open
   // panel. A card with nowhere to go (a reviewer's load) opens its panel instead.
@@ -3928,6 +4009,49 @@ export function AttentionCards({
 
   return (
     <PendingBoardContext.Provider value={boardInfo}>
+      {rowMenu != null && menuCard != null && menuPr != null && (
+        <OpenPrsRowMenu
+          x={rowMenu.x}
+          y={rowMenu.y}
+          pr={menuPr.pr}
+          writable={menuPr.writable(writableSet)}
+          queued={menuPr.queued}
+          canMerge={menuPr.canMerge}
+          claudeOn={claudeOn}
+          returnFocus={listRef.current}
+          onClose={() => setRowMenu(null)}
+          onMerge={() => setMergeAt(rowMenu)}
+          onOpenTab={(tab) => openPr(menuPr.ref, tab)}
+          onOpenThreads={() => openPr(menuPr.ref, 'threads')}
+          onOpenReview={() => board.openReview(menuPr.ref)}
+          claudeState={claudeStates.get(menuPr.pr.id)}
+          githubUrl={githubPrUrl(menuPr.ref.repoFullName, menuPr.ref.prNumber)}
+          onStartReview={(choice, overBudget) =>
+            overBudget ? setBudgetAsk({ ...rowMenu, choice }) : startReview(menuPr.pr, choice)
+          }
+        />
+      )}
+      {budgetAsk != null && askPr != null && (
+        <OpenPrsBudgetAsk
+          x={budgetAsk.x}
+          y={budgetAsk.y}
+          prNumber={askPr.pr.number}
+          returnFocus={listRef.current}
+          onClose={() => setBudgetAsk(null)}
+          onStart={() => startReview(askPr.pr, budgetAsk.choice)}
+          onOpenSettings={() => openSettings('claude-spend')}
+        />
+      )}
+      {mergeAt != null && mergePr != null && (
+        <OpenPrsMergePopover
+          x={mergeAt.x}
+          y={mergeAt.y}
+          pr={mergePr.pr}
+          repoFullName={mergePr.ref.repoFullName}
+          returnFocus={listRef.current}
+          onClose={() => setMergeAt(null)}
+        />
+      )}
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-10 max-md:px-1.5 lg:px-5">
           <p

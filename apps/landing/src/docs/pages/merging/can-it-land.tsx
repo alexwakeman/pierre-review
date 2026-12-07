@@ -99,8 +99,9 @@ export default function Page(): JSX.Element {
           <Ui>Rebase and merge</Ui> (only the methods the repository allows).
         </li>
         <li>
-          If it is behind, press <Ui>Update branch</Ui>. Where both are allowed, first choose{' '}
-          <Ui>Rebase onto main</Ui> or <Ui>Merge main in</Ui> (with your base branch’s name in place of main).
+          If the base branch has new commits, press <Ui>Rebase on main</Ui> or <Ui>Merge main in</Ui> (with your
+          base branch’s name in place of main). They show beside <Ui>Merge</Ui> only when the branch is behind and
+          does not conflict. Rebase rewrites the branch’s commits on top of the base; merge adds a merge commit.
         </li>
         <li>
           If something must clear first, press <Ui>Merge when ready</Ui> (see{' '}
