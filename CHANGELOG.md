@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.91] - 2026-12-07
+
 ### Added
 
 - Pull request → Overview: "Show actions" now offers "Rebase on main" and "Merge main in" as buttons of their
