@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.90] - 2026-12-07
+
 ### Added
 
 - AI review: a review can now read the matching pull request in another repository even with no tracker or
