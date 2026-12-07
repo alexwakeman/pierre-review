@@ -914,6 +914,8 @@ function tierFor(method: string, path: string): readonly Tier[] {
   if (mutating && (path === '/api/team-config/apply' || path === '/api/team-config/accept' || path === '/api/team-config/retry')) {
     return [TIERS.sync];
   }
+  // "Raise a pull request": a branch, a commit and a pull request on the reader's GitHub.
+  if (mutating && path === '/api/team-config/export/pr') return [TIERS.githubWrite];
   // ---- The merge-conflict resolver (CORE / free, BOTH MODES) ----
   // SEVEN paths under one prefix with FOUR different costs, which is the exact shape this file
   // gets wrong when it guesses. ⚠ SEVEN ROUTES, FOUR BUCKETS — the edit route reuses the file

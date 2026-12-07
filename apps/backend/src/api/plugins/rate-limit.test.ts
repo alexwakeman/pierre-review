@@ -99,6 +99,7 @@ describe('tierFor — team config', () => {
     expect(tierFor('DELETE', '/api/team-config')).toEqual([TIERS.read]);
     expect(tierFor('GET', '/api/team-config')).toEqual([TIERS.read]);
     expect(tierFor('GET', '/api/team-config/export')).toEqual([TIERS.read]);
+    expect(tierFor('POST', '/api/team-config/export/pr')).toEqual([TIERS.githubWrite]);
   });
 });
 

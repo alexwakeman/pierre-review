@@ -767,7 +767,7 @@ no model, so no rate-limit tier.
 
 ## Team config
 
-docs/TEAM-CONFIG.md. Routes in `api/routes/team-config.ts`. Rate tiers: `preview` and `check` read GitHub, so they get `[search, read]`; `apply`, `accept` and `retry` may add repositories and start syncs, so they get `[sync]`; the rest get `read`. Preview, apply, accept and check return `403 { error: 'NoLicence' }` without a licence key or a running evaluation. Errors carry `{ error, message, errors? }`, where `errors` lists every problem of an invalid file.
+docs/TEAM-CONFIG.md. Routes in `api/routes/team-config.ts`. Rate tiers: `preview` and `check` read GitHub, so they get `[search, read]`; `apply`, `accept` and `retry` may add repositories and start syncs, so they get `[sync]`; `export/pr` writes to GitHub, so it gets `[githubWrite]`; the rest get `read`. Preview, apply, accept and check return `403 { error: 'NoLicence' }` without a licence key or a running evaluation. Errors carry `{ error, message, errors? }`, where `errors` lists every problem of an invalid file.
 
 | Route | What |
 |---|---|
@@ -780,5 +780,6 @@ docs/TEAM-CONFIG.md. Routes in `api/routes/team-config.ts`. Rate tiers: `preview
 | `POST /api/team-config/retry?workspace=<id>` | loads the failed and no-access repositories again. Returns `TeamConfigResponse` |
 | `POST /api/team-config/move?workspace=<id>` `{ repoId }` | moves one listed repository that lives in another workspace to this one. Returns `TeamConfigResponse`, or `404 NotFound` when that repository is not waiting to move here |
 | `DELETE /api/team-config?workspace=<id>` | forgets the link. The workspace, its repositories and its settings stay. Returns `TeamConfigResponse` |
-| `GET /api/team-config/export?workspace=<id>` | `TeamConfigExportResponse { workspaceId, json }`: a version-2 file built from the workspace (never a token, the spend budget, the AI provider, models or a mute) |
+| `GET /api/team-config/export?workspace=<id>` | `TeamConfigExportResponse { workspaceId, json, fileHash, repos[{ repoId, repo, external }] }`: a version-2 file built from the workspace (never a token, the spend budget, the AI provider, models or a mute), its sha256, and the workspace's repositories for "Raise a pull request" |
+| `POST /api/team-config/export/pr?workspace=<id>` `{ repoId, fileHash }` | "Raise a pull request", the reader's press: a branch off the repo's default branch, one commit adding or replacing `.ensemble/workspace.json` with the exported file, and a pull request, all with the reader's login (no Ensemble ledger). Returns `TeamConfigExportPrResponse { repo, number, url, branch, existing, linkAfterMerge }`; `existing` = the same file's pull request was already open and is returned. No licence needed. Errors: `404 NotFound` (not one of this workspace's repositories, checked before GitHub) · `409 Changed` (the settings changed since the export) · `409 Unchanged` (the default branch already has this file) · `403 NoWriteAccess` · `429 RateLimited` · `502 GitHubError`. Tier `githubWrite` |
 

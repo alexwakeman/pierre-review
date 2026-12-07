@@ -112,7 +112,25 @@ once; when only switch-offs (or removals) changed, it becomes the applied versio
 
 `GET /api/team-config/export` builds a version-2 file from the workspace: its name, repos (External marked),
 every setting above, related repos (each pair once), trusted bots, URL docs, and the bots a person classified,
-named or priced. Round trip pinned: `parseTeamConfig(exportTeamConfig(c))` gives `c`.
+named or priced, with its sha256 (`fileHash`) and the workspace's repositories (home and External). Round trip
+pinned: `parseTeamConfig(exportTeamConfig(c))` gives `c`. Settings shows the file (Copy, Download).
+
+**Raise a pull request** (`team-config/export-pr.ts`, `POST /api/team-config/export/pr`): on the reader's press,
+propose the file as `.ensemble/workspace.json` (`TEAM_CONFIG_REPO_PATH`) in one of the workspace's repositories.
+A new branch off the default branch, one commit (contents API; an existing file is replaced with its blob sha),
+one pull request, all as the READER (origin `'reader'`: no ledger, no marker; listed in
+`write-origin.test.ts` READER_BUTTONS). Nothing is merged, nothing changes in Ensemble; the repo's sync is
+queued so the PR shows up.
+
+- ⚠ The press names the `fileHash` it saw: a workspace changed since → 409 `Changed` (the SPA re-exports).
+- ⚠ The repo must be one of the named workspace's (home or External) → else 404, before any GitHub call.
+- No push access (GitHub's `permissions.push`) → 403 `NoWriteAccess`; the same file already on the default
+  branch → 409 `Unchanged`.
+- Idempotent per content: the branch is `ensemble/workspace-config-<hash8>`; a second press finds its OPEN pull
+  request and returns it (`existing: true`). A branch left by a closed one is never moved: a fresh suffixed
+  branch is made.
+- The answer carries `linkAfterMerge` (the file on the default branch), the link to share once it merges.
+- No licence needed (like the export); loading the file needs one. Tier `githubWrite`.
 
 ## Not yet
 

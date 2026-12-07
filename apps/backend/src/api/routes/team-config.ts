@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { eq } from 'drizzle-orm';
 import {
-  exportTeamConfig,
   type TeamConfigAcceptBody,
   type TeamConfigApplyBody,
   type TeamConfigApplyResponse,
+  type TeamConfigExportPrBody,
+  type TeamConfigExportPrResponse,
   type TeamConfigExportResponse,
   type TeamConfigLoadingResponse,
   type TeamConfigPreviewBody,
@@ -32,11 +33,12 @@ import {
   teamConfigState,
   unlinkTeamConfig,
 } from '../../team-config/service.js';
-import { readTeamConfigOfWorkspace } from '../../team-config/settings.js';
+import { exportOfWorkspace, raiseTeamConfigPr } from '../../team-config/export-pr.js';
 
 // THE TEAM CONFIG (docs/TEAM-CONFIG.md; docs/API.md § Team config). A workspace defined by a GitHub file the
 // reader links. Rate tiers in api/plugins/rate-limit.ts: preview and check read GitHub (`search`), apply,
-// accept and retry may add repositories and start syncs (`sync`), the rest is DB only (`read`).
+// accept and retry may add repositories and start syncs (`sync`), "Raise a pull request" writes to GitHub
+// (`githubWrite`), the rest is DB only (`read`).
 //
 //   GET    /api/team-config?workspace=<id>            → TeamConfigResponse (the link, pending changes, repo progress)
 //   GET    /api/team-config/loading                   → TeamConfigLoadingResponse (the toast)
@@ -47,7 +49,9 @@ import { readTeamConfigOfWorkspace } from '../../team-config/settings.js';
 //   POST   /api/team-config/retry?workspace=<id>      → TeamConfigResponse (load failed repositories again)
 //   POST   /api/team-config/move?workspace=<id> { repoId } → TeamConfigResponse (move one repository here)
 //   DELETE /api/team-config?workspace=<id>            → TeamConfigResponse (forget the link; nothing else changes)
-//   GET    /api/team-config/export?workspace=<id>     → TeamConfigExportResponse
+//   GET    /api/team-config/export?workspace=<id>     → TeamConfigExportResponse (the file, its hash, the repos)
+//   POST   /api/team-config/export/pr?workspace=<id> { repoId, fileHash } → TeamConfigExportPrResponse — the
+//          reader's pull request adding `.ensemble/workspace.json`; 409 Changed / Unchanged, 403 NoWriteAccess
 // ⚠ Errors carry `{ error, message, errors? }`; `errors` lists every problem of an invalid file.
 const urlBody = {
   type: 'object',
@@ -73,6 +77,13 @@ const acceptBody = {
   required: ['seenHash'],
   additionalProperties: false,
   properties: { seenHash: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
+} as const;
+
+const exportPrBody = {
+  type: 'object',
+  required: ['repoId', 'fileHash'],
+  additionalProperties: false,
+  properties: { repoId: { type: 'integer', minimum: 1 }, fileHash: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
 } as const;
 
 const moveBody = {
@@ -209,12 +220,23 @@ export async function teamConfigRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/team-config/export', async (req, reply) => {
     const accountId = accountIdOf(req);
     const workspaceId = await wsOf(accountId, req.query as WsQuery);
-    const config = await readTeamConfigOfWorkspace(ctx, accountId, workspaceId);
-    if (config == null) {
+    const out: TeamConfigExportResponse | null = await exportOfWorkspace(ctx, accountId, workspaceId);
+    if (out == null) {
       reply.status(404);
       return { error: 'NotFound', message: `Workspace ${workspaceId} not found` };
     }
-    const out: TeamConfigExportResponse = { workspaceId, json: exportTeamConfig(config) };
     return out;
+  });
+
+  // The reader's press: no licence needed (like the export itself; loading the file needs one).
+  app.post('/api/team-config/export/pr', { schema: { body: exportPrBody } }, async (req, reply) => {
+    const accountId = accountIdOf(req);
+    const workspaceId = await wsOf(accountId, req.query as WsQuery);
+    try {
+      const out: TeamConfigExportPrResponse = await raiseTeamConfigPr(ctx, req.log, accountId, workspaceId, req.body as TeamConfigExportPrBody);
+      return out;
+    } catch (err) {
+      return fail(reply, err);
+    }
   });
 }

@@ -1008,10 +1008,35 @@ export interface TeamConfigLoadingResponse {
   workspaces: Array<{ workspaceId: number; name: string; ready: number; total: number }>;
 }
 
+/** Where "Raise a pull request" puts the exported file, in the repository the reader picks. */
+export const TEAM_CONFIG_REPO_PATH = '.ensemble/workspace.json';
+
 /** GET /api/team-config/export?workspace=<id>. */
 export interface TeamConfigExportResponse {
   workspaceId: number;
   json: string;
+  /** sha256 of `json`: "Raise a pull request" names it, so the file the reader saw is the file proposed. */
+  fileHash: string;
+  /** The workspace's repositories, for the pull request's repository list (External ones marked). */
+  repos: Array<{ repoId: number; repo: string; external: boolean }>;
+}
+
+/** POST /api/team-config/export/pr?workspace=<id>: propose the exported file in one of the workspace's repos. */
+export interface TeamConfigExportPrBody {
+  repoId: number;
+  fileHash: string;
+}
+
+export interface TeamConfigExportPrResponse {
+  /** owner/name. */
+  repo: string;
+  number: number;
+  url: string;
+  branch: string;
+  /** True when the same file was already proposed in an open pull request: that one is returned. */
+  existing: boolean;
+  /** The file's link on the default branch: paste it in Settings → Team config once the pull request merges. */
+  linkAfterMerge: string;
 }
 
 /** POST /api/team-config/apply and /accept: the new state, and what could not be written, in words. */

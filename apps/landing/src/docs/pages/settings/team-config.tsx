@@ -169,9 +169,25 @@ export default function Page(): JSX.Element {
       </p>
 
       <H2 id="export">Start from your settings</H2>
+      <Steps>
+        <li>
+          In <Ui>Settings → Team config</Ui>, press <Ui>Export this workspace</Ui>. Ensemble shows a team config built
+          from the current workspace. You can <Ui>Copy</Ui> or <Ui>Download</Ui> it.
+        </li>
+        <li>
+          To add it to a repository, pick one of the workspace&rsquo;s repositories and press{' '}
+          <Ui>Raise a pull request</Ui>. Ensemble makes a new branch off the default branch, adds the file as{' '}
+          <code>.ensemble/workspace.json</code> and opens a pull request with your GitHub login. You need permission to
+          push to the repository.
+        </li>
+        <li>
+          Review and merge the pull request as usual. Then share the link Ensemble shows, so each person can paste it in{' '}
+          <Ui>Settings → Team config</Ui>.
+        </li>
+      </Steps>
       <p>
-        Under <Ui>Export this workspace</Ui> in <Ui>Settings → Team config</Ui>, copy or download a team config built
-        from the current workspace. Commit it, and share the link.
+        If the repository already has the same file, Ensemble says so and opens nothing. Press the button again for the
+        same file, and Ensemble shows the pull request that is already open.
       </p>
     </>
   );

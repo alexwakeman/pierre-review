@@ -25,6 +25,9 @@ no internals.
   move only when you tick them. The settings are starting settings: you can change any of them afterwards.
   When the file changes, a change that switches something off applies at once, and any other change waits for
   Accept. "Export this workspace" builds the file. Needs a licence key.
+- Settings → Team config: "Export this workspace" shows the file. Copy it, download it, or pick one of the
+  workspace's repositories and press "Raise a pull request": Ensemble opens a pull request that adds the file as
+  `.ensemble/workspace.json`, off the default branch.
 - Settings → AI Review: "Review effort" for every review of the workspace's pull requests.
 
 ### Removed

@@ -376,6 +376,8 @@ import type {
   TeamConfigAcceptBody,
   TeamConfigApplyBody,
   TeamConfigApplyResponse,
+  TeamConfigExportPrBody,
+  TeamConfigExportPrResponse,
   TeamConfigExportResponse,
   TeamConfigLoadingResponse,
   TeamConfigPreviewBody,
@@ -1195,6 +1197,10 @@ export const api = {
     fetch(`/api/team-config?${workspaceParam(workspaceId)}`, jsonBody('DELETE')).then((r) => handle<TeamConfigResponse>(r)),
   // The workspace as a team config file (DB only; fetched on a press).
   exportTeamConfig: (workspaceId: number) => get<TeamConfigExportResponse>(`/api/team-config/export?${workspaceParam(workspaceId)}`),
+  // "Raise a pull request": the reader's PR adding `.ensemble/workspace.json` to one of the workspace's repos.
+  // 409 `Changed` (the settings changed since the export: export again) / `Unchanged` (already there).
+  raiseTeamConfigPr: (workspaceId: number, body: TeamConfigExportPrBody) =>
+    fetch(`/api/team-config/export/pr?${workspaceParam(workspaceId)}`, jsonBody('POST', body)).then((r) => handle<TeamConfigExportPrResponse>(r)),
   // THE AI PROVIDER CHOICE (Settings → AI; backend api/routes/ai-provider.ts). 409 while
   // LIMN_AI_PROVIDER is set (the environment decides). The read side is `/api/me` (`ai.provider`,
   // `ai.providerSetting`): invalidate `['me']` after a write.

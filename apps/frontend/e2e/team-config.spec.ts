@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import type { TeamConfigApplyBody, TeamConfigApplyResponse, TeamConfigPreviewResponse, TeamConfigResponse } from '@pierre-review/shared';
+import type {
+  TeamConfigApplyBody,
+  TeamConfigApplyResponse,
+  TeamConfigExportPrBody,
+  TeamConfigExportPrResponse,
+  TeamConfigExportResponse,
+  TeamConfigPreviewResponse,
+  TeamConfigResponse,
+} from '@pierre-review/shared';
 import { installMockApi } from './mock-api.js';
 
 // Settings → Team config (docs/TEAM-CONFIG.md): paste a GitHub link, Preview lists what Apply will do (the
@@ -93,4 +101,50 @@ test('team config: preview, tick one move, apply, then the repositories load', a
   await page.screenshot({ path: test.info().outputPath('team-config-loading.png') });
   await settings.getByRole('button', { name: /^Close/ }).first().click();
   await expect(page.getByTestId('team-config-loading-toast')).toBeVisible({ timeout: 10_000 });
+});
+
+test('team config: export shows the file, then raises a pull request in the picked repository', async ({ page }) => {
+  await installMockApi(page);
+  const EXPORTED: TeamConfigExportResponse = {
+    workspaceId: 1,
+    json: '{\n  "version": 2,\n  "workspace": { "name": "Payments", "repos": ["acme/payments-api"] }\n}\n',
+    fileHash: 'd'.repeat(64),
+    repos: [
+      { repoId: 7, repo: 'acme/payments-api', external: false },
+      { repoId: 8, repo: 'acme/shared-ui', external: true },
+    ],
+  };
+  const raised: TeamConfigExportPrBody[] = [];
+  await page.route(/\/api\/team-config\/export(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(EXPORTED) }));
+  await page.route(/\/api\/team-config\/export\/pr/, async (route) => {
+    raised.push(route.request().postDataJSON() as TeamConfigExportPrBody);
+    const out: TeamConfigExportPrResponse = {
+      repo: 'acme/shared-ui',
+      number: 42,
+      url: 'https://github.com/acme/shared-ui/pull/42',
+      branch: 'ensemble/workspace-config-dddddddd',
+      existing: false,
+      linkAfterMerge: 'https://github.com/acme/shared-ui/blob/main/.ensemble/workspace.json',
+    };
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
+  });
+
+  await page.goto('/app/?workspace=1&view=activity');
+  await page.getByRole('button', { name: /^Search or jump/ }).click();
+  await page.keyboard.type('Settings: Team config');
+  await page.keyboard.press('Enter');
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const exp = settings.getByTestId('team-config-export');
+  await exp.getByRole('button', { name: 'Export this workspace' }).click();
+  await expect(exp.getByTestId('team-config-export-json')).toContainText('"Payments"');
+  await expect(exp.getByRole('button', { name: 'Copy' })).toBeVisible();
+
+  const pr = exp.getByTestId('team-config-export-pr');
+  await pr.getByRole('combobox', { name: 'Repository' }).click();
+  await page.getByRole('option', { name: 'acme/shared-ui (External)' }).click();
+  await pr.getByRole('button', { name: 'Raise a pull request', exact: true }).click();
+  await expect(pr.getByTestId('team-config-export-pr-done')).toContainText('pull request #42');
+  await expect(pr.getByRole('link', { name: 'pull request #42' })).toHaveAttribute('href', 'https://github.com/acme/shared-ui/pull/42');
+  expect(raised).toEqual([{ repoId: 8, fileHash: 'd'.repeat(64) }]);
+  await page.screenshot({ path: test.info().outputPath('team-config-export-pr.png') });
 });

@@ -2764,7 +2764,15 @@ export async function installMockApi(
       // Boot-time: the toast's one read. Nothing loading.
       if (path.endsWith('/api/team-config/loading')) return json(route, { workspaces: [] } satisfies TeamConfigLoadingResponse);
       if (path.endsWith('/api/team-config/export')) {
-        return json(route, { workspaceId: 1, json: '{\n  "version": 2\n}\n' } satisfies TeamConfigExportResponse);
+        return json(route, {
+          workspaceId: 1,
+          json: '{\n  "version": 2\n}\n',
+          fileHash: 'e'.repeat(64),
+          repos: [
+            { repoId: 1, repo: 'acme/web', external: false },
+            { repoId: 2, repo: 'acme/api', external: false },
+          ],
+        } satisfies TeamConfigExportResponse);
       }
       // The one-time AI runtime download streams `AiRuntimeInstallEvent` SSE frames; one `done`
       // frame is a complete, successful install.

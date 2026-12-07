@@ -2563,6 +2563,31 @@ check(
   await db.delete(t).where(eq(t.workspaceId, wsA.workspaceId)).execute();
 }
 
+// ── TEAM CONFIG → "RAISE A PULL REQUEST" (team-config/export-pr.ts) ───────────────────────────
+// The repo id arrives in a BODY: it must be one of the NAMED workspace's repos, refused before any GitHub
+// call. Non-vacuous: A's export lists A's repo.
+{
+  const xp = await import('../src/team-config/export-pr.js');
+  const { TeamConfigError } = await import('../src/team-config/service.js');
+  const { buildAgentContext } = await import('../src/review/agent-context.js');
+  const quiet = { info() {}, warn() {}, error() {}, debug() {}, child() { return quiet; } };
+  const ctx = buildAgentContext(quiet as any);
+  const wsA = await q.resolveWorkspaceScope(1, null);
+  const wsB = await q.resolveWorkspaceScope(2, null);
+  const mine = await xp.exportOfWorkspace(ctx, 1, wsA.workspaceId);
+  check('exportOfWorkspace(A, A’s workspace) lists A’s repo', mine?.repos.some((r) => r.repoId === A.repoId) === true);
+  check('workspaceRepoChoices(B, A’s workspace) lists nothing', (await xp.workspaceRepoChoices(2, wsA.workspaceId)).length === 0);
+  check('exportOfWorkspace(B, A’s workspace) exports nothing', (await xp.exportOfWorkspace(ctx, 2, wsA.workspaceId)) === null);
+  const theirs = await xp.exportOfWorkspace(ctx, 2, wsB.workspaceId);
+  let refused = false;
+  try {
+    await xp.raiseTeamConfigPr(ctx, quiet as any, 2, wsB.workspaceId, { repoId: A.repoId, fileHash: theirs?.fileHash ?? '0'.repeat(64) });
+  } catch (err) {
+    refused = err instanceof TeamConfigError && err.status === 404;
+  }
+  check('raiseTeamConfigPr(B, B’s workspace, A’s repo) is refused (404) before GitHub', refused);
+}
+
 // ── DEPENDENCY AUTO-MERGE (merge/dependency-policy.ts) ──────────────────────────
 // The setting is id-addressed by a PATH param, and "Merge or arm all" takes PR ids in a BODY:
 // both must refuse another tenant's ids. Non-vacuous: A's workspace and A's PR really exist.

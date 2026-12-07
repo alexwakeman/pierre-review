@@ -1902,6 +1902,38 @@ export async function createGitBranchRef(
 
 const branchRefPath = (branch: string): string => branch.split('/').map(encodeURIComponent).join('/');
 
+/**
+ * PUT contents: create or replace ONE file on `branch` as one commit (the team config's "Raise a pull request",
+ * on the reader's press). `sha` is the blob being replaced (GitHub refuses an update without it). Throws with
+ * the HTTP `status` on a non-2xx. Returns the new commit's sha.
+ */
+export async function putRepoFile(
+  token: string,
+  args: { owner: string; name: string; path: string; branch: string; message: string; text: string; sha?: string },
+  origin: WriteOrigin,
+): Promise<string> {
+  return limnWrite(
+    origin,
+    'push',
+    {},
+    async () => {
+      const filePath = args.path.split('/').map(encodeURIComponent).join('/');
+      const res = await ghRestPutStatus(token, `/repos/${encodeURIComponent(args.owner)}/${encodeURIComponent(args.name)}/contents/${filePath}`, {
+        message: args.message,
+        content: Buffer.from(args.text, 'utf8').toString('base64'),
+        branch: args.branch,
+        ...(args.sha != null ? { sha: args.sha } : {}),
+      });
+      const commit = (res.json as { commit?: { sha?: unknown } } | null)?.commit?.sha;
+      if (!res.ok || typeof commit !== 'string') {
+        throw Object.assign(new Error(`GitHub REST PUT contents -> ${res.status}: ${res.text.slice(0, 300)}`), { status: res.status });
+      }
+      return commit;
+    },
+    (sha) => ({ commitSha: sha }),
+  );
+}
+
 /** PATCH git/refs/heads/<branch> to `sha` with `force: false` (a fast-forward only). Returns the HTTP outcome. */
 export async function fastForwardGitBranchRef(
   token: string,

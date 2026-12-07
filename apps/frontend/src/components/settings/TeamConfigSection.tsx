@@ -1,13 +1,21 @@
 import { useState } from 'react';
-import type { TeamConfigPreviewResponse, TeamConfigRepoProgress, TeamConfigResponse } from '@pierre-review/shared';
-import { api, TeamConfigFileError } from '../../api/client.js';
+import { useMutation } from '@tanstack/react-query';
+import {
+  TEAM_CONFIG_REPO_PATH,
+  type TeamConfigExportPrBody,
+  type TeamConfigExportResponse,
+  type TeamConfigPreviewResponse,
+  type TeamConfigRepoProgress,
+  type TeamConfigResponse,
+} from '@pierre-review/shared';
+import { api, ApiError, TeamConfigFileError } from '../../api/client.js';
 import { useLicenceAction, useLicenceStatus } from '../../hooks/useLicence.js';
 import { useAcceptTeamConfig, useApplyTeamConfig, useTeamConfig, useTeamConfigAction } from '../../hooks/useTeamConfig.js';
 import { relativeTime, safeExternalUrl } from '../../lib/ui.js';
 import { useFilters } from '../../store/filters.js';
 import { useSettingsModal } from '../../store/settingsModal.js';
 import { InfoButton } from '../InfoModal.js';
-import { Button } from '../ui/index.js';
+import { Button, Select } from '../ui/index.js';
 import { CheckInput, inputCls, SectionShell } from './ui.js';
 import { ScopePendingSection, useSettingsWorkspace } from './workspaceScope.js';
 
@@ -358,28 +366,45 @@ function Load({ workspaceId }: { workspaceId: number }): JSX.Element {
   );
 }
 
-/** EXPORT: this workspace as a team config file, fetched on the press. */
-function ExportConfig({ workspaceId }: { workspaceId: number }): JSX.Element {
-  const [text, setText] = useState<string | null>(null);
+/** EXPORT: this workspace as a team config file, fetched on the press. Copy it, download it, or raise a pull
+ *  request that adds it as `.ensemble/workspace.json` to one of the workspace's repositories. */
+function ExportConfig({ workspaceId, linkedRepo }: { workspaceId: number; linkedRepo: string | null }): JSX.Element {
+  const [exported, setExported] = useState<TeamConfigExportResponse | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [repoId, setRepoId] = useState<string | null>(null);
   const load = async (): Promise<void> => {
     setFailed(false);
+    setCopied(false);
     try {
-      setText((await api.exportTeamConfig(workspaceId)).json);
+      const e = await api.exportTeamConfig(workspaceId);
+      setExported(e);
+      // The repository the workspace's linked file lives in, when it is here; else the first one.
+      const pick = e.repos.find((r) => r.repo.toLowerCase() === linkedRepo?.toLowerCase()) ?? e.repos[0];
+      setRepoId((was) => (was != null && e.repos.some((r) => String(r.repoId) === was) ? was : pick != null ? String(pick.repoId) : null));
     } catch {
       setFailed(true);
     }
   };
+  const raise = useMutation({
+    mutationFn: (body: TeamConfigExportPrBody) => api.raiseTeamConfigPr(workspaceId, body),
+    // The settings changed since the export: show the new file before raising again.
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'Changed') void load();
+    },
+  });
+  const text = exported?.json ?? null;
   const download = (): void => {
     if (text == null) return;
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'team.json';
+    a.download = 'workspace.json';
     a.click();
     URL.revokeObjectURL(url);
   };
+  const done = raise.data;
+  const prUrl = done != null ? safeExternalUrl(done.url) : null;
   return (
     <div className="space-y-2" data-testid="team-config-export">
       <Button onClick={() => void load()}>Export this workspace</Button>
@@ -388,10 +413,11 @@ function ExportConfig({ workspaceId }: { workspaceId: number }): JSX.Element {
           Ensemble could not build the file. Try again.
         </p>
       )}
-      {text != null && (
+      {exported != null && text != null && (
         <>
-          <p className="text-meta text-ui-mute">Commit it anywhere on GitHub, then share its link with your team.</p>
-          <pre className="max-h-64 overflow-auto rounded-ui bg-ui-raise p-2 font-mono text-meta">{text}</pre>
+          <pre className="max-h-64 overflow-auto rounded-ui bg-ui-raise p-2 font-mono text-meta" data-testid="team-config-export-json">
+            {text}
+          </pre>
           <div className="flex flex-wrap gap-2">
             <Button
               onClick={() =>
@@ -404,6 +430,65 @@ function ExportConfig({ workspaceId }: { workspaceId: number }): JSX.Element {
               {copied ? 'Copied' : 'Copy'}
             </Button>
             <Button onClick={download}>Download</Button>
+          </div>
+          <div className="space-y-2 rounded-ui p-2 ring-1 ring-inset ring-ui-line" data-testid="team-config-export-pr">
+            <div className="flex items-start gap-1">
+              <p className="text-body text-ui-ink">
+                Raise a pull request that adds this file as <code>{TEAM_CONFIG_REPO_PATH}</code>.
+              </p>
+              <InfoButton title="Raise a pull request">
+                <p>
+                  Ensemble makes a new branch off the repository’s default branch, commits this file as{' '}
+                  <code>{TEAM_CONFIG_REPO_PATH}</code> and opens a pull request, with your GitHub login. Nothing is
+                  merged. When it merges, your team pastes the file’s link in Settings → Team config.
+                </p>
+              </InfoButton>
+            </div>
+            {exported.repos.length === 0 ? (
+              <p className="text-meta text-ui-mute">Add a repository to this workspace first.</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <Select
+                  label="Repository"
+                  size="sm"
+                  value={repoId}
+                  onChange={(v) => {
+                    setRepoId(v);
+                    raise.reset();
+                  }}
+                  options={exported.repos.map((r) => ({ value: String(r.repoId), label: r.external ? `${r.repo} (External)` : r.repo }))}
+                />
+                <Button
+                  disabled={repoId == null || raise.isPending}
+                  onClick={() => repoId != null && raise.mutate({ repoId: Number(repoId), fileHash: exported.fileHash })}
+                >
+                  {raise.isPending ? 'Raising…' : 'Raise a pull request'}
+                </Button>
+              </div>
+            )}
+            {raise.isError && (
+              <p role="alert" className="text-body text-ui-danger">
+                {raise.error instanceof ApiError && raise.error.code === 'Changed'
+                  ? 'The settings changed since the export. Check the file above, then raise the pull request again.'
+                  : raise.error.message}
+              </p>
+            )}
+            {done != null && (
+              <div className="space-y-1 text-body text-ui-ink" data-testid="team-config-export-pr-done">
+                <p>
+                  {done.existing ? 'Already open: ' : 'Opened '}
+                  {prUrl != null ? (
+                    <a className="hit underline" href={prUrl} target="_blank" rel="noreferrer">
+                      pull request #{done.number}
+                    </a>
+                  ) : (
+                    <>pull request #{done.number}</>
+                  )}{' '}
+                  in {done.repo}.
+                </p>
+                <p className="break-all text-meta text-ui-mute">When it merges, share this link: {done.linkAfterMerge}</p>
+              </div>
+            )}
           </div>
         </>
       )}
@@ -439,7 +524,7 @@ export function TeamConfigSection(): JSX.Element {
       )}
       {data.config != null && <Linked workspaceId={workspaceId} data={data.config} licensed={data.licensed} />}
       {data.licensed && <Load workspaceId={workspaceId} />}
-      <ExportConfig workspaceId={workspaceId} />
+      <ExportConfig workspaceId={workspaceId} linkedRepo={data.config != null ? `${data.config.source.owner}/${data.config.source.repo}` : null} />
     </SectionShell>
   );
 }

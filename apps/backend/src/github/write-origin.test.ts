@@ -133,6 +133,7 @@ const WRITE_CALL = /\b(addReviewThreadReply|setReviewThreadResolved|addIssueComm
 const READER_BUTTONS: Record<string, string> = {
   'bot-triage/resolve.ts': 'the reader confirms "resolve these bot threads"',
   'merge/dependency-policy.ts': 'the reader presses "Merge all" (their decision, like the merge button)',
+  'team-config/export-pr.ts': 'the reader presses "Raise a pull request" in Settings → Team config: the branch, the file and the PR are the READER\'S',
   'coding/story-build/push-hotfix.ts': 'the reader presses Push on a hotfix build: the hotfix branch and the PR body link are the READER\'S PR, like every Implement push',
 };
 
