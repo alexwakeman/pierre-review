@@ -1,0 +1,33 @@
+{
+  "_about": "The incident this feature exists for (2026-12): backend PR DEFRA/bng-metric-backend#760 and frontend PR DEFRA/bng-metric-frontend#591 share the head branch BMD-847-intervention-type-invalid and the ticket BMD-847. A reviewer's machine with no tracker and no related repos set up said the frontend was 'not part of this review'. Titles and bodies are shortened stand-ins.",
+  "reviewed": {
+    "owner": "DEFRA",
+    "name": "bng-metric-backend",
+    "number": 760,
+    "branch": "BMD-847-intervention-type-invalid",
+    "title": "BMD-847 Reject an invalid intervention type in the geopackage",
+    "body": "Validates the intervention type column and returns a field error."
+  },
+  "prs": {
+    "DEFRA/bng-metric-backend#760": {
+      "title": "BMD-847 Reject an invalid intervention type in the geopackage",
+      "state": "open",
+      "headRef": "BMD-847-intervention-type-invalid",
+      "headSha": "aaaa760aaaa760aaaa760aaaa760aaaa760aaaa7",
+      "baseRef": "main",
+      "files": [{ "path": "src/validation/geopackage/errors.js", "status": "modified", "additions": 12, "deletions": 2, "patch": "@@ -230,6 +230,16 @@\n+  INTERVENTION_TYPE_INVALID: 'intervention-type-invalid'," }]
+    },
+    "DEFRA/bng-metric-frontend#591": {
+      "title": "BMD-847 Show the intervention type error on the upload page",
+      "state": "open",
+      "headRef": "BMD-847-intervention-type-invalid",
+      "headSha": "bbbb591bbbb591bbbb591bbbb591bbbb591bbbb5",
+      "baseRef": "main",
+      "files": [{ "path": "src/server/upload/error-messages.js", "status": "modified", "additions": 8, "deletions": 0, "patch": "@@ -40,3 +40,11 @@\n+  'intervention-type-invalid': 'Choose a valid intervention type'," }]
+    }
+  },
+  "searches": {
+    "head:BMD-847-intervention-type-invalid org:DEFRA": ["DEFRA/bng-metric-backend#760", "DEFRA/bng-metric-frontend#591"],
+    "\"BMD-847\" in:title org:DEFRA": ["DEFRA/bng-metric-backend#760", "DEFRA/bng-metric-frontend#591"]
+  }
+}

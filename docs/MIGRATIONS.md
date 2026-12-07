@@ -1815,23 +1815,36 @@ typed, re-checked on every read), `licence_evaluation_ends_at` and `licence_remi
 timestamps). An existing account-bearing table: erasure and the export already cover it. Journal idx 218, `when`
 `1795593600000`. [LICENSING.md](LICENSING.md) § In the app.
 
-### `0221_workspace_policy_choices` — when team policies differ (2026-11-24)
+### `0222_workspace_team_configs` — the team config (2026-12-06)
+
+`ALTER TABLE workspaces ADD review_effort text` (the workspace's review effort; NULL = each reader's Settings → AI
+level; ONE writer `setWorkspaceAutoReview`) and `CREATE TABLE workspace_team_configs` (one row per
+`(account_id, workspace_id)`, unique index `workspace_team_configs_account_ws`; `account_id` → `accounts` cascade;
+the named composite FK `workspace_team_configs_workspace_account_fk` → `workspaces (id, account_id)` cascade): the
+linked GitHub file (`url`, `owner`, `repo`, `ref`, `ref_kind`, `path`), the version applied (`applied_hash`,
+`applied_at`, `applied_text`), the latest read (`seen_hash`, `seen_text`, `check_error`, `checked_at`, `etag`) and
+`auto_applied_hash`. A new account-bearing table: erased explicitly, listed in `accountScopedTables()`, covered
+by `verify:isolation`. Additive, no backfill; journal idx 222, `when` `1795939200000`. [TEAM-CONFIG.md](TEAM-CONFIG.md).
+
+### `0221_workspace_policy_choices` — when team policies differ (2026-11-24; DORMANT since 2026-12-06)
 
 `CREATE TABLE workspace_policy_choices` (one row per `(account_id, workspace_id)`, unique index
 `workspace_policy_choices_account_ws`; named composite FKs `workspace_policy_choices_workspace_account_fk` →
 `workspaces (id, account_id)` and `workspace_policy_choices_repo_account_fk` → `repos (id, account_id)`, both
 cascade): the repo whose rules the workspace adds to the strictest rule from each when the repos a piece of work
 spans clash (it can only tighten). No row = nothing added. A new account-bearing table: erased explicitly, listed in
-`accountScopedTables()`. Additive; journal idx 221, `when` `1795852800000`. [TEAM-POLICY.md](TEAM-POLICY.md).
+`accountScopedTables()`. Additive; journal idx 221, `when` `1795852800000`. The team config replaced it: never
+read or written now, still erased.
 
-### `0220_repo_team_policies` — the team policy (2026-11-24)
+### `0220_repo_team_policies` — the team policy (2026-11-24; DORMANT since 2026-12-06)
 
 `CREATE TABLE repo_team_policies` (one row per `(account_id, repo_id)`, unique index
 `repo_team_policies_account_repo`; `account_id` → `accounts` cascade; the named composite FK
 `repo_team_policies_repo_account_fk` → `repos (id, account_id)` cascade): the parsed `.ensemble/policy.json`
 from the repo's default branch (`policy_json`), or the parser's problems (`errors_json`), the commit and when.
 A new account-bearing table: erased explicitly, listed in `accountScopedTables()`. No backfill (the next sync
-reads it). Additive; journal idx 220, `when` `1795766400000`. [TEAM-POLICY.md](TEAM-POLICY.md).
+reads it). Additive; journal idx 220, `when` `1795766400000`. The team config replaced it (no file is read during
+sync now): never read or written, still erased.
 
 ### `0219_ai_signals` — AI vendor signals on PRs and commits (2026-11-25)
 

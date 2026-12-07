@@ -41,7 +41,7 @@ export default function Pricing(): JSX.Element {
           <p className="p-lead">
             Everything a person or a small team uses is free. An organisation where more than {FREE_TEAM_SIZE}{' '}
             people use {SITE_NAME} buys one licence a year, priced by how many people use it. The licence also
-            unlocks team policy.
+            unlocks the team config.
           </p>
         </div>
       </section>
@@ -67,7 +67,7 @@ export default function Pricing(): JSX.Element {
             </h2>
             <ul>
               <li>Plus VAT where it applies</li>
-              <li>Team policy for your repositories</li>
+              <li>Team config for your workspaces</li>
             </ul>
             <p className="cmd">
               {band.checkoutUrl !== '' ? (

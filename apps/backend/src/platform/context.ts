@@ -38,6 +38,8 @@ import { fetchActionsJobLog } from '../github/actions-logs.js';
 import { registerRetentionHandler } from '../db/retention.js';
 import { registerAccountErasureHandler } from '../db/erase-account.js';
 import { registerReportingWindowResolver } from '../db/reporting-window.js';
+import { registerTeamConfigPlatformSettings } from '../team-config/platform-settings.js';
+import { readWorkspaceProSettings, writeWorkspaceSettings } from './settings/store.js';
 import { runPluginMigrations } from './migrate.js';
 import { registerProEventHooks } from './event-hooks.js';
 import { registerPlatform } from './index.js';
@@ -227,5 +229,10 @@ export async function bindPlatform(app: FastifyInstance): Promise<void> {
   };
 
   await registerPlatform(app, ctx);
+  // The team config writes the sprint, comparison and hourly cost settings through the platform's store.
+  registerTeamConfigPlatformSettings({
+    read: (accountId, workspaceId) => readWorkspaceProSettings(ctx, accountId, workspaceId),
+    write: (accountId, workspaceId, patch) => writeWorkspaceSettings(ctx, accountId, workspaceId, patch),
+  });
   app.log.info('platform registered');
 }

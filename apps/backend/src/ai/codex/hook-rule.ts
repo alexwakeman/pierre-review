@@ -7,9 +7,11 @@
 //     paths inside the run's WRITE roots. A read-only run has none, so every write is denied. A patch
 //     is read for its `*** Add File:` / `*** Update File:` / `*** Delete File:` / `*** Move to:`
 //     headers; a write naming NO path we can find is denied (fail closed).
-//   • `mcp__workspace__*` (Limn's own server) is allowed when every `path` it names is inside a READ
-//     root (the server checks again) — except `mcp__workspace__run_check`, ALWAYS denied (AI Fix's
-//     removed "Run tests"; the server no longer offers it).
+//   • `mcp__workspace__<file tool>` (Limn's own server: read_file, list_files, search) is allowed when
+//     every `path` it names is inside a READ root (the server checks again); the host's lookup tools
+//     (`find_related_prs`, `read_pr`, `read_file_at_ref`: GitHub reads the host answers, no path) are
+//     allowed by name; any OTHER `mcp__workspace__*` name is denied — `run_check` (AI Fix's removed
+//     "Run tests") among them.
 //   • Any OTHER MCP tool is denied: only Limn's server may run (a user's own servers never load —
 //     Limn's CODEX_HOME carries none — and this keeps it so).
 //   • ⚠ AN ALLOW-LIST, NOT A DENY-LIST. The hook's matcher is `.*` (hook.ts), so it sees EVERY tool
@@ -35,6 +37,15 @@ export interface GuardRoots {
 }
 
 export const RUN_CHECK_TOOL_NAME = 'mcp__workspace__run_check';
+
+/** The workspace server's own file tools (workspace-files.ts). */
+export const WORKSPACE_FILE_TOOLS: ReadonlySet<string> = new Set(['read_file', 'list_files', 'search']);
+/**
+ * THE HOST'S LOOKUP TOOLS a reviewer run may have (review/peer-tools/session.ts `PEER_LOOKUP_TOOL_NAMES`,
+ * pinned equal by a test): served through the workspace server, answered by the host (host-tools.ts).
+ * They read GitHub, not the disk, so they name no path; the host's own allow-list decides what they read.
+ */
+export const HOST_LOOKUP_TOOLS: ReadonlySet<string> = new Set(['find_related_prs', 'read_pr', 'read_file_at_ref']);
 
 export type HookDecision = { allow: true } | { allow: false; reason: string };
 
@@ -125,7 +136,11 @@ export function decideCodexToolCall(toolName: string, toolInput: unknown, roots:
 
   if (toolName.startsWith('mcp__')) {
     if (!toolName.startsWith(WORKSPACE_TOOL_PREFIX)) return deny(`refused: only Ensemble's workspace tools may run, not ${toolName}.`);
+    const bare = toolName.slice(WORKSPACE_TOOL_PREFIX.length);
     if (readRoots.length === 0) return deny('refused: this run has no readable folders.');
+    // An allow-list here too: the file tools, and the host's lookups (no path; the host decides).
+    if (HOST_LOOKUP_TOOLS.has(bare)) return { allow: true };
+    if (!WORKSPACE_FILE_TOOLS.has(bare)) return deny(`refused: ${toolName} is not one Ensemble allows.`);
     const input = toolInput && typeof toolInput === 'object' ? (toolInput as Record<string, unknown>) : {};
     const v = input.path;
     if (v != null && v !== '') {

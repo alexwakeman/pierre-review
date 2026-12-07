@@ -1555,6 +1555,13 @@
       "when": 1795852800000,
       "tag": "0221_workspace_policy_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "6",
+      "when": 1795939200000,
+      "tag": "0222_workspace_team_configs",
+      "breakpoints": true
     }
   ]
 }

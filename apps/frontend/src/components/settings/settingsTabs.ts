@@ -30,7 +30,7 @@ export type SettingsTabId =
   | 'releases'
   | 'integrations'
   | 'bots'
-  | 'team-policy'
+  | 'team-config'
   | 'licence';
 
 export interface SettingsTabDef {
@@ -123,14 +123,14 @@ export const SETTINGS_TABS: readonly SettingsTabDef[] = [
     // Every bot in the workspace with its category (it was Bots Monitoring → Classification).
     workspace: ['BotClassificationSection'],
   },
-  // THE TEAM POLICY (docs/TEAM-POLICY.md): each repo's committed rules, read-only, and whether this copy
-  // applies them (an organisation feature: a licence key or the evaluation).
+  // THE TEAM CONFIG (docs/TEAM-CONFIG.md): a workspace and its settings from one file on GitHub (an
+  // organisation feature: a licence key or the evaluation).
   {
-    id: 'team-policy',
-    label: 'Team policy',
-    summary: 'Rules committed to your repositories',
+    id: 'team-config',
+    label: 'Team config',
+    summary: 'A workspace and its settings from a file on GitHub',
     global: [],
-    workspace: ['TeamPolicySection'],
+    workspace: ['TeamConfigSection'],
   },
   // WHO NEEDS A LICENCE (the Ensemble License): the app's only statement of it, last in the list.
   { id: 'licence', label: 'Licence', summary: 'Who needs a licence', global: ['LicenceSection'], workspace: [] },
@@ -152,7 +152,7 @@ export const SETTINGS_FOCUS_TAB: Record<SettingsFocus, SettingsTabId> = {
   sandbox: 'sandbox',
   releases: 'releases',
   tools: 'features',
-  'team-policy': 'team-policy',
+  'team-config': 'team-config',
   licence: 'licence',
 };
 

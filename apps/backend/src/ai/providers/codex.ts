@@ -78,6 +78,7 @@ import { armCodexThreadSweeps, queueCodexThreadCleanup } from '../codex/threads.
 import { runCodexExec, type CodexExecResult } from '../codex/run.js';
 import type { CodexHookConfig } from '../codex/types.js';
 import { workspaceMcpConfig } from '../codex/workspace-mcp.js';
+import { startHostToolServer } from '../codex/host-tools.js';
 import type {
   AgentOutcome,
   AgentProvider,
@@ -590,176 +591,183 @@ export async function runAgentUnchecked(spec: AgentRunSpec): Promise<AgentRunRes
   const z = await loadZod();
   if (resultTool) toolSchema = shapeToJsonSchema(z, resultTool.shape);
 
-  const mcp = workspaceMcpConfig(roots);
+  // THE HOST'S LOOKUP TOOLS (AgentRunSpec.lookups; ai/codex/host-tools.ts): a private socket for this run
+  // only, forwarded to by the workspace server, closed when the run ends (below, in every outcome).
+  const host = spec.lookups && spec.lookups.tools.length > 0 ? await startHostToolServer(spec.lookups.tools) : null;
+  const mcp = workspaceMcpConfig(roots, host ? { host: { socket: host.socket, token: host.token } } : {});
   // THE GUARD IS NOT OPTIONAL. Its trust entry is written into Limn's own home first, then Codex is
   // asked whether it will RUN the hook (and the hook must refuse a canary call). An untrusted hook is
   // skipped SILENTLY by Codex, so a run whose guard is not proven never starts — read-only or not.
-  const { hook, home } = await trustedGuard({ read: roots.read, write: roots.write });
-  armCodexThreadSweeps(home);
+  try {
+    const { hook, home } = await trustedGuard({ read: roots.read, write: roots.write });
+    armCodexThreadSweeps(home);
 
-  const before = isWrite ? await Promise.all(roots.write.map(gitSnapshot)) : [];
+    const before = isWrite ? await Promise.all(roots.write.map(gitSnapshot)) : [];
 
-  return withScratch(async (scratch) => {
-    let schemaPath: string | null = null;
-    if (toolSchema) {
-      schemaPath = join(scratch, 'schema.json');
-      await writeFile(schemaPath, JSON.stringify(toStrictJsonSchema(toolSchema)));
-    }
-    const args = buildExecArgs(
-      { cwd, writeRoots: roots.write, ...(spec.system ? { system: spec.system } : {}) },
-      { home, mcp, hook, schemaPath, model, effort },
-    );
-    const env = codexExecEnv(credential, hook);
-    const timeoutMs = spec.codex?.timeoutMs ?? DEFAULT_AGENT_TIMEOUT_MS;
-    // THE NEUTRAL STREAM (ai/provider.ts): the status-line kinds, then the step the event makes (its
-    // activity line, its text, the run's tokens so far — turn.completed carries the thread's total,
-    // which for a run and its retry is the run's own).
-    const onEvent = (e: Parameters<NonNullable<Parameters<typeof runCodexExec>[1]['onEvent']>>[0]): void => {
-      const p = progressFromEvent(e);
-      if (p) spec.onProgress?.(p);
-      const step = stepFromEvent(e);
-      if (step) {
-        spec.onProgress?.({
-          kind: 'step',
-          lines: step.lines,
-          text: step.text,
-          usage: step.usage ? codexTokensAsAgentTokens(step.usage) : null,
-        });
+    return await withScratch(async (scratch) => {
+      let schemaPath: string | null = null;
+      if (toolSchema) {
+        schemaPath = join(scratch, 'schema.json');
+        await writeFile(schemaPath, JSON.stringify(toStrictJsonSchema(toolSchema)));
       }
-    };
-    const signal = spec.abortController.signal;
+      const args = buildExecArgs(
+        { cwd, writeRoots: roots.write, ...(spec.system ? { system: spec.system } : {}) },
+        { home, mcp, hook, schemaPath, model, effort },
+      );
+      const env = codexExecEnv(credential, hook);
+      const timeoutMs = spec.codex?.timeoutMs ?? DEFAULT_AGENT_TIMEOUT_MS;
+      // THE NEUTRAL STREAM (ai/provider.ts): the status-line kinds, then the step the event makes (its
+      // activity line, its text, the run's tokens so far — turn.completed carries the thread's total,
+      // which for a run and its retry is the run's own).
+      const onEvent = (e: Parameters<NonNullable<Parameters<typeof runCodexExec>[1]['onEvent']>>[0]): void => {
+        const p = progressFromEvent(e);
+        if (p) spec.onProgress?.(p);
+        const step = stepFromEvent(e);
+        if (step) {
+          spec.onProgress?.({
+            kind: 'step',
+            lines: step.lines,
+            text: step.text,
+            usage: step.usage ? codexTokensAsAgentTokens(step.usage) : null,
+          });
+        }
+      };
+      const signal = spec.abortController.signal;
 
-    // ⚠ EVERYTHING AFTER THE FIRST SPAWN IS INSIDE ONE try. A throw there (a result handler that
-    // throws, a retry that cannot start) becomes the run's FAILURE — never an escape that skips the
-    // ledger row, the write verification or the session-file cleanup below.
-    let first: CodexExecResult | null = null;
-    let final: CodexExecResult | null = null;
-    let usage: TokenUsage | null = null;
-    let failure: string | null = null;
-    try {
-      first = await runCodexExec(args, { cwd, env, signal, onEvent, stdin: spec.prompt, timeoutMs });
-      final = first;
-      usage = first.usage;
-      failure = failureOf(first);
+      // ⚠ EVERYTHING AFTER THE FIRST SPAWN IS INSIDE ONE try. A throw there (a result handler that
+      // throws, a retry that cannot start) becomes the run's FAILURE — never an escape that skips the
+      // ledger row, the write verification or the session-file cleanup below.
+      let first: CodexExecResult | null = null;
+      let final: CodexExecResult | null = null;
+      let usage: TokenUsage | null = null;
+      let failure: string | null = null;
+      try {
+        first = await runCodexExec(args, { cwd, env, signal, onEvent, stdin: spec.prompt, timeoutMs });
+        final = first;
+        usage = first.usage;
+        failure = failureOf(first);
 
-      if (!failure && resultTool && toolSchema) {
-        let verdict = await judge(z, resultTool, toolSchema, first.finalResponse);
-        if (!verdict.ok) {
-          if (!first.threadId) {
-            failure = `Codex's answer did not pass Ensemble's checks: ${verdict.reason}`;
-          } else {
-            spec.onProgress?.({ kind: 'status', text: 'Correcting the answer', retry: true });
-            const retry = await runCodexExec(toResumeArgs(args, first.threadId), {
-              cwd,
-              env,
-              signal,
-              onEvent,
-              stdin: retryPrompt(verdict.reason),
-              timeoutMs,
-            });
-            // ⚠ The resumed turn reports the THREAD's total: add only its own delta. A retry whose
-            // usage is unknown (cancelled, no turn.completed) KEEPS the first turn's known tokens.
-            if (retry.usage) usage = addUsage(usage, usageDelta(retry.usage, first.usage));
-            final = retry;
-            failure = failureOf(retry);
-            if (!failure) {
-              verdict = await judge(z, resultTool, toolSchema, retry.finalResponse);
-              if (!verdict.ok) failure = `Codex's answer did not pass Ensemble's checks: ${verdict.reason}`;
+        if (!failure && resultTool && toolSchema) {
+          let verdict = await judge(z, resultTool, toolSchema, first.finalResponse);
+          if (!verdict.ok) {
+            if (!first.threadId) {
+              failure = `Codex's answer did not pass Ensemble's checks: ${verdict.reason}`;
+            } else {
+              spec.onProgress?.({ kind: 'status', text: 'Correcting the answer', retry: true });
+              const retry = await runCodexExec(toResumeArgs(args, first.threadId), {
+                cwd,
+                env,
+                signal,
+                onEvent,
+                stdin: retryPrompt(verdict.reason),
+                timeoutMs,
+              });
+              // ⚠ The resumed turn reports the THREAD's total: add only its own delta. A retry whose
+              // usage is unknown (cancelled, no turn.completed) KEEPS the first turn's known tokens.
+              if (retry.usage) usage = addUsage(usage, usageDelta(retry.usage, first.usage));
+              final = retry;
+              failure = failureOf(retry);
+              if (!failure) {
+                verdict = await judge(z, resultTool, toolSchema, retry.finalResponse);
+                if (!verdict.ok) failure = `Codex's answer did not pass Ensemble's checks: ${verdict.reason}`;
+              }
             }
           }
         }
-      }
-    } catch (err) {
-      failure = `Codex's run failed: ${(err as Error).message || 'unknown error'}`;
-    }
-    const cancelled = !!(first?.cancelled || final?.cancelled);
-    // NULL only when the FIRST turn's own tokens are unknown (run.ts reports null for a stopped run).
-    if (!first || first.cancelled || first.usage == null) usage = null;
-
-    // The run is settled (its retry included). The usage row FIRST; then its thread — rows, session
-    // file, log rows — is queued for removal in the background (threads.ts).
-    const costUsd = codexCostUsd(model, usage, route);
-    try {
-      await record(spec.usageRecord, model, usage, costUsd);
-    } finally {
-      queueCodexThreadCleanup(home, first?.threadId ?? final?.threadId ?? null);
-    }
-    // The neutral outcome (ai/provider.ts), emitted once, before the run returns or throws.
-    const settle = (subtype: string, text: string | null): AgentOutcome => {
-      const outcome: AgentOutcome = {
-        subtype,
-        text,
-        costUsd,
-        numTurns: null,
-        usage: usage ? codexTokensAsAgentTokens(usage) : null,
-      };
-      spec.onProgress?.({ kind: 'outcome', outcome });
-      return outcome;
-    };
-    const failedOutcome = (): void => {
-      settle(cancelled ? 'cancelled' : 'error', null);
-    };
-
-    // Writes, read from git — whatever the stream says, and even when the run failed (a partial
-    // edit is still on disk and the caller must know).
-    let filesChanged: string[] | null = null;
-    if (isWrite) {
-      let after: GitSnapshot[] | null = null;
-      try {
-        after = await Promise.all(roots.write.map(gitSnapshot));
       } catch (err) {
-        // What Codex left on disk cannot be read, so the run cannot be trusted.
-        failedOutcome();
-        throw new CodexRunError(`Ensemble could not read what Codex changed (${(err as Error).message}); the run is not used.`, cancelled);
+        failure = `Codex's run failed: ${(err as Error).message || 'unknown error'}`;
       }
-      if (before.some((b) => b.top === null) || after.some((a) => a.top === null)) {
-        filesChanged = null; // not a repo: cannot verify (a write run's worktree always is one)
-      } else {
-        filesChanged = [...new Set(before.flatMap((b, i) => snapshotChanges(b, after[i]!)))].sort();
-        // git answers REAL paths (macOS: /var → /private/var), so the roots are compared real too.
-        const writeReal = roots.write.map(realOr);
-        const outside = filesChanged.filter((p) => !writeReal.some((r) => inside(r, p)));
-        if (outside.length > 0) {
-          failedOutcome();
-          const err = new CodexRunError(`Codex changed files outside its folder (${outside.length}); the run is not used.`, cancelled);
-          err.filesChanged = filesChanged;
-          throw err;
-        }
-      }
-      const claimed = new Set(
-        [first, final].flatMap((r) =>
-          (r?.events ?? []).flatMap((e) =>
-            e.type === 'item.completed' && e.item.type === 'file_change' && e.item.status === 'completed'
-              ? e.item.changes.map((c) => realOr(resolve(cwd, c.path)))
-              : [],
-          ),
-        ),
-      );
-      const unreported = (filesChanged ?? []).filter((p) => !claimed.has(p));
-      if (unreported.length > 0) console.warn(`[codex] ${unreported.length} changed file(s) the stream did not report`);
-    }
-    const refusals = [
-      ...(first ? stderrRefusals(first.stderr) : []),
-      ...(final && final !== first ? stderrRefusals(final.stderr) : []),
-    ];
-    if (refusals.length > 0) console.warn(`[codex] ${refusals.length} tool call(s) refused: ${refusals[0]}`);
+      const cancelled = !!(first?.cancelled || final?.cancelled);
+      // NULL only when the FIRST turn's own tokens are unknown (run.ts reports null for a stopped run).
+      if (!first || first.cancelled || first.usage == null) usage = null;
 
-    if (failure || !first || !final) {
-      failedOutcome();
-      const err = new CodexRunError(failure ?? 'Codex did not run.', cancelled);
-      err.filesChanged = filesChanged;
-      throw err;
-    }
-    return {
-      outcome: settle('success', final.finalResponse),
-      provider: 'codex',
-      text: final.finalResponse,
-      usage,
-      costUsd,
-      filesChanged,
-      threadId: first.threadId,
-    };
-  });
+      // The run is settled (its retry included). The usage row FIRST; then its thread — rows, session
+      // file, log rows — is queued for removal in the background (threads.ts).
+      const costUsd = codexCostUsd(model, usage, route);
+      try {
+        await record(spec.usageRecord, model, usage, costUsd);
+      } finally {
+        queueCodexThreadCleanup(home, first?.threadId ?? final?.threadId ?? null);
+      }
+      // The neutral outcome (ai/provider.ts), emitted once, before the run returns or throws.
+      const settle = (subtype: string, text: string | null): AgentOutcome => {
+        const outcome: AgentOutcome = {
+          subtype,
+          text,
+          costUsd,
+          numTurns: null,
+          usage: usage ? codexTokensAsAgentTokens(usage) : null,
+        };
+        spec.onProgress?.({ kind: 'outcome', outcome });
+        return outcome;
+      };
+      const failedOutcome = (): void => {
+        settle(cancelled ? 'cancelled' : 'error', null);
+      };
+
+      // Writes, read from git — whatever the stream says, and even when the run failed (a partial
+      // edit is still on disk and the caller must know).
+      let filesChanged: string[] | null = null;
+      if (isWrite) {
+        let after: GitSnapshot[] | null = null;
+        try {
+          after = await Promise.all(roots.write.map(gitSnapshot));
+        } catch (err) {
+          // What Codex left on disk cannot be read, so the run cannot be trusted.
+          failedOutcome();
+          throw new CodexRunError(`Ensemble could not read what Codex changed (${(err as Error).message}); the run is not used.`, cancelled);
+        }
+        if (before.some((b) => b.top === null) || after.some((a) => a.top === null)) {
+          filesChanged = null; // not a repo: cannot verify (a write run's worktree always is one)
+        } else {
+          filesChanged = [...new Set(before.flatMap((b, i) => snapshotChanges(b, after[i]!)))].sort();
+          // git answers REAL paths (macOS: /var → /private/var), so the roots are compared real too.
+          const writeReal = roots.write.map(realOr);
+          const outside = filesChanged.filter((p) => !writeReal.some((r) => inside(r, p)));
+          if (outside.length > 0) {
+            failedOutcome();
+            const err = new CodexRunError(`Codex changed files outside its folder (${outside.length}); the run is not used.`, cancelled);
+            err.filesChanged = filesChanged;
+            throw err;
+          }
+        }
+        const claimed = new Set(
+          [first, final].flatMap((r) =>
+            (r?.events ?? []).flatMap((e) =>
+              e.type === 'item.completed' && e.item.type === 'file_change' && e.item.status === 'completed'
+                ? e.item.changes.map((c) => realOr(resolve(cwd, c.path)))
+                : [],
+            ),
+          ),
+        );
+        const unreported = (filesChanged ?? []).filter((p) => !claimed.has(p));
+        if (unreported.length > 0) console.warn(`[codex] ${unreported.length} changed file(s) the stream did not report`);
+      }
+      const refusals = [
+        ...(first ? stderrRefusals(first.stderr) : []),
+        ...(final && final !== first ? stderrRefusals(final.stderr) : []),
+      ];
+      if (refusals.length > 0) console.warn(`[codex] ${refusals.length} tool call(s) refused: ${refusals[0]}`);
+
+      if (failure || !first || !final) {
+        failedOutcome();
+        const err = new CodexRunError(failure ?? 'Codex did not run.', cancelled);
+        err.filesChanged = filesChanged;
+        throw err;
+      }
+      return {
+        outcome: settle('success', final.finalResponse),
+        provider: 'codex',
+        text: final.finalResponse,
+        usage,
+        costUsd,
+        filesChanged,
+        threadId: first.threadId,
+      };
+    });
+  } finally {
+    await host?.close();
+  }
 }
 
 

@@ -94,7 +94,7 @@ export default function Page(): JSX.Element {
 
       <Note title="Free to use">
         Ensemble is free under the Ensemble License for individuals and for organisations where no more than three
-        people use it. Larger organisations buy a licence, which also unlocks team policy. See{' '}
+        people use it. Larger organisations buy a licence, which also unlocks the team config. See{' '}
         <DocLink to="licence/licence">the licence page</DocLink>.
       </Note>
 

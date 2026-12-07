@@ -37,8 +37,8 @@ export type SettingsFocus =
   | 'tools'
   // Settings → Licence: the licence reminder's "Enter a key".
   | 'licence'
-  // Settings → Team policy: the "See Team policy" line under a switch a policy overrides.
-  | 'team-policy';
+  // Settings → Team config.
+  | 'team-config';
 
 interface SettingsModalState {
   open: boolean;

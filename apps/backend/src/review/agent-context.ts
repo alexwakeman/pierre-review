@@ -10,6 +10,7 @@ import { buildAiBudgetGate, type AiBudgetGate } from '../ai/budget.js';
 import { getAccessToken } from '../auth/account.js';
 import { fetchBranchHeadSha, fetchPrHeadInfo, fetchPrUnifiedDiff } from '../github/mutations.js';
 import { fetchCompareDiff } from '../github/compare.js';
+import { hostPeerGithub, type PeerGithub } from './peer-tools/github.js';
 import { fetchActionsJobLog } from '../github/actions-logs.js';
 import {
   fetchActionsJobFailedStep,
@@ -80,6 +81,10 @@ export interface AgentContext {
     // A branch's tip sha, or null when it does not exist (github/mutations.ts `fetchBranchHeadSha`).
     // Optional so a test's fake ctx may omit it (related-repo rule 3 is then skipped).
     fetchBranchHeadSha?(accountId: number, a: { owner: string; name: string; branch: string }): Promise<string | null>;
+    // THE HOST'S PEER READS (review/peer-tools/github.ts): another PR, a file at a ref, a search, with
+    // the reader's own token. Optional so a test's fake ctx may omit it: no discovery on GitHub and no
+    // lookup tools then (the review runs exactly as before).
+    peerGithub?(accountId: number): PeerGithub;
   };
   coding: {
     applyAndPush(args: ApplyAndPushArgs): Promise<ApplyAndPushResult>;
@@ -198,6 +203,7 @@ export function buildAgentContext(log: FastifyBaseLogger): AgentContext {
         fetchPrHeadInfo(await getAccessToken(accountId), owner, name, number),
       fetchBranchHeadSha: async (accountId, a) =>
         fetchBranchHeadSha(await getAccessToken(accountId), a.owner, a.name, a.branch),
+      peerGithub: (accountId) => hostPeerGithub(accountId),
       // `accountId` passed THROUGH so a rate-limited compare feeds that account's budget. Never
       // throws (github/compare.ts).
       fetchCompareDiff: async (accountId, a) =>

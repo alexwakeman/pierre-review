@@ -26,8 +26,8 @@ export default function Page(): JSX.Element {
         The <Ui>AI review</Ui> tab holds two settings for the current workspace: <Ui>Auto review</Ui>, which reviews
         new pull requests without anyone pressing a button, and <Ui>Related repos</Ui>, which lets a review read code
         in the repositories a change depends on. Each workspace has its own settings. What a review does is explained
-        in <DocLink to="ai-review/overview">AI review</DocLink>; this page lists the switches. A repository&rsquo;s{' '}
-        <DocLink to="settings/team-policy">team policy</DocLink> can switch some of them off for its pull requests.
+        in <DocLink to="ai-review/overview">AI review</DocLink>; this page lists the switches. A{' '}
+        <DocLink to="settings/team-config">team config</DocLink> can set them as starting settings.
       </p>
 
       <H2 id="auto-review">Auto review</H2>
@@ -216,6 +216,13 @@ export default function Page(): JSX.Element {
         .
       </p>
 
+      <H2 id="review-effort">Review effort</H2>
+      <p>
+        <Ui>Review effort</Ui> sets how hard every review of this workspace&rsquo;s pull requests thinks, from{' '}
+        <Ui>low</Ui> to <Ui>max</Ui>. <Ui>Each person&rsquo;s setting</Ui>, the default, uses the level in{' '}
+        <DocLink to="settings/ai">Settings → AI</DocLink>. It never picks which AI runs.
+      </p>
+
       <H2 id="story-checks-read-every-repository">Story checks read every repository</H2>
       <p>
         <Ui>Story checks read every repository</Ui> is on by default. A story check then also reads this
@@ -249,6 +256,12 @@ export default function Page(): JSX.Element {
         Only deep reviews read related repositories, and only a few per review. Moving a repository to another
         workspace removes its links.
       </Note>
+      <p>
+        Without related repositories or a tracker, a review still looks on GitHub for the matching pull request in
+        another repository: one with the same branch name, one this pull request links to, or one with the same ticket
+        key. It can also open other pull requests and files in your organisation&rsquo;s repositories while it works,
+        and says what it searched when it finds nothing.
+      </p>
     </>
   );
 }

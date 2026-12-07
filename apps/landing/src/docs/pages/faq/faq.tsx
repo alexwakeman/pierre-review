@@ -16,7 +16,7 @@ export default function Page(): JSX.Element {
       <H2 id="cost-and-licence">Cost and licence</H2>
       <H3>What does Ensemble cost?</H3>
       <p>
-        Nothing, for individuals and for organisations where no more than three people use it. Team policy needs a
+        Nothing, for individuals and for organisations where no more than three people use it. A team config needs a
         licence key, which a small team can ask for free. Above three people, buy a licence. See{' '}
         <DocLink to="licence/licence">The Ensemble License</DocLink>.
       </p>

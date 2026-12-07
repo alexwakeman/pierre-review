@@ -18,8 +18,12 @@ import {
   REVIEW_SYSTEM_PROMPT_DIFF_ONLY,
   REVIEW_SYSTEM_PROMPT_WORKTREE,
   buildUserPrompt,
+  PEER_LOOKUP_RULES,
+  peerSearchNote,
+  peerSummarySection,
   pickReviewNonce,
   relatedCheckoutsSection,
+  systemPromptForMode,
   untrustedTexts,
   type PromptPeer,
 } from './prompts.js';
@@ -540,5 +544,50 @@ describe('the SonarCloud block', () => {
     expect(p).toContain('Measures: New lines 120');
     expect(p).not.toContain('Reliability rating');
     expect(untrustedTexts(null, null, null, null, null, gated).join('\n')).toContain('src/a.ts: 12 new lines');
+  });
+});
+
+// ── Reading other PRs (docs/CLAUDE-REVIEW.md § Peers): the rule, the GitHub-found peers, diff-only ──
+describe('peer lookups in the prompts (pinned: prompt-golden.json, updated deliberately 2026-12)', () => {
+  const discovered: PromptPeer[] = [
+    { ref: 'X1', repoFullName: 'DEFRA/bng-metric-frontend', kind: 'pr', source: 'discovered', match: 'same_branch', branch: 'BMD-847-intervention-type-invalid', number: 591, title: 'BMD-847 Show the error', state: 'open', ticketKeys: ['BMD-847'], files: ['src/server/upload/error-messages.js'] },
+    { ref: 'X2', repoFullName: 'DEFRA/bng-metric-api', kind: 'pr', source: 'discovered', match: 'linked', branch: 'other', number: 12, title: 'Linked', state: 'merged', ticketKeys: [], files: [] },
+  ];
+  const g = golden as unknown as Record<string, string>;
+
+  it('the system prompts carry the lookup rule only when the run has the tools', () => {
+    expect(systemPromptForMode('worktree')).not.toContain('## Code in other repositories');
+    expect(systemPromptForMode('diff_only')).not.toContain('## Code in other repositories');
+    expect(systemPromptForMode('worktree', [], null, true)).toBe(g.systemWorktreeLookups);
+    expect(systemPromptForMode('diff_only', [], null, true)).toBe(g.systemDiffOnlyLookups);
+    // The rule never lets a review call another repository out of scope.
+    expect(PEER_LOOKUP_RULES).toMatch(/Never write that another repository "is not part of this review"/);
+    // A diff-only run with the tools no longer says submit_review is its only tool.
+    expect(systemPromptForMode('diff_only', [], null, true)).not.toContain('The ONLY tool available to you is submit_review');
+  });
+
+  it('a peer found on GitHub widens the block and says how it was found (golden)', () => {
+    const p = buildUserPrompt({ ...base, mode: 'worktree', peers: discovered, nonce: NONCE });
+    expect(p).toBe(g.worktreeDiscovered);
+    expect(p).toContain('Found on GitHub: same branch name');
+    expect(p).toContain('Found on GitHub: linked');
+  });
+
+  it('a diff-only review gets the peers summarised, fenced, with a capped excerpt', () => {
+    const s = peerSummarySection(
+      [{ peer: discovered[0]!, files: [{ path: 'src/server/upload/error-messages.js', status: 'modified', patch: '+x'.repeat(5000) }, { path: 'b.js', status: 'added', patch: '+y' }] }],
+      NONCE,
+    );
+    expect(s).toContain('## Related pull requests in other repositories');
+    expect(s).toContain(`---BEGIN RELATED PR X1 ${NONCE}---`);
+    // The first patch is over the per-peer cap, so only the small one is shown.
+    expect(s).not.toContain('+x+x+x');
+    expect(s).toContain('--- b.js\n+y');
+    expect(peerSummarySection([], NONCE)).toBe('');
+  });
+
+  it('when GitHub was searched and nothing turned up, the prompt says what was searched', () => {
+    expect(peerSearchNote(null)).toBe('');
+    expect(peerSearchNote(['pull requests on the branch "x" in DEFRA'])).toMatch(/searched for: pull requests on the branch "x" in DEFRA/);
   });
 });

@@ -18,7 +18,7 @@
 //     handler's reply as one text block (+ `isError` only when the handler set it).
 // The SDK module comes from `loadAgentSdk()`, whose `query` is TAPPED (ai/runtime.ts `tapQuery`), so
 // every message still reaches the spend budget's observer.
-import { loadAgentSdk, loadAnthropicSdk, claudeExecutableOptions, getAiRuntimeStatus } from '../runtime.js';
+import { loadAgentSdk, loadAnthropicSdk, loadZod, claudeExecutableOptions, getAiRuntimeStatus } from '../runtime.js';
 import { agentAuthOptions, agentSdkEnv, resolveAiCredential, type AiCredential } from '../credentials.js';
 import { ISOLATED_MCP, NO_SESSION_FILES, ownToolsOnlyHook } from '../agent-isolation.js';
 import { config } from '../../config.js';
@@ -27,6 +27,7 @@ import { sdkModelOptions } from '../../review/model-options.js';
 import { createPathGuard, pathGuardHook } from '../../review/path-guard.js';
 import { recordUsage, sumModelUsage, sumUsageMap, type UsageTokens } from '../../review/usage.js';
 import type {
+  AgentLookupTool,
   AgentMessage,
   AgentOutcome,
   AgentProgress,
@@ -60,6 +61,31 @@ function resolveModel(choice: ModelChoice): string {
 
 // ---- runAgent ---------------------------------------------------------------------------------
 
+/**
+ * A lookup tool's JSON Schema (AgentLookupTool.inputSchema: string / integer / boolean properties) as
+ * the SDK's zod RAW SHAPE, built from the runtime's own zod. A property not in `required` is optional.
+ * Exported for tests.
+ */
+export function lookupShape(
+  z: Awaited<ReturnType<typeof loadZod>>,
+  schema: AgentLookupTool['inputSchema'],
+): Record<string, unknown> {
+  const shape: Record<string, unknown> = {};
+  for (const [k, p] of Object.entries(schema.properties)) {
+    let t =
+      p.type === 'string'
+        ? z.string()
+        : p.type === 'boolean'
+          ? z.boolean()
+          : p.minimum != null
+            ? z.number().int().min(p.minimum)
+            : z.number().int();
+    t = t.describe(p.description);
+    shape[k] = schema.required.includes(k) ? t : t.optional();
+  }
+  return shape;
+}
+
 async function runAgent(spec: AgentRunSpec): Promise<AgentRunResult> {
   const model = resolveModel(spec.model);
   // From the AI runtime (ai/runtime.ts) — downloaded on first use for an npm install. A missing
@@ -80,6 +106,24 @@ async function runAgent(spec: AgentRunSpec): Promise<AgentRunResult> {
             }),
           ),
         });
+  }
+  // THE LOOKUP TOOLS (AgentRunSpec.lookups): a second in-process server, answered by the host. Their
+  // input is a plain JSON Schema, turned into the SDK's zod shape here (the runtime's own zod).
+  if (spec.lookups && spec.lookups.tools.length > 0) {
+    const z = await loadZod();
+    mcpServers[spec.lookups.server] = createSdkMcpServer({
+      name: spec.lookups.server,
+      version: '1.0.0',
+      tools: spec.lookups.tools.map((t) =>
+        tool(t.name, t.description, lookupShape(z, t.inputSchema) as Parameters<typeof tool>[2], async (a: unknown) => {
+          const reply = await t.handle(a);
+          return {
+            content: [{ type: 'text' as const, text: reply.text }],
+            ...(reply.isError !== undefined ? { isError: reply.isError } : {}),
+          };
+        }),
+      ),
+    });
   }
   const ownServers = Object.keys(mcpServers);
   const guard = createPathGuard(spec.cwd, spec.roots, { readOnlyRoots: spec.readOnlyRoots });

@@ -3,7 +3,7 @@
 //
 // ⚠ A REMINDER, NEVER A BLOCK. The count is a floor and a guess (see `countEnsembleUsers`), so it
 // may only ever show a notice the reader can quiet; no feature reads the COUNT. Organisation features
-// (team policy) read only `orgFeaturesUnlockedFor`: a valid key or the running evaluation.
+// (the team config) read only `orgFeaturesUnlockedFor`: a valid key or the running evaluation.
 import { and, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import {
   LICENCE_EVALUATION_DAYS,
@@ -202,7 +202,7 @@ export async function snoozeLicenceReminder(accountId: number, nowMs = Date.now(
 }
 
 /**
- * Does this copy unlock ORGANISATION FEATURES now (the team policy first)? A valid key, or the one
+ * Does this copy unlock ORGANISATION FEATURES now (the team config)? A valid key, or the one
  * evaluation still running. Cheap: one account row and an offline signature check, no count.
  * Shared `orgFeaturesUnlocked` is the same rule over a `LicenceStatusResponse`.
  */

@@ -24,8 +24,8 @@ export default function Page(): JSX.Element {
     <>
       <p>
         Ensemble is released under the Ensemble License 1.0 (formerly the Limn License). Everything an individual or a
-        small team uses is included for everyone the licence covers. Organisation features, starting with{' '}
-        <DocLink to="settings/team-policy">team policy</DocLink>, need a licence key or the 30-day evaluation; a team of
+        small team uses is included for everyone the licence covers. Organisation features, starting with the{' '}
+        <DocLink to="settings/team-config">team config</DocLink>, need a licence key or the 30-day evaluation; a team of
         three or fewer can ask for a free key. This page explains the licence in plain English. The licence text itself is
         what counts; read it in full in the <code>LICENSE</code> file that comes with Ensemble, or{' '}
         <ExtLink href={LICENSE_URL}>on GitHub</ExtLink>.
@@ -72,9 +72,9 @@ export default function Page(): JSX.Element {
 
       <H2 id="what-needs-a-key">What needs a licence key</H2>
       <p>
-        One feature: <DocLink to="settings/team-policy">team policy</DocLink>, rules your team commits to a repository
-        for every copy of Ensemble. Everything else works without a key. A team of three or fewer can ask for a free key
-        through the <a className="dx-link" href="/contact">contact form</a>, and any copy can use team policy during its
+        One feature: the <DocLink to="settings/team-config">team config</DocLink>, one file on GitHub that sets up a
+        workspace, its repositories and its settings for everyone on your team. Everything else works without a key. A team of three or fewer can ask for a free key
+        through the <a className="dx-link" href="/contact">contact form</a>, and any copy can use a team config during its
         30-day evaluation.
       </p>
 
