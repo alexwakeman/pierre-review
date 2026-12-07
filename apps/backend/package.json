@@ -1,6 +1,6 @@
 {
   "name": "@pierre-review/backend",
-  "version": "1.0.89",
+  "version": "1.0.90",
   "private": true,
   "license": "SEE LICENSE IN ../../LICENSE",
   "type": "module",
