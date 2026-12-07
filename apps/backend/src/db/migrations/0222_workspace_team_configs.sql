@@ -1,4 +1,4 @@
--- THE TEAM CONFIG (2026-12-06; docs/TEAM-CONFIG.md; after the dormant 0222). A workspace may be defined by a GitHub file the reader links
+-- THE TEAM CONFIG (2026-12-06; docs/TEAM-CONFIG.md). A workspace may be defined by a GitHub file the reader links
 -- (its name, repos and settings); one row per (account, workspace) remembers the link, the version applied and the
 -- latest read. Plus the workspace's own review effort (NULL = the reader's Settings → AI level), which a team config
 -- or Settings → AI Review sets. Additive; no backfill. Tenancy via the named composite FK onto `workspaces (id, account_id)`.

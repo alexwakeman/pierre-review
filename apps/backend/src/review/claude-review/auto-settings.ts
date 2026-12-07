@@ -202,7 +202,7 @@ interface AutoRow {
   autoDiagramsEnabled: boolean | null;
   // Story checks read every repository (migration 0211): NULL = on.
   storyCheckAllRepos?: boolean | null;
-  // The workspace's review effort (migration 0223): NULL = the reader's level.
+  // The workspace's review effort (migration 0222): NULL = the reader's level.
   reviewEffort?: string | null;
   autoPostEnabled: boolean | null;
   autoPostSettings: StoredAutoPostSettings | null;

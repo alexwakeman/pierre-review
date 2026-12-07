@@ -1,4 +1,4 @@
-// THE WORKSPACE'S REVIEW EFFORT, for one PR's review (migration 0223; docs/TEAM-CONFIG.md). The ONE writer is
+// THE WORKSPACE'S REVIEW EFFORT, for one PR's review (migration 0222; docs/TEAM-CONFIG.md). The ONE writer is
 // `setWorkspaceAutoReview` (`reviewEffort`, review/claude-review/auto-settings.ts); this is the run's reader. Null =
 // the reader's Settings → AI → Review level, exactly as before. Read through the caller's context; a fake context
 // (no `reviewEffort` column) and a PR with no home workspace read null. Never throws.

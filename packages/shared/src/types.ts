@@ -4463,7 +4463,7 @@ export interface WorkspaceAutoReviewSettings {
   // STORY_CHECK_OUTSIDE_REPOS_MAX) and open same-branch PRs not linked to the ticket. ON by default
   // (anything but a stored false reads ON); independent of `enabled`. Absent from an older server.
   storyCheckAllRepos?: boolean;
-  // The workspace's review effort (migration 0223; `workspaces.review_effort`): null = the reader's Settings → AI level.
+  // The workspace's review effort (migration 0222; `workspaces.review_effort`): null = the reader's Settings → AI level.
   reviewEffort?: AiEffort | null;
   // WHO RUNS AUTO REVIEWS (`workspaces.auto_review_providers`, migration 0135): 'default' = the
   // default provider (Settings → AI); 'both' = Claude, then Codex, as one PAIR (docs/CLAUDE-REVIEW.md

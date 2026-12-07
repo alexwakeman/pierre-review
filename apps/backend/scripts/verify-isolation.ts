@@ -2533,7 +2533,7 @@ check(
   );
 }
 
-// ── TEAM CONFIG (team-config/service.ts; migration 0223) ─────────────────────────────────────
+// ── TEAM CONFIG (team-config/service.ts; migration 0222) ─────────────────────────────────────
 // One row per (account, workspace), guarded by the named composite FK onto workspaces (id, account_id). Every
 // route resolves `?workspace=` through `resolveWorkspaceScope`; the service functions take the id, so each must
 // refuse another tenant's workspace itself. Non-vacuous: A's own row reads, and survives B's unlink.

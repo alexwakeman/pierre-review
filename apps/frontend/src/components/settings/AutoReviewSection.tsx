@@ -180,7 +180,7 @@ export function AutoReviewSection(): JSX.Element {
   // When Claude and Codex disagree (migration 0145): strict unless a stored 'relaxed' says otherwise.
   const storedStrictness: PairVerdictStrictness = stored?.pairStrictness === 'relaxed' ? 'relaxed' : 'strict';
   const [strictness, setStrictness] = useState<PairVerdictStrictness>(storedStrictness);
-  // THE WORKSPACE'S REVIEW EFFORT (migration 0223): every review of this workspace's PRs runs at it; 'each' =
+  // THE WORKSPACE'S REVIEW EFFORT (migration 0222): every review of this workspace's PRs runs at it; 'each' =
   // each person's own level (Settings → AI). A team config may set it. REVIEW_EFFORT still wins.
   const storedEffort: AiEffort | 'each' = stored?.reviewEffort ?? 'each';
   const [effort, setEffort] = useState<AiEffort | 'each'>(storedEffort);

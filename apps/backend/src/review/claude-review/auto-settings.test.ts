@@ -95,12 +95,12 @@ describe('the switch and its floor', () => {
       pairStrictness: 'strict',
       autoPost: { enabled: true, scope: 'mine', kinds: AUTO_POST_DEFAULT_KINDS, autoVerdict: true, resolveOwnPrs: true, approveImpact: AUTO_POST_DEFAULT_APPROVE_IMPACT, approveLeftovers: 'nits_questions' },
       autoFix: { include: AUTO_FIX_DEFAULT_INCLUDE, autoPush: false },
-      // No workspace review effort (0223): each reader's own Settings → AI level.
+      // No workspace review effort (0222): each reader's own Settings → AI level.
       reviewEffort: null,
     });
   });
 
-  it("the workspace's review effort: set, kept by an unrelated write, cleared by null (0223)", async () => {
+  it("the workspace's review effort: set, kept by an unrelated write, cleared by null (0222)", async () => {
     expect((await s.setWorkspaceAutoReview(ctx, 1, wsA, { reviewEffort: 'high' }))?.reviewEffort).toBe('high');
     expect((await s.setWorkspaceAutoReview(ctx, 1, wsA, { autoFixEnabled: true }))?.reviewEffort).toBe('high');
     expect((await s.readWorkspaceAutoReview(ctx, 1, wsA))?.reviewEffort).toBe('high');

@@ -2634,7 +2634,7 @@ export const workspaces = sqliteTable(
     // sweeper reviews from (only PRs OPENED at or after it), so a first sync, a backfill or a new
     // repo can never make an old PR look new. Re-stamped on every off -> on; cleared on off. The
     // ONE writer is `setWorkspaceAutoReview` (review/claude-review/auto-settings.ts).
-    // THE WORKSPACE'S REVIEW EFFORT (migration 0223): used in place of the reader's Settings → AI → Review level for
+    // THE WORKSPACE'S REVIEW EFFORT (migration 0222): used in place of the reader's Settings → AI → Review level for
     // this workspace's PRs (`RunReviewArgs.workspaceEffort`). NULL = the reader's level. Set in Settings → AI Review or
     // by a team config. ⚠ Never which AI agent runs.
     reviewEffort: text('review_effort'),
@@ -6411,8 +6411,6 @@ export const repoTeamPolicies = sqliteTable(
     /** The default-branch commit the file was read at. */
     commitOid: text('commit_oid'),
     readAt: integer('read_at', { mode: 'timestamp' }).notNull(),
-    /** DORMANT (migration 0222): the sha256 of the file's text. */
-    fileHash: text('file_hash'),
   },
   (t) => ({
     accountRepoUx: uniqueIndex('repo_team_policies_account_repo').on(t.accountId, t.repoId),
@@ -6424,30 +6422,7 @@ export const repoTeamPolicies = sqliteTable(
   }),
 );
 
-// ⚠ DORMANT since 2026-12-06 (never read or written, still erased). WAS: the team policy files a reader
-// accepted (migration 0222), one row per (account, repo, file hash). The repo id is guarded by the named composite FK.
-export const teamPolicyAcceptances = sqliteTable(
-  'team_policy_acceptances',
-  {
-    id: integer('id').primaryKey({ autoIncrement: true }),
-    accountId: integer('account_id')
-      .notNull()
-      .references(() => accounts.id, { onDelete: 'cascade' }),
-    repoId: integer('repo_id').notNull(),
-    fileHash: text('file_hash').notNull(),
-    acceptedAt: integer('accepted_at', { mode: 'timestamp' }).notNull(),
-  },
-  (t) => ({
-    accountRepoHashUx: uniqueIndex('team_policy_acceptances_account_repo_hash').on(t.accountId, t.repoId, t.fileHash),
-    repoAccountFk: foreignKey({
-      name: 'team_policy_acceptances_repo_account_fk',
-      columns: [t.repoId, t.accountId],
-      foreignColumns: [repos.id, repos.accountId],
-    }).onDelete('cascade'),
-  }),
-);
-
-// THE TEAM CONFIG (migration 0223; docs/TEAM-CONFIG.md). ONE row per (account, workspace): the GitHub file that
+// THE TEAM CONFIG (migration 0222; docs/TEAM-CONFIG.md). ONE row per (account, workspace): the GitHub file that
 // defines the workspace (its name, repos and settings), loaded by the reader from a link. `appliedHash` is the
 // sha256 of the text last APPLIED (its settings written through each setting's own writer); `seen*` is the
 // latest read (the periodic check, "Check now"). A seen hash that differs from the applied one is a change

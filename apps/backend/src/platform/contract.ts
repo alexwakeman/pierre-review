@@ -392,7 +392,7 @@ export interface RunReviewArgs {
   // used in place of Settings → AI → Review's level (a diff-only run one step lower, as the setting). A set
   // REVIEW_EFFORT still wins. Absent ⇒ exactly as before. Core-only.
   effort?: AiEffort;
-  // THE WORKSPACE'S REVIEW EFFORT (`workspaces.review_effort`, migration 0223; set in Settings → AI Review or by a
+  // THE WORKSPACE'S REVIEW EFFORT (`workspaces.review_effort`, migration 0222; set in Settings → AI Review or by a
   // team config): used in place of Settings → AI → Review's level for this workspace's PRs. `effort` above wins
   // over it; REVIEW_EFFORT wins over both. Absent ⇒ exactly as before. Core-only.
   workspaceEffort?: AiEffort;

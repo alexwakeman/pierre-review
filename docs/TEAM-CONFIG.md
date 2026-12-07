@@ -70,7 +70,7 @@ Any `https://github.com/<o>/<r>/blob/<ref>/<path>` (or `raw/`), or `https://raw.
 <ref>/<path>` (also with `refs/heads/`). Only github.com. The ref may hold slashes, so each split is tried
 against the contents API (`teamConfigRefCandidates`, ≤ 6 reads). A 40-hex ref is a **commit**: a pinned
 version, never checked again. The canonical link is stored per `(account, workspace)` in
-`workspace_team_configs` (migration 0223) with the applied and the latest-read text.
+`workspace_team_configs` (migration 0222) with the applied and the latest-read text.
 
 ## Apply
 

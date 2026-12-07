@@ -1815,7 +1815,7 @@ typed, re-checked on every read), `licence_evaluation_ends_at` and `licence_remi
 timestamps). An existing account-bearing table: erasure and the export already cover it. Journal idx 218, `when`
 `1795593600000`. [LICENSING.md](LICENSING.md) § In the app.
 
-### `0223_workspace_team_configs` — the team config (2026-12-06)
+### `0222_workspace_team_configs` — the team config (2026-12-06)
 
 `ALTER TABLE workspaces ADD review_effort text` (the workspace's review effort; NULL = each reader's Settings → AI
 level; ONE writer `setWorkspaceAutoReview`) and `CREATE TABLE workspace_team_configs` (one row per
@@ -1824,16 +1824,7 @@ the named composite FK `workspace_team_configs_workspace_account_fk` → `worksp
 linked GitHub file (`url`, `owner`, `repo`, `ref`, `ref_kind`, `path`), the version applied (`applied_hash`,
 `applied_at`, `applied_text`), the latest read (`seen_hash`, `seen_text`, `check_error`, `checked_at`, `etag`) and
 `auto_applied_hash`. A new account-bearing table: erased explicitly, listed in `accountScopedTables()`, covered
-by `verify:isolation`. Additive, no backfill; journal idx 223, `when` `1796025600000`. [TEAM-CONFIG.md](TEAM-CONFIG.md).
-
-### `0222_team_policy_acceptances` — DORMANT since 2026-12-06
-
-Shipped on the team-config branch before the design moved to a linked file; kept so a database that ran it never
-skips 0223 (the migrator compares `when`). `ALTER TABLE repo_team_policies ADD file_hash text` and `CREATE TABLE
-team_policy_acceptances` (one row per `(account_id, repo_id, file_hash)`, unique index
-`team_policy_acceptances_account_repo_hash`, named composite FK `team_policy_acceptances_repo_account_fk` →
-`repos (id, account_id)` cascade). Never read or written; still erased (`accountScopedTables()`). Journal idx 222,
-`when` `1795939200000`.
+by `verify:isolation`. Additive, no backfill; journal idx 222, `when` `1795939200000`. [TEAM-CONFIG.md](TEAM-CONFIG.md).
 
 ### `0221_workspace_policy_choices` — when team policies differ (2026-11-24; DORMANT since 2026-12-06)
 
