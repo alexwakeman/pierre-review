@@ -58,7 +58,7 @@
 /* ---- hero ------------------------------------------------------------- */
 /* One screen, laid out as the deck's cover: the name and the claim top left, Poincaré's
    line under the warm rule bottom left, and the picture (two banded quarters meeting)
-   bottom right. No card and no tiles: everything sits on the page's ground. */
+   top right, level with the name. No card and no tiles: everything sits on the page's ground. */
 .lb.home .hero {
   min-height: calc(100vh - 90px);
   min-height: calc(100svh - 90px);
@@ -125,11 +125,13 @@
   background: var(--gold) var(--g-gold);
   color: var(--dark);
 }
-/* The picture: a 2:1 box, bottom right, assembled; it only fades in on load. */
+/* The picture: a 2:1 box, top right, level with the name (the same top padding as .say),
+   so it sits inside the first screen; assembled, it only fades in on load. */
 .lb.home .hero-art {
-  grid-column: 6 / 13;
-  grid-row: 1 / -1;
-  align-self: end;
+  grid-column: 7 / 13;
+  grid-row: 1;
+  align-self: start;
+  margin-top: clamp(24px, 4vw, 64px);
   aspect-ratio: 2 / 1;
   width: 100%;
 }
@@ -532,6 +534,10 @@
   }
   .lb.home .hero .motto blockquote {
     font-size: 16px;
+  }
+  /* on a phone the hero is the words alone: the picture is not drawn */
+  .lb.home .hero-art {
+    display: none;
   }
   .lb.home .feat > .tile {
     padding: 16px;

@@ -12,9 +12,9 @@ import { CopyCommand } from './CopyCommand';
 // The hero, one screen: the product's name, the claim, the command and Poincaré's line
 // on the left; on the right, its own picture: two banded quarters meeting at one point,
 // warm (ember) beside cool (dusk), as on the cover of the Ensemble deck. It is shown
-// ASSEMBLED from the first paint (no assembly offset) and only fades in (home.css). Under
-// 961px the picture sits below the words. The ring (Home.tsx) follows the hero, no
-// longer behind it.
+// ASSEMBLED from the first paint (no assembly offset) and only fades in (home.css). It sits
+// top right, level with the name. Under 961px it sits below the words; at 760px and under
+// (phones) it is not drawn. The ring (Home.tsx) follows the hero, no longer behind it.
 //
 // ⚠ "On your machine" is the claim, and it is exact: the app runs on each person's
 // machine and talks only to GitHub, their tracker and their own AI provider. The voice is
