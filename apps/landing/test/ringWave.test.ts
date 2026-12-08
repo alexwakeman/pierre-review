@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { RIPPLE_PEAKS } from '../src/components/arcs/cornerWave';
 import { ARRIVE_VH, ringClosed, ringWhole, swellKeyframes } from '../src/components/arcs/ringWave';
-import { ringLines, SITE_RING, SPECTRUM } from '../src/components/arcs/geometry';
+import { RUNS, ringLines, SITE_RING, SPECTRUM } from '../src/components/arcs/geometry';
 
 describe('the ring ripple', () => {
   it('a forward ring closes once its last line has landed', () => {
@@ -28,11 +28,13 @@ describe('the ring ripple', () => {
     expect(ringWhole(130, 130, 1, false)).toBe(true);
   });
 
-  it('the ring has no blue, indigo or violet in it', () => {
+  it("the ring is the hero's two quarters: warm on top, cool below", () => {
     const { lines } = ringLines(100, SITE_RING.margin, SITE_RING.scatter, SITE_RING.spreadX);
-    const used = new Set(lines.flatMap((l) => l.stops));
-    for (const c of [SPECTRUM.azure, SPECTRUM.indigo, SPECTRUM.violet, SPECTRUM.plum, SPECTRUM.teal]) expect(used.has(c)).toBe(false);
-    for (const c of [SPECTRUM.red, SPECTRUM.orange, SPECTRUM.green]) expect(used.has(c)).toBe(true);
+    const runs = new Set(lines.map((l) => l.stops));
+    expect(runs).toEqual(new Set([RUNS.ember, RUNS.dusk]));
+    // the halves meet where warm ends and cool ends: yellow beside lime at the sides
+    expect(RUNS.ember[RUNS.ember.length - 1]).toBe(SPECTRUM.yellow);
+    expect(RUNS.dusk[RUNS.dusk.length - 1]).toBe(SPECTRUM.lime);
   });
 
   it('swells like the tiles and settles back to the band width', () => {

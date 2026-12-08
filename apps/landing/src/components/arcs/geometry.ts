@@ -35,12 +35,15 @@ export interface Band {
 /** The bands of a quarter of radius R, inner first. */
 export function bands(R: number, n: number = BANDS, inner: number = HOLE * R): Band[] {
   const out: Band[] = [];
-  const pitch = n > 1 ? (R - inner) / (n - 1) : 0;
+  // the outer EDGE of the rim band lands exactly on R: the pitch is spread over the span to
+  // the rim's CENTRE line, so every gap stays open. (Pulling only the rim in by half its
+  // width closed the last gap to almost nothing.)
+  const rimT = RIM_T * R;
+  const pitch = n > 1 ? (R - rimT / 2 - inner) / (n - 1) : 0;
   for (let i = 0; i < n; i++) {
     const k = n > 1 ? i / (n - 1) : 1;
     const t = (CORE_T + (RIM_T - CORE_T) * k) * R;
-    // the outer EDGE of the rim band lands exactly on R
-    const r = inner + i * pitch - (i === n - 1 ? t / 2 : 0);
+    const r = n > 1 ? inner + i * pitch : R - t / 2;
     out.push({ r: Math.max(r, t / 2), t, k });
   }
   return out;
@@ -193,9 +196,11 @@ export const RUNS: Record<RunName, readonly string[]> = {
   harvest: [S.green, S.lime, S.amber, S.orange],
 };
 
-/** The ring's colours by half: warm red-to-yellow on top, green-to-orange below. Only
- *  the site's orange family with red and green, never blue, indigo or violet. */
-export const RING_RUNS = { top: 'ember', bottom: 'harvest' } as const satisfies Record<string, RunName>;
+/** The ring's colours by half: the hero's two quarters, warm (ember) on top and cool (dusk)
+ *  below. Each quarter's gradient runs from its pole to the horizontal diameter, so the two
+ *  halves chain into one sweep round the disc: red at the top, through orange to yellow at
+ *  the sides, where it meets lime, then mint and azure down to plum at the bottom. */
+export const RING_RUNS = { top: 'ember', bottom: 'dusk' } as const satisfies Record<string, RunName>;
 
 /** The order compositions cycle through. */
 export const RUN_ORDER: readonly RunName[] = ['ember', 'dawn', 'meadow', 'dusk', 'bloom'];
@@ -415,7 +420,7 @@ export interface RingLine {
 
 /**
  * THE RING: one whole disc of radius `R` (four quarters round one centre, mirrored left to
- * right in colour: RING_RUNS, warm on top and green-to-orange below), broken into its single BANDS, 4 × BANDS lines. Each line
+ * right in colour: RING_RUNS, warm on top and cool below), broken into its single BANDS, 4 × BANDS lines. Each line
  * starts somewhere of its own in 3D space (the same on every load, and in the prerendered
  * page): pushed outward from the ring's centre and turned off its course, nearer or further
  * from the reader, tilted on all three axes. The scroll brings every line home.

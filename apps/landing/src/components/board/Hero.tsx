@@ -38,7 +38,7 @@ const PAIR: Quarter[] = [
 // ⚠ Each line is a claim about the product: "Fixes what it finds" stays on AI Fix (a sandbox,
 // the reader pushes); automatic fix and push are opt-in, which the last line covers.
 const POINTS: [string, string][] = [
-  ['Reviews every pull request.', 'Your Claude and Codex review each new commit.'],
+  ['Reviews every pull request.', 'You and your teammates’ Claude and Codex review each new commit.'],
   ['Checks against the ticket.', 'Does the change do what the story asked, and nothing it didn’t?'],
   ['Reads your team’s docs.', 'Your architecture notes and standards inform each review.'],
   ['Sees across repositories.', 'A ticket spread over several repos is reviewed as one change.'],
