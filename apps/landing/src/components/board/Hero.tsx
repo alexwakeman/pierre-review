@@ -4,7 +4,7 @@ import type { Quarter } from '../arcs/geometry';
 import { CopyCommand } from './CopyCommand';
 
 // ---------------------------------------------------------------------------
-// REVIEW LEADS: the claim is automated review that knows the ticket and the team's docs;
+// REVIEW LEADS: the claim is team-based automated review that knows the ticket and the team's docs;
 // the points list what sets it apart, ending on automation the reader sets (a person can stay
 // on every verdict). No kicker. The name is said ONCE, in the h1. Build and dependency
 // updates are the page's later sections, not the hero's.
@@ -51,7 +51,7 @@ export function Hero(): JSX.Element {
     <section className="board hero" aria-label={SITE_NAME}>
       <div className="tile say">
         <h1>{SITE_NAME}</h1>
-        <p className="claim">Automated code review that knows your tickets and your docs.</p>
+        <p className="claim">Team-based automated code review that knows your tickets and your docs.</p>
         <ul className="points">
           {POINTS.map(([head, text]) => (
             <li key={head}>
