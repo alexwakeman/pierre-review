@@ -58,7 +58,7 @@
 /* ---- hero ------------------------------------------------------------- */
 /* One screen, laid out as the deck's cover: the name and the claim top left, Poincaré's
    line under the warm rule bottom left, and the picture (two banded quarters meeting)
-   top right, level with the name. No card and no tiles: everything sits on the page's ground. */
+   on the right, centred top to bottom. No card and no tiles: everything sits on the page's ground. */
 .lb.home .hero {
   min-height: calc(100vh - 90px);
   min-height: calc(100svh - 90px);
@@ -125,15 +125,17 @@
   background: var(--gold) var(--g-gold);
   color: var(--dark);
 }
-/* The picture: a 2:1 box, top right, level with the name (the same top padding as .say),
-   so it sits inside the first screen; assembled, it only fades in on load. */
+/* The picture, on the right, in the middle of the FIRST SCREEN: its box is one screen tall
+   (the hero's own min-height) from the hero's top, and the 'meet' composition centres itself
+   in it (board.css .arcs-box), so a hero taller than the screen does not push it down.
+   Assembled, it only fades in on load. */
 .lb.home .hero-art {
   grid-column: 7 / 13;
-  grid-row: 1;
+  grid-row: 1 / -1;
   align-self: start;
-  margin-top: clamp(24px, 4vw, 64px);
-  aspect-ratio: 2 / 1;
   width: 100%;
+  height: calc(100vh - 90px);
+  height: calc(100svh - 90px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .lb.home .hero-art {
@@ -497,6 +499,8 @@
   }
   .lb.home .hero-art {
     margin-top: 8px;
+    height: auto;
+    aspect-ratio: 2 / 1;
   }
   .lb.home .strip .ww-say,
   .lb.home .ww-tools,
