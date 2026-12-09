@@ -1,4 +1,11 @@
+import { FREE_TEAM_SIZE } from '../../lib/site';
+import { LOWEST_PRICE_GBP, formatGbp } from '../../lib/licence';
+
 // "Questions": six tiles, every answer in the page.
+// ⚠ The cost answer carries the licence: free up to FREE_TEAM_SIZE people, a price above
+// that (lib/licence.ts). It said "Nothing from us", which is untrue for a larger team.
+// ⚠ Posting follows AUTO REVIEW, which is off per workspace until switched on; auto-posting
+// itself is on by default (docs/CLAUDE-REVIEW.md § Auto-posting).
 
 const QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
   {
@@ -15,11 +22,11 @@ const QUESTIONS: ReadonlyArray<{ q: string; a: string }> = [
   },
   {
     q: 'What does it cost?',
-    a: 'Nothing from us. Reviews run on the Claude or ChatGPT plan you already have, or an Anthropic API key, and Ensemble shows what each run used.',
+    a: `Free for up to ${FREE_TEAM_SIZE} people; from ${formatGbp(LOWEST_PRICE_GBP)} a year for a larger team. Reviews run on the Claude or ChatGPT plan you already have, or an Anthropic API key, and Ensemble shows what each run used.`,
   },
   {
     q: 'Will it post to GitHub for me?',
-    a: 'Yes, once you switch on auto-posting for a workspace. It posts one review per pull request.',
+    a: 'Yes, once you switch on auto review for a workspace. It posts one review per pull request.',
   },
   {
     q: 'GitHub Enterprise?',
