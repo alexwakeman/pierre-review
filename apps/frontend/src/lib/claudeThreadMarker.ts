@@ -36,7 +36,9 @@ import {
 //
 // CLAUDE'S OWN FINDINGS. A thread rooted on a comment Claude posted is never judged like another
 // reviewer's (the next review's follow-up owns it). Its judgement carries `finding`, and the card
-// wears ONE outcome pill instead of the validity pill, plus "Resolved" when GitHub says so:
+// wears ONE outcome pill instead of the validity pill, plus "Resolved" when GitHub says so.
+// A TEAMMATE'S Limn finding (`teammateFinding`) is judged like another reviewer's comment, but wears
+// the same outcome pill when the point holds up — "Addressed · Resolved", not "Holds up · Resolved":
 //
 //   finding   Addressed · Partly addressed · Not addressed · No longer applies · Reply accepted ·
 //             Fix later · Pushed back
@@ -261,6 +263,33 @@ export function threadPillFor(
     };
   }
   if (j.validity === 'not_checked' && j.addressed === 'not_checked') return { kind: 'derived' };
+  // A TEAMMATE'S LIMN FINDING judged as holding up (or not judged for validity): ONE outcome pill
+  // from the code's state, as the reader's own findings wear ("Addressed · Resolved"), never
+  // "Holds up". A point judged wrong, partly right or unclear keeps the two pills: that is news.
+  const teammateOutcome = j.teammateFinding === true && (j.validity === 'valid' || j.validity === 'not_checked')
+    ? teammateFindingPill(j.addressed)
+    : null;
+  if (teammateOutcome != null) {
+    const state: ClaudeStatePill | null = thread.derivedState === 'resolved' ? 'resolved' : null;
+    return {
+      kind: 'claude',
+      marker: {
+        finding: teammateOutcome,
+        validity: null,
+        state,
+        label: claudeMarkerLabel({ finding: teammateOutcome, validity: null, state }),
+        stale,
+        reason: j.reason?.trim() ? j.reason.trim() : null,
+        explanation: j.explanation,
+        reviewId: pr.reviewId,
+        checkId: pr.checkId,
+        finishedAt: pr.finishedAt,
+        assessedAtHead: j.assessedAtHead,
+        provider,
+        stillOpen: teammateStillOpen(j),
+      },
+    };
+  }
   const validity = claudeValidityPill(j.validity);
   const state = claudeStatePill(j.addressed, thread.derivedState === 'resolved');
   return {
@@ -281,6 +310,14 @@ export function threadPillFor(
       stillOpen: teammateStillOpen(j),
     },
   };
+}
+
+/** The outcome pill of a teammate's Limn finding, from the reader's judgement of its code. */
+function teammateFindingPill(a: ClaudeThreadAddressed): ClaudeFindingPill | null {
+  if (a === 'addressed') return 'addressed';
+  if (a === 'partly_addressed') return 'partly_addressed';
+  if (a === 'not_addressed') return 'not_addressed';
+  return null;
 }
 
 /** A teammate's still-open on a judgement, as the marker carries it; null for none or the reader's own. */

@@ -1326,7 +1326,9 @@ late arrival never shifts the 1–9 keys of the tabs before it):
   / Unclear) and **state** (Resolved / Addressed / Partly addressed / Open, "· earlier commit" when the
   head moved) in place of the derived pill + confidence marker, then Claude's ONE-LINE reason
   (`ClaudeThreadReason`); the longer explanation opens only on "More". "Resolved" is read off the
-  thread NOW (a GitHub fact). No judgement ⇒ the derived pill, unchanged. Every surface — ThreadCard,
+  thread NOW (a GitHub fact). No judgement ⇒ the derived pill, unchanged. A TEAMMATE'S Ensemble finding
+  (`teammateFinding`) whose point holds up wears ONE outcome pill from its state instead ("Addressed ·
+  Resolved"), like the reader's own findings (docs/TEAM-REVIEW.md § 6). Every surface — ThreadCard,
   the Timeline popover, the Feed's collapsed row and the Changes tab's inline pill (both inside a
   button, so `noInfo` drops the ⓘ), the Claude Review tab's Review threads rows — prints these words. ⚠ **STILL OPEN (2026-11-05):** a judgement may carry `stillOpen`; a TEAMMATE'S
   Ensemble's adds ONE pill "Robin’s Ensemble: still open" and leads the reason line ("… — <reason>"); a thread
@@ -2587,7 +2589,10 @@ but broken deep links).
   UNION set (workspace judgement wins both ways, the wire `User.isBot` fallback) — deliberately NOT the
   legacy login-string classification PrDetail's bot chips still use; and every figure comes from
   the SAME folds the Threads tab uses (`rollupCounts`/`threadSeverities`/
-  `resolvableBotThreadIds`) restricted to the bot subset, so card and tab cannot disagree.
+  `resolvableBotThreadIds`) restricted to the bot subset, so card and tab cannot disagree. Two
+  exceptions (2026-12-09): "nit-flagged" counts UNRESOLVED threads only (a resolved nit is done), and
+  "not judged" counts threads whose card wears NO AI pill (`threadPillFor`), so an Ensemble finding's
+  outcome counts as judged though its validity is never checked.
 - **Bots view is `ROI ('roi' = Measure) | Themes | Benchmark`** (`'settings'` LEFT
   the union long ago; `'advisor'` LEFT 2026-10-26 with the Bot Tuning Advisor; `'classification'`
   JOINED 2026-10-26 from the Feed and LEFT 2026-11-03 for Settings → Bots, bullet below)

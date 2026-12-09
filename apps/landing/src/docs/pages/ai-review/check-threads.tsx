@@ -73,6 +73,10 @@ export default function Page(): JSX.Element {
         whichever review or check made it, and it shows on every thread card in Ensemble: the <Ui>Threads</Ui> tab, the{' '}
         <Ui>Changes</Ui> tab, the Feed and Pending.
       </p>
+      <p>
+        A teammate&rsquo;s Ensemble comment that holds up shows one pill for where the code stands, the same as your
+        own Ensemble&rsquo;s comments: for example <Ui>Addressed</Ui> and <Ui>Resolved</Ui>.
+      </p>
 
       <H2 id="run-a-check">Run a check</H2>
       <p>

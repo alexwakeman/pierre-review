@@ -18,6 +18,14 @@ no internals.
 - Auto review: after a push, a re-review now waits 2 quiet minutes instead of 5 before it starts (still 20 minutes
   at most).
 
+### Fixed
+
+- Pull request, Threads: the bot summary said "not judged" for threads where Ensemble had checked its own
+  comments, and "nit-flagged" counted nits on threads already resolved. It now counts those comments as
+  judged, and counts nits only on unresolved threads.
+- Pull request, Threads: a teammate's Ensemble comment showed "Holds up · Resolved" once dealt with. It now
+  shows "Addressed · Resolved", the same as your own Ensemble's comments.
+
 ## [1.0.96] - 2026-12-09
 
 ### Changed

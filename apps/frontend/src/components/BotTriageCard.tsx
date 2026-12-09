@@ -18,6 +18,7 @@ import {
   type ReviewerRoleInfo,
 } from './ThreadList/resolvable.js';
 import { DERIVED_STATE_META, ML_SEVERITY_META, userLabel } from '../lib/ui.js';
+import { threadPillFor } from '../lib/claudeThreadMarker.js';
 import { BotIcon } from './Icons.js';
 
 // The per-PR bot triage card (Plan P3.2 / N2): one sentence that turns a bot-comment flood into
@@ -38,7 +39,7 @@ import { BotIcon } from './Icons.js';
 // Deliberately NOT the legacy login-string classification PrDetail's bot chips still use.
 //
 // Count discipline: every figure is computed by the SAME fold the Changes tab's threads uses on the same
-// rows — `rollupCounts` (the state pills), `threadSeverities` (the severity pills) and
+// rows — `rollupCounts` (the state pills), `threadSeverities` (the severity pills; the nit count over UNRESOLVED threads only) and
 // `resolvableBotThreadIds` (the resolve offer) — restricted to the union-bot thread subset, so
 // the card and the tab can never disagree about one population.
 
@@ -143,9 +144,10 @@ export function BotTriageCard({
 
   // Free grade: the Threads tab's own state fold over the bot subset.
   const stateCounts = useMemo(() => rollupCounts(botThreads), [botThreads]);
-  // ML split: bot threads CONTAINING a nit-severity comment — the tab's contains-fold, reused.
+  // ML split: UNRESOLVED bot threads containing a nit-severity comment — the tab's contains-fold,
+  // reused. A resolved nit is done: counting it made a finished PR read like open work.
   const nitCount = useMemo(
-    () => botThreads.filter((t) => threadSeverities(t, mlIndex).has('nit')).length,
+    () => botThreads.filter((t) => !t.isResolved && threadSeverities(t, mlIndex).has('nit')).length,
     [botThreads, mlIndex],
   );
 
@@ -159,7 +161,9 @@ export function BotTriageCard({
     let real = 0;
     for (const t of botThreads) {
       const j = byThread.get(t.id);
-      if (j == null || j.validity === 'not_checked') continue;
+      // JUDGED = the thread card wears an AI pill (the same rule as the cards): an outcome on a Limn
+      // finding counts, though its validity is never checked.
+      if (j == null || threadPillFor(t, judgements).kind !== 'claude') continue;
       judged += 1;
       if (!t.isResolved && isThreadToFix(j)) real += 1;
     }
