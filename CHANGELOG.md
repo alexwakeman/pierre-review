@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.93] - 2026-12-09
+
 ### Fixed
 
 - Open pull requests: in a window about 1,300 pixels wide or narrower, the title had little or no room and
