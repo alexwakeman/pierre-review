@@ -239,13 +239,51 @@ export function openPrsColumns({ claudeOn }: { claudeOn: boolean }): OpenPrsColu
 }
 
 const HIDE_BELOW: Record<'sm' | 'md' | 'lg', string> = { sm: 'max-sm:hidden', md: 'max-md:hidden', lg: 'max-lg:hidden' };
+
+/**
+ * THE LIST'S OWN WIDTH DROPS COLUMNS TOO (a container query on `open-prs-list-pane`). `hideBelow`
+ * reads the WINDOW, and from lg up the docked drawer takes 400px of it: at 1024 to 1300px the list
+ * was left 270 to 540px, the four cells kept their 256px, and the title had from nothing to 230px
+ * (the second line then painted over the cells). Each cell goes when keeping it would leave the
+ * title under `OPEN_PRS_MIN_TITLE`; its fact is still in the drawer.
+ *
+ * The widths are `openPrsHideUnder()`'s, spelled out because Tailwind reads class names from the
+ * source (test/openPrsRows.test.ts checks the two agree). ⚠ A change to a column's width, the row's
+ * padding or gap, or the drop order changes these numbers.
+ */
+export const OPEN_PRS_MIN_TITLE = 232;
+/** Last to go first: what a narrowing list gives up, in order. */
+export const OPEN_PRS_DROP_ORDER: readonly OpenPrsColumnKey[] = ['threads', 'review', 'ai', 'ci'];
+/** The row's fixed parts beside the title and the cells: its padding (px-3), the lead icon and one
+ *  gap, and the 14px a row in a ticket group sits inside the pane (the default view; a List row is
+ *  wider, so it only gains). */
+const ROW_FIXED = 24 + 16 + 12 + 14;
+const COL_GAP = 12;
+
+/** The list width under which each column is hidden: with it shown, the title would fall under the minimum. Pure. */
+export function openPrsHideUnder(): Record<OpenPrsColumnKey, number> {
+  const out = {} as Record<OpenPrsColumnKey, number>;
+  let shown = [...COLUMNS];
+  for (const key of OPEN_PRS_DROP_ORDER) {
+    out[key] = ROW_FIXED + shown.reduce((n, c) => n + c.width + COL_GAP, 0) + OPEN_PRS_MIN_TITLE;
+    shown = shown.filter((c) => c.key !== key);
+  }
+  return out;
+}
+
+const HIDE_UNDER: Record<OpenPrsColumnKey, string> = {
+  threads: '[@container(max-width:553px)]:hidden',
+  review: '[@container(max-width:485px)]:hidden',
+  ai: '[@container(max-width:421px)]:hidden',
+  ci: '[@container(max-width:345px)]:hidden',
+};
 const ALIGN: Record<OpenPrsColumn['align'], string> = { center: 'justify-center', left: 'justify-start', right: 'justify-end' };
 
 /** One fixed-width cell of a column (heading or row). */
 function ColCell({ col, className, children, title }: { col: OpenPrsColumn; className?: string; children?: ReactNode; title?: string }): JSX.Element {
   return (
     <span
-      className={cx('flex shrink-0 items-center', ALIGN[col.align], col.hideBelow != null && HIDE_BELOW[col.hideBelow], className)}
+      className={cx('flex shrink-0 items-center', ALIGN[col.align], col.hideBelow != null && HIDE_BELOW[col.hideBelow], HIDE_UNDER[col.key], className)}
       style={{ width: col.width }}
       title={title}
     >
@@ -694,7 +732,8 @@ export function OpenPrsRows(props: OpenPrsRowsData): JSX.Element {
           onClose={() => setMergeAt(null)}
         />
       )}
-      <div className="min-w-0 flex-1">
+      {/* A size container: the cells answer to THIS width (HIDE_UNDER), not the window's. */}
+      <div data-testid="open-prs-list-pane" className="min-w-0 flex-1 [container-type:inline-size]">
         {props.offer}
         {(stacks != null ? stacks.length > 0 : drawn.length > 0) && <ColumnHeadings columns={openPrsColumns({ claudeOn: props.claudeOn })} />}
         <List
@@ -807,24 +846,32 @@ function PrRow({
           <span className={cx('min-w-0 truncate', pr.isDraft ? 'text-ui-mute' : 'text-ui-ink')} title={pr.title}>
             {pr.title}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-meta text-ui-faint">
-            <span className="min-w-0 shrink-[4] truncate" title={`${repo}#${pr.number}`}>
-              {pr.isDraft && 'Draft · '}
-              {repoShort(repo)}#{pr.number}
-              {tickets[0] != null && ` · ${tickets[0].key}${tickets.length > 1 ? ` +${tickets.length - 1}` : ''}`}
-              {/* A group of several tickets: say which of them this PR is on, when not all. */}
-              {entry.ticketKeys != null && entry.ticketKeys.length > 0 && ` · ${entry.ticketKeys.join(', ')}`}
-            </span>
-            <span aria-hidden>·</span>
-            <Avatar user={author} size={12} />
-            {/* The author and age keep their room; the repo label gives way first. */}
-            <span className="max-w-[12rem] shrink-0 truncate text-ui-mute">{userLabel(author, pr.authorId)}</span>
-            <span aria-hidden>·</span>
-            <span className="shrink-0 tabular-nums" title={`Updated ${dateTime(activity)} · opened ${dateTime(pr.openedAt)}`}>
-              {shortAge(activity)}
+          {/* ⚠ THIS LINE NEVER PAINTS OUTSIDE ITS COLUMN. The chips follow the age while there is
+              room; in a narrow list they WRAP under it (the row grows a line) and never spill over
+              the cells. The facts group may shrink to 11rem before that happens (room for the author,
+              the age and a few letters of the repo), and clips past it. */}
+          <span data-testid="open-prs-row-meta" className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-meta text-ui-faint">
+            <span className="flex min-w-0 max-w-max shrink grow basis-44 items-center gap-1.5 overflow-hidden">
+              <span className="min-w-0 shrink-[999999] truncate" title={`${repo}#${pr.number}`}>
+                {pr.isDraft && 'Draft · '}
+                {repoShort(repo)}#{pr.number}
+                {tickets[0] != null && ` · ${tickets[0].key}${tickets.length > 1 ? ` +${tickets.length - 1}` : ''}`}
+                {/* A group of several tickets: say which of them this PR is on, when not all. */}
+                {entry.ticketKeys != null && entry.ticketKeys.length > 0 && ` · ${entry.ticketKeys.join(', ')}`}
+              </span>
+              <span aria-hidden>·</span>
+              <Avatar user={author} size={12} />
+              {/* The repo label gives way first, and all of it (that is the huge shrink factor: a
+                  smaller one would take a fraction of a pixel off the author and put "…" on a name
+                  that fits). Only then does the author shorten. The age is never cut. */}
+              <span className="min-w-0 max-w-[12rem] shrink truncate text-ui-mute">{userLabel(author, pr.authorId)}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0 tabular-nums" title={`Updated ${dateTime(activity)} · opened ${dateTime(pr.openedAt)}`}>
+                {shortAge(activity)}
+              </span>
             </span>
             {/* PR chips as text: the row is the control, so no nested button (the drawer has them). */}
-            <PrChips pr={pr} interactive={false} className="shrink-0" />
+            <PrChips pr={pr} interactive={false} className="max-w-full shrink-0" />
           </span>
         </span>
         {columns.map((col) => {

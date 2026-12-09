@@ -184,3 +184,49 @@ export function approveOffered(card: InsightCard, viewerId: number | null | unde
 export function githubUrlOf(card: InsightCard): string | null {
   return 'githubUrl' in card && typeof card.githubUrl === 'string' ? card.githubUrl : null;
 }
+
+// ── A NARROW LIST GIVES UP CELLS BEFORE THE TITLE ────────────────────────────────────────────
+//
+// The row's cells have fixed widths and `hideBelow` reads the WINDOW. With a row's side panel
+// docked (lg up) the list is 400px narrower than the window says: at a 1024 to 1180px window the
+// title had NOTHING (the cells ran past the row's edge), 40px at 1280 and 200px at 1440. So the
+// list is a size container (`PENDING_LIST_CONTAINER`) and each cell carries its
+// `PENDING_HIDE_UNDER` class: it goes when keeping it would leave the title under
+// `PENDING_MIN_TITLE`. What the cell said is in the side panel.
+//
+// The widths are `pendingHideUnder()`'s, spelled out because Tailwind reads class names from the
+// source (test/pendingRow.test.ts checks the two agree). ⚠ A change to a cell's width, the row's
+// gap or padding, or the order changes these numbers.
+
+export const PENDING_MIN_TITLE = 232;
+/** What a narrowing list gives up, first to last, with each cell's width (px; the row spells them in rem). */
+export const PENDING_ROW_CELLS = [
+  { key: 'size', width: 88 },
+  { key: 'author', width: 120 },
+  { key: 'reason', width: 152 },
+] as const;
+export type PendingRowCellKey = (typeof PENDING_ROW_CELLS)[number]['key'];
+/** The parts that never go: the row's padding, the lead icon, the age, the dismiss button and
+ *  the gaps between them (measured on a My turn row, the widest kind). */
+const PENDING_ROW_FIXED = 142;
+const PENDING_ROW_GAP = 10;
+
+/** The list width under which each cell is hidden: with it shown, the title would fall under the minimum. Pure. */
+export function pendingHideUnder(): Record<PendingRowCellKey, number> {
+  const out = {} as Record<PendingRowCellKey, number>;
+  let shown: readonly { key: PendingRowCellKey; width: number }[] = PENDING_ROW_CELLS;
+  for (const cell of PENDING_ROW_CELLS) {
+    out[cell.key] = PENDING_ROW_FIXED + shown.reduce((n, c) => n + c.width + PENDING_ROW_GAP, 0) + PENDING_MIN_TITLE;
+    shown = shown.filter((c) => c.key !== cell.key);
+  }
+  return out;
+}
+
+/** On the list: the cells answer to ITS width, not the window's. */
+export const PENDING_LIST_CONTAINER = '[container-type:inline-size]';
+export const PENDING_HIDE_UNDER: Record<PendingRowCellKey, string> = {
+  size: '[@container(max-width:763px)]:hidden',
+  author: '[@container(max-width:665px)]:hidden',
+  // Still read aloud, like the phone rule it sits beside.
+  reason: '[@container(max-width:535px)]:sr-only',
+};

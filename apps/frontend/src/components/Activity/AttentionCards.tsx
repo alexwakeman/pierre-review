@@ -168,6 +168,8 @@ import {
   githubUrlOf,
   pendingRowSummary,
   pendingRowTone,
+  PENDING_HIDE_UNDER,
+  PENDING_LIST_CONTAINER,
   PENDING_ROW_TONE_CLASS,
   PENDING_ROW_TONE_WORD,
   reasonColumnShown,
@@ -3945,7 +3947,7 @@ export function AttentionCards({
             in a one-kind tab, where the tab's name already says it. */}
         <span
           className={`w-[9.5rem] shrink-0 truncate ${s.tone === 'blocked' ? 'text-ui-danger' : 'text-ui-mute'} ${
-            reasonShown ? 'max-md:sr-only' : 'sr-only'
+            reasonShown ? `max-md:sr-only ${PENDING_HIDE_UNDER.reason}` : 'sr-only'
           }`}
         >
           {s.reason}
@@ -3962,11 +3964,11 @@ export function AttentionCards({
         </RowTitle>
         {err != null && <span className="max-w-[40%] shrink truncate text-meta text-ui-danger">{err}</span>}
         {s.size != null && (
-          <RowMeta hideBelow="lg" className="w-[5.5rem] text-right">
+          <RowMeta hideBelow="lg" className={`w-[5.5rem] text-right ${PENDING_HIDE_UNDER.size}`}>
             {s.size}
           </RowMeta>
         )}
-        <RowMeta hideBelow="md" className="w-[7.5rem] text-ui-mute">
+        <RowMeta hideBelow="md" className={`w-[7.5rem] text-ui-mute ${PENDING_HIDE_UNDER.author}`}>
           {s.author ?? ''}
         </RowMeta>
         <RowMeta className={`w-9 text-right ${s.overTarget != null ? 'text-ui-warn' : ''}`}>
@@ -4063,7 +4065,8 @@ export function AttentionCards({
           </p>
           {before}
           {(flat.length > 0 || sectionRows.some((s) => s.rows.length > 0)) && (
-            <List id={LIST_ID} label="Pending items" selected={selIndex} listRef={listRef}>
+            // A size container: a row's cells give way by THIS width (pendingRow.ts § a narrow list).
+            <List id={LIST_ID} label="Pending items" selected={selIndex} listRef={listRef} className={PENDING_LIST_CONTAINER}>
               {peopleRows.length > 0 && (
                 <ListGroup label="Reviews waiting on people" hint={<span>not ranked</span>}>
                   {peopleRows.map(renderRow)}

@@ -35,6 +35,10 @@ export default function Page(): JSX.Element {
         </li>
       </ul>
       <p>
+        In a narrow window the list hides columns so the title stays readable: <Ui>Threads</Ui> first, then{' '}
+        <Ui>Review</Ui>, <Ui>AI review</Ui> and <Ui>CI</Ui>. The side panel still shows each of them.
+      </p>
+      <p>
         The mark at the start of the row is red when the pull request has merge conflicts or is blocked,
         green when it can land, and grey otherwise. It uses the same rules as the pull request's own{' '}
         <DocLink to="merging/can-it-land">Can it land</DocLink> row.
