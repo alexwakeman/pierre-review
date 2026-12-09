@@ -6848,6 +6848,15 @@ author, age) beside a `SidePanel` that renders the WHOLE card (`PendingCard`): h
 line, content, fact line, AI line, Details, and every button in the footer. Nothing was
 removed from the card; it moved one click (or Enter) away.
 
+- **A narrow list gives up cells before the title** (2026-12-09, `pendingRow.ts` § a narrow list):
+  the cells have fixed widths and `hideBelow` reads the WINDOW, but a docked panel takes 400px of it.
+  At a 1024 to 1180px window with the panel open the title had nothing, and 40px at 1280. The `List`
+  is a size container (`PENDING_LIST_CONTAINER`) and each cell carries its `PENDING_HIDE_UNDER`
+  container-query class: size goes first, then the author, then the reason (still read aloud),
+  each when keeping it would leave the title under `PENDING_MIN_TITLE` (232px). ⚠ The class numbers
+  are `pendingHideUnder()`'s, pinned by `test/pendingRow.test.ts`: change a cell's width, the row's
+  gap or the order and they change. Same rule as Open PRs (§ Open PRs, `HIDE_UNDER`).
+
 - **Colour**: a row's mark is red when it blocks, green when it can land, amber when `severity` is
   `high` and neither applies, grey otherwise. Severity is named as urgency (Urgent / Soon /
   Routine) in the ⓘ popover and the guide.
