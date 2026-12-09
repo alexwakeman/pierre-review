@@ -36,8 +36,14 @@ export const CAPTURE_LAUNCH_ARGS = [
   '--disable-backgrounding-occluded-windows',
 ];
 
+/** `CHROMIUM_PATH` names a Chromium to use where Playwright's own download is not installed
+ *  (the same variable scripts/make-og-image.mjs reads). */
 export async function launch() {
-  return chromium.launch({ headless: true, args: CAPTURE_LAUNCH_ARGS });
+  return chromium.launch({
+    headless: true,
+    args: CAPTURE_LAUNCH_ARGS,
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+  });
 }
 
 /**
@@ -80,9 +86,9 @@ export async function ctx(
 }
 
 /**
- * TWO THINGS THAT APPEAR ON A WALL CLOCK, NOT ON THE SCREEN'S OWN STATE. Both
- * are hidden for the duration of a capture, and neither is a picture of the
- * product:
+ * THREE THINGS THAT COME FROM THE DEMO STACK OR A WALL CLOCK, NOT FROM THE SCREEN'S
+ * OWN STATE. All are hidden for the duration of a capture, and none is a picture of
+ * the product:
  *
  *  • THE BACKGROUND-LOADING TOAST. `GlobalLoadingBar` shows while
  *    `isMlScoring()` is true, which on the demo stack is FOREVER: the seeder
@@ -97,6 +103,12 @@ export async function ctx(
  *    and it shifts the whole page down 28px when it arrives. A 28px jump
  *    mid-scene is exactly the non-determinism this module exists to remove.
  *
+ *  • THE PR TAB'S "NOT REFRESHED" NOTE. A PR tab re-reads GitHub while it is open
+ *    (sync/refresh-pr.ts). The demo stack has no GitHub (gh is off PATH), so that read
+ *    fails every time and the header says "Not refreshed" in the warning colour. With
+ *    GitHub reachable nothing renders there (PrDetail.tsx), so the note is the stack's
+ *    state, not the product's.
+ *
  * ⚠ SELECT ON WHAT THE COMPONENT PROMISES, and fail OPEN. The toast's
  * `role="status"` + `aria-label` are part of its accessibility contract. The
  * banner has no test id, so this keys on its class list; if that changes the
@@ -108,6 +120,7 @@ const CAPTURE_CSS = `
   div.h-7.border-amber-200.bg-amber-50 { display: none !important; }
   [data-testid="global-loading-bar"] { display: none !important; }
   [data-testid="header-toast-cluster"]:not(:has([data-testid="header-toast-strip"] > :not([data-testid="global-loading-bar"]))) { display: none !important; }
+  [role="toolbar"][aria-label="This pull request"] > button[title^="Couldn't refresh from GitHub"] { display: none !important; }
 `;
 
 /**
@@ -141,14 +154,19 @@ export function watchPage(page) {
  * script itself dismissed. The stray-popover problem this was reaching for is
  * fixed at its source instead: tab clicks are scoped INSIDE the pane, so they
  * cannot land on the board's own filter controls behind it.
+ *
+ * ⚠ `dismiss: false` FOR A PR TAB WITH THE SIDEBAR SHOWING (1024px and wider). The dismiss
+ * click below presses the first button named dismiss / close / got it, and the sidebar's
+ * "Close all" (open tabs) is one: it closes the very tab the capture came for.
  */
-export async function open(page, query = '', ready = '.vis-timeline', { settleMs = 1800 } = {}) {
+export async function open(page, query = '', ready = '.vis-timeline', { settleMs = 1800, dismiss = true } = {}) {
   await page.goto(`${DEMO_BASE}${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector(ready, { timeout: 40_000 });
-  await page
-    .getByRole('button', { name: /dismiss|close|got it/i })
-    .first()
-    .click({ timeout: 700 })
-    .catch(() => {});
+  if (dismiss)
+    await page
+      .getByRole('button', { name: /dismiss|close|got it/i })
+      .first()
+      .click({ timeout: 700 })
+      .catch(() => {});
   if (settleMs) await page.waitForTimeout(settleMs);
 }

@@ -6,7 +6,8 @@ runtime code with the timeline SPA — and served at `/` by the small site servi
 
 **Ensemble is local-only and 100% free.** There is no hosted app, no sign-in and no paid tier,
 so the site's call to action is the npm command (`npx ensemble-review`). There is no hosted demo:
-the product pictures are clickable HTML mocks (below). The one limit — free for individuals and for
+the product pictures are clickable HTML mocks (below), plus three real screenshots on the home page
+(§ Screenshots). The one limit — free for individuals and for
 organisations where no more than three people use it; more users than that need a licence — is stated in the home page's "Free for small teams" tiers, in the closing
 block on every page, on `/contact` and in `/terms`, always from `FREE_TEAM_SIZE` in
 `src/lib/site.ts` (which mirrors the Ensemble License at the repository root).
@@ -18,7 +19,7 @@ plus the three legal ones and the docs. (2026-11 restructure: `/teams` 301s to `
 
 | Route | Page | Focus |
 |---|---|---|
-| `/` | `pages/Home.tsx` | "Automated code review that knows your tickets and your docs", written for a team lead: the hero (the name, the claim, one line of facts — where it runs, no bot seat, the free size — the command, three points, Poincaré's line, and two banded quarters meeting on its right; below the words under 961px), then review as an ensemble (`EnsembleStory`: the team circle tells one pull request’s life in five steps, played once in view, Replay; finished picture under reduced motion) scrolling over the pinned Ring, who uses it today (`InUse`: first-party, and it says so), the six "Why Ensemble" tiles (`WhyEnsemble`, shared with `/everything-else`: what a lead asks about a tool that runs on people's own machines), the build flow (`BuildStory`: Build end to end in nine steps, from the press to the updated ticket and How to test; same engine and caption card as `EnsembleStory`, `components/board/story/`), dependency updates, then the close scrolling over the same ring pinned again, coming apart (Scene `reverse`) |
+| `/` | `pages/Home.tsx` | "Automated code review that knows your tickets and your docs", written for a team lead: the hero (the name, the claim, one line of facts — where it runs, no bot seat, the free size — the command, three points, Poincaré's line, and two banded quarters meeting on its right; below the words under 961px), then "Inside the app" (`Screens`: three real screenshots, one at a time, § Screenshots), then review as an ensemble (`EnsembleStory`: the team circle tells one pull request’s life in five steps, played once in view, Replay; finished picture under reduced motion) scrolling over the pinned Ring, who uses it today (`InUse`: first-party, and it says so), the six "Why Ensemble" tiles (`WhyEnsemble`, shared with `/everything-else`: what a lead asks about a tool that runs on people's own machines), the build flow (`BuildStory`: Build end to end in nine steps, from the press to the updated ticket and How to test; same engine and caption card as `EnsembleStory`, `components/board/story/`), dependency updates, then the close scrolling over the same ring pinned again, coming apart (Scene `reverse`) |
 | `/build` | `pages/Build.tsx` | How a ticket becomes a pull request, by hand and automatically; the story check; the Ticket design example; verifying the results |
 | `/ensemble-review` | `pages/EnsembleReview.tsx` | How each teammate's local agent joins one review with no server between them — GitHub's status lines, Claude + Codex, thread judgements, the licence above the free size |
 | `/automation` | `pages/Automation.tsx` | Everything the dependency automation does, and how it claims each pull request once per team |
@@ -205,10 +206,26 @@ other than Playwright's own).
 
 ## Screenshots
 
-The pages use no screenshots at all (see the mocks above). `public/shots/` stays only because
-`pnpm shots` (`scripts/capture-shots.mjs`, `scripts/demo-stack.mjs`) writes it and the repository
-README embeds three of those shots, filmed on the fictional `acme/*` stack, never real GitHub data.
-The walkthrough clip and its pipeline are gone.
+**The home page shows three real screenshots** ("Inside the app", `components/board/Screens.tsx`):
+Open pull requests, a pull request's Ticket tab and its AI Review tab, each as a whole window, wide
+(1440x900) and phone (430x720), at 2x: `public/shots/home-{open,ticket,review}[-phone].png`. A team
+lead wants to see the product itself before reading how it works; everywhere else the pictures stay
+mocks (above), and the docs never show an image (`test/docs.test.ts`).
+
+- **Taken from the demo stack only**, the fictional `acme/*` data, never real GitHub data, and the
+  band says so in words. With `pnpm demo` running: `SHOT_SET=home node scripts/capture-shots.mjs`
+  (`CHROMIUM_PATH=…` to use a Chrome other than Playwright's own).
+- ⚠ **A screenshot goes stale silently.** When one of those three screens changes in the app, run
+  the capture again in the same commit and look at all six files.
+- The capture hides one thing the demo stack adds (`scripts/lib/demo-browser.mjs`): the PR tab's
+  "Not refreshed" note, which shows only because that stack has no GitHub to re-read. Nothing else
+  is retouched.
+- Captions and alt text live in `Screens.tsx`; a caption must hold for BOTH sizes of its picture.
+  The image sizes there are the capture's (`HOME_WIDE`, `HOME_PHONE`): change them together.
+
+The other files in `public/shots/` belong to `pnpm shots` (the default set of
+`scripts/capture-shots.mjs`, run by `scripts/demo-stack.mjs`): no page uses them; the repository
+README embeds three. The walkthrough clip and its pipeline are gone.
 
 ## Reading the copy
 

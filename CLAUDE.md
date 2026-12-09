@@ -637,9 +637,9 @@ docs/PACKAGING.md · docs/RELEASE.md.
   `X-Forwarded-For` from the RIGHT (`TRUST_PROXY_HOPS`). GA lives in the landing only, never the SPA.
 - The landing's `<!-- seo:start/end -->` / `<!-- app:start/end -->` markers in
   `apps/landing/index.html` are load-bearing (the prerenderer throws without them).
-- **No static demo, no product screenshots**: every picture of the app on the landing is a
-  CLICKABLE HTML mock (`apps/landing/src/components/mock/`, data in `src/mock/acme.ts`). ⚠ **A user-visible change a mock mirrors updates that mock IN THE SAME COMMIT**
-  (mock → component table: [apps/landing/README.md](apps/landing/README.md)).
+- **No static demo.** The landing's app pictures are CLICKABLE HTML mocks
+  (`apps/landing/src/components/mock/`, data in `src/mock/acme.ts`), plus home's three REAL screenshots (`SHOT_SET=home`, demo data). ⚠ **A user-visible change one of them shows updates it IN THE SAME COMMIT**
+  ([apps/landing/README.md](apps/landing/README.md)).
 - ⚠ **THE USER DOCS (`/docs`)**: a user-visible change updates its docs page and `CHANGELOG.md`
   Unreleased in the same commit; remove sections for removed features
   ([apps/landing/src/docs/CONTRIBUTING.md](apps/landing/src/docs/CONTRIBUTING.md)).

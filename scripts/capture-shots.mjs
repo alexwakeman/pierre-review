@@ -17,9 +17,16 @@
 //        the visible-but-locked panes get photographed honestly: the free tier is
 //        not a cropped screenshot of the paid one, it is a different screen.
 //
+//   HOME (SHOT_SET=home) — the three screens the landing's home page shows
+//        (apps/landing/src/components/board/Screens.tsx), each as a WHOLE window, wide and
+//        phone. These are not element crops: the band shows one large picture at a time, and
+//        its job is "this is the app", so the frame is the app's own.
+//
 // Run:  node scripts/capture-shots.mjs                 (all PRO shots)
 //       SHOT_SET=free node scripts/capture-shots.mjs   (all FREE shots)
+//       SHOT_SET=home node scripts/capture-shots.mjs   (the home page's screens)
 //       node scripts/capture-shots.mjs pending-board.png   (one shot)
+// Against a running `pnpm demo`. CHROMIUM_PATH names the browser where Playwright has none.
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +46,7 @@ const results = [];
 const browser = await launch();
 
 const ctx = (opts) => demoCtx(browser, opts);
-const open = (page, query, ready) => demoOpen(page, query, ready);
+const open = (page, query, ready, opts) => demoOpen(page, query, ready, opts);
 
 /**
  * Crop one element, with a little breathing room so the shot does not look
@@ -288,7 +295,78 @@ async function freeShots() {
 
 }
 
+// ===========================================================================
+// HOME pass — the landing home page's three screens, wide (1440x900) and phone (430x720),
+// at 2x. File names and sizes are read by apps/landing/src/components/board/Screens.tsx:
+// change a viewport here and its width/height there.
+// ===========================================================================
+const HOME_WIDE = { width: 1440, height: 900 };
+const HOME_PHONE = { width: 430, height: 720 };
+
+async function homeShots() {
+  /** One screen at both sizes: `go` opens it, then the whole window is photographed. */
+  const pair = async (name, go) => {
+    for (const [suffix, size] of [
+      ['', HOME_WIDE],
+      ['-phone', HOME_PHONE],
+    ]) {
+      const file = `home-${name}${suffix}.png`;
+      await shot(file, async () => {
+        const c = await ctx(size);
+        const p = await c.newPage();
+        await go(p, suffix === '-phone');
+        await p.waitForTimeout(2500);
+        await p.screenshot({ path: out(file) });
+        await c.close();
+      });
+    }
+  };
+  /** PR #113's own tab, on the named tab. */
+  const prTab = async (p, tab) => {
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]', { dismiss: false });
+    await p.getByTestId('pinned-pr-overlay').getByRole('tab', { name: tab }).first().click();
+  };
+
+  // Every open pull request, grouped by ticket. Wide: one row selected, so its summary pane
+  // (can it land, checks, threads, the AI verdict) is in the picture too.
+  await pair('open', async (p, phone) => {
+    const list = p.getByRole('listbox', { name: 'Open pull requests' });
+    await open(p, '?view=activity', '[role="listbox"][aria-label="Open pull requests"]', { dismiss: false });
+    if (!phone) await list.getByText('Refactor the upsert transaction boundaries').first().click();
+  });
+
+  /** Phone only: bring a heading of the PR tab to just under its pinned title and tab row. */
+  const scrollTo = async (p, name) => {
+    const h = p.getByTestId('pinned-pr-overlay').getByRole('heading', { name, exact: true }).first();
+    await h.waitFor({ timeout: 15_000 });
+    await h.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        if (n.scrollTop > 0) {
+          n.scrollTop -= 58; // the pinned rows' height at this width
+          break;
+        }
+      }
+    });
+  };
+
+  // The ticket check: each acceptance criterion marked met, not met, or can't tell. On a
+  // phone the ticket's header fills the first screen, so scroll to the criteria.
+  await pair('ticket', async (p, phone) => {
+    await prTab(p, /^Ticket/);
+    if (phone) await scrollTo(p, 'Ticket');
+  });
+
+  // The AI review: the summary and every thread's judgement. The phone layout puts the
+  // review's controls first, so scroll to the summary.
+  await pair('review', async (p, phone) => {
+    await prTab(p, /^AI Review/);
+    if (phone) await scrollTo(p, 'Summary');
+  });
+}
+
 if (SHOT_SET === 'free') await freeShots();
+else if (SHOT_SET === 'home') await homeShots();
 else await proShots();
 
 await browser.close();
