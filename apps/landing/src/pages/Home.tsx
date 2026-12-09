@@ -7,6 +7,7 @@ import { BotsSection, EnsembleSection, HowItWorks } from '../components/board/Ho
 import { InUse } from '../components/board/InUse';
 import { WhyEnsemble } from '../components/board/WhyEnsemble';
 import { Close } from '../components/board/Close';
+import { Faq } from '../components/board/Faq';
 import { Scene, type SceneTiming } from '../components/arcs/Scene';
 import { Ring } from '../components/arcs/Ring';
 import './home.css';
@@ -17,7 +18,9 @@ import './home.css';
 // as the source of truth), build (ticket to pull request) and dependency automation — each
 // ending on a link to its own page. Between review and build: who uses it today (InUse) and
 // the answers to what a lead asks about a tool that runs on people's own machines
-// (WhyEnsemble). Everything else lives on /everything-else.
+// (WhyEnsemble). Before the close, the six questions (Faq): the page's FAQ structured data
+// (lib/structured-data.ts) describes them, so they have to be on the page. The dashboard,
+// reporting and the review bots have pages of their own (/dashboard, /reporting, /bots).
 //
 // useReveal puts `js-rise` on the root from an effect and reveals each `.rise`
 // element as it scrolls in. Without JS, or with reduced motion, nothing is hidden,
@@ -57,6 +60,7 @@ export default function Home(): JSX.Element {
       <WhyEnsemble />
       <HowItWorks />
       <BotsSection />
+      <Faq />
       <Scene
         className="scene-ring-out"
         reverse

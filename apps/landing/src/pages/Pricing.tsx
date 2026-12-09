@@ -12,6 +12,7 @@ import {
 } from '../lib/licence';
 import { useReveal } from '../components/board/useReveal';
 import { CopyCommand } from '../components/board/CopyCommand';
+import { Faq } from '../components/board/Faq';
 import './pricing.css';
 
 // ---------------------------------------------------------------------------
@@ -126,6 +127,8 @@ export default function Pricing(): JSX.Element {
           </p>
         </div>
       </section>
+
+      <Faq layout="pricing" />
 
       <section className="section board p-vendor" aria-label="Who you buy from">
         <div className="tile rise">

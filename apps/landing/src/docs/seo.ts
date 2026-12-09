@@ -8,7 +8,8 @@ import { DOCS_ROOT } from './routes';
 
 const HOME: RouteSeo = {
   title: `Documentation · ${SITE_NAME}`,
-  description: `How to use ${SITE_NAME}, screen by screen: Open pull requests, Pending, This Sprint, the timeline, the feed, Reports, Bots Monitoring, AI review, AI Fix, merging, every Settings tab, each integration, and how it runs on your own computer.`,
+  // At most 160 characters, as every description (test/seo.test.ts): a search result cuts the rest.
+  description: `How to use ${SITE_NAME}, screen by screen: open pull requests, AI review, AI Fix, merging, reports, every Settings tab and each integration, on your own computer.`,
 };
 
 const NOT_FOUND: RouteSeo = {

@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { Link } from '../router';
 import { resetConsent } from '../lib/consent';
 import { analyticsConfigured, revokeAnalytics } from '../lib/analytics';
-import { LICENSE_URL, REPO_URL } from '../lib/site';
+import { LICENSE_URL, NPM_URL, REPO_URL } from '../lib/site';
 import { VENDOR_LEGAL_LINE } from '../lib/licence';
 
 // ---------------------------------------------------------------------------
@@ -40,9 +40,10 @@ export default function Footer(): JSX.Element {
     <footer className="lb-foot">
       <div className="flinks">
         <div>
-          <Link to="/everything-else#open-prs">Open pull requests</Link>
-          <Link to="/everything-else#reporting">Reporting</Link>
-          <Link to="/everything-else#how-we-measure">How we measure</Link>
+          <Link to="/dashboard">Pull request dashboard</Link>
+          <Link to="/reporting">Reporting</Link>
+          <Link to="/bots">Review bots</Link>
+          <Link to="/bots#how-we-measure">How we measure</Link>
         </div>
         <div>
           <Link to="/docs">Docs</Link>
@@ -50,7 +51,6 @@ export default function Footer(): JSX.Element {
           <Link to="/ensemble-review">Ensemble review</Link>
           <Link to="/build">Build</Link>
           <Link to="/automation">Automation</Link>
-          <Link to="/everything-else">Everything else</Link>
         </div>
         <div>
           <Link to="/about">About</Link>
@@ -60,6 +60,9 @@ export default function Footer(): JSX.Element {
           <Link to="/compare">Compare</Link>
           <a href={REPO_URL} target="_blank" rel="noreferrer noopener">
             GitHub
+          </a>
+          <a href={NPM_URL} target="_blank" rel="noreferrer noopener">
+            npm
           </a>
           <a href={LICENSE_URL} target="_blank" rel="noreferrer noopener">
             Licence

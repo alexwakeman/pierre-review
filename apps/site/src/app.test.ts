@@ -295,14 +295,29 @@ describe('pages moved to the docs', () => {
       const cases: [string, string][] = [
         ['/teams', '/ensemble-review'],
         ['/teams/', '/ensemble-review'],
-        ['/reporting', '/everything-else#reporting'],
-        ['/reporting?utm_source=x', '/everything-else?utm_source=x#reporting'],
-        ['/how-we-measure', '/everything-else#how-we-measure'],
+        ['/how-we-measure', '/bots#how-we-measure'],
+        ['/how-we-measure?utm_source=x', '/bots?utm_source=x#how-we-measure'],
       ];
       for (const [path, location] of cases) {
         const res = await fetch(`${r.base}${path}`, { redirect: 'manual' });
         expect(res.status, path).toBe(301);
         expect(res.headers.get('location'), path).toBe(location);
+      }
+    } finally {
+      await stop(r);
+    }
+  });
+
+  // /reporting 301'd to /everything-else#reporting for a month, and a browser keeps a 301.
+  // Both must now be answered as pages: a redirect either way loops for those browsers.
+  it('never redirects /reporting or /everything-else', async () => {
+    const r = await start();
+    try {
+      for (const path of ['/reporting', '/reporting/', '/everything-else', '/everything-else?utm_source=x']) {
+        const res = await fetch(`${r.base}${path}`, { redirect: 'manual' });
+        expect(res.status, path).not.toBe(301);
+        expect(res.status, path).not.toBe(302);
+        expect(res.headers.get('location'), path).toBeNull();
       }
     } finally {
       await stop(r);

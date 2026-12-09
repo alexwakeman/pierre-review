@@ -39,6 +39,8 @@ const ssrDir = join(here, '.ssr-build');
 
 const SEO_MARKERS = ['<!-- seo:start -->', '<!-- seo:end -->'];
 const APP_MARKERS = ['<!-- app:start -->', '<!-- app:end -->'];
+// The structured data (JSON-LD): per route, from src/lib/structured-data.ts.
+const LD_MARKERS = ['<!-- ld:start -->', '<!-- ld:end -->'];
 
 const log = (msg) => console.log(`  prerender: ${msg}`);
 
@@ -79,6 +81,8 @@ function seoBlock({ title, description, robots = 'index, follow', url, image, im
     // site is one page.
     `<link rel="canonical" href="${escapeAttr(url)}" />`,
     `<meta property="og:type" content="website" />`,
+    // The site is written in British English, for a UK company.
+    `<meta property="og:locale" content="en_GB" />`,
     `<meta property="og:site_name" content="${escapeAttr(siteName)}" />`,
     `<meta property="og:title" content="${t}" />`,
     `<meta property="og:description" content="${d}" />`,
@@ -97,6 +101,16 @@ function seoBlock({ title, description, robots = 'index, follow', url, image, im
     .join('\n');
 }
 
+/** The route's JSON-LD as a script element. */
+const ldBlock = (json) => `<script type="application/ld+json">\n${json}\n    </script>`;
+
+/** The shell with one route's head (SEO block, structured data) and body. */
+function page(template, { seo, ld, body }) {
+  let html = replaceBetween(template, SEO_MARKERS, seoBlock(seo), 'seo');
+  html = replaceBetween(html, LD_MARKERS, ldBlock(ld), 'ld');
+  return replaceBetween(html, APP_MARKERS, body, 'app');
+}
+
 // ---- 1. Bundle the app for Node ------------------------------------------------
 // A separate SSR build (not the client bundle) so imports resolve for Node and the
 // CSS/asset pipeline is skipped. Vite writes index.js next to the entry name.
@@ -113,11 +127,14 @@ const {
   ROUTE_SEO: SITE_ROUTE_SEO,
   NOT_FOUND_SEO,
   PRERENDER_PATHS: SITE_PATHS,
+  INDEXABLE_PATHS,
   DOC_ROUTE_SEO,
   DOC_PATHS,
   SITE_URL,
   OG_IMAGE,
+  OG_IMAGE_ALT,
   SITE_NAME,
+  structuredData,
   prepare,
 } = await import(join(ssrDir, 'entry-server.js'));
 // The docs are their own chunk; load it once so render() stays synchronous.
@@ -129,11 +146,9 @@ const PRERENDER_PATHS = [...SITE_PATHS, ...DOC_PATHS];
 
 // ---- 2. Render each route into the built shell ---------------------------------
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
-// Composed from SITE_NAME rather than written out, so the product name lives in
-// exactly one place (src/lib/site.ts) across the whole build.
-// Kept in step with the og:image:alt in index.html: the OG image is the Pending board,
-// not the timeline, so the alt says so.
-const IMAGE_ALT = `The ${SITE_NAME} board showing everything waiting across a team’s repositories, ranked most actionable first.`;
+// What the social card shows, in words (src/lib/routes.ts OG_IMAGE_ALT; index.html carries
+// the same sentence for the dev server).
+const IMAGE_ALT = OG_IMAGE_ALT;
 
 let smallest = Infinity;
 const written = [];
@@ -150,13 +165,11 @@ for (const path of PRERENDER_PATHS) {
     throw new Error(`route ${path} rendered only ${body.length} bytes — expected real content`);
   }
 
-  let html = replaceBetween(
-    template,
-    SEO_MARKERS,
-    seoBlock({ ...seo, url, image: OG_IMAGE, imageAlt: IMAGE_ALT, siteName: SITE_NAME }),
-    'seo',
-  );
-  html = replaceBetween(html, APP_MARKERS, body, 'app');
+  const html = page(template, {
+    seo: { ...seo, url, image: OG_IMAGE, imageAlt: IMAGE_ALT, siteName: SITE_NAME },
+    ld: structuredData(path),
+    body,
+  });
 
   // '/' is dist/index.html; '/contact' is dist/contact/index.html — the layout
   // apps/site resolves a route from, with or without a trailing slash.
@@ -187,7 +200,8 @@ for (const path of PRERENDER_PATHS) {
 // /how-we-measure took it to seven, /contact to eight, and /teams to nine; folding
 // Getting started into the docs took it to eight; the 2026-11 restructure took it to nine
 // (home, Build, Ensemble review, Automation, Everything else, contact, the three legal ones); /about
-// took it to ten.
+// took it to ten. 2026-12: Everything else became Dashboard, Reporting and Review bots, and
+// Compare gained a page per product, which with Pricing, Trust, Compare and Licence makes 21.
 if (written.length !== PRERENDER_PATHS.length) {
   throw new Error(
     `prerendered ${written.length} routes but PRERENDER_PATHS has ${PRERENDER_PATHS.length} — ` +
@@ -200,18 +214,20 @@ if (DOC_PATHS.length < 100) {
   throw new Error(`only ${DOC_PATHS.length} docs routes — expected at least 100 (the docs manifest lost pages?)`);
 }
 log(`docs           → ${DOC_PATHS.length} pages`);
-if (written.length - DOC_PATHS.length < 8) {
+if (written.length - DOC_PATHS.length < 21) {
   throw new Error(
-    `only ${written.length} routes prerendered — expected at least 8. ` +
+    `only ${written.length - DOC_PATHS.length} site routes prerendered — expected at least 21. ` +
       `If you deliberately removed a route, lower this floor in the same change.`,
   );
 }
 // The floor is on the FINAL html, and it has to clear the un-prerendered shell by
-// a real margin to mean anything: index.html plus Vite's asset tags is already
-// ~8.3 KB before a single byte of content, so the old 8000 threshold could never
-// fire. The smallest genuinely-rendered page is several times this.
-if (smallest < 12000) {
-  throw new Error(`smallest page is ${smallest} bytes — prerendered content is missing`);
+// a real margin to mean anything. It is MEASURED from the shell (index.html plus Vite's
+// asset tags), never a fixed number: a fixed 8000 once sat below the shell and could never
+// fire, and a fixed 12000 failed the build the day the shell lost its hand-written JSON-LD.
+// The shortest real page (/licence) clears it by more than a kilobyte.
+const floor = template.length + 2500;
+if (smallest < floor) {
+  throw new Error(`smallest page is ${smallest} bytes (floor ${floor}) — prerendered content is missing`);
 }
 
 // Legacy inbound links. The five feature-area pages, the arcade and then the two role
@@ -224,13 +240,18 @@ if (smallest < 12000) {
 // aliases, are not here: apps/site 301s them to the docs with /getting-started.) This mirrors
 // the alias table in App.tsx; change
 // both together.
+//
+// ⚠ /everything-else IS AN ALIAS, NOT A 301 (2026-12, when it was split into /dashboard,
+// /reporting and /bots). /reporting 301'd to /everything-else#reporting for a month and
+// browsers keep a 301: a redirect from /everything-else back to /reporting would loop for
+// every one of them. As a copy of the Reporting page it ends that chain on the right words.
 const ALIASES = {
-  'for-managers': 'everything-else',
-  'how-it-works': 'everything-else',
-  bots: 'everything-else',
-  pro: 'everything-else',
-  insights: 'everything-else',
-  reviews: 'everything-else',
+  'everything-else': 'reporting',
+  'for-managers': 'reporting',
+  pro: 'reporting',
+  insights: 'reporting',
+  reviews: 'reporting',
+  'how-it-works': 'bots',
 };
 for (const [alias, target] of Object.entries(ALIASES)) {
   mkdirSync(join(dist, alias), { recursive: true });
@@ -244,27 +265,45 @@ log(`aliased ${Object.keys(ALIASES).length} legacy routes → the surviving page
 // exactly how App.tsx falls through to its NotFound component.
 {
   const body = render('/__not-found__');
-  let html = replaceBetween(
-    template,
-    SEO_MARKERS,
-    seoBlock({ ...NOT_FOUND_SEO, url: `${SITE_URL}/`, image: OG_IMAGE, imageAlt: IMAGE_ALT, siteName: SITE_NAME }),
-    'seo',
-  );
-  html = replaceBetween(html, APP_MARKERS, body, 'app');
+  const html = page(template, {
+    seo: { ...NOT_FOUND_SEO, url: `${SITE_URL}/`, image: OG_IMAGE, imageAlt: IMAGE_ALT, siteName: SITE_NAME },
+    ld: structuredData('/__not-found__'),
+    body,
+  });
   writeFileSync(join(dist, '404.html'), html);
   log(`404 page        → ${(html.length / 1024).toFixed(1)} KB`);
 }
 
-// The sitemap: public/sitemap.xml lists the marketing pages by hand; every docs route is added
-// here from the manifest, so a new docs page is in the sitemap without anyone remembering it.
+// The sitemap: public/sitemap.xml lists the marketing pages by hand (each with the date its
+// words last changed); every docs route is added here from the manifest, so a new docs page is
+// in the sitemap without anyone remembering it.
+//
+// ⚠ THE HAND-WRITTEN LIST IS CHECKED AGAINST THE ROUTE TABLE. /about was a route for weeks
+// and never in the sitemap, which nothing noticed. An indexable route missing from it, or an
+// entry that is no longer an indexable route (a removed page, a `noindex` one), fails the build.
+//
+// ⚠ NO <lastmod> ON THE DOCS. It was today's date on all of them at every build, which says
+// "everything changed" each time, and a search engine stops reading a date that is never
+// true. No date is honest; a wrong one is not.
 {
   const file = join(dist, 'sitemap.xml');
   const xml = readFileSync(file, 'utf8');
   if (!xml.includes('</urlset>')) throw new Error('dist/sitemap.xml has no </urlset>');
-  const today = new Date().toISOString().slice(0, 10);
+  const urlOf = (p) => (p === '/' ? `${SITE_URL}/` : `${SITE_URL}${p}`);
+  const listed = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
+  const wanted = new Set(INDEXABLE_PATHS.map(urlOf));
+  const missing = [...wanted].filter((u) => !listed.has(u));
+  const extra = [...listed].filter((u) => !wanted.has(u));
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(
+      `public/sitemap.xml does not match the indexable routes in src/lib/routes.ts.` +
+        (missing.length > 0 ? ` Missing: ${missing.join(', ')}.` : '') +
+        (extra.length > 0 ? ` Not an indexable route: ${extra.join(', ')}.` : ''),
+    );
+  }
   const entries = DOC_PATHS.map(
     (p) =>
-      `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${p === '/docs' ? '0.8' : '0.6'}</priority>\n  </url>`,
+      `  <url>\n    <loc>${SITE_URL}${p}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>${p === '/docs' ? '0.8' : '0.6'}</priority>\n  </url>`,
   ).join('\n');
   writeFileSync(file, xml.replace('</urlset>', `${entries}\n</urlset>`));
   log(`sitemap        → +${DOC_PATHS.length} docs routes`);

@@ -42,6 +42,13 @@ export const NPM_PACKAGE = 'ensemble-review';
 /** The install command as it appears on the site. */
 export const INSTALL_COMMAND = `npx ${NPM_PACKAGE}`;
 
+/** The package's page on npm. */
+export const NPM_URL = `https://www.npmjs.com/package/${NPM_PACKAGE}`;
+
+/** The oldest Node.js the app runs on. Mirrors `engines.node` in the repository's package.json
+ *  and the docs' Install and run page: change all three together. */
+export const NODE_MIN_VERSION = 22;
+
 /** The public source repository. */
 export const REPO_URL = 'https://github.com/alexwakeman/pierre-review';
 

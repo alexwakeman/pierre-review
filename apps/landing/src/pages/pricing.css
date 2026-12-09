@@ -126,3 +126,19 @@
     padding: 24px;
   }
 }
+
+/* the Compare pages' cards, one per product page (pages/Compare.tsx "One at a time") */
+.lb.pricing .p-facts > .p-wide {
+  grid-column: 1 / -1;
+}
+.lb.pricing .p-facts > .p-wide h2 {
+  margin: 0;
+}
+.lb.pricing .p-card-h {
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 0 0 10px;
+}
+.lb.pricing .p-vendor > .tile > h2 + p {
+  max-width: 80ch;
+}

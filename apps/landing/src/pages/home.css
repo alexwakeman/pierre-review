@@ -6,7 +6,7 @@
    CLASSES
      shared     .k (small label) · .cmd (copy button + code) · .section.chapter
      scenes     .scene.scene-ring (after the hero, then ensemble) · .scene.scene-ring-out.scene-reverse (then close): Scene.tsx
-     hero       .hero > .say (h1, .claim, .facts, .cmd, ul.points) · figure.motto (.rule) · .hero-art (Arcs; its bands draw in on load, then swell once)
+     hero       .hero > .say (h1 > .name + .claim, .facts, .cmd, .needs, ul.points) · figure.motto (.rule) · .hero-art (Arcs; its bands draw in on load, then swell once)
      flow       .board.flow > .tile.flow-stage (BuildStory: svg.bstory-svg + .story-cap) · p.flow-note · p.flow-more
      ensemble   .board.ensemble > .tile.circle (EnsembleStory: svg.story-svg + .story-cap) · .ens-points > .tile (h3, p) · p.ens-more
      bots       .board.bots > .tile (h3, p, p.more)
@@ -78,14 +78,22 @@
   align-self: start;
   display: flex;
   flex-direction: column;
-  padding-top: clamp(24px, 4vw, 64px);
+  padding-top: clamp(20px, 3.4vw, 56px);
 }
+/* The h1 is the name and the claim together (Hero.tsx): two block spans, each its own size. */
 .lb.home .hero h1 {
+  font: inherit;
+  letter-spacing: 0;
+}
+.lb.home .hero h1 .name {
+  display: block;
   font-size: clamp(64px, 9.5vw, 148px);
+  font-weight: 600;
   letter-spacing: -0.045em;
   line-height: 0.95;
 }
-.lb.home .hero .claim {
+.lb.home .hero h1 .claim {
+  display: block;
   margin: clamp(16px, 1.6vw, 24px) 0 0;
   font-size: clamp(24px, 2.3vw, 38px);
   font-weight: 500;
@@ -108,16 +116,33 @@
   border-bottom: 1px solid currentColor;
 }
 .lb.home .hero .cmd {
-  margin-top: 22px;
+  margin-top: 20px;
+}
+/* what the command needs, in one small line under it */
+.lb.home .hero .needs {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.lb.home .hero .needs a {
+  color: #dcdad5;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lb.home .hero .needs a:hover {
+  color: var(--amber);
 }
 /* the points: a bold lead-in, then one plain line. They follow the command. */
 .lb.home .hero .points {
   list-style: none;
-  margin: 26px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   max-width: 46ch;
   font-size: clamp(16px, 1.2vw, 18px);
   line-height: 1.4;
@@ -668,6 +693,15 @@
   font-weight: 500;
   line-height: 1.22;
   letter-spacing: -0.02em;
+}
+
+.lb.home .inuse .more {
+  font-size: 16px;
+}
+.lb.home .inuse .more a {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
 }
 
 /* ---- why ------------------------------------------------------------------- */

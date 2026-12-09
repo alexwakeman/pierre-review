@@ -57,8 +57,9 @@ export default function Trust(): JSX.Element {
         <div className="tile verdigris rise">
           <h2>No new supplier in your data path</h2>
           <p>
-            {VENDOR_NAME} never receives your code or your team&rsquo;s data, so it is not a data processor for you. Each
-            copy of {SITE_NAME} keeps its data in a file on that computer; your organisation is the controller of it.
+            {VENDOR_NAME} never receives your code or your team&rsquo;s data, so under the UK GDPR it is not a data
+            processor for you. Each copy of {SITE_NAME} keeps its data in a file on that computer; your organisation is
+            the controller of it. <Link to="/privacy">The privacy policy</Link> says the same.
           </p>
           <p>
             Nothing is installed on your GitHub organisation, and {SITE_NAME} stores no GitHub token.

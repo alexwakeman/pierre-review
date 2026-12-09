@@ -3,7 +3,7 @@ import { SITE_NAME } from '../lib/site';
 
 // ---------------------------------------------------------------------------
 // The header, as three tiles of the board (styles: .lb-nav in board.css): a black
-// tile carrying the mark and the name, a surface tile with the seven links (four pages, Docs, Compare, Pricing), and a flat
+// tile carrying the mark and the name, a surface tile with the eight links (five pages, Docs, Compare, Pricing), and a flat
 // gold "Run it now" tile that lands on the home page's run section.
 //
 // The active page is marked by a gold underline on its link (aria-current="page").
@@ -23,8 +23,11 @@ const NAV_LINKS = [
   // Ticket to pull request, second.
   { to: '/build', label: 'Build' },
   { to: '/automation', label: 'Automation' },
-  // The rest: the product chapters, reporting and metrics, how we measure.
-  { to: '/everything-else', label: 'Everything else' },
+  // The pull request dashboard (Open pull requests, Pending), then reporting and metrics.
+  // They were one link, "Everything else", which named neither. Review bots (/bots) is
+  // reached from Reporting, Compare and the footer.
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/reporting', label: 'Reporting' },
   // The documentation: every screen of the app, Settings, integrations, security, the changelog.
   { to: '/docs', label: 'Docs' },
   // Compare is in the header: "why not the review I already have?" is the first thing a team
@@ -43,16 +46,20 @@ const NAV_LINKS = [
 // /reviews onto a `/pro` nav link that no longer exists, so it had been inert since the
 // restructure — a mapping is only alive while its `to` is in NAV_LINKS.
 const ALIAS_OF: Record<string, string> = {
-  '/for-managers': '/everything-else',
-  '/how-it-works': '/everything-else',
-  '/bots': '/everything-else',
-  '/pro': '/everything-else',
-  '/insights': '/everything-else',
-  '/reviews': '/everything-else',
+  '/everything-else': '/reporting',
+  '/for-managers': '/reporting',
+  '/pro': '/reporting',
+  '/insights': '/reporting',
+  '/reviews': '/reporting',
+  // Review bots has no link of its own: it is the second half of the reporting story.
+  '/bots': '/reporting',
+  '/how-it-works': '/reporting',
 };
 
 function isActive(path: string, to: string): boolean {
   if (to === '/docs') return path === '/docs' || path.startsWith('/docs/');
+  // Each product's own comparison page (/compare/<slug>) belongs to Compare.
+  if (to === '/compare') return path === '/compare' || path.startsWith('/compare/');
   return path === to || ALIAS_OF[path] === to;
 }
 

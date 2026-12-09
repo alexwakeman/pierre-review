@@ -225,6 +225,20 @@
   line-height: 1.3;
   max-width: 28ch;
 }
+/* /bots (pages/Bots.tsx): this tile's heading is the PAGE's h1, so it leads; the three
+   statements under it step down from lead size to keep the tile the height of the picture. */
+.lb.rep .r-bots-page .r-bclaim h1 {
+  font-size: clamp(34px, 3.4vw, 54px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  max-width: 12ch;
+}
+.lb.rep .r-bots-page .r-bclaim p {
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.4;
+  max-width: 36ch;
+}
 .lb.rep .r-bshot {
   grid-column: 6 / 13;
   grid-row: 1;

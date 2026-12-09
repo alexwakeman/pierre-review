@@ -4,8 +4,9 @@
 //   /demo, /demo/...   302 to / (the static demo is gone; old links land on the home page)
 //   /getting-started   301 to the docs' Install and run page (the page was folded into the
 //                      docs), with its old aliases /for-developers and /features
-//   /teams             301 to /ensemble-review; /reporting and /how-we-measure 301 to their
-//                      sections of /everything-else (MOVED)
+//   /teams             301 to /ensemble-review; /how-we-measure 301 to its section of
+//                      /bots (MOVED). ⚠ /reporting is a page again and /everything-else is
+//                      served as a copy of it, never redirected (see MOVED)
 //   /api/health        liveness, for Railway's health check
 //   /api/contact/...   the contact form (contact.ts)
 //   /api/licence/activate  a Polar licence key in, a signed Ensemble licence key out (licence.ts)
@@ -28,13 +29,18 @@ import { applySecurity, isCrossSiteWrite } from './security.js';
 import { cachePolicyFor, fileAt, safeJoin, sendFile } from './static.js';
 
 /**
- * Retired landing pages whose content now lives in the docs: path → where it lives now.
+ * Retired landing pages whose content now lives elsewhere: path → where it lives now.
  * A 301: these pages are gone for good. Mirrors MOVED in apps/landing src/App.tsx.
+ *
+ * ⚠ NEVER ADD '/everything-else' OR '/reporting' HERE. From 2026-11 to 2026-12 /reporting
+ * 301'd to /everything-else#reporting, and a browser keeps a 301 for good. /reporting is a
+ * page again, and the landing build writes /everything-else as a COPY of it (prerender.mjs
+ * ALIASES), so a browser that still follows the old redirect lands on the right words. A
+ * redirect from /everything-else back to /reporting would loop for every such browser.
  */
 export const MOVED: Readonly<Record<string, string>> = {
   '/teams': '/ensemble-review',
-  '/reporting': '/everything-else#reporting',
-  '/how-we-measure': '/everything-else#how-we-measure',
+  '/how-we-measure': '/bots#how-we-measure',
   '/getting-started': '/docs/getting-started/install-and-run',
   '/for-developers': '/docs/getting-started/install-and-run',
   '/features': '/docs/getting-started/install-and-run',
