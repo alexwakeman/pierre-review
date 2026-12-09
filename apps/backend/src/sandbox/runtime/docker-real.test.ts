@@ -4,7 +4,7 @@
 // host after a reader's "Allow for this session", and cannot use a credential Limn did not give it.
 //
 // Skipped, with the reason printed, when no daemon answers. Needs the internet (registry.npmjs.org and
-// example.com). The first run builds the sandbox image (a few minutes) unless LIMN_SANDBOX_TEST_IMAGE
+// example.com; example.com only has to answer, with any status). The first run builds the sandbox image (a few minutes) unless LIMN_SANDBOX_TEST_IMAGE
 // names one. Every resource carries `limn.test=1` and its own `limn.managed` value, and is removed.
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -88,10 +88,16 @@ describe.skipIf(!daemon)('sandbox on a real daemon', () => {
     expect(r.out).toMatch(/exit=(6|7|28)/);
   }, 30_000);
 
+  // ⚠ The PROXY's answer is checked, never the site's: example.com (behind Cloudflare) answers some
+  // GitHub runners 403 (2026-12-09), which once failed this test on a tunnel the proxy HAD opened.
+  // `%{http_connect}` is the proxy's reply to CONNECT (a refusal is 403 there, with no site status);
+  // `%{http_code}` only has to show the site answered at all.
   it('gets the host after "Allow for this session"', async () => {
     expect(await egress!.allow('example.com', 'session')).toEqual({ ok: true, rule: 'example.com' });
-    const r = await sh('curl -sS -m 30 -o /dev/null -w "%{http_code}" -x "$LIMN_PROXY" https://example.com/');
-    expect(r.out).toMatch(/^[23]\d\d$/);
+    const r = await sh('curl -sS -m 30 -o /dev/null -w "%{http_connect} %{http_code}" -x "$LIMN_PROXY" https://example.com/');
+    expect(r.out).toMatch(/^200 [1-5]\d\d$/);
+    for (let i = 0; i < 50 && !egress!.log.snapshot().some((e) => e.host === 'example.com' && e.allowed); i++) await new Promise((res) => setTimeout(res, 100));
+    expect(egress!.log.snapshot().find((e) => e.host === 'example.com' && e.allowed)).toMatchObject({ allowed: true, source: sandbox });
   }, 60_000);
 
   it('the injector refuses a credential Limn did not give, and holds none of its own here', async () => {
