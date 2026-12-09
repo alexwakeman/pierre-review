@@ -6,7 +6,7 @@
    CLASSES
      shared     .k (small label) · .cmd (copy button + code) · .section.chapter
      scenes     .scene.scene-ring (after the hero, then ensemble) · .scene.scene-ring-out.scene-reverse (then close): Scene.tsx
-     hero       .hero > .say (h1, .claim, .facts, .cmd, ul.points) · figure.motto (.rule) · .hero-art (Arcs; its bands draw in on load)
+     hero       .hero > .say (h1, .claim, .facts, .cmd, ul.points) · figure.motto (.rule) · .hero-art (Arcs; its bands draw in on load, then swell once)
      flow       .board.flow > .tile.flow-stage (BuildStory: svg.bstory-svg + .story-cap) · p.flow-note · p.flow-more
      ensemble   .board.ensemble > .tile.circle (EnsembleStory: svg.story-svg + .story-cap) · .ens-points > .tile (h3, p) · p.ens-more
      bots       .board.bots > .tile (h3, p, p.more)
@@ -163,20 +163,28 @@
   height: calc(100vh - 90px);
   height: calc(100svh - 90px);
 }
-/* THE HERO'S QUARTERS DRAW IN ON PAGE LOAD, as the intro video's do (video/src/Arcs.tsx
-   Quarter): each band is stroked in from its pole, the inner bands first, the rim last, the
-   second quarter a beat after the first. Arcs.tsx gives every band a unit path length and
-   its place --k (0 inner, 1 rim). This repaints the bands, which the arcs otherwise never
-   do, so it runs ONCE, on load, for under two seconds, and never on scroll. Without the
-   animation (reduced motion, an old browser) the bands are simply there. */
+/* THE HERO'S QUARTERS DRAW IN ON PAGE LOAD, THEN SWELL ONCE, as the intro video's do
+   (video/src/Arcs.tsx Quarter): each band is stroked in from its pole, the inner bands
+   first, the rim last, the second quarter a beat after the first. When the last band is
+   in, ONE swell runs through both quarters from the centre outward: each band thickens by
+   a quarter and settles. Arcs.tsx gives every band a unit path length, its place --k
+   (0 inner, 1 rim) and its width --w. This repaints the bands, which the arcs otherwise
+   never do, so it runs ONCE, on load, for about three and a half seconds, and never on
+   scroll. Without the animation (reduced motion, an old browser) the bands are simply there. */
 @media (prefers-reduced-motion: no-preference) {
   .lb.home .hero-art path {
+    --at: 120ms;
     stroke-dasharray: 1 1;
-    animation: hero-band-in 920ms cubic-bezier(0.22, 0.6, 0.3, 1) both;
-    animation-delay: calc(120ms + var(--k) * 750ms);
+    animation:
+      hero-band-in 920ms cubic-bezier(0.22, 0.6, 0.3, 1) both,
+      hero-band-swell 760ms ease-in-out;
+    animation-delay:
+      calc(var(--at) + var(--k) * 750ms),
+      calc(2150ms + var(--k) * 620ms);
   }
+  /* the second quarter: drawn a beat later; the swell reaches both together */
   .lb.home .hero-art .layer + .layer path {
-    animation-delay: calc(400ms + var(--k) * 750ms);
+    --at: 400ms;
   }
 }
 @keyframes hero-band-in {
@@ -185,6 +193,11 @@
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+@keyframes hero-band-swell {
+  50% {
+    stroke-width: calc(var(--w) * 1.25);
   }
 }
 .lb.home .hero .motto .rule {
