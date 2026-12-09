@@ -2,6 +2,7 @@ import { useSeo } from '../lib/seo';
 import { seoFor } from '../lib/routes';
 import { useReveal } from '../components/board/useReveal';
 import { Hero } from '../components/board/Hero';
+import { Screens } from '../components/board/Screens';
 import { BotsSection, EnsembleSection, HowItWorks } from '../components/board/HomeSections';
 import { InUse } from '../components/board/InUse';
 import { WhyEnsemble } from '../components/board/WhyEnsemble';
@@ -12,7 +13,7 @@ import './home.css';
 
 // ---------------------------------------------------------------------------
 // The home page, in the board design (src/board.css), written for a TEAM LEAD: the claim,
-// then the three things the product is — ensemble review (each teammate's own agent, GitHub
+// three screenshots of the app (Screens), then the three things the product is — ensemble review (each teammate's own agent, GitHub
 // as the source of truth), build (ticket to pull request) and dependency automation — each
 // ending on a link to its own page. Between review and build: who uses it today (InUse) and
 // the answers to what a lead asks about a tool that runs on people's own machines
@@ -25,7 +26,7 @@ import './home.css';
 
 // THE TWO SCENES (components/arcs/Scene.tsx): a picture pinned full width while the
 // page scrolls over it. Timing in vh of scroll once the scene reaches the top.
-//   RING     after the hero (which has its own picture, Hero.tsx): it scrolls in whole,
+//   RING     after the hero and the screenshots: it scrolls in whole,
 //            then its lines travel through 3D space into one disc (0 → 80, the rim
 //            last) as it brightens (0 → 40); "Review as an ensemble" enters at
 //            runway − 100 = 55 and the ring dims behind it (55 → 115). RING OUT,
@@ -45,6 +46,7 @@ export default function Home(): JSX.Element {
   return (
     <div className="lb home" ref={ref}>
       <Hero />
+      <Screens />
       <Scene
         className="scene-ring"
         timing={RING_SCENE}

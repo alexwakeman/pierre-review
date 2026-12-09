@@ -5,10 +5,10 @@
 // motion, and the localStorage seed that suppresses the first-run tour. They
 // live here once.
 //
-// A NARROW VIEWPORT IS THE WHOLE TRICK (inherited from capture-shots.mjs): the
-// SPA is responsive, so at 1180px the rail collapses to a chip strip and every
-// panel takes the full width. One panel fills the frame and its 12px body text
-// lands at a readable size once the frame is scaled into a marketing column.
+// A NARROW VIEWPORT IS THE WHOLE TRICK (inherited from capture-shots.mjs): at
+// 1180px a panel is close to the window's width (the sidebar still shows; a shot
+// crops it out), so its 12px body text lands at a readable size once the frame is
+// scaled into a page column.
 import { chromium } from 'playwright';
 
 export const DEMO_BASE = process.env.DEMO_BASE ?? 'http://localhost:5273/app/';
@@ -36,8 +36,14 @@ export const CAPTURE_LAUNCH_ARGS = [
   '--disable-backgrounding-occluded-windows',
 ];
 
+/** `CHROMIUM_PATH` names a Chromium to use where Playwright's own download is not installed
+ *  (the same variable scripts/make-og-image.mjs reads). */
 export async function launch() {
-  return chromium.launch({ headless: true, args: CAPTURE_LAUNCH_ARGS });
+  return chromium.launch({
+    headless: true,
+    args: CAPTURE_LAUNCH_ARGS,
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+  });
 }
 
 /**
@@ -80,9 +86,9 @@ export async function ctx(
 }
 
 /**
- * TWO THINGS THAT APPEAR ON A WALL CLOCK, NOT ON THE SCREEN'S OWN STATE. Both
- * are hidden for the duration of a capture, and neither is a picture of the
- * product:
+ * THREE THINGS THAT COME FROM THE DEMO STACK OR A WALL CLOCK, NOT FROM THE SCREEN'S
+ * OWN STATE. All are hidden for the duration of a capture, and none is a picture of
+ * the product:
  *
  *  • THE BACKGROUND-LOADING TOAST. `GlobalLoadingBar` shows while
  *    `isMlScoring()` is true, which on the demo stack is FOREVER: the seeder
@@ -97,6 +103,12 @@ export async function ctx(
  *    and it shifts the whole page down 28px when it arrives. A 28px jump
  *    mid-scene is exactly the non-determinism this module exists to remove.
  *
+ *  • THE PR TAB'S "NOT REFRESHED" NOTE. A PR tab re-reads GitHub while it is open
+ *    (sync/refresh-pr.ts). The demo stack has no GitHub (gh is off PATH), so that read
+ *    fails every time and the header says "Not refreshed" in the warning colour. With
+ *    GitHub reachable nothing renders there (PrDetail.tsx), so the note is the stack's
+ *    state, not the product's.
+ *
  * ⚠ SELECT ON WHAT THE COMPONENT PROMISES, and fail OPEN. The toast's
  * `role="status"` + `aria-label` are part of its accessibility contract. The
  * banner has no test id, so this keys on its class list; if that changes the
@@ -108,6 +120,7 @@ const CAPTURE_CSS = `
   div.h-7.border-amber-200.bg-amber-50 { display: none !important; }
   [data-testid="global-loading-bar"] { display: none !important; }
   [data-testid="header-toast-cluster"]:not(:has([data-testid="header-toast-strip"] > :not([data-testid="global-loading-bar"]))) { display: none !important; }
+  [role="toolbar"][aria-label="This pull request"] > button[title^="Couldn't refresh from GitHub"] { display: none !important; }
 `;
 
 /**
@@ -141,14 +154,16 @@ export function watchPage(page) {
  * script itself dismissed. The stray-popover problem this was reaching for is
  * fixed at its source instead: tab clicks are scoped INSIDE the pane, so they
  * cannot land on the board's own filter controls behind it.
+ *
+ * ⚠ NO BLANKET "DISMISS" CLICK EITHER. This used to press the first button named dismiss /
+ * close / got it, to clear the first-run tour (the localStorage seed in `ctx` already does
+ * that). With the sidebar showing it pressed whatever matched first: on a PR tab the sidebar's
+ * "Close all", which closed the tab the capture came for; on Pending a My Turn card's own
+ * "Dismiss", which WROTE to the demo database and removed one card from every later picture.
+ * A capture never presses a control it did not name.
  */
 export async function open(page, query = '', ready = '.vis-timeline', { settleMs = 1800 } = {}) {
   await page.goto(`${DEMO_BASE}${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector(ready, { timeout: 40_000 });
-  await page
-    .getByRole('button', { name: /dismiss|close|got it/i })
-    .first()
-    .click({ timeout: 700 })
-    .catch(() => {});
   if (settleMs) await page.waitForTimeout(settleMs);
 }

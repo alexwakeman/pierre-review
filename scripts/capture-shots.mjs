@@ -17,9 +17,16 @@
 //        the visible-but-locked panes get photographed honestly: the free tier is
 //        not a cropped screenshot of the paid one, it is a different screen.
 //
+//   HOME (SHOT_SET=home) — the three screens the landing's home page shows
+//        (apps/landing/src/components/board/Screens.tsx), each as a WHOLE window, wide and
+//        phone. These are not element crops: the band shows one large picture at a time, and
+//        its job is "this is the app", so the frame is the app's own.
+//
 // Run:  node scripts/capture-shots.mjs                 (all PRO shots)
 //       SHOT_SET=free node scripts/capture-shots.mjs   (all FREE shots)
+//       SHOT_SET=home node scripts/capture-shots.mjs   (the home page's screens)
 //       node scripts/capture-shots.mjs pending-board.png   (one shot)
+// Against a running `pnpm demo`. CHROMIUM_PATH names the browser where Playwright has none.
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +46,7 @@ const results = [];
 const browser = await launch();
 
 const ctx = (opts) => demoCtx(browser, opts);
-const open = (page, query, ready) => demoOpen(page, query, ready);
+const open = (page, query, ready, opts) => demoOpen(page, query, ready, opts);
 
 /**
  * Crop one element, with a little breathing room so the shot does not look
@@ -87,7 +94,8 @@ async function console_(page, rail, extra = '', ready) {
 async function proShots() {
   // ---- the worklist ------------------------------------------------------
   await shot('pending-board.png', async () => {
-    const c = await ctx({ height: 1100 });
+    // The board fills the window's height, so a tall window is mostly empty space under My turn.
+    const c = await ctx({ height: 700 });
     const p = await c.newPage();
     await console_(p, 'attention');
     await p.waitForTimeout(2500);
@@ -96,15 +104,15 @@ async function proShots() {
   });
 
   await shot('pending-card.png', async () => {
-    const c = await ctx({ width: 1000, height: 900 });
+    const c = await ctx({ height: 760 });
     const p = await c.newPage();
     await console_(p, 'attention');
     await p.waitForTimeout(2500);
-    // One card, close up: the kind, the review standing, the merge actions.
-    await crop(p, p.getByTestId('attention-view').locator('li, article').first(), 'pending-card.png', {
-      pad: 10,
-      maxHeight: 420,
-    });
+    // One item, close up: its side panel names why it is here, the review standing and the
+    // actions. (Selecting a row writes nothing. The old crop took the first `li` on the board,
+    // which became a line of the docs offer once the cards turned into rows.)
+    await p.getByRole('listbox', { name: 'Pending items' }).getByRole('option').first().click();
+    await crop(p, p.getByTestId('pending-panel'), 'pending-card.png', { pad: 10, maxHeight: 760 });
     await c.close();
   });
 
@@ -208,15 +216,24 @@ async function proShots() {
     // tab), so the shot is the PR tab itself.
     const c = await ctx({ height: 1100 });
     const p = await c.newPage();
-    await open(p, '?view=pr-detail:113');
-    await p.getByTestId('pinned-pr-overlay').waitFor({ timeout: 25_000 });
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
     await p.waitForTimeout(2500);
     await crop(p, p.getByTestId('pinned-pr-overlay'), 'pr-detail.png', { maxHeight: 1150 });
     await c.close();
   });
 
-  // ⚠ NO `pr-threads` SHOT. It clicked a "Threads" tab that no longer exists (threads live in
-  // Changes), and no landing page used it.
+  // The PR's Threads tab: every review thread with its derived state. The repository README
+  // embeds this one (it was dropped while threads lived in Changes; the tab is back).
+  await shot('pr-threads.png', async () => {
+    const c = await ctx({ height: 1100 });
+    const p = await c.newPage();
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
+    const pane = p.getByTestId('pinned-pr-overlay');
+    await pane.getByRole('tab', { name: /^Threads/ }).first().click();
+    await p.waitForTimeout(2500);
+    await crop(p, pane, 'pr-threads.png', { maxHeight: 1150 });
+    await c.close();
+  });
 
   // ⚠ NO `pr-changes` SHOT. The Changes tab hydrates its patches from GitHub on
   // demand, and the demo's repositories do not exist there — so against this
@@ -237,9 +254,13 @@ async function proShots() {
     await console_(p, 'bots', '&botsTab=roi');
     await p.getByTestId('bot-roi-panel').waitFor({ timeout: 20_000 });
     await p.waitForTimeout(3000);
+    // The heading's own card. (`.filter({ hasText }).last()` took the INNERMOST match, the
+    // heading's line alone, so the picture was a strip of text with no figures in it.)
     await crop(
       p,
-      p.locator('section,div').filter({ hasText: /What the bots are flagging/ }).last(),
+      p
+        .getByRole('heading', { name: 'What the bots are flagging' })
+        .locator('xpath=ancestor::div[contains(@class,"rounded-ui")][1]'),
       'severity-strip.png',
       { maxHeight: 620 },
     );
@@ -288,7 +309,78 @@ async function freeShots() {
 
 }
 
+// ===========================================================================
+// HOME pass — the landing home page's three screens, wide (1440x900) and phone (430x720),
+// at 2x. File names and sizes are read by apps/landing/src/components/board/Screens.tsx:
+// change a viewport here and its width/height there.
+// ===========================================================================
+const HOME_WIDE = { width: 1440, height: 900 };
+const HOME_PHONE = { width: 430, height: 720 };
+
+async function homeShots() {
+  /** One screen at both sizes: `go` opens it, then the whole window is photographed. */
+  const pair = async (name, go) => {
+    for (const [suffix, size] of [
+      ['', HOME_WIDE],
+      ['-phone', HOME_PHONE],
+    ]) {
+      const file = `home-${name}${suffix}.png`;
+      await shot(file, async () => {
+        const c = await ctx(size);
+        const p = await c.newPage();
+        await go(p, suffix === '-phone');
+        await p.waitForTimeout(2500);
+        await p.screenshot({ path: out(file) });
+        await c.close();
+      });
+    }
+  };
+  /** PR #113's own tab, on the named tab. */
+  const prTab = async (p, tab) => {
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
+    await p.getByTestId('pinned-pr-overlay').getByRole('tab', { name: tab }).first().click();
+  };
+
+  // Every open pull request, grouped by ticket. Wide: one row selected, so its summary pane
+  // (can it land, checks, threads, the AI verdict) is in the picture too.
+  await pair('open', async (p, phone) => {
+    const list = p.getByRole('listbox', { name: 'Open pull requests' });
+    await open(p, '?view=activity', '[role="listbox"][aria-label="Open pull requests"]');
+    if (!phone) await list.getByText('Refactor the upsert transaction boundaries').first().click();
+  });
+
+  /** Phone only: bring a heading of the PR tab to just under its pinned title and tab row. */
+  const scrollTo = async (p, name) => {
+    const h = p.getByTestId('pinned-pr-overlay').getByRole('heading', { name, exact: true }).first();
+    await h.waitFor({ timeout: 15_000 });
+    await h.evaluate((el) => {
+      el.scrollIntoView({ block: 'start' });
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        if (n.scrollTop > 0) {
+          n.scrollTop -= 58; // the pinned rows' height at this width
+          break;
+        }
+      }
+    });
+  };
+
+  // The ticket check: each acceptance criterion marked met, not met, or can't tell. On a
+  // phone the ticket's header fills the first screen, so scroll to the criteria.
+  await pair('ticket', async (p, phone) => {
+    await prTab(p, /^Ticket/);
+    if (phone) await scrollTo(p, 'Ticket');
+  });
+
+  // The AI review: the summary and every thread's judgement. The phone layout puts the
+  // review's controls first, so scroll to the summary.
+  await pair('review', async (p, phone) => {
+    await prTab(p, /^AI Review/);
+    if (phone) await scrollTo(p, 'Summary');
+  });
+}
+
 if (SHOT_SET === 'free') await freeShots();
+else if (SHOT_SET === 'home') await homeShots();
 else await proShots();
 
 await browser.close();
