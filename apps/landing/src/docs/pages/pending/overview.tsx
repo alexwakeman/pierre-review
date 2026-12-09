@@ -138,7 +138,8 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           Select an item (a click, <Kbd>j</Kbd> or <Kbd>k</Kbd>) to open its card in the side panel. Nothing is
-          selected when the page opens.
+          selected when the page opens. In a narrow window the list hides the size, then the author, then
+          the reason, so the title stays readable; the card still shows them.
         </li>
         <li>
           Act from the card's buttons, or with a key: <Kbd>a</Kbd> approve, <Kbd>m</Kbd> merge,{' '}
