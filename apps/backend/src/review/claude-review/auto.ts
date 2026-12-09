@@ -58,14 +58,14 @@
 //
 //     FIRST REVIEW     → start now (no settle)
 //     A MOVED HEAD     → start now when NO run is in flight on the PR and none started or finished
-//                        in the AUTO_REREVIEW_SETTLE_MS (5 min) before the burst's first push was
+//                        in the AUTO_REREVIEW_SETTLE_MS (2 min) before the burst's first push was
 //                        seen — "immediately on receipt";
 //                        otherwise SETTLED (below). A run in flight is NEVER cancelled: the head
 //                        waits for it, its clock running from first sight while it runs.
 //     NEW COMMENTS     → SETTLED (below), as before
-//     SETTLED          = quiet ≥ AUTO_REREVIEW_SETTLE_MS (5 min since the key last changed)
+//     SETTLED          = quiet ≥ AUTO_REREVIEW_SETTLE_MS (2 min since the key last changed)
 //                        OR burst ≥ AUTO_REREVIEW_MAX_WAIT_MS (20 min since the FIRST trigger of
-//                        this burst — a key change resets the 5 min, never the 20)
+//                        this burst — a key change resets the 2 min, never the 20)
 //
 //     A FAILED AUTO RUN → the latest run at the current head is an AUTO run that FAILED (nothing at
 //                        that head succeeded): due again only when the error is TRANSIENT (usage or
@@ -148,9 +148,10 @@ import { bindAutoFixQueueFacts } from '../../coding/ai-fix/auto-fix-queue.js';
 export const AUTO_REVIEW_CRON = '* * * * *';
 
 /** How long a moved head must hold still before its re-review is queued. */
-export const AUTO_REREVIEW_SETTLE_MS = 5 * 60 * 1000;
+export const AUTO_REREVIEW_SETTLE_MS = 2 * 60 * 1000;
 // A same-head COMMENT burst (a replies pass or Check threads — both light runs) settles sooner: 2 quiet
-// minutes, so a reply is judged while the author is still on the PR (2026-11-24). Pushes keep 5.
+// minutes, so a reply is judged while the author is still on the PR (2026-11-24). Pushes wait 2 too
+// (cut from 5 on 2026-12-09).
 export const AUTO_COMMENT_SETTLE_MS = 2 * 60 * 1000;
 /** The settle never delays a run more than this from the FIRST trigger of the burst. */
 export const AUTO_REREVIEW_MAX_WAIT_MS = 20 * 60 * 1000;
@@ -289,8 +290,8 @@ export function autoReviewDue(input: {
   const reason: ClaudeAutoReviewWaiting = settle.reason === 'comments' ? 'comments' : 'commits';
   if (input.inFlight) return { due: false, reason };
   if (input.pressed) return { due: true };
-  // A new head after a quiet spell — the burst's first push came ≥ 5 min after the last run
-  // started or finished: on receipt. (A push during a run, or within 5 min of one, settles.)
+  // A new head after a quiet spell — the burst's first push came ≥ 2 min after the last run
+  // started or finished: on receipt. (A push during a run, or within 2 min of one, settles.)
   if (
     settle.reason === 'head' &&
     (input.lastRunAtMs == null || settle.burstStartMs - input.lastRunAtMs >= AUTO_REREVIEW_SETTLE_MS)
@@ -558,7 +559,7 @@ export async function runAutoReviewSweep(
         const head = headSha ?? (await syncedHeadOf(ctx, ws.accountId, prId));
         return head === held;
       };
-      // The settle key's clocks: a new push OR a new comment restarts the 5-minute quiet wait; the
+      // The settle key's clocks: a new push OR a new comment restarts the quiet wait (2 min); the
       // burst's start (the 20-minute ceiling's clock) is kept.
       const clock = (k: string, key: string) => {
         let seen = headSeen.get(k);

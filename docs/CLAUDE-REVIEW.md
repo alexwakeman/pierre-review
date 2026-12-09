@@ -3152,17 +3152,17 @@ repeated on, and cleared on off, so nothing opened while it was off is picked up
      REVIEW bot (below);
   2. **WAITING** until `autoReviewDue` (`auto.ts`, pure) says go. A FIRST review: at once. A
      MOVED HEAD: at once ("on receipt", the next tick) when no run is in flight and none started or
-     finished in the 5 min before this burst's first push was seen (`lastRunAtMs` on the candidate);
-     otherwise `quiet ≥ 5 min OR burst ≥ 20 min`; NEW COMMENTS at the same head, `quiet ≥ 2 min OR
+     finished in the 2 min before this burst's first push was seen (`lastRunAtMs` on the candidate);
+     otherwise `quiet ≥ 2 min OR burst ≥ 20 min` (cut from 5 min on 2026-12-09); NEW COMMENTS at the same head, `quiet ≥ 2 min OR
      burst ≥ 20 min` (`AUTO_COMMENT_SETTLE_MS`, 2026-11-24).
      *Quiet* = since the key (head, newest qualifying comment) last changed — every push or comment
      resets it (`AUTO_REREVIEW_SETTLE_MS`). *Burst* = since the FIRST trigger of this burst; a key
      change never resets it (`AUTO_REREVIEW_MAX_WAIT_MS`), and the burst ends when its run is
      QUEUED (the clocks are forgotten at enqueue — a comment landing while that run is in flight
-     opens a NEW burst with its own 5-minute quiet, never inherits the old 20-minute clock) or when
+     opens a NEW burst with its own 2-minute quiet, never inherits the old 20-minute clock) or when
      the PR stops being a candidate. ⚠ **A run in flight is NEVER cancelled**: a push made during it
      arrives as `inFlightMoved` (the candidate read), which only starts that head's clock, so once
-     the run ends the head settles 5 quiet minutes after the PUSH, not after the run.
+     the run ends the head settles 2 quiet minutes after the PUSH, not after the run.
      ⚠ **NO CI HOLD** — the old "CI running and head < 30 min" wait (`AUTO_REVIEW_CI_WAIT_MS`) is
      gone, for code AND ticket reviews, and the candidate read carries no CI reading. While waiting,
      `autoReviewWaiting` says why (`comments` / `commits`; `ci` is never produced now) and the Claude
@@ -3214,7 +3214,7 @@ repeated on, and cleared on off, so nothing opened while it was off is picked up
   manual failure or a reader's Stop at the older head is not followed. ONE RUN PER HEAD: any row at the
   new head settles it, and `startAutoItem` re-checks `hasReviewAtHead` before writing the row (a
   person may have reviewed it while it waited). ⚠ **DEBOUNCED IN THE SWEEPER**: a moved head must
-  hold still for `AUTO_REREVIEW_SETTLE_MS` (5 min, first-seen time in memory) before it is queued,
+  hold still for `AUTO_REREVIEW_SETTLE_MS` (2 min, first-seen time in memory) before it is queued,
   so a burst of pushes costs ONE run on the last head; a restart only restarts the wait. It is a
   FULL fresh review on the ordinary auto lane (same cap, slots, model); it carries the previous
   no story (stories are the ticket review's, § Ticket review), and the existing follow-up reads the
@@ -3229,7 +3229,7 @@ repeated on, and cleared on off, so nothing opened while it was off is picked up
   before loading — never 0, or a deploy would re-review every commented PR). `reReview` items carry
   `commentsAtMs` (null for a moved head) and `reason: 'head' | 'comments'`. ⚠ **THE SETTLE KEY IS
   (head, newest comment time)**: any change restarts the settle (`AUTO_COMMENT_SETTLE_MS`, 2 min,
-  for a same-head comment burst; `AUTO_REREVIEW_SETTLE_MS`, 5 min, for a moved head), so a burst of
+  for a same-head comment burst; `AUTO_REREVIEW_SETTLE_MS`, 2 min, for a moved head), so a burst of
   comments, pushes or both costs ONE run — but never more than `AUTO_REREVIEW_MAX_WAIT_MS` after
   its first trigger. ⚠ **ONLY REAL REVIEWERS COUNT** (`db/queries.ts`
   `reReviewCommentAuthorFilter`, passed into `newestReviewCommentAt`): an author qualifies when it

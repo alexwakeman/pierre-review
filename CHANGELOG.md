@@ -13,6 +13,11 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Auto review: after a push, a re-review now waits 2 quiet minutes instead of 5 before it starts (still 20 minutes
+  at most).
+
 ## [1.0.96] - 2026-12-09
 
 ### Changed
