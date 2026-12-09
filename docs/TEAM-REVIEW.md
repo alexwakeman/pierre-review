@@ -616,6 +616,10 @@ addressed reads "Not addressed · Resolved", with what is still needed under it.
   invents "addressed". Partly / not addressed / disputed are raised again, linked to the original.
 - **Everyone else's comments** (a teammate's Ensemble, a person, another review bot) get two answers:
   is the point valid, and is it addressed. Resolved threads are judged too — resolving is only a click.
+  **A teammate's Ensemble finding is SHOWN like your own (2026-12-09)**: when its point holds up, its card
+  wears one outcome pill from the code's state ("Addressed · Resolved", "Not addressed"), never "Holds up".
+  A point judged wrong, partly right or unclear keeps the two pills. The judgement itself is unchanged
+  (`teammateFinding` on the wire marks the thread).
 - The posted review's hidden marker carries its judgements of **Ensemble findings** (addressed, not
   addressed, no longer applies, still open) and "still open" on any other thread — at most 50. Whether
   a person's point "holds up" is never shared; teammates see only the "Still open:" replies.

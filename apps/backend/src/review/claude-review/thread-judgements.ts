@@ -762,10 +762,11 @@ export async function getThreadJudgements(
   accountId: number,
 ): Promise<ClaudeThreadJudgementsForPr[]> {
   if (prIds.length === 0) return [];
-  const [current, followUps, mateWords] = await Promise.all([
+  const [current, followUps, mateWords, limnFindingThreads] = await Promise.all([
     currentThreadAssessmentsForPrs(ctx, accountId, prIds),
     followUpsForPrs(ctx, accountId, prIds),
     teammateStillOpenWordsForPrs(ctx, accountId, prIds),
+    limnFindingThreadIdsForPrs(ctx, accountId, prIds),
   ]);
   const findings = new Map<number, Map<number, ClaudeThreadJudgement>>();
   for (const [prId, list] of followUps) {
@@ -786,10 +787,14 @@ export async function getThreadJudgements(
   for (const prId of wanted) {
     if (!headOf.has(prId)) continue;
     const c = current.get(prId);
+    // A TEAMMATE'S LIMN FINDING: the reader's own findings are never thread-judged (the follow-up
+    // owns them), so an ordinary judgement on a Limn-finding thread is a teammate's finding.
+    const limnThreads = limnFindingThreads.get(prId);
     const judgements = c
       ? judgementsFromAssessments(c.assessments).map((j) => {
           const provider = c.providerByThread.get(j.threadId);
-          return provider ? { ...j, provider } : j;
+          const withProvider = provider ? { ...j, provider } : j;
+          return limnThreads?.has(j.threadId) ? { ...withProvider, teammateFinding: true } : withProvider;
         })
       : [];
     // An ordinary thread judgement wins on a thread both somehow name (the two sets are disjoint).

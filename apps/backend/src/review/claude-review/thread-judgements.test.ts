@@ -429,5 +429,61 @@ describe("Claude's own findings on their thread cards", () => {
   it('an ordinary thread judgement carries no `finding`', async () => {
     const p = ((await read([judged])).json().prs as any[])[0];
     expect((p.judgements as any[]).every((j) => j.finding === undefined)).toBe(true);
+    expect((p.judgements as any[]).every((j) => j.teammateFinding === undefined)).toBe(true);
+  });
+
+  // ⚠ 2026-12-09 (bng-metric-template#34): a thread rooted on a TEAMMATE'S Limn finding was judged
+  // like a person's comment and read "Holds up · Resolved". It is marked so the card can wear the
+  // outcome pill ("Addressed · Resolved") the reader's own findings wear.
+  it("marks a judgement on a teammate's Limn finding (`teammateFinding`), and only that one", async () => {
+    const repoId = (await db.select().from(schema.repos).execute()).find((r: any) => r.name === 'tj-a').id;
+    const prId = (
+      await db
+        .insert(schema.pullRequests)
+        .values({
+          githubNodeId: 'PR_mate_finding',
+          accountId: 1,
+          repoId,
+          number: 70,
+          title: 'mate-finding',
+          state: 'open',
+          isDraft: false,
+          openedAt: new Date(),
+          updatedAt: new Date(),
+          headSha: HEAD,
+        })
+        .returning()
+        .execute()
+    )[0].id as number;
+    const user = async (login: string) =>
+      (await db.insert(schema.users).values({ githubLogin: login, githubNodeId: `U_${login}` }).returning().execute())[0]
+        .id as number;
+    const robin = await user('robin-tj');
+    const robinBot = await user('limn:robin-tj');
+    const person = await user('pat-tj');
+    const thread = async (key: string, authorId: number, limnPostedByUserId: number | null) => {
+      const id = (
+        await db
+          .insert(schema.reviewThreads)
+          .values({ githubNodeId: `T_${key}`, prId, path: 'a.ts', line: 1, isResolved: true, derivedState: 'resolved', createdAt: new Date() })
+          .returning()
+          .execute()
+      )[0].id as number;
+      await db
+        .insert(schema.reviewComments)
+        .values({ githubNodeId: `C_${key}`, threadId: id, prId, authorId, limnPostedByUserId, body: '**Warning** x', createdAt: new Date() })
+        .execute();
+      return id;
+    };
+    const mateThread = await thread('mate', robinBot, robin);
+    const personThread = await thread('person', person, null);
+    await review(1, prId, HEAD, null, [
+      assessment(mateThread, { addressed: 'addressed', resolved: true }),
+      assessment(personThread, { addressed: 'addressed', resolved: true }),
+    ]);
+    const p = ((await read([prId])).json().prs as any[])[0];
+    const byId = new Map((p.judgements as any[]).map((j) => [j.threadId, j]));
+    expect(byId.get(mateThread)).toMatchObject({ validity: 'valid', addressed: 'addressed', teammateFinding: true });
+    expect(byId.get(personThread).teammateFinding).toBeUndefined();
   });
 });

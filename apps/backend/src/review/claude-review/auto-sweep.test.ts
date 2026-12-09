@@ -268,7 +268,7 @@ describe('runAutoReviewSweep — re-review on a moved head', () => {
   const moved = (sha: string) =>
     answers.set(7, { prIds: [], autoToday: 0, reReview: [{ prId: 30, headSha: sha, lastRunAtMs: NOW - 60_000 }] });
 
-  it('⚠ a new head after a quiet spell (no run in the last 5 minutes) starts ON RECEIPT', async () => {
+  it('⚠ a new head after a quiet spell (no run in the last 2 minutes) starts ON RECEIPT', async () => {
     answers.set(7, { prIds: [], autoToday: 0, reReview: [{ prId: 31, headSha: 'q1', lastRunAtMs: NOW - SETTLE }] });
     const r = await runAutoReviewSweep(makeCtx(), NOW);
     expect(enqueued).toEqual([[1, 31]]);
@@ -299,7 +299,7 @@ describe('runAutoReviewSweep — re-review on a moved head', () => {
     expect(enqueued).toEqual([[1, 33]]);
   });
 
-  it('a new head within 5 minutes of a run is queued ONCE, after it has held still', async () => {
+  it('a new head within 2 minutes of a run is queued ONCE, after it has held still', async () => {
     moved('b1');
     await runAutoReviewSweep(makeCtx(), NOW);
     expect(enqueued).toEqual([]); // first sight starts the wait
@@ -399,7 +399,7 @@ describe('runAutoReviewSweep — re-review on new review comments', () => {
       autoToday: 0,
       reReview: [{ prId: 40, headSha: 'h2', commentsAtMs: null, lastRunAtMs: NOW - 60_000 }],
     });
-    // The push is a moved head: it settles on the PUSH wait (5 min), not the comment one.
+    // The push is a moved head: it settles on the PUSH wait (2 min), not the comment one.
     await runAutoReviewSweep(makeCtx(), NOW + SETTLE);
     await runAutoReviewSweep(makeCtx(), NOW + SETTLE + AUTO_REREVIEW_SETTLE_MS - 1);
     expect(enqueued).toEqual([]);
@@ -419,7 +419,7 @@ describe('runAutoReviewSweep — re-review on new review comments', () => {
 });
 
 // THE START RULE: a first review at once; a moved head at once unless a run is in flight or one
-// started/finished in the last 5 minutes; otherwise (and for comments) quiet ≥ 5 min OR burst ≥ 20.
+// started/finished in the last 2 minutes; otherwise (and for comments) quiet ≥ 2 min OR burst ≥ 20.
 // NO CI hold.
 describe('autoReviewDue — the one start rule', () => {
   const MIN = 60_000;
@@ -433,22 +433,22 @@ describe('autoReviewDue — the one start rule', () => {
     expect(autoReviewDue({ nowMs: T, settle: null }).due).toBe(true);
   });
   it('waits for quiet, says which kind of activity', () => {
-    // A same-head COMMENT burst settles after 2 quiet minutes; a moved head after 5.
+    // A same-head COMMENT burst settles after 2 quiet minutes; a moved head too.
     expect(autoReviewDue({ nowMs: T, settle: settle(1.9, 1.9) })).toEqual({ due: false, reason: 'comments' });
     expect(autoReviewDue({ nowMs: T, settle: settle(2, 2) }).due).toBe(true);
-    expect(autoReviewDue({ nowMs: T, settle: settle(4, 4, 'head'), lastRunAtMs: T - 2 * MIN })).toEqual({
+    expect(autoReviewDue({ nowMs: T, settle: settle(1.9, 1.9, 'head'), lastRunAtMs: T - 2 * MIN })).toEqual({
       due: false,
       reason: 'commits',
     });
-    expect(autoReviewDue({ nowMs: T, settle: settle(5, 5, 'head'), lastRunAtMs: T - 2 * MIN }).due).toBe(true);
+    expect(autoReviewDue({ nowMs: T, settle: settle(2, 2, 'head'), lastRunAtMs: T - 3 * MIN }).due).toBe(true);
   });
-  it('⚠ a moved head with no run in the last 5 minutes is due on receipt', () => {
+  it('⚠ a moved head with no run in the last 2 minutes is due on receipt', () => {
     expect(autoReviewDue({ nowMs: T, settle: settle(0, 0, 'head'), lastRunAtMs: null }).due).toBe(true);
-    expect(autoReviewDue({ nowMs: T, settle: settle(0, 0, 'head'), lastRunAtMs: T - 5 * MIN }).due).toBe(true);
-    expect(autoReviewDue({ nowMs: T, settle: settle(0, 0, 'head'), lastRunAtMs: T - 5 * MIN + 1 }).due).toBe(false);
+    expect(autoReviewDue({ nowMs: T, settle: settle(0, 0, 'head'), lastRunAtMs: T - 2 * MIN }).due).toBe(true);
+    expect(autoReviewDue({ nowMs: T, settle: settle(0, 0, 'head'), lastRunAtMs: T - 2 * MIN + 1 }).due).toBe(false);
     // ⚠ Judged at the burst's FIRST push, not now: a burst that began 1 min after a run still
-    // settles 4 minutes later, though that run is now more than 5 minutes old.
-    expect(autoReviewDue({ nowMs: T, settle: settle(1, 4, 'head'), lastRunAtMs: T - 5 * MIN })).toEqual({
+    // still waits for quiet, though that run is now more than 2 minutes old.
+    expect(autoReviewDue({ nowMs: T, settle: settle(1, 1.5, 'head'), lastRunAtMs: T - 2.5 * MIN })).toEqual({
       due: false,
       reason: 'commits',
     });
@@ -526,7 +526,7 @@ describe('runAutoReviewSweep — the 20-minute ceiling', () => {
     await runAutoReviewSweep(makeCtx(), NOW + MAX);
     answers.set(7, { prIds: [], autoToday: 0, reReview: [{ prId: 61, headSha: 'h', commentsAtMs: 2 }] });
     await runAutoReviewSweep(makeCtx(), NOW + MAX + 1);
-    expect(enqueued).toEqual([]); // a fresh burst: the 5-minute quiet applies again
+    expect(enqueued).toEqual([]); // a fresh burst: the 2-minute quiet applies again
   });
 });
 

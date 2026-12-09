@@ -88,7 +88,7 @@ export default function Page(): JSX.Element {
           {
             _key: 'push',
             what: 'New commits',
-            then: 'Reviews at once after a quiet spell. Pushes during a review or within 5 minutes of one wait until the pull request has been quiet for 5 minutes, or 20 minutes at most.',
+            then: 'Reviews at once after a quiet spell. Pushes during a review or within 2 minutes of one wait until the pull request has been quiet for 2 minutes, or 20 minutes at most.',
           },
           {
             _key: 'reply',

@@ -28,6 +28,7 @@ export default function Page(): JSX.Element {
         <li>
           <b>The bot summary.</b> When bots left several review comments, one line sums them up, for example "12
           bot comments: 3 real issues · 6 likely addressed · 3 nit-flagged", with a button to resolve the addressed ones.
+          Nits count only while their thread is unresolved.
         </li>
         <li>
           <b>What the AI says.</b> Where an AI review or a thread check judged a thread, its judgement shows on the

@@ -8533,6 +8533,11 @@ export interface ClaudeThreadJudgement {
    *  read valid / not addressed). Absent = nobody holds it open. */
   stillOpen?: ClaudeThreadStillOpen | null;
   teammateOnly?: boolean;
+  /** The thread is rooted on a TEAMMATE'S Limn finding (never the reader's own: those carry
+   *  `finding`). The reader's run judged it like any other reviewer's thread; the card shows its
+   *  `addressed` as ONE outcome pill, as for the reader's own findings (docs/TEAM-REVIEW.md § 6).
+   *  Absent = not a teammate's finding, or an older server. */
+  teammateFinding?: boolean;
 }
 
 /** What a later review found about one of Claude's own posted findings, for its thread card. */

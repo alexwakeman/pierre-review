@@ -322,6 +322,41 @@ describe("Claude's own findings on their threads", () => {
     expect(bare.marker).toMatchObject({ label: 'robin-dunn’s Ensemble: addressed', reason: null });
   });
 
+  // ⚠ 2026-12-09 (bng-metric-template#34): a teammate's Ensemble finding read "Holds up · Resolved".
+  it("a TEAMMATE'S Ensemble finding wears the outcome pill, not \"Holds up\"", () => {
+    const mate = (id: number, v: ClaudeThreadValidity, a: ClaudeThreadAddressed) =>
+      judgement(id, v, a, { teammateFinding: true, reason: 'needed_columns uses parent_of' });
+    const p = pr([
+      mate(11, 'valid', 'addressed'),
+      mate(12, 'valid', 'not_addressed'),
+      mate(13, 'valid', 'partly_addressed'),
+      mate(14, 'not_valid', 'addressed'),
+      mate(15, 'valid', 'not_checked'),
+    ]);
+    const m = (id: number, s: DerivedState) => {
+      const pill = threadPillFor({ id, derivedState: s }, p);
+      if (pill.kind !== 'claude') throw new Error('expected a Claude marker');
+      return pill.marker;
+    };
+    expect(m(11, 'resolved')).toMatchObject({
+      finding: 'addressed',
+      validity: null,
+      state: 'resolved',
+      label: 'Addressed · Resolved',
+      reason: 'needed_columns uses parent_of',
+    });
+    expect(m(12, 'untouched')).toMatchObject({ finding: 'not_addressed', state: null, label: 'Not addressed' });
+    expect(m(13, 'resolved')).toMatchObject({ label: 'Partly addressed · Resolved' });
+    // A point judged wrong is news: the two pills stay.
+    expect(m(14, 'resolved')).toMatchObject({ finding: null, validity: 'doesnt_hold', label: 'Doesn’t hold · Resolved' });
+    // The code was not read: nothing to say about it but the validity, as before.
+    expect(m(15, 'untouched')).toMatchObject({ finding: null, validity: 'holds_up' });
+    // A person's comment judged the same way keeps "Holds up".
+    const person = threadPillFor({ id: 16, derivedState: 'resolved' }, pr([judgement(16, 'valid', 'addressed')]));
+    if (person.kind !== 'claude') throw new Error('expected a Claude marker');
+    expect(person.marker.label).toBe('Holds up · Resolved');
+  });
+
   it("the same teammate's still-open is shown once (the pill already names it)", () => {
     const so = { by: { you: false as const, login: 'robin-dunn', name: 'Robin Dunn' }, reason: 'Add the guard', at: null, headSha: HEAD, severity: null, path: 'a.ts', line: 1, threadResolved: false };
     const p = pr([{ ...finding(8, 'not_addressed', { judgedBy: { login: 'robin-dunn', name: 'Robin Dunn' } }), reason: 'Add the guard', stillOpen: so }]);

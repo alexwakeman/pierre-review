@@ -63,7 +63,7 @@ Backend paths are under `apps/backend/src/`.
 | Run | Starts when | Waits | Other conditions | Limits | Writes to GitHub |
 |---|---|---|---|---|---|
 | **First auto review** | A new PR in the population has no review row of any kind | None: the next tick | Gates § 1 | The AI quotas. Lane: 20 waiting. | Through auto-posting (§ 4) |
-| **Re-review: new commits** | The synced head matches no run, and the PR has a succeeded run (or its only run is a failed AUTO run at an older head) | None when no run started or finished in the 5 min before the first push. Otherwise 5 quiet minutes after the last push; never more than 20 min after the first push. | One run per head; a run in flight is not cancelled — the push starts its clock | The AI quotas and the lane, as first reviews | Through auto-posting (§ 4) |
+| **Re-review: new commits** | The synced head matches no run, and the PR has a succeeded run (or its only run is a failed AUTO run at an older head) | None when no run started or finished in the 2 min before the first push. Otherwise 2 quiet minutes after the last push; never more than 20 min after the first push. | One run per head; a run in flight is not cancelled — the push starts its clock | The AI quotas and the lane, as first reviews | Through auto-posting (§ 4) |
 | **Check threads** (light pass) | A comment by a PERSON or a REVIEW bot in an unresolved thread NOT rooted on an Ensemble finding, newer than what the runs and checks at this head covered | 2 quiet minutes after the newest comment; 20 min ceiling | Same head (a moved head gets a full review instead). Refused with no model when no thread changed. | The AI quotas; $1 and 20 turns per run | Nothing |
 | **Replies pass** | A person's reply on one of Ensemble's posted findings (a thread, or a PR comment after a PR-level finding), newer than what the full reviews and the passes at this head covered. **Also when the author then resolved the thread** (since 2026-11-24). | 2 quiet minutes; 20 min ceiling | Same head; never while a full review of the PR is queued or running. Refused with no row when nothing is left to judge. | 5 auto passes per PR per rolling 24 h (a loop guard) | The pass's outcome post, auto resolve, pushback (§ 4) |
 | **Replies pass at a held head** | A push that a teammate's claim holds (so the full review is skipped) and a reply waits | Once per head per settle wait | Same as the replies pass | Same | Same |
@@ -122,7 +122,7 @@ Backend paths are under `apps/backend/src/`.
 | `AI_BUDGET_DEFAULTS.weekSharePct` | 50% of the week | `packages/shared/src/ai-budget.ts` |
 | `AI_QUOTA_WARN_FRACTION` | 0.8 (the near-quota notification) | `packages/shared/src/ai-budget.ts` |
 | `AUTO_REVIEW_CANDIDATE_PAGE` | 50 PRs read per workspace per tick (a page, not a quota) | `review/claude-review/auto.ts` |
-| `AUTO_REREVIEW_SETTLE_MS` | 5 min (pushes) | `review/claude-review/auto.ts` |
+| `AUTO_REREVIEW_SETTLE_MS` | 2 min (pushes) | `review/claude-review/auto.ts` |
 | `AUTO_COMMENT_SETTLE_MS` | 2 min (same-head comments) | `review/claude-review/auto.ts` |
 | `AUTO_REREVIEW_MAX_WAIT_MS` | 20 min | `review/claude-review/auto.ts` |
 | `PRO_REVIEW_AUTO_MAX_QUEUED` | 20 waiting | `review/claude-review/manager.ts` |
