@@ -8,7 +8,15 @@ import { C, FPS, H, W } from './theme';
 // Camera keys are in the still's CSS px; highlight names are the boxes capture.mjs records.
 const FULL = 1170 / 1012; // a pane still at the window's full width
 
-const FEATURES: (Omit<FeatureProps, 'total'> & { d: number })[] = [
+// ⚠ THE PACE. The scenes below are timed at a first, brisk pace; PACE stretches every length,
+// camera key and highlight by one factor, so a viewer has time to read each view before the
+// camera moves on. Slower is safer than faster: the app's text is small.
+const PACE = 1.6;
+const paced = (f: number): number => Math.round(f * PACE);
+
+type Scene = Omit<FeatureProps, 'total'> & { d: number };
+
+const BRISK: Scene[] = [
   {
     d: 215,
     step: '01',
@@ -20,9 +28,9 @@ const FEATURES: (Omit<FeatureProps, 'total'> & { d: number })[] = [
       { f: 0, cx: 506, cy: 380, z: FULL },
       { f: 46, cx: 506, cy: 380, z: FULL },
       { f: 92, cx: 480, cy: 1040, z: 1.25 },
-      { f: 122, cx: 480, cy: 1050, z: 1.25 },
+      { f: 122, cx: 480, cy: 1040, z: 1.25 },
       { f: 168, cx: 480, cy: 2225, z: 1.25 },
-      { f: 215, cx: 480, cy: 2255, z: 1.25 },
+      { f: 215, cx: 480, cy: 2225, z: 1.25 },
     ],
     highlights: [
       { box: 'tab', from: 16, to: 50 },
@@ -89,8 +97,15 @@ const FEATURES: (Omit<FeatureProps, 'total'> & { d: number })[] = [
   },
 ];
 
+const FEATURES: Scene[] = BRISK.map((s) => ({
+  ...s,
+  d: paced(s.d),
+  camera: s.camera.map((k) => ({ ...k, f: paced(k.f) })),
+  highlights: s.highlights?.map((h) => ({ ...h, from: paced(h.from), to: paced(h.to) })),
+}));
+
 const INTRO = 140;
-const FACTS = 125;
+const FACTS = 170;
 const CLOSE = 150;
 const TOTAL = INTRO + FEATURES.reduce((n, f) => n + f.d, 0) + FACTS + CLOSE;
 
@@ -110,7 +125,7 @@ function Cut({ full }: { full: boolean }): JSX.Element {
           </Series.Sequence>
         ))}
         <Series.Sequence durationInFrames={FACTS}>
-          <Facts total={FACTS} />
+          <Facts total={FACTS} hold={!full} />
         </Series.Sequence>
         {full && (
           <Series.Sequence durationInFrames={CLOSE}>
@@ -126,7 +141,8 @@ function Cut({ full }: { full: boolean }): JSX.Element {
 //   EnsembleIntro    the whole video, for social posts: it has to stand alone.
 //   EnsembleLanding  the product scenes and the facts only, for the home page's "Inside the
 //                    app" band, where the hero above has already said the name and the claim.
-//                    It loops, so it ends on the ground colour it starts from.
+//                    It plays ONCE and stops: it ends on the three facts, held, so the
+//                    last frame the page is left showing says something.
 export function Root(): JSX.Element {
   return (
     <>

@@ -40,17 +40,20 @@ if (frames) {
     console.log(`frame ${frame}`);
   }
 } else if (LANDING) {
-  // The page's copy: smaller (a higher CRF, a slow preset) and with no sound track at all.
+  // The page's copy: a slow preset, no sound track at all. ⚠ The CRF is the quality: at 30
+  // the app's small text and the bands' edges were visibly grainy. Lower is sharper and larger.
   // ⚠ The poster is the frame the page shows before the video plays: keep POSTER_FRAME on a
   // frame that reads as a still (the first scene, its window and words fully in).
-  const POSTER_FRAME = 58;
+  const POSTER_FRAME = 70;
   mkdirSync(MEDIA, { recursive: true });
   const outputLocation = join(MEDIA, 'ensemble-tour.mp4');
   await renderMedia({
     composition,
     serveUrl,
     codec: 'h264',
-    crf: 30,
+    // PNG frames: Remotion's default JPEG frames add their own grain before the encoder sees them.
+    imageFormat: 'png',
+    crf: 23,
     x264Preset: 'slow',
     pixelFormat: 'yuv420p',
     // Tagged BT.709, or a browser plays the dark ground as black.
@@ -75,6 +78,8 @@ if (frames) {
     composition,
     serveUrl,
     codec: 'h264',
+    // PNG frames: Remotion's default JPEG frames add their own grain before the encoder sees them.
+    imageFormat: 'png',
     crf: 18,
     pixelFormat: 'yuv420p',
     // Tagged BT.709, or a browser plays the dark ground as black.

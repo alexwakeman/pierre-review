@@ -103,15 +103,19 @@ const TOUR = {
 /**
  * The tour, the list's first entry. Without script it is a plain video with the browser's
  * controls, not started. With script, and when the reader has not asked for reduced motion,
- * it plays (muted, on a loop) only while it is on show and on screen, and one button pauses
- * it. Reduced motion keeps the browser's controls: it plays when the reader starts it.
+ * it plays ONCE (muted), only while it is on show and on screen, and stops on its last
+ * frame; one button pauses it, and plays it again once it has ended. ⚠ It never loops: a
+ * reader who has seen it is not shown it again unasked. Reduced motion keeps the browser's
+ * controls: it plays when the reader starts it.
  */
 function Film(): JSX.Element {
   const video = useRef<HTMLVideoElement>(null);
-  /** The script runs the playback (so the page draws its own Pause button). */
+  /** The script runs the playback (so the page draws its own button). */
   const [auto, setAuto] = useState(false);
   /** The reader pressed Pause. */
   const [paused, setPaused] = useState(false);
+  /** It played to the end. */
+  const [ended, setEnded] = useState(false);
   useEffect(() => {
     const v = video.current;
     if (!v || typeof IntersectionObserver === 'undefined') return;
@@ -124,24 +128,40 @@ function Film(): JSX.Element {
     // never loads there, and it pauses when the reader picks a screenshot.
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && !paused) v.play().catch(() => undefined);
+        if (entry?.isIntersecting && !paused && !ended) v.play().catch(() => undefined);
         else v.pause();
       },
       { threshold: 0.4 },
     );
     io.observe(v);
     return () => io.disconnect();
-  }, [paused]);
+  }, [paused, ended]);
+  const press = (): void => {
+    if (!ended) return setPaused((was) => !was);
+    // again, from the start (the effect above plays it)
+    if (video.current) video.current.currentTime = 0;
+    setPaused(false);
+    setEnded(false);
+  };
   return (
     <figure className="screen screen-tour">
-      <video ref={video} muted loop playsInline preload="none" controls={!auto} aria-label={TOUR.label} {...FILM}>
+      <video
+        ref={video}
+        muted
+        playsInline
+        preload="none"
+        controls={!auto}
+        aria-label={TOUR.label}
+        onEnded={() => setEnded(true)}
+        {...FILM}
+      >
         <source src="/media/ensemble-tour.mp4" type="video/mp4" />
       </video>
       <figcaption>
         {TOUR.caption}
         {auto && (
-          <button type="button" aria-pressed={paused} onClick={() => setPaused((was) => !was)}>
-            {paused ? 'Play' : 'Pause'}
+          <button type="button" onClick={press}>
+            {ended ? 'Play again' : paused ? 'Play' : 'Pause'}
           </button>
         )}
       </figcaption>
