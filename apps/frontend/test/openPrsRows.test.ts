@@ -19,7 +19,15 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TimelinePr } from '@pierre-review/shared';
-import { ciStatusIcon, leadStatus, openPrsColumns, reviewStanding } from '../src/components/Activity/OpenPrsRows.js';
+import {
+  OPEN_PRS_DROP_ORDER,
+  OPEN_PRS_MIN_TITLE,
+  ciStatusIcon,
+  leadStatus,
+  openPrsColumns,
+  openPrsHideUnder,
+  reviewStanding,
+} from '../src/components/Activity/OpenPrsRows.js';
 
 const src = (p: string): string => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
@@ -151,7 +159,41 @@ describe('the wiring', () => {
     expect(rows).toMatch(/<ColumnHeadings columns=\{openPrsColumns\(\{ claudeOn: props\.claudeOn \}\)\}/);
   });
 
-  it('a row is the same with the drawer open or closed: always two lines, author and age on the second', () => {
+  it('a narrow LIST gives up columns before the title: by its own width, never the window\'s', () => {
+    const under = openPrsHideUnder();
+    const all = openPrsColumns({ claudeOn: true });
+    // Every column has a width it goes under, and they go in the stated order (Threads first, CI last).
+    expect([...OPEN_PRS_DROP_ORDER].sort()).toEqual(all.map((c) => c.key).sort());
+    const widths = OPEN_PRS_DROP_ORDER.map((k) => under[k]);
+    expect(widths).toEqual([...widths].sort((x, y) => y - x));
+    expect(new Set(widths).size).toBe(widths.length);
+    // With every column drawn, the list needs the title's minimum plus each cell and its gap.
+    const cells = all.reduce((n, c) => n + c.width + 12, 0);
+    expect(under[OPEN_PRS_DROP_ORDER[0]!] - cells).toBeGreaterThanOrEqual(OPEN_PRS_MIN_TITLE);
+    // The class names are the same numbers (Tailwind reads them from the source, so they are spelled out).
+    for (const key of OPEN_PRS_DROP_ORDER) {
+      expect(rows).toContain(`${key}: '[@container(max-width:${under[key] - 1}px)]:hidden'`);
+    }
+    // The heading and the row draw the same cell, so a column never goes from one and stays in the other.
+    expect(rows).toMatch(/HIDE_UNDER\[col\.key\]/);
+    // The pane is the container the cells answer to.
+    expect(rows).toMatch(/data-testid="open-prs-list-pane" className="[^"]*\[container-type:inline-size\]/);
+  });
+
+  it('the second line never paints outside its column: the chips wrap under it, the age is never cut', () => {
+    const row = rows.slice(rows.indexOf('function PrRow('), rows.indexOf('function TicketGroup('));
+    const meta = row.slice(row.indexOf('data-testid="open-prs-row-meta"'));
+    expect(meta.slice(0, 200)).toMatch(/flex-wrap/);
+    // The facts clip inside their own box; the chips keep their width and drop to a line of their own.
+    expect(meta).toMatch(/<span className="flex min-w-0 max-w-max shrink grow basis-\d+ items-center gap-1\.5 overflow-hidden">/);
+    expect(meta).toMatch(/<PrChips pr=\{pr\} interactive=\{false\} className="max-w-full shrink-0" \/>/);
+    // The repo label goes first, then the author; the age keeps its room.
+    expect(meta).toMatch(/shrink-\[999999\] truncate" title=\{`\$\{repo\}#\$\{pr\.number\}`\}/);
+    expect(meta).toMatch(/min-w-0 max-w-\[12rem\] shrink truncate text-ui-mute/);
+    expect(meta).toMatch(/shrink-0 tabular-nums/);
+  });
+
+  it('a row is the same with the drawer open or closed: title first, author and age on the second line', () => {
     const row = rows.slice(rows.indexOf('function PrRow('), rows.indexOf('function TicketGroup('));
     expect(row).toMatch(/data-testid="open-prs-row-two-line"/);
     // Nothing in the row or the column spec reads the drawer.

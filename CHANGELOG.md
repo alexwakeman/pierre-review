@@ -13,6 +13,13 @@ no internals.
 
 ## [Unreleased]
 
+### Fixed
+
+- Open pull requests: in a window about 1,300 pixels wide or narrower, the title had little or no room and
+  a pull request's "Criteria" label was drawn over the Review column. The list now hides columns it has no
+  room for (Threads first, then Review, AI review and CI; the side panel still shows them), and the label
+  moves to a line of its own.
+
 ## [1.0.92] - 2026-12-09
 
 ### Changed

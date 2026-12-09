@@ -455,7 +455,17 @@ One sidebar, one slim top bar, the page (`components/shell/`, docs/redesign/DESI
   Selection, panel state and the drawn window survive Back (session memo). The icon columns sit
   under a HEADING ROW (Review · CI · Threads · AI review, each with a
   tooltip): ONE spec, `openPrsColumns`, gives the heading and every row the same fixed-width cells, so
-  a review tick and a CI tick never share a place. Grouped by ticket = collapsible groups (fold per
+  a review tick and a CI tick never share a place. **A NARROW LIST GIVES UP COLUMNS, BY ITS OWN WIDTH**
+  (2026-12-09): `hideBelow` reads the WINDOW, but from lg up the docked drawer takes 400px of it, so at a
+  1024 to 1300px window the list was 270 to 540px wide, the four cells kept 256px and the title had from
+  nothing to 230px. The pane (`open-prs-list-pane`) is a size container and each cell carries a
+  `HIDE_UNDER` container-query class: it goes when keeping it would leave the title under
+  `OPEN_PRS_MIN_TITLE` (232px), in `OPEN_PRS_DROP_ORDER` (Threads, Review, AI review, CI; each fact stays
+  in the drawer). ⚠ The class numbers are `openPrsHideUnder()`'s, spelled out for Tailwind and pinned by
+  `test/openPrsRows.test.ts`: a change to a column's width, the row's padding or gap, or the order changes
+  them. ⚠ THE SECOND LINE NEVER PAINTS OUTSIDE ITS COLUMN: the chips WRAP under it when there is no room
+  (the row grows a line; they used to spill over the cells), the repo label gives way before the author,
+  and the age is never cut. Grouped by ticket = collapsible groups (fold per
   session, never stored) whose line is the chevron and the ticket key + story name (→ the story view) ONLY — NO PR
   count (2026-11-04; the story view keeps its count). **Tickets that SHARE a PR are ONE group** (2026-11-16,
   `stackOpenPrs(…, { mergeShared: true })`, Open's rows ONLY — Merged's cards and the story view keep one
