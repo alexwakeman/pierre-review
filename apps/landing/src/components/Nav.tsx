@@ -3,7 +3,7 @@ import { SITE_NAME } from '../lib/site';
 
 // ---------------------------------------------------------------------------
 // The header, as three tiles of the board (styles: .lb-nav in board.css): a black
-// tile carrying the mark and the name, a surface tile with the six links (four pages, Docs, Contact), and a flat
+// tile carrying the mark and the name, a surface tile with the seven links (four pages, Docs, Compare, Pricing), and a flat
 // gold "Run it now" tile that lands on the home page's run section.
 //
 // The active page is marked by a gold underline on its link (aria-current="page").
@@ -12,7 +12,7 @@ import { SITE_NAME } from '../lib/site';
 // There is no sign-in. Ensemble has no hosted app and no accounts.
 //
 // NO MOBILE DRAWER. On a phone the link tile is hidden, as in the design, and the
-// same six links follow as a second row of small text under the tiles. A modal
+// same links follow as a second row of small text under the tiles. A modal
 // drawer is a box this design does not need.
 // ---------------------------------------------------------------------------
 
@@ -27,10 +27,12 @@ const NAV_LINKS = [
   { to: '/everything-else', label: 'Everything else' },
   // The documentation: every screen of the app, Settings, integrations, security, the changelog.
   { to: '/docs', label: 'Docs' },
-  // Contact is in the header, not only the footer, because it is how an organisation
-  // with more than three people gets a licence — a path in a footer is one nobody takes.
+  // Compare is in the header: "why not the review I already have?" is the first thing a team
+  // lead asks, and this page answers it with each vendor's own facts.
+  { to: '/compare', label: 'Compare' },
+  // Pricing is how an organisation with more than three people gets a licence: each band's
+  // button leads to the checkout or the contact form. Contact itself is in the footer.
   { to: '/pricing', label: 'Pricing' },
-  { to: '/contact', label: 'Contact' },
 ];
 
 // The legacy aliases render a surviving page (App.tsx), so the header has to light up

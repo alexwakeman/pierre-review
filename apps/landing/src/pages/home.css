@@ -6,14 +6,15 @@
    CLASSES
      shared     .k (small label) · .cmd (copy button + code) · .section.chapter
      scenes     .scene.scene-ring (after the hero, then ensemble) · .scene.scene-ring-out.scene-reverse (then close): Scene.tsx
-     hero       .hero > .say (h1, .claim, ul.points, .cmd) · figure.motto (.rule) · .hero-art (Arcs, lead)
+     hero       .hero > .say (h1, .claim, .facts, .cmd, ul.points) · figure.motto (.rule) · .hero-art (Arcs, lead)
      flow       .board.flow > .tile.flow-stage (BuildStory: svg.bstory-svg + .story-cap) · p.flow-note · p.flow-more
      ensemble   .board.ensemble > .tile.circle (EnsembleStory: svg.story-svg + .story-cap) · .ens-points > .tile (h3, p) · p.ens-more
      bots       .board.bots > .tile (h3, p, p.more)
      strip      .strip > .ww-say (h2, p) · ul.ww-tools > li (.ww-mk > .logo-mk, .ww-nm > small)
      proof      .proof > .board > .tile (.n > s, p) · p.src
      chapters   .chap (h2 > .tag, p) · .board.feat(.two) > .tile (.k, h3, .say, .m)
-     why        .board.why4 > .tile (h3, p, p.more)
+     in use     .board.inuse > .tile (.k, p.say)
+     why        .board.why4 > .tile (h3, p, p.more), six, three to a row
      tiers      .board.tiers > .tile.gold | .tile.lapis (.k, h3, ul, .cmd)
      faq        .board.faq > .tile (h3, p)
      close      .board.close > .tile.gold.mid (h2, .cmd) · .tile.lapis.side, over the pinned 8 coming apart
@@ -91,10 +92,27 @@
   letter-spacing: -0.025em;
   max-width: 24ch;
 }
-/* the points: a bold lead-in, then one plain line */
+/* the three facts under the claim: one plain line, the free size a link to the prices */
+.lb.home .hero .facts {
+  margin: 14px 0 0;
+  max-width: 46ch;
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.4;
+  color: #dcdad5;
+}
+.lb.home .hero .facts a {
+  white-space: nowrap;
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+.lb.home .hero .cmd {
+  margin-top: 22px;
+}
+/* the points: a bold lead-in, then one plain line. They follow the command. */
 .lb.home .hero .points {
   list-style: none;
-  margin: 24px 0 28px;
+  margin: 26px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -128,12 +146,19 @@
 /* The picture, on the right, in the middle of the FIRST SCREEN: its box is one screen tall
    (the hero's own min-height) from the hero's top, and the 'meet' composition centres itself
    in it (board.css .arcs-box), so a hero taller than the screen does not push it down.
-   Assembled, it only fades in on load. */
+   ⚠ It is ABSOLUTE, with its grid area (columns 7–12, both rows) as its containing block, so
+   its height never sizes the hero's rows: as a grid item it made the hero taller than the
+   screen and pushed Poincaré's line below the fold. Assembled, it only fades in on load. */
+.lb.home .hero {
+  position: relative;
+}
 .lb.home .hero-art {
+  position: absolute;
   grid-column: 7 / 13;
   grid-row: 1 / -1;
-  align-self: start;
-  width: 100%;
+  top: 0;
+  left: 0;
+  right: 0;
   height: calc(100vh - 90px);
   height: calc(100svh - 90px);
 }
@@ -370,9 +395,33 @@
   margin-top: auto;
 }
 
+/* ---- in use ---------------------------------------------------------------- */
+/* One wide tile: who uses it today, in large type under the warm rule. */
+.lb.home .inuse > .tile {
+  grid-column: 1 / -1;
+  padding: clamp(28px, 3.4vw, 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lb.home .inuse > .tile::before {
+  content: '';
+  width: 160px;
+  height: 3px;
+  background: var(--g-rule);
+}
+.lb.home .inuse .say {
+  max-width: 44ch;
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+
 /* ---- why ------------------------------------------------------------------- */
+/* Six tiles, three to a row. */
 .lb.home .why4 > .tile {
-  grid-column: span 3;
+  grid-column: span 4;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -498,6 +547,7 @@
     grid-row: auto;
   }
   .lb.home .hero-art {
+    position: static;
     margin-top: 8px;
     height: auto;
     aspect-ratio: 2 / 1;
