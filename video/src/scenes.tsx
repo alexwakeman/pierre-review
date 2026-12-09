@@ -6,6 +6,10 @@ import type { CameraKey, Highlight } from './Shot';
 import { C, FONT, FREE_TEAM_SIZE, H, INSTALL_COMMAND, MONO, runGradient, SITE_NAME, W } from './theme';
 import type { RunName } from './theme';
 
+/** One view gives way to the next through the ground colour: out, then in (frames). */
+const FADE_IN = 16;
+const FADE_OUT = 18;
+
 const ground: React.CSSProperties = { background: C.bg, color: C.ink, fontFamily: FONT, WebkitFontSmoothing: 'antialiased' };
 
 /** Words that rise in one after another. */
@@ -32,13 +36,13 @@ export function Intro({ total }: { total: number }): JSX.Element {
   const size = 900;
   const gather = ramp(frame, 0, 78, (t) => t);
   return (
-    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, 1) }}>
+    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, 0, FADE_OUT) }}>
       <Ring size={size} gather={gather} style={{ position: 'absolute', left: W - size - 40, top: (H - size) / 2, transform: `scale(${1 + frame * 0.0004})` }} />
       <div style={{ position: 'absolute', left: 120, top: 330, width: 900 }}>
         <Rise text={SITE_NAME} frame={frame} from={44} style={{ fontSize: 190, fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1 }} />
         <div style={{ width: 150 * ramp(frame, 58, 24), height: 5, borderRadius: 3, margin: '38px 0 34px', background: runGradient('ember') }} />
         <Rise
-          text="Automated code review that knows your tickets and your docs."
+          text="AI code review that knows your tickets and your docs."
           frame={frame}
           from={62}
           step={2}
@@ -70,7 +74,7 @@ export function Feature({ total, step, title, sub, run, shot, winHeight = 880, c
   const frame = useCurrentFrame();
   const enter = ramp(frame, 4, 26);
   return (
-    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total) }}>
+    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, FADE_IN, FADE_OUT) }}>
       {/* the scene's quarter, in the corner under the words */}
       <Quarter size={430} corner="bl" run={run} draw={ramp(frame, 0, 50, (t) => t)} breath={frame / 14} style={{ position: 'absolute', left: -6, bottom: -6 }} />
       <div style={{ position: 'absolute', left: 96, top: 150, width: 540 }}>
@@ -99,12 +103,13 @@ const FACTS: { head: string; text: string; run: RunName; bg: string }[] = [
   { head: `Free for up to ${FREE_TEAM_SIZE} people.`, text: 'A licence above that.', run: 'bloom', bg: C.deep.bloom },
 ];
 
-export function Facts({ total }: { total: number }): JSX.Element {
+/** `hold`: the tiles stay to the last frame (the cut that ends here and does not loop). */
+export function Facts({ total, hold = false }: { total: number; hold?: boolean }): JSX.Element {
   const frame = useCurrentFrame();
   const gap = 16;
   const tileW = (W - 2 * 96 - 2 * gap) / 3;
   return (
-    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total) }}>
+    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, FADE_IN, hold ? 0 : FADE_OUT) }}>
       <div style={{ position: 'absolute', left: 96, top: 250, display: 'flex', gap }}>
         {FACTS.map((f, i) => {
           const t = ramp(frame, 4 + i * 9, 24);
@@ -144,7 +149,7 @@ export function Close({ total }: { total: number }): JSX.Element {
   const caret = frame > 36 && Math.floor(frame / 12) % 2 === 0;
   const pill = ramp(frame, 30, 18);
   return (
-    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, 10, 1), alignItems: 'center', justifyContent: 'center' }}>
+    <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, FADE_IN, 0), alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
         <Mark size={170} draw={ramp(frame, 4, 40, (t) => t)} />
         <Rise text={SITE_NAME} frame={frame} from={14} style={{ fontSize: 170, fontWeight: 600, letterSpacing: '-0.045em', lineHeight: 1 }} />

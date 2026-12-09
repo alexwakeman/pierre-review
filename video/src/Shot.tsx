@@ -55,8 +55,9 @@ export function Shot({
     camera.length === 1
       ? pick(camera[0] as CameraKey)
       : interpolate(frame, fs, camera.map(pick), { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: IN_OUT });
-  // a slow push-in the whole time, so a held frame is never dead still
-  const z = at((k) => k.z) * (1 + frame * 0.00012);
+  // ⚠ A HELD VIEW IS DEAD STILL. A constant slow push-in resampled the app's small text on
+  // every frame: it shimmered, read as grain, and cost most of the file's bytes.
+  const z = at((k) => k.z);
   // keep the still's edges outside the window
   const tx = Math.min(0, Math.max(width - meta.w * z, width / 2 - at((k) => k.cx) * z));
   const ty = Math.min(0, Math.max(height - meta.h * z, height / 2 - at((k) => k.cy) * z));

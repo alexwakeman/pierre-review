@@ -259,8 +259,9 @@ in the picture's place (`Film` in `Screens.tsx`), `public/media/ensemble-tour.mp
   run `node video/capture.mjs` and render again in the same commit.
 - **Its words are the hero's** (`Hero.tsx` POINTS and facts): change them together (`video/src/Root.tsx`).
 - **It never starts unasked under reduced motion or without script**: there it is a plain video with
-  the browser's controls. Otherwise it plays muted, on a loop, only while its tab is picked and it is
-  on screen, and the caption's Pause button stops it.
+  the browser's controls. Otherwise it plays muted, ONCE, only while its tab is picked and it is
+  on screen, and stops on its last frame (the three facts, held). The caption's button reads Pause,
+  Play, then Play again once it has ended. ⚠ It never loops.
 - ⚠ **960px and under has no tour** (its text would be too small to read), and the tour's input is
   still the one checked in the HTML. So the CSS hides the tour's tab and figure there and shows
   "Every pull request" while that input is checked (`home.css`, the end of § screens); with script
