@@ -4,7 +4,7 @@ import type { Quarter } from '../arcs/geometry';
 import { CopyCommand } from './CopyCommand';
 
 // ---------------------------------------------------------------------------
-// REVIEW LEADS: the claim is automated review that knows the ticket and the team's docs;
+// REVIEW LEADS: the claim is team-based automated review that knows the ticket and the team's docs;
 // the points list what sets it apart, ending on automation the reader sets (a person can stay
 // on every verdict). No kicker. The name is said ONCE, in the h1. Build and dependency
 // updates are the page's later sections, not the hero's.
@@ -12,9 +12,9 @@ import { CopyCommand } from './CopyCommand';
 // The hero, one screen: the product's name, the claim, the command and Poincaré's line
 // on the left; on the right, its own picture: two banded quarters meeting at one point,
 // warm (ember) beside cool (dusk), as on the cover of the Ensemble deck. It is shown
-// ASSEMBLED from the first paint (no assembly offset) and only fades in (home.css). Under
-// 961px the picture sits below the words. The ring (Home.tsx) follows the hero, no
-// longer behind it.
+// ASSEMBLED from the first paint (no assembly offset) and only fades in (home.css). It sits
+// on the right, centred top to bottom in the first screen. Under 961px it sits below the words; at 760px and under
+// (phones) it is not drawn. The ring (Home.tsx) follows the hero, no longer behind it.
 //
 // ⚠ "On your machine" is the claim, and it is exact: the app runs on each person's
 // machine and talks only to GitHub, their tracker and their own AI provider. The voice is
@@ -38,7 +38,7 @@ const PAIR: Quarter[] = [
 // ⚠ Each line is a claim about the product: "Fixes what it finds" stays on AI Fix (a sandbox,
 // the reader pushes); automatic fix and push are opt-in, which the last line covers.
 const POINTS: [string, string][] = [
-  ['Reviews every pull request.', 'Your Claude and Codex review each new commit.'],
+  ['Reviews every pull request.', 'You and your teammates’ Claude and Codex review each new commit.'],
   ['Checks against the ticket.', 'Does the change do what the story asked, and nothing it didn’t?'],
   ['Reads your team’s docs.', 'Your architecture notes and standards inform each review.'],
   ['Sees across repositories.', 'A ticket spread over several repos is reviewed as one change.'],
@@ -51,7 +51,7 @@ export function Hero(): JSX.Element {
     <section className="board hero" aria-label={SITE_NAME}>
       <div className="tile say">
         <h1>{SITE_NAME}</h1>
-        <p className="claim">Automated code review that knows your tickets and your docs.</p>
+        <p className="claim">Team-based automated code review that knows your tickets and your docs.</p>
         <ul className="points">
           {POINTS.map(([head, text]) => (
             <li key={head}>

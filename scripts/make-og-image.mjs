@@ -59,7 +59,7 @@ code { font: 500 22px ui-monospace, SFMono-Regular, Menlo, monospace; background
 </style></head><body>
 <div class="art">${pairSvg()}</div>
 <p class="kick">${brandMarkSvg(4)}<span>Ensemble</span></p>
-<h1>Automated code review that knows your tickets and your docs.</h1>
+<h1>Team-based automated code review that knows your tickets and your docs.</h1>
 <p class="lead">Checked against the ticket, across repositories, and fixed. You set how much runs on its own.</p>
 <div class="foot"><code>npx ensemble-review</code><span class="url">ensemble.ac</span></div>
 </body></html>`;
