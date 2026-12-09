@@ -1,26 +1,38 @@
 import { Link } from '../../router';
-import { FREE_TEAM_SIZE, INSTALL_COMMAND, SITE_NAME } from '../../lib/site';
+import { FREE_TEAM_SIZE, INSTALL_COMMAND, NODE_MIN_VERSION, SITE_NAME } from '../../lib/site';
 import { Arcs } from '../arcs/Arcs';
 import type { Quarter } from '../arcs/geometry';
+import { TicketCheckMock } from '../mock/build';
 import { CopyCommand } from './CopyCommand';
 
 // ---------------------------------------------------------------------------
-// REVIEW LEADS, AND THE READER IS A TEAM LEAD: the claim is automated review that knows the
+// REVIEW LEADS, AND THE READER IS A TEAM LEAD: the claim is AI code review that knows the
 // ticket and the team's docs. Under it, ONE line of the three facts that set it apart from a
-// hosted review bot (where it runs, no bot seat, the free size), then the command, then
-// three points. No kicker. The name is said ONCE, in the h1. The team's docs, several
-// repositories and how much runs on its own are the sections below, not the hero's; so are
-// build and dependency updates.
+// hosted review bot (where it runs, no bot seat, the free size), then the command and what
+// it needs, then three points. No kicker. The team's docs, several repositories and how much
+// runs on its own are the sections below, not the hero's; so are build and dependency updates.
 //
-// The hero, one screen: the product's name, the claim, the facts, the command, the points
-// and Poincaré's line on the left; on the right, its own picture: two banded quarters
-// meeting at one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble
-// deck. It is shown ASSEMBLED from the first paint (no assembly offset) and only fades in
-// (home.css). It sits on the right, centred top to bottom in the first screen. Under 961px
-// it sits below the words; at 760px and under (phones) it is not drawn. The ring (Home.tsx)
-// follows the hero, no longer behind it.
+// ⚠ THE H1 IS THE NAME AND THE CLAIM TOGETHER (two spans, two sizes). A search engine reads
+// the h1 for what the page is about, and "Ensemble" alone says nothing; the claim says "AI
+// code review", the words people search for. The name is still said ONCE. The page title
+// (lib/routes.ts) and the social card (scripts/make-og-image.mjs) carry the same claim:
+// change the three together.
+//
+// The hero, one screen: the name, the claim, the facts, the command, the points and
+// Poincaré's line on the left; on the right, its picture: two banded quarters meeting at
+// one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble deck, and
+// under them THE PRODUCT, doing what the claim says: one ticket's story check (each
+// acceptance criterion with its status, and the docs check quoting the team's own page).
+// That is the app's own screen as an HTML mock (TicketCheckMock, `short`: its criteria and
+// docs groups only), so it is sharp at any size and costs no image. The arcs are ASSEMBLED
+// from the first paint (no assembly offset); their bands draw in on load, then swell once
+// (home.css). The story check is there from the first paint. Under
+// 961px it sits below the words; at 760px and under (phones) the arcs are not drawn and the
+// story check stays. The ring (Home.tsx) follows the hero, no longer behind it.
 // ⚠ The command sits ABOVE the points so it is inside the first screen on a short laptop
 // (1280×720); keep it there.
+// ⚠ The line under the command names what `npx` needs BEFORE the reader runs it (the same two
+// things as the docs' Install and run page). Without them the command fails at once.
 //
 // ⚠ "On your team's own machines" is exact: the app runs on each person's machine and talks
 // only to GitHub, their tracker and their own AI provider.
@@ -54,8 +66,10 @@ export function Hero(): JSX.Element {
   return (
     <section className="board hero" aria-label={SITE_NAME}>
       <div className="tile say">
-        <h1>{SITE_NAME}</h1>
-        <p className="claim">Automated code review that knows your tickets and your docs.</p>
+        <h1>
+          <span className="name">{SITE_NAME}</span>{' '}
+          <span className="claim">AI code review that knows your tickets and your docs.</span>
+        </h1>
         <p className="facts">
           Runs on your team’s own machines. No bot seat.{' '}
           <Link to="/pricing">Free for up to {FREE_TEAM_SIZE} people</Link>.
@@ -64,6 +78,10 @@ export function Hero(): JSX.Element {
           <CopyCommand />
           <code>{INSTALL_COMMAND}</code>
         </div>
+        <p className="needs">
+          Needs Node.js {NODE_MIN_VERSION} or later and the GitHub CLI, signed in.{' '}
+          <Link to="/docs/getting-started/install-and-run">Install and run</Link>
+        </p>
         <ul className="points">
           {POINTS.map(([head, text]) => (
             <li key={head}>
@@ -86,12 +104,17 @@ export function Hero(): JSX.Element {
         </figcaption>
       </figure>
       <div className="hero-art">
-        <Arcs
-          viewBox={`0 0 ${2 * R} ${R}`}
-          quarters={PAIR}
-          fit="meet"
-          label="Two banded quarter-circles meeting at one point, one warm red to yellow, one cool plum to lime"
-        />
+        <div className="hero-arcs">
+          <Arcs
+            viewBox={`0 0 ${2 * R} ${R}`}
+            quarters={PAIR}
+            fit="meet"
+            label="Two banded quarter-circles meeting at one point, one warm red to yellow, one cool plum to lime"
+          />
+        </div>
+        <div className="hero-shot">
+          <TicketCheckMock short />
+        </div>
       </div>
     </section>
   );

@@ -1,74 +1,125 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- The marketing pages, by hand. <lastmod> is the day the page's WORDS last changed: update it
+     with the page. prerender.mjs fails the build when this list and the indexable routes in
+     src/lib/routes.ts differ, and appends every docs page from the docs manifest. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://ensemble.ac/</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://ensemble.ac/build</loc>
-    <lastmod>2026-11-14</lastmod>
+    <loc>https://ensemble.ac/ensemble-review</loc>
+    <lastmod>2026-11-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ensemble.ac/ensemble-review</loc>
-    <lastmod>2026-11-14</lastmod>
+    <loc>https://ensemble.ac/build</loc>
+    <lastmod>2026-11-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/automation</loc>
-    <lastmod>2026-11-14</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ensemble.ac/everything-else</loc>
-    <lastmod>2026-11-14</lastmod>
+    <loc>https://ensemble.ac/dashboard</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/reporting</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/bots</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/pricing</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/trust</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/compare</loc>
-    <lastmod>2026-11-23</lastmod>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/compare/coderabbit</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/compare/copilot-code-review</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/compare/claude-code-review</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/compare/codex-code-review</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/compare/open-source</loc>
+    <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/contact</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://ensemble.ac/about</loc>
+    <lastmod>2026-12-09</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/privacy</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/cookies</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://ensemble.ac/terms</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import App from './App';
 import { setStaticPath } from './router';
-import { ROUTE_SEO, NOT_FOUND_SEO, PRERENDER_PATHS, SITE_URL, OG_IMAGE } from './lib/routes';
+import { ROUTE_SEO, NOT_FOUND_SEO, PRERENDER_PATHS, INDEXABLE_PATHS, SITE_URL, OG_IMAGE, OG_IMAGE_ALT } from './lib/routes';
+import { structuredDataJson } from './lib/structured-data';
+import { pageForPath } from './docs/manifest';
 import { SITE_NAME } from './lib/site';
 import { loadDocs } from './docs-loader';
 import { docsRouteSeo } from './docs/seo';
@@ -26,7 +28,13 @@ export const DOC_PATHS = Object.keys(DOC_ROUTE_SEO);
 // SITE_NAME travels with the SEO table so prerender.mjs can bake og:site_name and
 // the OG image alt text without keeping its own copy of the product name — the
 // identity stays a single value in lib/site.ts.
-export { ROUTE_SEO, NOT_FOUND_SEO, PRERENDER_PATHS, SITE_URL, OG_IMAGE, SITE_NAME };
+export { ROUTE_SEO, NOT_FOUND_SEO, PRERENDER_PATHS, INDEXABLE_PATHS, SITE_URL, OG_IMAGE, OG_IMAGE_ALT, SITE_NAME };
+
+/** The JSON-LD of one route, as script text (lib/structured-data.ts). A docs page gets its
+ *  breadcrumb from the manifest's title. */
+export function structuredData(path: string): string {
+  return structuredDataJson(path, { docTitle: pageForPath(path)?.meta.title });
+}
 
 /** Render one route to static HTML for injection into the index.html shell. */
 export function render(path: string): string {

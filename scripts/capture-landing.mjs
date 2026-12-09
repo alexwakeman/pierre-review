@@ -15,9 +15,12 @@ const ONLY = process.argv[2]; // 'mobile' | 'desktop' | undefined
 
 const PAGES = [
   ['home', '/'],
+  ['ensemble-review', '/ensemble-review'],
+  ['dashboard', '/dashboard'],
   ['reporting', '/reporting'],
-  ['teams', '/teams'],
-  ['how-we-measure', '/how-we-measure'],
+  ['bots', '/bots'],
+  ['pricing', '/pricing'],
+  ['compare', '/compare'],
   ['contact', '/contact'],
 ];
 const DEVICES = [

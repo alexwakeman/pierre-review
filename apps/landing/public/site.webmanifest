@@ -1,7 +1,8 @@
 {
-  "name": "Ensemble — plan your day across every repository",
+  "name": "Ensemble — AI code review that knows your tickets and your docs",
   "short_name": "Ensemble",
-  "description": "One ranked board of everything waiting on you across every repository, by rules you set.",
+  "description": "AI code review on your own Claude and Codex: each pull request checked against its ticket and your docs, then fixed.",
+  "lang": "en-GB",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f1012",

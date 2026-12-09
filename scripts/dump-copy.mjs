@@ -24,9 +24,14 @@ const OUT = process.argv[2] ?? '/tmp/limn-site-copy.md';
 
 const PAGES = [
   ['Home', '/', 'index.html'],
+  ['Ensemble review', '/ensemble-review', 'ensemble-review/index.html'],
+  ['Build', '/build', 'build/index.html'],
+  ['Automation', '/automation', 'automation/index.html'],
+  ['Pull request dashboard', '/dashboard', 'dashboard/index.html'],
   ['Reporting and metrics', '/reporting', 'reporting/index.html'],
-  ['For teams', '/teams', 'teams/index.html'],
-  ['How we measure', '/how-we-measure', 'how-we-measure/index.html'],
+  ['Review bots', '/bots', 'bots/index.html'],
+  ['Pricing', '/pricing', 'pricing/index.html'],
+  ['Compare', '/compare', 'compare/index.html'],
   ['Contact', '/contact', 'contact/index.html'],
 ];
 

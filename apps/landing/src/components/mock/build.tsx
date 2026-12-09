@@ -121,13 +121,21 @@ export function TicketDesignMock(): JSX.Element {
 
 const TONE = { Met: 'green', 'Partly met': 'amber', 'Not met': 'red' } as const;
 
-export function TicketCheckMock(): JSX.Element {
+/** `short` (the home hero): the acceptance criteria and the docs check only. The two groups
+ *  between them are left out, never reworded, and the label says what is on show. */
+export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JSX.Element {
   const met = ticket.criteria.filter((c) => c.status === 'Met').length + 1;
+  const criteria = `The story check for ${ticket.key}: criteria 1 and 4 met in pull request 612, criterion 2 partly met because the retry path still sends two emails, criterion 3 not met and belongs in 612, criterion 5 met already in acme/statements, with no pull request on this ticket.`;
+  const docs = 'The docs check finds criterion 3 matches the refund policy, and quotes it.';
   return (
     <MockFrame
       title={`Story check · ${ticket.key}`}
       right={<Chip tone="amber">{`${met} of ${ticket.criteria.length + 1} met, 1 already outside the ticket`}</Chip>}
-      label={`The story check for ${ticket.key}: criteria 1 and 4 met in pull request 612, criterion 2 partly met because the retry path still sends two emails, criterion 3 not met and belongs in 612, criterion 5 met already in acme/statements, with no pull request on this ticket. One thing asked for outside the criteria: an audit log entry. One thing not asked for. The docs check finds criterion 3 matches the refund policy, and quotes it.`}
+      label={
+        short
+          ? `${criteria} ${docs}`
+          : `${criteria} One thing asked for outside the criteria: an audit log entry. One thing not asked for. ${docs}`
+      }
     >
       <Group first>Acceptance criteria</Group>
       {ticket.criteria.map((c, i) => (
@@ -138,12 +146,16 @@ export function TicketCheckMock(): JSX.Element {
       <FindingRow chip={OUT.status} tone="green">
         AC{OUT.n} {OUT.text} — {OUT.words}
       </FindingRow>
-      <Group>Asked for outside the criteria (1)</Group>
-      <FindingRow chip="Missing" tone="amber">
-        {check.missing}
-      </FindingRow>
-      <Group>Not asked for (1)</Group>
-      <FindingRow chip={check.notAsked.pr}>{check.notAsked.text}</FindingRow>
+      {short ? null : (
+        <>
+          <Group>Asked for outside the criteria (1)</Group>
+          <FindingRow chip="Missing" tone="amber">
+            {check.missing}
+          </FindingRow>
+          <Group>Not asked for (1)</Group>
+          <FindingRow chip={check.notAsked.pr}>{check.notAsked.text}</FindingRow>
+        </>
+      )}
       <Group>Docs check</Group>
       <FindingRow chip="Matches" tone="green">
         AC3 · Refund policy › Time limits: “Refunds are accepted within 30 days of payment.”

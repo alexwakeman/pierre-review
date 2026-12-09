@@ -15,7 +15,16 @@ export const VENDOR_NAME = 'Corevo Systems Limited';
  *  pricing, trust and legal pages show it. */
 export const VENDOR_COMPANY_NUMBER = '16638768';
 export const VENDOR_REGISTERED_IN = 'England and Wales';
-export const VENDOR_REGISTERED_OFFICE = 'Mansion House, Manchester Road, Altrincham, Cheshire, WA14 4RW';
+/** The registered office in parts, for the structured data (lib/structured-data.ts). The one
+ *  line every page shows is built from these, so the two cannot disagree. */
+export const VENDOR_ADDRESS = {
+  street: 'Mansion House, Manchester Road',
+  locality: 'Altrincham',
+  region: 'Cheshire',
+  postalCode: 'WA14 4RW',
+  country: 'GB',
+} as const;
+export const VENDOR_REGISTERED_OFFICE = `${VENDOR_ADDRESS.street}, ${VENDOR_ADDRESS.locality}, ${VENDOR_ADDRESS.region}, ${VENDOR_ADDRESS.postalCode}`;
 export const VENDOR_LEGAL_LINE = `${VENDOR_NAME}, registered in ${VENDOR_REGISTERED_IN}, company number ${VENDOR_COMPANY_NUMBER}. Registered office: ${VENDOR_REGISTERED_OFFICE}.`;
 
 export interface LicenceBand {

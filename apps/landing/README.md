@@ -14,16 +14,31 @@ block on every page, on `/contact` and in `/terms`, always from `FREE_TEAM_SIZE`
 
 ## Structure
 
-A small, dependency-free multi-page site (React + Vite; Tailwind only for its preflight reset). **Six content routes** (home, `/build`, `/ensemble-review`, `/automation`, `/everything-else`, `/contact`)
-plus the three legal ones and the docs. (2026-11 restructure: `/teams` 301s to `/ensemble-review`; `/reporting` and `/how-we-measure` 301 to their sections of `/everything-else` — `apps/site` `MOVED`, mirrored in `App.tsx`.)
+A small, dependency-free multi-page site (React + Vite; Tailwind only for its preflight reset). The content routes are in the
+table; `lib/routes.ts` `ROUTE_SEO` is the one list (title, description, robots), and the docs add theirs from the docs manifest.
+
+**2026-12 restructure.** "Everything else" (one URL for three subjects) became three pages: `/dashboard`, `/reporting` and `/bots`.
+Compare gained one page per product (`/compare/<slug>`, from `lib/compare.ts`). `/teams` 301s to `/ensemble-review` and
+`/how-we-measure` to `/bots#how-we-measure` (`apps/site` `MOVED`, mirrored in `App.tsx`).
+⚠ **`/everything-else` is an ALIAS of `/reporting`, never a redirect.** `/reporting` 301'd to `/everything-else#reporting` for a
+month and a browser keeps a 301, so a redirect back would loop. Its old sections are forwarded in the browser
+(`App.tsx` `FRAGMENT_MOVED`: `#open-prs` → `/dashboard`, `#how-we-measure` → `/bots#how-we-measure`).
 
 | Route | Page | Focus |
 |---|---|---|
-| `/` | `pages/Home.tsx` | "Automated code review that knows your tickets and your docs", written for a team lead: the hero (the name, the claim, one line of facts — where it runs, no bot seat, the free size — the command, three points, Poincaré's line, and two banded quarters meeting on its right, their bands drawn in on page load, inner first, then one swell from the centre outward, as the intro video's are; below the words under 961px), then "Inside the app" (`Screens`: one list, one entry shown at a time: on wide screens a short silent tour video first, then three real screenshots, § Screenshots), then review as an ensemble (`EnsembleStory`: the team circle tells one pull request’s life in five steps, played once in view, Replay; finished picture under reduced motion) scrolling over the pinned Ring, who uses it today (`InUse`: first-party, and it says so), the six "Why Ensemble" tiles (`WhyEnsemble`, shared with `/everything-else`: what a lead asks about a tool that runs on people's own machines), the build flow (`BuildStory`: Build end to end in nine steps, from the press to the updated ticket and How to test; same engine and caption card as `EnsembleStory`, `components/board/story/`), dependency updates, then the close scrolling over the same ring pinned again, coming apart (Scene `reverse`) |
+| `/` | `pages/Home.tsx` | "AI code review that knows your tickets and your docs", written for a team lead: the hero (ONE h1 holding the name and the claim, one line of facts — where it runs, no bot seat, the free size — the command and what it needs, three points, Poincaré's line; on its right two banded quarters meeting, their bands drawn in on page load, inner first, then one swell from the centre outward, as the intro video's are, and under them the product: one ticket's story check, `TicketCheckMock short`; below the words under 961px), then "Inside the app" (`Screens`: one list, one entry shown at a time: on wide screens a short silent tour video first, then three real screenshots, § Screenshots), then review as an ensemble (`EnsembleStory`: the team circle tells one pull request’s life in five steps, played once in view, Replay; finished picture under reduced motion) scrolling over the pinned Ring, who uses it today and what it changed (`InUse`: first-party, and it says so, then the one measured result on the site, from that same team, the figure beside the account and how it was measured, at `/#proof`; no person or client is named, by the builder's choice), the six "Why Ensemble" tiles (`WhyEnsemble`: what a lead asks about a tool that runs on people's own machines), the build flow (`BuildStory`: Build end to end in nine steps, from the press to the updated ticket and How to test; same engine and caption card as `EnsembleStory`, `components/board/story/`), dependency updates, the six questions (`Faq`, the words of the page's FAQ structured data), then the close scrolling over the same ring pinned again, coming apart (Scene `reverse`) |
 | `/build` | `pages/Build.tsx` | How a ticket becomes a pull request, by hand and automatically; the story check; the Ticket design example; verifying the results |
 | `/ensemble-review` | `pages/EnsembleReview.tsx` | How each teammate's local agent joins one review with no server between them — GitHub's status lines, Claude + Codex, thread judgements, the licence above the free size |
 | `/automation` | `pages/Automation.tsx` | Everything the dependency automation does, and how it claims each pull request once per team |
-| `/everything-else` | `pages/EverythingElse.tsx` | `#open-prs` (a workspace's Open pull requests grouped by ticket, the clickable `OpenPrsMock` with its drawer), `#reporting` (`ReportingSection`) and `#how-we-measure` (`HowWeMeasureSection`), Why, tiers and questions |
+| `/dashboard` | `pages/Dashboard.tsx` | The pull request dashboard, which needs no AI account: a workspace's Open pull requests grouped by ticket (`#open-prs`, the clickable `OpenPrsMock` with its drawer), Pending (`PendingListMock`), three tiles, the questions and the close |
+| `/reporting` | `pages/Reporting.tsx` | Reporting and metrics: flow metrics, period reports, Chronology (its text links to the measured result on the home page, `/#proof`), over time, where the work is, This Sprint, and a pointer to `/bots`. `/everything-else`, `/for-managers`, `/pro`, `/insights` and `/reviews` are aliases |
+| `/bots` | `pages/Bots.tsx` | What your review bots are worth (`BotsWorth`: severity, cost per acted-on comment, the peer benchmark), then how each number is measured (`HowWeMeasureSection`, `#how-we-measure`). `/how-it-works` is an alias |
+| `/pricing` | `pages/Pricing.tsx` | Free up to three people, the licence bands (`lib/licence.ts`), what a licence covers, the questions (`Faq layout="pricing"`), who you buy from |
+| `/trust` | `pages/Trust.tsx` | Security and trust: where data goes, no data processor, what the agents can do, certifications (none, and it says so) |
+| `/compare` | `pages/Compare.tsx` | Ensemble beside the hosted reviews (CodeRabbit, Copilot code review, Claude Code Review, Codex code review) and the open-source ones (PR-Agent, Kodus, Claude Code Action). ⚠ Every fact about another product lives in `lib/compare.ts` with its source and the date it was checked; read the rules at the top of that file first |
+| `/compare/<slug>` | `pages/CompareVendor.tsx` | One product beside Ensemble, one page per entry of `COMPARE_PAGES` (`lib/compare.ts`): the table, the worked example where prices allow one, where the other product is stronger, sources |
+| `/licence` | `pages/Licence.tsx` | Licence activation for someone who has bought. `noindex`, and out of the sitemap |
+| `/about` | `pages/About.tsx` | Who makes Ensemble (facts the site already states: the company, one builder who answers, the builder's own team) and running on a Claude plan |
 | `/contact` | `pages/Contact.tsx` | **Also the licence path** for organisations with more than three users, and where `/pricing` resolves. The only page that talks to a server (`POST /api/contact` → a Slack webhook) |
 | `/docs` and `/docs/**` | `docs/DocsApp.tsx` + `docs/pages/**` | **The user documentation** (below): every screen of the app, AI review, AI Fix, Implement story, merging, every Settings tab, one page per integration, security, licence, FAQ, troubleshooting, the changelog |
 | `/privacy` · `/cookies` · `/terms` | `pages/{Privacy,Cookies,Terms}.tsx` | Legal. Linked from the footer (on `/docs`, the one legal line at the bottom: there is no footer there) and the consent banner. Terms summarise the Ensemble License and defer to it |
@@ -89,10 +104,10 @@ are the app's own; never invent a feature for a mock.
 | `reports.tsx` PeriodReportMock | `/reporting` | `Activity/PeriodReportsPanel.tsx` + `PeriodSeriesChart.tsx` (Grain, Show as) |
 | `reports.tsx` ChronologyMock, OverTimeMock | `/reporting` | `Activity/BottlenecksPanel.tsx` (the People + bots / People view in the meta line), `ChronologyTrend.tsx` (Show markers) |
 | `reports.tsx` WhereWorkMock | `/reporting` | `charts/RepoRows` in `WorkspaceFlowMetrics` |
-| `reports.tsx` BotsSeverityMock, BenchmarkMock | `/reporting`, `/how-we-measure`, the Bots Monitoring docs | Bots Monitoring: `Activity/BotRoiPanel.tsx` (the ROI table columns, incl. "First review"), the peer benchmark |
+| `reports.tsx` BotsSeverityMock, BenchmarkMock | `/bots`, the Bots Monitoring docs | Bots Monitoring: `Activity/BotRoiPanel.tsx` (the ROI table columns, incl. "First review"), the peer benchmark |
 | `build.tsx` CriteriaMapMock | `/build` | `Activity/CriteriaMap.tsx` ("How the code meets each criterion", the story view) |
-| `build.tsx` TicketDesignMock, TicketCheckMock, LoopBodyMock | `/build` | `components/FlowDiagram.tsx` + `StoryDesignSection.tsx` ("Ticket design"), the story check in `ClaudeReviewTab.tsx` / `StoryLayout.tsx`, the loop's PR body (`coding/story-build/loop/pr-body.ts`) |
-| `openPrs.tsx` OpenPrsMock | `/everything-else#open-prs` | `components/Activity/OpenPrsRows.tsx` (the ticket groups, the Review / CI / Threads / AI review columns, the drawer: Can it land, Checks, Reviews, Threads, AI review, Tickets, Pull request), `lib/ui.ts` `mergeVerdict` (the "Can it land" words) |
+| `build.tsx` TicketDesignMock, TicketCheckMock (also the home hero, `short`), LoopBodyMock | `/build`, `/` | `components/FlowDiagram.tsx` + `StoryDesignSection.tsx` ("Ticket design"), the story check in `ClaudeReviewTab.tsx` / `StoryLayout.tsx`, the loop's PR body (`coding/story-build/loop/pr-body.ts`) |
+| `openPrs.tsx` OpenPrsMock | `/dashboard#open-prs` | `components/Activity/OpenPrsRows.tsx` (the ticket groups, the Review / CI / Threads / AI review columns, the drawer: Can it land, Checks, Reviews, Threads, AI review, Tickets, Pull request), `lib/ui.ts` `mergeVerdict` (the "Can it land" words) |
 | `setup.tsx` AddReposMock | `/docs/getting-started/add-repositories` | `components/Activity/FirstRunOnboarding.tsx` |
 | `setup.tsx` WorkspacesMock | `/docs/getting-started/workspaces` | `components/Activity/WorkspaceManager.tsx` |
 | `reports.tsx` SprintLanesMock (`initialView="releases"` on `/docs/this-sprint/releases`) | `/reporting`, `/docs/this-sprint/overview`, `/docs/this-sprint/releases` | `Activity/SprintView.tsx`, `SprintBoards.tsx`, `sprintRailModel.ts` (the four tabs); the Releases tab: `Sprint/ReleasesView.tsx`, `Sprint/releasesModel.ts` (`repoLatestNote`, `repoProgress`), `Sprint/releaseTicketsModel.ts` (`repoStripText`, `ticketList`, `ticketWindow`, `releaseHolders`, `ticketMark`, `ticketCardLine`, `repoTagWords`, `noTicketGroupWords`, `ticketCardPrLines`); "Do these first": `Sprint/ReleasePath.tsx`, `Sprint/releaseGraphModel.ts` (`releaseSteps`, `ticketGraphBadges`); the story drawer: `Sprint/SprintStoryTray.tsx` |
@@ -113,7 +128,7 @@ that as "not configured" and renders its unavailable state, which looks exactly 
 failure path rather than a missing server.
 
 ⚠ **The old URLs are aliased, not deleted.** `App.tsx` maps each of them to whichever page
-now carries its content — `/pricing` to `/contact`, `/how-it-works` to `/how-we-measure`, `/for-managers`, `/bots`, `/pro`, `/insights` and `/reviews` to `/reporting` — and the header's `ALIAS_OF` (`components/Nav.tsx`) marks the matching link — and `prerender.mjs` writes the same mapping to disk so an old
+now carries its content — `/everything-else`, `/for-managers`, `/pro`, `/insights` and `/reviews` to `/reporting`, `/how-it-works` to `/bots` — and the header's `ALIAS_OF` (`components/Nav.tsx`) marks the matching link — and `prerender.mjs` (`ALIASES`) writes the same mapping to disk so an old
 inbound link gets real HTML with a canonical pointing at the surviving page. Change both
 tables together.
 
@@ -133,8 +148,16 @@ server stands in front. Change both together. `prerender.mjs` also writes `dist/
   banner.
 - **Per-page SEO** (`src/lib/seo.ts`): `useSeo({ title, description, path })` sets the
   document title, meta description, canonical and Open Graph / Twitter tags on mount.
-  Home-page defaults + JSON-LD live in `index.html`. `public/sitemap.xml` + `public/robots.txt`
-  list the routes. Update the sitemap when routes change.
+  The copy is `lib/routes.ts` `ROUTE_SEO`: a title of at most 70 characters, a description of at most 160
+  (`test/seo.test.ts`). `index.html` carries the home page's for the dev server.
+- **Structured data** (`src/lib/structured-data.ts`): JSON-LD per route, built from the constants the pages
+  read and written by `prerender.mjs` between the `ld:start` / `ld:end` markers: the company and the site on
+  every page, the software and its GBP offers on `/` and `/pricing`, the questions on `/` only, a breadcrumb
+  on each docs page. Never hand-write it in `index.html`.
+- **The sitemap** (`public/sitemap.xml`) lists the indexable marketing routes with a `lastmod`; the build
+  appends the docs routes. ⚠ `prerender.mjs` FAILS THE BUILD when it and `INDEXABLE_PATHS` differ, so add or
+  remove a route's entry in the same change, and set `lastmod` to the day the page's words changed.
+- **Language**: British English, declared (`<html lang="en-GB">`, `og:locale en_GB`). The market is the UK first.
 
 Everything is mobile-first; the app itself is desktop-only today (called out on the site),
 so the marketing pages are the phone-friendly surface.
@@ -200,7 +223,8 @@ for s in 16 32 48 180 192 512; do sips -z $s $s /tmp/sq.png --out public/icon-$s
 
 ## Social preview card
 
-`public/og-image.png` (2400x1260) is the hero as a card, not an app screenshot. After a change to
+`public/og-image.png` (2400x1260) is the hero as a card, not an app screenshot. Its claim is the hero's
+and the home title's ("AI code review that knows your tickets and your docs"): change the three together. After a change to
 the hero's words or picture, run `node scripts/make-og-image.mjs` (`CHROMIUM_PATH=…` to use a Chrome
 other than Playwright's own).
 

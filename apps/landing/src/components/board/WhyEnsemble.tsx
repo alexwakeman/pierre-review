@@ -1,8 +1,8 @@
 import { Link } from '../../router';
 import { SITE_NAME } from '../../lib/site';
 
-// "Why Ensemble": six tiles, on the home page (after review as an ensemble) and on
-// /everything-else. They answer what a team lead asks about a review tool that runs on
+// "Why Ensemble": six tiles, on the home page (after review as an ensemble). They answer
+// what a team lead asks about a review tool that runs on
 // people's own machines instead of a vendor's cloud.
 //
 // ⚠ EVERY TILE IS A PRODUCT FACT:

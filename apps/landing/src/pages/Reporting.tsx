@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react';
+import { useSeo } from '../lib/seo';
+import { seoFor } from '../lib/routes';
+import { Link } from '../router';
 import { INSTALL_COMMAND } from '../lib/site';
 import { useReveal } from '../components/board/useReveal';
 import { CopyCommand } from '../components/board/CopyCommand';
@@ -20,14 +23,22 @@ import './reporting.css';
 // style (src/board.css). Page-only layout lives in ./reporting.css, scoped under
 // `.lb.rep`.
 //
+// A PAGE OF ITS OWN AGAIN (/reporting, 2026-12). It was a section of "Everything else" for a
+// month; one URL and one title could not say that this part is about pull request metrics.
+// /everything-else and the older manager URLs are aliases of this page (App.tsx), so its
+// root keeps `id="reporting"`, where /everything-else#reporting lands. What the review bots
+// are worth has its own page, /bots (pages/Bots.tsx): this page keeps one section that
+// leads there, and `BotsWorth` below is that page's full section.
+//
 // Every sentence here was checked against the code (the reporting window, period
 // reports, Chronology, flow metrics, Bots Monitoring, This Sprint). The pictures
 // are HTML mocks of those screens (components/mock/reports.tsx) on the fictional
 // Acme data (src/mock/acme.ts): real text, readable on a phone.
 //
-// Running order: header · one window · period reports · Chronology (+ the
-// measured proof figures, then hours saved in dollars) · over time · where the work is · bots · This Sprint ·
-// run it.
+// Running order: header · one window · period reports · Chronology (+ hours saved in
+// dollars) · over time · where the work is · bots (a lead to /bots) · This Sprint · run it.
+// The measured figures Chronology produced on the builder's own team are on the HOME page, in "In use"
+// (components/board/InUse.tsx, `/#proof`); the Chronology text links there.
 // ---------------------------------------------------------------------------
 
 /** A product mock on a quiet tile. */
@@ -52,15 +63,47 @@ function RunIt(): JSX.Element {
   );
 }
 
-/** Reporting and metrics: a section of Everything else (pages/EverythingElse.tsx), at #reporting. */
-export function ReportingSection(): JSX.Element {
+/** What your review bots are worth: the full section (two mocks, the claims), on /bots
+ *  (pages/Bots.tsx), where its heading is the page's one h1. Rendered inside an `.lb.rep` root. */
+export function BotsWorth(): JSX.Element {
+  return (
+    <section className="board r-bots r-bots-page" aria-labelledby="r-bot-h">
+      <div className="tile verdigris r-bclaim">
+        <h1 id="r-bot-h">What your review bots are worth</h1>
+        <p>Bot comments graded nit, minor, major or critical by Ensemble's own model, on your own machine.</p>
+        <p>
+          On 300 bot comments, the model agreed with an independent grader 70% of the time. CodeRabbit&rsquo;s own label
+          agreed 47% of the time, on the ones it labelled.
+        </p>
+        <p>What each bot costs per comment your team acted on.</p>
+      </div>
+      <Shot className="r-bshot">
+        <BotsSeverityMock />
+      </Shot>
+      <div className="tile r-btxt rise">
+        <p>
+          How each bot compares with the same bot in similar-sized public repositories, or a plain sentence saying why it
+          can't. Cost is per workspace and never added up across workspaces.
+        </p>
+        <p>For a bot whose comments your team rarely acts on, it says what turning it off would save in a year.</p>
+      </div>
+      <Shot className="r-bshot2">
+        <BenchmarkMock />
+      </Shot>
+    </section>
+  );
+}
+
+/** Reporting and metrics, at /reporting. */
+export default function Reporting(): JSX.Element {
+  useSeo(seoFor('/reporting'));
   const ref = useReveal<HTMLDivElement>();
   return (
     <div className="lb rep" id="reporting" ref={ref}>
       {/* ---- header ---------------------------------------------------- */}
       <section className="board r-head" aria-labelledby="r-h1">
         <div className="tile r-name">
-          <h2 id="r-h1" className="r-title">Reporting and metrics</h2>
+          <h1 id="r-h1" className="r-title">Reporting and metrics</h1>
           <p className="r-lead">Where the work is, where it waits, and what your review bots are worth.</p>
         </div>
         <div className="tile art r-pic">
@@ -117,7 +160,7 @@ export function ReportingSection(): JSX.Element {
         </div>
       </section>
 
-      {/* ---- 3. Chronology: the mock, then the proof figure ------------- */}
+      {/* ---- 3. Chronology: the mock, then hours saved in dollars -------- */}
       <section className="section board r-chron" aria-labelledby="r-chr-h">
         <div className="tile r-txt rise">
           <h2 id="r-chr-h">Where every hour goes</h2>
@@ -129,27 +172,13 @@ export function ReportingSection(): JSX.Element {
             Counted in your team's working hours, against time budgets you can change. Bots never move the ball. Pull
             requests opened by automation, or that no person touched, are left out, and the page says how many.
           </p>
+          <p>
+            <Link to="/#proof">What it measured on its builder&rsquo;s own team →</Link>
+          </p>
         </div>
         <Shot className="r-wide">
           <ChronologyMock />
         </Shot>
-        <div className="tile lapis r-big rise">
-          <p className="r-fig">
-            42 min<span> to merge half of pull requests in October, from about 7 h in September</span>
-          </p>
-        </div>
-        <div className="tile r-proof rise">
-          <h3>Faster reviews, fewer bottlenecks</h3>
-          <p>
-            From the developer working on a UK government project: Ensemble took over the reviews in October. Half of the
-            project&rsquo;s pull requests now merge within an hour of working time, and twice as many land each week. Apart from
-            their own AI usage, it cost nothing extra.
-          </p>
-          <p className="src">
-            Measured by Ensemble's Chronology report: merged pull requests by people, working hours, September vs October 2026 after
-            Ensemble auto-review introduced.
-          </p>
-        </div>
         <div className="tile madder r-usd rise">
           <h3>Hours saved, in dollars</h3>
           <p>
@@ -189,29 +218,20 @@ export function ReportingSection(): JSX.Element {
         </div>
       </section>
 
-      {/* ---- 6. bots: big claim tile + two mocks ------------------------ */}
-      <section className="section board r-bots" aria-labelledby="r-bot-h">
-        <div className="tile verdigris r-bclaim rise">
+      {/* ---- 6. bots: one section that leads to /bots -------------------- */}
+      <section className="section board r-split" aria-labelledby="r-bot-h">
+        <div className="tile r-txt rise">
           <h2 id="r-bot-h">What your bots are worth</h2>
-          <p>Bot comments graded nit, minor, major or critical by Ensemble's own model, on your own machine.</p>
           <p>
-            On 300 bot comments, the model agreed with an independent grader 70% of the time. CodeRabbit&rsquo;s own label
-            agreed 47% of the time, on the ones it labelled.
+            Every review bot comment graded nit, minor, major or critical on your own machine, and what each bot costs
+            per comment your team acted on.
           </p>
-          <p>What each bot costs per comment your team acted on.</p>
+          <p className="muted">
+            <Link to="/bots">Review bots, and the two models behind the numbers →</Link>
+          </p>
         </div>
-        <Shot className="r-bshot">
+        <Shot className="r-wide">
           <BotsSeverityMock />
-        </Shot>
-        <div className="tile r-btxt rise">
-          <p>
-            How each bot compares with the same bot in similar-sized public repositories, or a plain sentence saying why it
-            can't. Cost is per workspace and never added up across workspaces.
-          </p>
-          <p>For a bot whose comments your team rarely acts on, it says what turning it off would save in a year.</p>
-        </div>
-        <Shot className="r-bshot2">
-          <BenchmarkMock />
         </Shot>
       </section>
 

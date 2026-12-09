@@ -1,5 +1,6 @@
 import { FREE_TEAM_SIZE, NPM_PACKAGE, SITE_NAME } from './site';
 import { LOWEST_PRICE_GBP, formatGbp } from './licence';
+import { COMPARE_PAGES, comparePath } from './compare';
 
 // The landing site's route table and its per-route SEO copy — ONE source of truth,
 // read by two consumers that must never disagree:
@@ -22,6 +23,9 @@ import { LOWEST_PRICE_GBP, formatGbp } from './licence';
 
 export const SITE_URL = 'https://ensemble.ac';
 export const OG_IMAGE = `${SITE_URL}/og-image.png`;
+/** What the social card shows (scripts/make-og-image.mjs draws it). index.html carries the same
+ *  words for the dev server: change both together. */
+export const OG_IMAGE_ALT = `${SITE_NAME}: AI code review that knows your tickets and your docs. Beside the words, two banded quarter-circles, one warm and one cool.`;
 
 export type RouteSeo = {
   title: string;
@@ -31,75 +35,93 @@ export type RouteSeo = {
 };
 
 /**
- * Canonical, indexable routes. Order is the order they appear in the sitemap.
+ * Canonical routes. Order is the order they are prerendered in.
  *
- * THE SITE IS ELEVEN CONTENT PAGES plus the three legal ones (and the docs, whose
- * routes come from the docs manifest): home, Build, Ensemble review, Automation,
- * Everything else, Pricing, Security and trust, Compare, Licence activation, Contact and About. (2026-11: /teams 301s to /ensemble-review, and
- * /reporting and /how-we-measure 301 to their sections of /everything-else.) The earlier feature-area pages (/features, /bots, /pro,
- * /how-it-works, /arcade) and then the two role pages (/for-developers,
- * /for-managers) were retired; their URLs survive as aliases. The Getting started
- * page was folded into the docs (/docs/getting-started/…): /getting-started,
- * /for-developers and /features now 301 there (apps/site src/app.ts).
+ * THE CONTENT PAGES: home, Ensemble review, Build, Automation, Dashboard, Reporting, Review
+ * bots, Pricing, Security and trust, Compare (and one page per product it compares with, from
+ * lib/compare.ts), Licence activation, Contact and About; then the three legal ones (and the
+ * docs, whose routes come from the docs manifest).
  *
- * /contact is load-bearing, and it is load-bearing rather than courtesy: an
- * organisation where more than FREE_TEAM_SIZE people use Ensemble needs a licence,
- * and this is where it asks. See src/pages/Contact.tsx.
+ * 2026-12: "Everything else" was split into /dashboard, /reporting and /bots, because one URL
+ * and one title could not say what three subjects were about. /everything-else is now an
+ * ALIAS of /reporting (App.tsx, prerender.mjs) and NOT a redirect: /reporting 301'd to
+ * /everything-else#reporting for a month, browsers keep a 301, and a redirect back would loop
+ * for them.
  *
- * Legacy aliases for the removed routes are handled in App.tsx and by the
- * prerenderer, which copies the nearest surviving page's HTML so an old inbound
- * link lands on something readable with a canonical pointing at the new page.
- * They are deliberately ABSENT here — they would be duplicate content in the
- * sitemap.
+ * ⚠ A DESCRIPTION IS AT MOST 160 CHARACTERS and a title at most 70 (test/seo.test.ts): a
+ * search result cuts the rest off. Say the page's subject first.
+ *
+ * /contact is load-bearing: an organisation where more than FREE_TEAM_SIZE people use
+ * Ensemble needs a licence, and this is where it asks when it cannot buy on /pricing.
+ * /licence is a tool for someone who has bought, so it is `noindex` and out of the sitemap.
+ *
+ * Legacy aliases for the removed routes are handled in App.tsx and by the prerenderer, which
+ * copies the surviving page's HTML so an old inbound link lands on something readable with a
+ * canonical pointing at the new page. They are deliberately ABSENT here — they would be
+ * duplicate content in the sitemap.
  */
 export const ROUTE_SEO: Record<string, RouteSeo> = {
   '/': {
-    title: `${SITE_NAME} — automated code review that knows your tickets and your docs`,
-    description: `${SITE_NAME} reviews every pull request with your own Claude and Codex: against its ticket, with your team's docs, across every repository the ticket touches, and fixes what it finds. You set how much runs on its own, from comments only to automatic approval. It runs on your machine. Free for up to ${FREE_TEAM_SIZE} people: npx ${NPM_PACKAGE}.`,
+    title: `${SITE_NAME} — AI code review that knows your tickets and your docs`,
+    description: `AI code review on your own Claude and Codex: each pull request checked against its ticket and your docs, then fixed. Free for up to ${FREE_TEAM_SIZE} people.`,
+  },
+  '/ensemble-review': {
+    title: `Ensemble review — AI code review with no bot seat · ${SITE_NAME}`,
+    description: `Your own Claude or Codex reviews every pull request on your machine, checked against its ticket. Teammates each run their own; each commit is reviewed once.`,
   },
   '/build': {
     title: `Build — one click from ticket to pull request · ${SITE_NAME}`,
-    description: `One click turns a ticket into a reviewed pull request on your own machine: ${SITE_NAME} checks the story against your docs and code, fills the gaps, implements in a sandbox, reviews its own work in rounds and opens the PR. By hand or automatically, and how you verify the result.`,
-  },
-  '/ensemble-review': {
-    title: `Ensemble review — no review bot seat, one review per commit · ${SITE_NAME}`,
-    description: `No review bot seat: your own Claude or Codex reviews every pull request on your machine, the same way on every push, and each change is checked against its ticket. Teammates each run their own, with no server between you: GitHub is the source of truth, and a status line on each commit stops two people reviewing it twice. Free for up to ${FREE_TEAM_SIZE} people.`,
+    description: `One click turns a ticket into a reviewed pull request: ${SITE_NAME} refines the story, builds it in a sandbox on your machine, reviews it in rounds and opens it.`,
   },
   '/automation': {
     title: `Automation — dependency updates, merged without you · ${SITE_NAME}`,
-    description: `${SITE_NAME} handles Dependabot and Renovate pull requests end to end on your machine: it approves, fixes, resolves conflicts and merges when checks pass, and claims each one on GitHub, so each update is handled once.`,
+    description: `Dependabot and Renovate pull requests handled on your machine: approved, fixed, conflicts resolved and merged when checks pass. Each update is handled once.`,
   },
-  '/everything-else': {
-    title: `Everything else — open pull requests, reports and how we measure · ${SITE_NAME}`,
-    description: `The rest of ${SITE_NAME}: every open pull request grouped by its ticket, reports per sprint or month, Chronology, what your review bots are worth, and the two models behind the numbers. It runs on your own machine.`,
+  '/dashboard': {
+    title: `Pull request dashboard — every open PR, grouped by ticket · ${SITE_NAME}`,
+    description: `Every open pull request across your repositories on one screen, grouped by ticket, with its review, CI, threads and whether it can land. Runs on your machine.`,
+  },
+  '/reporting': {
+    title: `Reporting — pull request and code review metrics · ${SITE_NAME}`,
+    description: `Pull request metrics per sprint or month: where every open hour goes, which wait is over budget and where the work is. Counted on your machine. No scorecards.`,
+  },
+  '/bots': {
+    title: `Review bots — what their comments are worth · ${SITE_NAME}`,
+    description: `Which CodeRabbit, Copilot and other review bot comments your team acted on, how serious each was and what it cost, beside the same bot in similar repositories.`,
   },
   '/pricing': {
-    title: `Pricing — free for up to ${FREE_TEAM_SIZE} people, then one licence a year · ${SITE_NAME}`,
-    description: `${SITE_NAME} is free for individuals and for organisations where no more than ${FREE_TEAM_SIZE} people use it. Above that, one licence a year for the organisation, from ${formatGbp(LOWEST_PRICE_GBP)} plus VAT, priced by how many people use it. Your AI usage is billed by your own provider.`,
+    title: `Pricing — free for up to ${FREE_TEAM_SIZE} people, from ${formatGbp(LOWEST_PRICE_GBP)} a year · ${SITE_NAME}`,
+    description: `Free for individuals and organisations where up to ${FREE_TEAM_SIZE} people use ${SITE_NAME}. Above that, one licence a year from ${formatGbp(LOWEST_PRICE_GBP)} plus VAT. Your AI provider bills your usage.`,
   },
   '/trust': {
     title: `Security and trust · ${SITE_NAME}`,
-    description: `${SITE_NAME} runs on your own computers and sends nothing to its maker. Where your data goes, what the AI agents can do, what happens without a click, and how to report a security problem.`,
+    description: `${SITE_NAME} runs on your own computers and sends nothing to its maker. Where your data goes, what the AI agents can do, and how to report a security problem.`,
   },
   '/compare': {
-    title: `${SITE_NAME} compared with CodeRabbit, Copilot code review and Claude Code Review`,
-    description: `Where the review runs, what is installed on your GitHub organisation, how you pay and when it reviews: ${SITE_NAME} beside CodeRabbit, GitHub Copilot code review and Claude Code Review, from each vendor's own pages.`,
+    title: `AI code review tools compared: ${SITE_NAME}, CodeRabbit, Copilot and more`,
+    description: `Where each AI code review runs, what it installs on GitHub, how you pay and when it reviews: ${SITE_NAME} beside CodeRabbit, Copilot, Claude, Codex and open source.`,
   },
+  // One page per product /compare covers (lib/compare.ts): the question "X or Ensemble?" has
+  // its own URL, title and table.
+  ...Object.fromEntries(
+    COMPARE_PAGES.map((p) => [comparePath(p.slug), { title: p.title, description: p.description }]),
+  ),
   '/licence': {
     title: `Activate your licence · ${SITE_NAME}`,
-    description: `Paste the licence key from your purchase email and get the ${SITE_NAME} licence key for Settings → Licence. The app checks it on your computer and never contacts us.`,
+    description: `Paste the licence key from your purchase email and get the ${SITE_NAME} key for Settings → Licence. The app checks it on your computer and never contacts us.`,
+    robots: 'noindex, follow',
   },
   '/contact': {
     title: `Contact — licences, questions and bug reports · ${SITE_NAME}`,
-    description: `${SITE_NAME} is free for individuals, and for organisations where no more than ${FREE_TEAM_SIZE} people use it. More users than that need a licence: ask for one here. Questions and bug reports are welcome too.`,
+    description: `Ask for a licence for more than ${FREE_TEAM_SIZE} users, ask a question or report a bug. ${SITE_NAME} is free for individuals and for organisations of up to ${FREE_TEAM_SIZE} users.`,
   },
   '/about': {
-    title: `About — ${SITE_NAME}`,
-    description: `What ${SITE_NAME} is, and how it runs on your own Claude plan or API key, and what Anthropic's terms say about each.`,
+    title: `About ${SITE_NAME} — who makes it and how it runs`,
+    description: `What ${SITE_NAME} is, who makes it, and how it runs on your own Claude plan or API key, with what Anthropic's terms say about each.`,
   },
   '/privacy': {
     title: `Privacy policy — ${SITE_NAME}`,
-    description: `What this website collects — the contact form and, if you accept them, analytics — why, who processes it, and how long it is kept. The ${SITE_NAME} app runs on your machine and sends nothing to us.`,
+    description: `What this website collects (the contact form and, if you accept them, analytics), why, and for how long. The ${SITE_NAME} app sends nothing to us.`,
   },
   '/cookies': {
     title: `Cookie policy — ${SITE_NAME}`,
@@ -107,12 +129,15 @@ export const ROUTE_SEO: Record<string, RouteSeo> = {
   },
   '/terms': {
     title: `Terms and conditions — ${SITE_NAME}`,
-    description: `The terms for this website and the ${SITE_NAME} software: a summary of the Ensemble License (free for individuals, and for organisations where no more than ${FREE_TEAM_SIZE} people use it), the frontier models the AI tools support, what we do against leaks and prompt injection, and why the software is provided as is.`,
+    description: `The terms for this website and the ${SITE_NAME} software: the licence in short, what you are responsible for, AI output, and why the software is provided as is.`,
   },
 };
 
 /** Every route the prerenderer emits static HTML for. */
 export const PRERENDER_PATHS = Object.keys(ROUTE_SEO);
+
+/** The routes a search engine may index: the ones public/sitemap.xml must list (prerender.mjs checks). */
+export const INDEXABLE_PATHS = PRERENDER_PATHS.filter((p) => !(ROUTE_SEO[p]?.robots ?? '').includes('noindex'));
 
 export const NOT_FOUND_SEO: RouteSeo = {
   title: `Page not found — ${SITE_NAME}`,

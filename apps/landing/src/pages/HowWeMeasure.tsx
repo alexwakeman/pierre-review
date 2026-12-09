@@ -94,7 +94,7 @@ function Ident({
   );
 }
 
-/** How we measure: a section of Everything else (pages/EverythingElse.tsx), at #how-we-measure. */
+/** How we measure: the second half of Review bots (pages/Bots.tsx), at #how-we-measure. */
 export function HowWeMeasureSection(): JSX.Element {
   const ref = useReveal<HTMLDivElement>();
 
@@ -118,7 +118,7 @@ export function HowWeMeasureSection(): JSX.Element {
         </div>
         <div className="tile gold hwm-go">
           <p className="btns">
-            <Link className="btn" to="/everything-else#reporting">
+            <Link className="btn" to="/reporting">
               See what it produces →
             </Link>
           </p>
@@ -305,8 +305,8 @@ export function HowWeMeasureSection(): JSX.Element {
           <h2 id="hwm-s-h">Free. One command.</h2>
           <p>
             {SITE_NAME} runs only on your machine. It reads GitHub through your <code>gh</code>{' '}
-            login and keeps its data in a file on your disk. There is no account and nothing to
-            pay.
+            login and keeps its data in a file on your disk. There is no account, and it is free
+            for up to {FREE_TEAM_SIZE} people.
           </p>
           <p>
             Nothing is sent to us. We run no server for the app, and it has no tracking. Your code

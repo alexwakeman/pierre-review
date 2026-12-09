@@ -635,7 +635,7 @@ docs/PACKAGING.md · docs/RELEASE.md.
 - **`apps/site`** serves ensemble.ac: the prerendered landing and the contact form (`/demo/` 302s to `/`)
   (the commercial-licence path; [apps/site/README.md](apps/site/README.md)). ⚠ Its rate limit reads
   `X-Forwarded-For` from the RIGHT (`TRUST_PROXY_HOPS`). GA lives in the landing only, never the SPA.
-- The landing's `<!-- seo:start/end -->` / `<!-- app:start/end -->` markers in
+- The landing's `<!-- seo|ld|app:start/end -->` markers in
   `apps/landing/index.html` are load-bearing (the prerenderer throws without them).
 - **No static demo.** The landing's app pictures are CLICKABLE HTML mocks
   (`apps/landing/src/components/mock/`, data in `src/mock/acme.ts`), plus home's three REAL screenshots (`SHOT_SET=home`, demo data). ⚠ **A user-visible change one of them shows updates it IN THE SAME COMMIT**

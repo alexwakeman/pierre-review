@@ -1,11 +1,18 @@
 import { useSeo } from '../lib/seo';
 import { seoFor } from '../lib/routes';
 import { Link } from '../router';
-import { FREE_TEAM_SIZE, SITE_NAME } from '../lib/site';
+import { FREE_TEAM_SIZE, LICENSE_URL, REPO_URL, SITE_NAME } from '../lib/site';
+import { VENDOR_COMPANY_NUMBER, VENDOR_NAME, VENDOR_REGISTERED_IN, VENDOR_REGISTERED_OFFICE } from '../lib/licence';
 import { LEGAL_LINK, LegalPage, LegalSection, P, UL } from '../components/legal';
 
 // About. The plain reading layout of the legal pages (components/legal.tsx), because
 // this page is read for facts, not sold to.
+//
+// "Who makes Ensemble" comes FIRST: a team lead who is about to run a tool on every
+// developer's machine asks who is behind it before anything else. ⚠ Every line there is a
+// fact the site already states elsewhere (the company: lib/licence.ts; one person answering:
+// pages/Contact.tsx; the builder's own team: components/board/InUse.tsx). ⚠ NO NAMES, by the
+// builder's choice (2026-12-09): no person, client or photograph. Never add or guess one.
 //
 // "Using your own Claude login" lives HERE, not in the docs: it is a statement about
 // the product and Anthropic's terms, and the docs' providers page points here
@@ -40,7 +47,7 @@ export default function About(): JSX.Element {
     <LegalPage
       pigment="verdigris"
       title={`About ${SITE_NAME}`}
-      dateLine="Updated 30 November 2026"
+      dateLine="Updated 9 December 2026"
       intro={
         <p>
           {SITE_NAME} is a dashboard and a set of AI tools for a team&rsquo;s pull requests. It runs only on your
@@ -50,6 +57,52 @@ export default function About(): JSX.Element {
         </p>
       }
     >
+      <LegalSection id="who-makes-it" heading={`Who makes ${SITE_NAME}`}>
+        <P>
+          {SITE_NAME} is made by {VENDOR_NAME}, a company registered in {VENDOR_REGISTERED_IN} (company number{' '}
+          {VENDOR_COMPANY_NUMBER}). Registered office: {VENDOR_REGISTERED_OFFICE}.
+        </P>
+        <UL>
+          <li>
+            {SITE_NAME} has one builder, who also answers every message from the{' '}
+            <Link className={LINK} to="/contact">
+              contact form
+            </Link>
+            : usually the same day, and always within two working days.
+          </li>
+          <li>
+            The builder&rsquo;s own team uses it: five independent consultants on a full-stack web application for a
+            UK government project. The home page has{' '}
+            <Link className={LINK} to="/#proof">
+              what it measured there
+            </Link>
+            .
+          </li>
+          <li>
+            The source is public on{' '}
+            <a className={LINK} href={REPO_URL} target="_blank" rel="noreferrer noopener">
+              GitHub
+            </a>
+            , under the{' '}
+            <a className={LINK} href={LICENSE_URL} target="_blank" rel="noreferrer noopener">
+              Ensemble License
+            </a>
+            , so you can read what it does before you run it. Each release is in the{' '}
+            <Link className={LINK} to="/docs/changelog">
+              changelog
+            </Link>
+            .
+          </li>
+          <li>
+            A licence for a larger team is bought from the same company.{' '}
+            <Link className={LINK} to="/pricing">
+              See the prices
+            </Link>
+            .
+          </li>
+        </UL>
+      </LegalSection>
+
       <LegalSection id="your-claude-login" heading="Running on your Claude plan">
         <P>
           {SITE_NAME} runs on the Claude plan you already have (Pro, Max or Ultra), through the Claude Code login on
