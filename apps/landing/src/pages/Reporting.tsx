@@ -35,10 +35,10 @@ import './reporting.css';
 // are HTML mocks of those screens (components/mock/reports.tsx) on the fictional
 // Acme data (src/mock/acme.ts): real text, readable on a phone.
 //
-// Running order: header · one window · period reports · Chronology (+ the
-// measured proof figures at #proof, where the home page's "In use" tile links, then hours
-// saved in dollars) · over time · where the work is · bots (a lead to /bots) · This Sprint ·
-// run it.
+// Running order: header · one window · period reports · Chronology (+ hours saved in
+// dollars) · over time · where the work is · bots (a lead to /bots) · This Sprint · run it.
+// The measured figures Chronology produced on one project are on the HOME page, in "In use"
+// (components/board/InUse.tsx, `/#proof`); the Chronology text links there.
 // ---------------------------------------------------------------------------
 
 /** A product mock on a quiet tile. */
@@ -160,7 +160,7 @@ export default function Reporting(): JSX.Element {
         </div>
       </section>
 
-      {/* ---- 3. Chronology: the mock, then the proof figure ------------- */}
+      {/* ---- 3. Chronology: the mock, then hours saved in dollars -------- */}
       <section className="section board r-chron" aria-labelledby="r-chr-h">
         <div className="tile r-txt rise">
           <h2 id="r-chr-h">Where every hour goes</h2>
@@ -172,27 +172,13 @@ export default function Reporting(): JSX.Element {
             Counted in your team's working hours, against time budgets you can change. Bots never move the ball. Pull
             requests opened by automation, or that no person touched, are left out, and the page says how many.
           </p>
+          <p>
+            <Link to="/#proof">What it measured on one project →</Link>
+          </p>
         </div>
         <Shot className="r-wide">
           <ChronologyMock />
         </Shot>
-        <div className="tile lapis r-big rise">
-          <p className="r-fig">
-            42 min<span> to merge half of pull requests in October, from about 7 h in September</span>
-          </p>
-        </div>
-        <div className="tile r-proof rise" id="proof">
-          <h3>Faster reviews, fewer bottlenecks</h3>
-          <p>
-            From the developer working on a UK government project: Ensemble took over the reviews in October. Half of the
-            project&rsquo;s pull requests now merge within an hour of working time, and twice as many land each week. Apart from
-            their own AI usage, it cost nothing extra.
-          </p>
-          <p className="src">
-            Measured by Ensemble's Chronology report: merged pull requests by people, working hours, September vs October 2026 after
-            Ensemble auto-review introduced.
-          </p>
-        </div>
         <div className="tile madder r-usd rise">
           <h3>Hours saved, in dollars</h3>
           <p>

@@ -14,7 +14,7 @@
      proof      .proof > .board > .tile (.n > s, p) · p.src
      chapters   .chap (h2 > .tag, p) · .board.feat(.two) > .tile (.k, h3, .say, .m)
      screens    .screens > .screens-view > input.vh (x4, the tour's first) · .screens-tabs > label · figure.screen.screen-tour (video, figcaption > button) · figure.screen.screen-<id> (picture[.only-phone|.only-wide], figcaption)
-     in use     .board.inuse > .tile (.k, p.say)
+     in use     .board.inuse > .tile.iu-who (.k, p.say) · .tile.lapis.iu-big (.iu-fig > span) · .tile.iu-proof (h2, p, p.src)
      why        .board.why4 > .tile (h3, p, p.more), six, three to a row
      tiers      .board.tiers > .tile.gold | .tile.lapis (.k, h3, ul, .cmd)
      faq        .board.faq > .tile (h3, p)
@@ -693,15 +693,16 @@
 }
 
 /* ---- in use ---------------------------------------------------------------- */
-/* One wide tile: who uses it today, in large type under the warm rule. */
-.lb.home .inuse > .tile {
+/* Who uses it today, in large type under the warm rule (one wide tile); under it the measured
+   figure (lapis) beside the account behind it and how it was measured. */
+.lb.home .inuse > .iu-who {
   grid-column: 1 / -1;
   padding: clamp(28px, 3.4vw, 48px);
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.lb.home .inuse > .tile::before {
+.lb.home .inuse > .iu-who::before {
   content: '';
   width: 160px;
   height: 3px;
@@ -714,14 +715,48 @@
   line-height: 1.22;
   letter-spacing: -0.02em;
 }
-
-.lb.home .inuse .more {
-  font-size: 16px;
+.lb.home .inuse > .iu-big {
+  grid-column: 1 / 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 320px;
+  padding: 36px;
 }
-.lb.home .inuse .more a {
-  color: var(--gold);
-  text-decoration: none;
-  border-bottom: 1px solid currentColor;
+.lb.home .iu-fig {
+  font-size: clamp(72px, 9vw, 150px);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.lb.home .iu-fig span {
+  display: block;
+  margin-top: 16px;
+  font-size: var(--step-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+.lb.home .inuse > .iu-proof {
+  grid-column: 6 / 13;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 36px;
+  scroll-margin-top: 16px;
+}
+.lb.home .iu-proof h2 {
+  font-size: clamp(28px, 2.6vw, 40px);
+}
+.lb.home .iu-proof p {
+  max-width: 52ch;
+}
+.lb.home .iu-proof .src {
+  margin-top: auto;
+  font-size: 15px;
+  color: var(--muted);
 }
 
 /* ---- why ------------------------------------------------------------------- */
@@ -858,9 +893,15 @@
     height: auto;
     padding: 0;
   }
+  /* stacked, the figure tile no longer has a neighbour to match in height */
+  .lb.home .inuse > .iu-big {
+    min-height: 200px;
+  }
   .lb.home .hero-arcs {
     flex: none;
   }
+  .lb.home .inuse > .iu-big,
+  .lb.home .inuse > .iu-proof,
   .lb.home .strip .ww-say,
   .lb.home .ww-tools,
   .lb.home .proof .tile,
@@ -904,6 +945,13 @@
   }
   .lb.home .feat > .tile {
     padding: 16px;
+  }
+  .lb.home .inuse > .iu-big,
+  .lb.home .inuse > .iu-proof {
+    padding: 24px;
+  }
+  .lb.home .inuse > .iu-big {
+    min-height: 0;
   }
 
 }
