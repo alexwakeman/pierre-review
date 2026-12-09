@@ -107,6 +107,9 @@ export default function Pricing(): JSX.Element {
             Your AI usage. Reviews, fixes and builds run on your own Anthropic or OpenAI account, and the
             provider bills you for them as usual. {SITE_NAME} shows what each run cost.
           </p>
+          <p>
+            <Link to="/compare">How this compares with a per-seat review bot →</Link>
+          </p>
         </div>
         <div className="tile rise">
           <h2>How to count people</h2>

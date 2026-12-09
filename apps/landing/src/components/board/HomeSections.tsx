@@ -45,15 +45,16 @@ export function HowItWorks(): JSX.Element {
   );
 }
 
-/** The four facts beside the review story, in one person's voice, each saying what you no longer do. */
+/** The four facts beside the review story, said to a team lead, each saying what the team no longer does.
+ *  The second carries what the hero no longer lists: the team's docs, and several repositories. */
 const ENSEMBLE_POINTS: { h: string; p: string }[] = [
   {
     h: 'Your plan, no bot seat',
-    p: 'Reviews run on your own Claude or Codex. No review-bot seat, nothing to host; you pay only your own AI usage.',
+    p: 'Reviews run on each person’s own Claude or Codex. No review-bot seat, nothing to host; you pay only your own AI usage.',
   },
   {
     h: 'Checked against the ticket',
-    p: "Every change is checked against its acceptance criteria and your docs, so you don't have to tick them off yourself.",
+    p: 'Every change is checked against its acceptance criteria and your docs, across every repository the ticket touches, so nobody ticks them off by hand.',
   },
   {
     h: 'Every push, the same review',

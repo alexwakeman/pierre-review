@@ -1,24 +1,31 @@
-import { INSTALL_COMMAND, SITE_NAME } from '../../lib/site';
+import { Link } from '../../router';
+import { FREE_TEAM_SIZE, INSTALL_COMMAND, SITE_NAME } from '../../lib/site';
 import { Arcs } from '../arcs/Arcs';
 import type { Quarter } from '../arcs/geometry';
 import { CopyCommand } from './CopyCommand';
 
 // ---------------------------------------------------------------------------
-// REVIEW LEADS: the claim is team-based automated review that knows the ticket and the team's docs;
-// the points list what sets it apart, ending on automation the reader sets (a person can stay
-// on every verdict). No kicker. The name is said ONCE, in the h1. Build and dependency
-// updates are the page's later sections, not the hero's.
+// REVIEW LEADS, AND THE READER IS A TEAM LEAD: the claim is automated review that knows the
+// ticket and the team's docs. Under it, ONE line of the three facts that set it apart from a
+// hosted review bot (where it runs, no bot seat, the free size), then the command, then
+// three points. No kicker. The name is said ONCE, in the h1. The team's docs, several
+// repositories and how much runs on its own are the sections below, not the hero's; so are
+// build and dependency updates.
 //
-// The hero, one screen: the product's name, the claim, the command and Poincaré's line
-// on the left; on the right, its own picture: two banded quarters meeting at one point,
-// warm (ember) beside cool (dusk), as on the cover of the Ensemble deck. It is shown
-// ASSEMBLED from the first paint (no assembly offset) and only fades in (home.css). It sits
-// on the right, centred top to bottom in the first screen. Under 961px it sits below the words; at 760px and under
-// (phones) it is not drawn. The ring (Home.tsx) follows the hero, no longer behind it.
+// The hero, one screen: the product's name, the claim, the facts, the command, the points
+// and Poincaré's line on the left; on the right, its own picture: two banded quarters
+// meeting at one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble
+// deck. It is shown ASSEMBLED from the first paint (no assembly offset) and only fades in
+// (home.css). It sits on the right, centred top to bottom in the first screen. Under 961px
+// it sits below the words; at 760px and under (phones) it is not drawn. The ring (Home.tsx)
+// follows the hero, no longer behind it.
+// ⚠ The command sits ABOVE the points so it is inside the first screen on a short laptop
+// (1280×720); keep it there.
 //
-// ⚠ "On your machine" is the claim, and it is exact: the app runs on each person's
-// machine and talks only to GitHub, their tracker and their own AI provider. The voice is
-// ONE PERSON's (it works as well alone); teammates are something that also works.
+// ⚠ "On your team's own machines" is exact: the app runs on each person's machine and talks
+// only to GitHub, their tracker and their own AI provider.
+// ⚠ "once across your team" is the claim rule (docs/TEAM-REVIEW.md § 3): one review per model
+// per commit, whoever's Ensemble is running. Never "each teammate reviews every commit".
 // The time it saves is said in words (what you no longer do), never as a number.
 // "Decentralised" describes the REVIEW only (no orchestrator; GitHub is where teammates
 // meet) — never the whole product.
@@ -34,16 +41,13 @@ const PAIR: Quarter[] = [
   { cx: 2 * R, cy: 0, R, corner: 'tr', run: 'dusk', dx: 0, dy: 0 },
 ];
 
-// What sets the review apart, one line each; the last says the automation is the reader's to set.
+// Three points, one line each: it reviews, it checks the ticket, it fixes.
 // ⚠ Each line is a claim about the product: "Fixes what it finds" stays on AI Fix (a sandbox,
-// the reader pushes); automatic fix and push are opt-in, which the last line covers.
+// the reader pushes); automatic fix and push are opt-in, said in the sections below.
 const POINTS: [string, string][] = [
-  ['Reviews every pull request.', 'You and your teammates’ Claude and Codex review each new commit.'],
+  ['Reviews every pull request.', 'Claude and Codex review each new commit separately, once across your team.'],
   ['Checks against the ticket.', 'Does the change do what the story asked, and nothing it didn’t?'],
-  ['Reads your team’s docs.', 'Your architecture notes and standards inform each review.'],
-  ['Sees across repositories.', 'A ticket spread over several repos is reviewed as one change.'],
   ['Fixes what it finds.', 'AI Fix writes the fix in a sandbox; you push it.'],
-  ['You set how much runs on its own.', 'Keep a person on every verdict, or let low-impact changes through.'],
 ];
 
 export function Hero(): JSX.Element {
@@ -51,7 +55,15 @@ export function Hero(): JSX.Element {
     <section className="board hero" aria-label={SITE_NAME}>
       <div className="tile say">
         <h1>{SITE_NAME}</h1>
-        <p className="claim">Team-based automated code review that knows your tickets and your docs.</p>
+        <p className="claim">Automated code review that knows your tickets and your docs.</p>
+        <p className="facts">
+          Runs on your team’s own machines. No bot seat.{' '}
+          <Link to="/pricing">Free for up to {FREE_TEAM_SIZE} people</Link>.
+        </p>
+        <div className="cmd">
+          <CopyCommand />
+          <code>{INSTALL_COMMAND}</code>
+        </div>
         <ul className="points">
           {POINTS.map(([head, text]) => (
             <li key={head}>
@@ -59,10 +71,6 @@ export function Hero(): JSX.Element {
             </li>
           ))}
         </ul>
-        <div className="cmd">
-          <CopyCommand />
-          <code>{INSTALL_COMMAND}</code>
-        </div>
       </div>
       <figure className="tile motto">
         <div className="rule" aria-hidden="true" />

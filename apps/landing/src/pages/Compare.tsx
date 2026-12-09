@@ -2,7 +2,7 @@ import { useSeo } from '../lib/seo';
 import { seoFor } from '../lib/routes';
 import { Link } from '../router';
 import { FREE_TEAM_SIZE, SITE_NAME } from '../lib/site';
-import { LOWEST_PRICE_GBP, formatGbp } from '../lib/licence';
+import { LICENCE_BANDS, LOWEST_PRICE_GBP, bandLabel, formatGbp } from '../lib/licence';
 import { useReveal } from '../components/board/useReveal';
 import './pricing.css';
 
@@ -20,6 +20,19 @@ import './pricing.css';
 // ---------------------------------------------------------------------------
 
 const CHECKED_ON = '22 November 2026';
+
+// CodeRabbit's Essentials price per developer a month (annual to monthly billing), as checked
+// on CHECKED_ON. ONE place: the table cell and the worked example below both read it.
+const CODERABBIT_ESSENTIALS_USD = { low: 24, high: 30 } as const;
+
+// THE WORKED EXAMPLE: one team size, one year, from the two prices already in the table.
+// ⚠ It is arithmetic on checked figures, never a new claim about CodeRabbit: the sum is shown
+// so the reader can redo it. The two figures are NOT like for like (Ensemble's leaves out the
+// reader's own AI usage), and the page says so beside them. No currency is converted.
+const EXAMPLE_PEOPLE = 10;
+const EXAMPLE_BAND = LICENCE_BANDS.findIndex((b) => b.upTo >= EXAMPLE_PEOPLE);
+const usd = (n: number): string => 'US$' + n.toLocaleString('en-GB');
+const CR = CODERABBIT_ESSENTIALS_USD;
 
 type Col = 'ensemble' | 'coderabbit' | 'copilot' | 'claude';
 
@@ -53,7 +66,7 @@ const ROWS: { row: string; cells: Record<Col, string> }[] = [
     row: 'How you pay',
     cells: {
       ensemble: `Free for up to ${FREE_TEAM_SIZE} people; then one licence a year for the organisation, from ${formatGbp(LOWEST_PRICE_GBP)} plus VAT. AI usage on your own Anthropic or OpenAI account`,
-      coderabbit: 'Per developer who opens pull requests: US$24–30 a month (Essentials), US$48–60 (Team)',
+      coderabbit: 'Per developer who opens pull requests: US$' + CR.low + '–' + CR.high + ' a month (Essentials), US$48–60 (Team)',
       copilot: 'Copilot AI credits (US$0.01 each) plus GitHub Actions minutes for each review on a private repository',
       claude: 'Token usage, billed to the organisation; Anthropic’s launch figure was US$15–25 a review on average',
     },
@@ -125,6 +138,28 @@ export default function Compare(): JSX.Element {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="section board p-vendor" aria-labelledby="cmp-example">
+        <div className="tile rise">
+          <h2 id="cmp-example">{EXAMPLE_PEOPLE} developers, for a year</h2>
+          <ul className="p-list">
+            <li>
+              CodeRabbit Essentials: {usd(CR.low * EXAMPLE_PEOPLE * 12)} to {usd(CR.high * EXAMPLE_PEOPLE * 12)} (
+              {EXAMPLE_PEOPLE} developers who open pull requests, at {usd(CR.low)} to {usd(CR.high)} a month each, for
+              12 months).
+            </li>
+            <li>
+              {SITE_NAME}: {formatGbp(LICENCE_BANDS[EXAMPLE_BAND]!.priceGbp)} plus VAT (the {bandLabel(EXAMPLE_BAND)}{' '}
+              licence), plus each person&rsquo;s own AI usage.
+            </li>
+          </ul>
+          <p>
+            These two are not like for like. {SITE_NAME}&rsquo;s figure leaves out AI usage, which Anthropic or OpenAI
+            bills to each person&rsquo;s own account: add it before you compare. Worked from the prices in the table,
+            checked on {CHECKED_ON}.
+          </p>
         </div>
       </section>
 

@@ -18,6 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { quartersToSvg } from '../apps/landing/src/components/arcs/geometry.ts';
+import { FREE_TEAM_SIZE } from '../apps/landing/src/lib/site.ts';
 import { brandMarkSvg } from '../packages/shared/src/brand-mark.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -59,8 +60,8 @@ code { font: 500 22px ui-monospace, SFMono-Regular, Menlo, monospace; background
 </style></head><body>
 <div class="art">${pairSvg()}</div>
 <p class="kick">${brandMarkSvg(4)}<span>Ensemble</span></p>
-<h1>Team-based automated code review that knows your tickets and your docs.</h1>
-<p class="lead">Checked against the ticket, across repositories, and fixed. You set how much runs on its own.</p>
+<h1>Automated code review that knows your tickets and your docs.</h1>
+<p class="lead">Runs on your team’s own machines. No bot seat. Free for up to ${FREE_TEAM_SIZE} people.</p>
 <div class="foot"><code>npx ensemble-review</code><span class="url">ensemble.ac</span></div>
 </body></html>`;
 
