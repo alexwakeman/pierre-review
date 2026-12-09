@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SITE_NAME } from '../../lib/site';
 
 // ---------------------------------------------------------------------------
-// INSIDE THE APP: three screenshots of the product, one shown at a time, on the home page
+// INSIDE THE APP: a short tour video and three screenshots of the product, one shown at a time, on the home page
 // straight after the hero. A team lead wants to see the thing before reading how it works.
 //
 // ⚠ THESE ARE THE ONLY SCREENSHOTS ON THE SITE, AND THEY ARE REAL: `SHOT_SET=home node
@@ -11,21 +11,27 @@ import { SITE_NAME } from '../../lib/site';
 // changes in the app, run that capture again in the same commit; a stale picture is a false
 // one. Everywhere else, pictures of the app stay clickable HTML mocks (components/mock/).
 //
-// THE TABS NEED NO SCRIPT. Three visually hidden radio inputs pick the picture; their labels
+// THE TABS NEED NO SCRIPT. Visually hidden radio inputs (the tour's, then one per screen) pick the picture; their labels
 // are the tabs and `:checked` shows the matching figure (pages/home.css § screens), so the
 // prerendered page works before React loads and arrow keys move between the tabs.
 //
 // ⚠ ONLY THE PICTURE ON SHOW IS FETCHED, and that takes script: a browser fetches a hidden
-// `loading="lazy"` image all the same (measured: all three, 1.6 MB, at page load). So the
-// first picture is in the page and each other one is drawn when its tab is first picked
-// (`seen`). Without script all three are in the HTML, inside <noscript>.
+// `loading="lazy"` image all the same (measured: all three, 1.6 MB, at page load). So each
+// picture is drawn when its tab is first picked (`seen`). Without script all three are in
+// the HTML, inside <noscript>.
 //
-// THE TOUR (Film, below) is a short silent video above the three screens, made from real
-// screenshots of the same demo stack (`video/`, its landing cut: `pnpm render:landing` there
-// writes public/media/). Wide screens only: under 961px its text is too small to read, so
-// the CSS hides it and nothing of it is fetched (no poster attribute; the poster is a CSS
-// background inside the wide media query, and the file loads on first play). The screens
-// stay: a reader can study a still, and a phone gets those.
+// THE TOUR is the FIRST entry of the same list, above 960px: a short silent video in the
+// picture's place (Film, below), made from real screenshots of the same demo stack
+// (`video/`, its landing cut: `pnpm render:landing` there writes public/media/). Its tab
+// has no screenshot, so no screen's picture is in the page until its tab is picked.
+//
+// ⚠ AT 960px AND UNDER THERE IS NO TOUR: its text is too small to read there. The CSS hides
+// its tab and figure, and shows "Every pull request" while the tour's input is the checked
+// one (pages/home.css), so the page is right before script runs and without it. With script,
+// the first screen's input is then checked for real. A phone fetches nothing of the video
+// (no poster attribute in the HTML; the file loads on first play), and it still gets its
+// first picture from the HTML: until that tab is picked the first figure holds a picture
+// with the PHONE source only (`only-phone`), which a wide screen does not fetch.
 //
 // TWO SIZES PER SCREEN: the wide window above 960px, the phone layout below, where the wide
 // one would be too small to read. Width and height are the capture's own (HOME_WIDE and
@@ -69,11 +75,16 @@ const SCREENS: Screen[] = [
   },
 ];
 
-function Shot({ s }: { s: Screen }): JSX.Element {
+/** A 1 × 1 transparent picture: what `only-phone` gives a wide screen, which hides it. */
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+/** `only`: 'phone' is the phone picture alone (a wide screen fetches nothing); 'wide' is the
+ *  whole picture, hidden at 960px and under, for <noscript> beside an `only-phone` one. */
+function Shot({ s, only }: { s: Screen; only?: 'phone' | 'wide' }): JSX.Element {
   return (
-    <picture>
+    <picture className={only && `only-${only}`}>
       <source media="(max-width: 960px)" srcSet={`/shots/home-${s.id}-phone.png`} {...PHONE} />
-      <img src={`/shots/home-${s.id}.png`} alt={s.alt} loading="lazy" decoding="async" {...WIDE} />
+      <img src={only === 'phone' ? BLANK : `/shots/home-${s.id}.png`} alt={s.alt} loading="lazy" decoding="async" {...WIDE} />
     </picture>
   );
 }
@@ -83,11 +94,17 @@ const POSTER = '/media/ensemble-tour-poster.jpg';
 /** The render's size (video/src/theme.ts W × H). */
 const FILM = { width: 1920, height: 1080 };
 
+const TOUR = {
+  tab: 'The tour',
+  caption: 'A short tour: the review, the ticket check, a fix, then every open pull request. No sound.',
+  label: `A short silent tour of ${SITE_NAME} on demo data: one pull request’s review, the ticket check, a fix made in a sandbox, then the open pull requests.`,
+};
+
 /**
- * The tour. Without script it is a plain video with the browser's controls, not started.
- * With script, and when the reader has not asked for reduced motion, it plays (muted, on a
- * loop) only while it is on screen, and one button pauses it. Reduced motion keeps the
- * browser's controls: it plays when the reader starts it.
+ * The tour, the list's first entry. Without script it is a plain video with the browser's
+ * controls, not started. With script, and when the reader has not asked for reduced motion,
+ * it plays (muted, on a loop) only while it is on show and on screen, and one button pauses
+ * it. Reduced motion keeps the browser's controls: it plays when the reader starts it.
  */
 function Film(): JSX.Element {
   const video = useRef<HTMLVideoElement>(null);
@@ -103,7 +120,8 @@ function Film(): JSX.Element {
     if (window.matchMedia('(min-width: 961px)').matches) v.poster = POSTER;
     if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
     setAuto(true);
-    // Hidden by the CSS (a narrow screen), it never intersects, so it never loads or plays.
+    // Not on show (another tab picked, or a narrow screen), it does not intersect: it
+    // never loads there, and it pauses when the reader picks a screenshot.
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting && !paused) v.play().catch(() => undefined);
@@ -115,23 +133,14 @@ function Film(): JSX.Element {
     return () => io.disconnect();
   }, [paused]);
   return (
-    <figure className="screens-film rise">
-      <video
-        ref={video}
-        muted
-        loop
-        playsInline
-        preload="none"
-        controls={!auto}
-        aria-label={`A short silent tour of ${SITE_NAME} on demo data: one pull request’s review, the ticket check, a fix made in a sandbox, then the open pull requests.`}
-        {...FILM}
-      >
+    <figure className="screen screen-tour">
+      <video ref={video} muted loop playsInline preload="none" controls={!auto} aria-label={TOUR.label} {...FILM}>
         <source src="/media/ensemble-tour.mp4" type="video/mp4" />
       </video>
       <figcaption>
-        <span>A short tour: the review, the ticket check, a fix, then every open pull request. No sound.</span>
+        {TOUR.caption}
         {auto && (
-          <button type="button" className="btn alt" aria-pressed={paused} onClick={() => setPaused((was) => !was)}>
+          <button type="button" aria-pressed={paused} onClick={() => setPaused((was) => !was)}>
             {paused ? 'Play' : 'Pause'}
           </button>
         )}
@@ -141,50 +150,53 @@ function Film(): JSX.Element {
 }
 
 export function Screens(): JSX.Element {
-  /** The screens whose picture is in the page: the first, then each one picked. */
-  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set([SCREENS[0]!.id]));
+  /** The screens whose picture is in the page: each one picked. */
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set());
   const see = (id: string): void => setSeen((was) => (was.has(id) ? was : new Set(was).add(id)));
   const view = useRef<HTMLDivElement>(null);
-  // A browser can restore the picked tab (Back, reload) before React knows of it.
   useEffect(() => {
-    const picked = view.current?.querySelector<HTMLInputElement>('input:checked');
+    const checked = (): HTMLInputElement | null | undefined => view.current?.querySelector<HTMLInputElement>('input:checked');
+    // A narrow screen has no tour: check the first screen for real (the CSS already shows it).
+    if (checked()?.value === 'tour' && window.matchMedia('(max-width: 960px)').matches) {
+      const first = view.current?.querySelector<HTMLInputElement>(`#screen-${SCREENS[0]!.id}`);
+      if (first) first.checked = true;
+    }
+    // A browser can restore the picked tab (Back, reload) before React knows of it.
+    const picked = checked();
     if (picked) see(picked.value);
   }, []);
   return (
     <section id="screens" className="section chapter screens" aria-labelledby="screens-h">
       <div className="chap minor rise">
         <h2 id="screens-h">Inside the app</h2>
-        <p>Three screens from {SITE_NAME}, running on demo data. The Acme team in them is made up.</p>
+        <p>{SITE_NAME} running on demo data. The Acme team in it is made up.</p>
       </div>
-      <Film />
-      <div className="screens-view rise" role="radiogroup" aria-label="Which screen to show" ref={view}>
-        {SCREENS.map((s, i) => (
-          <input
-            key={s.id}
-            type="radio"
-            name="screen"
-            id={`screen-${s.id}`}
-            value={s.id}
-            className="vh"
-            defaultChecked={i === 0}
-            onChange={() => see(s.id)}
-          />
+      <div className="screens-view rise" role="radiogroup" aria-label="What to show" ref={view}>
+        <input type="radio" name="screen" id="screen-tour" value="tour" className="vh" defaultChecked />
+        {SCREENS.map((s) => (
+          <input key={s.id} type="radio" name="screen" id={`screen-${s.id}`} value={s.id} className="vh" onChange={() => see(s.id)} />
         ))}
         <div className="screens-tabs">
+          <label htmlFor="screen-tour">{TOUR.tab}</label>
           {SCREENS.map((s) => (
             <label key={s.id} htmlFor={`screen-${s.id}`}>
               {s.tab}
             </label>
           ))}
         </div>
-        {SCREENS.map((s) => (
+        <Film />
+        {SCREENS.map((s, i) => (
           <figure key={s.id} className={`screen screen-${s.id}`}>
             {seen.has(s.id) ? (
               <Shot s={s} />
             ) : (
-              <noscript>
-                <Shot s={s} />
-              </noscript>
+              <>
+                {/* the first screen is what a narrow screen opens on */}
+                {i === 0 && <Shot s={s} only="phone" />}
+                <noscript>
+                  <Shot s={s} only={i === 0 ? 'wide' : undefined} />
+                </noscript>
+              </>
             )}
             <figcaption>{s.caption}</figcaption>
           </figure>

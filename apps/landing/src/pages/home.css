@@ -13,7 +13,7 @@
      strip      .strip > .ww-say (h2, p) · ul.ww-tools > li (.ww-mk > .logo-mk, .ww-nm > small)
      proof      .proof > .board > .tile (.n > s, p) · p.src
      chapters   .chap (h2 > .tag, p) · .board.feat(.two) > .tile (.k, h3, .say, .m)
-     screens    .screens > figure.screens-film (video, figcaption > span + .btn.alt) · .screens-view > input.vh (x3) · .screens-tabs > label · figure.screen.screen-<id> (picture, figcaption)
+     screens    .screens > .screens-view > input.vh (x4, the tour's first) · .screens-tabs > label · figure.screen.screen-tour (video, figcaption > button) · figure.screen.screen-<id> (picture[.only-phone|.only-wide], figcaption)
      in use     .board.inuse > .tile (.k, p.say)
      why        .board.why4 > .tile (h3, p, p.more), six, three to a row
      tiers      .board.tiers > .tile.gold | .tile.lapis (.k, h3, ul, .cmd)
@@ -402,7 +402,9 @@
    WIDE (over 1100px): the tabs top left and the caption bottom left (columns 1–3), the
    picture on the right (4–12). Every figure sits in the SAME grid cell as the tabs, with
    its own twelve columns, so the row is as tall as the picture.
-   ⚠ Three ids are spelled out below: a fourth screen needs a line in each of the lists. */
+   THE TOUR is the first entry (#screen-tour, .screen-tour): a video in the picture's place.
+   ⚠ Four ids are spelled out below: another entry needs a line in each of the lists.
+   ⚠ 960px and under has no tour (see the end of this block). */
 .lb.home .screens-view {
   position: relative;
   display: grid;
@@ -432,6 +434,7 @@
   color: var(--ink);
 }
 /* the tab on show: a tile, with the warm rule down its left edge */
+.lb.home #screen-tour:checked ~ .screens-tabs label[for='screen-tour'],
 .lb.home #screen-open:checked ~ .screens-tabs label[for='screen-open'],
 .lb.home #screen-ticket:checked ~ .screens-tabs label[for='screen-ticket'],
 .lb.home #screen-review:checked ~ .screens-tabs label[for='screen-review'] {
@@ -439,6 +442,7 @@
   border-image: linear-gradient(180deg, var(--orange), var(--amber), var(--yellow)) 1;
   color: var(--ink);
 }
+.lb.home #screen-tour:focus-visible ~ .screens-tabs label[for='screen-tour'],
 .lb.home #screen-open:focus-visible ~ .screens-tabs label[for='screen-open'],
 .lb.home #screen-ticket:focus-visible ~ .screens-tabs label[for='screen-ticket'],
 .lb.home #screen-review:focus-visible ~ .screens-tabs label[for='screen-review'] {
@@ -453,6 +457,7 @@
   gap: var(--gap);
   margin: 0;
 }
+.lb.home #screen-tour:checked ~ .screen-tour,
 .lb.home #screen-open:checked ~ .screen-open,
 .lb.home #screen-ticket:checked ~ .screen-ticket,
 .lb.home #screen-review:checked ~ .screen-review {
@@ -481,21 +486,10 @@
   line-height: 1.45;
   color: #dcdad5;
 }
-/* THE TOUR (Screens.tsx Film): a short silent video above the screens, laid out as a
-   screen is: the caption bottom left (columns 1–3), the video on the right (4–12).
-   ⚠ WIDE SCREENS ONLY. Hidden at 960px and under, where its text is too small to read; the
-   poster is a background INSIDE the wide media query so a phone fetches nothing of it. */
-.lb.home .screens-film {
-  display: none;
-}
+/* the tour's video sits where a picture does; before it plays it shows its poster, a
+   background INSIDE the wide media query so a narrow screen fetches nothing of it */
 @media (min-width: 961px) {
-  .lb.home .screens-film {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: var(--gap);
-    margin: 0 0 calc(var(--gap) * 4);
-  }
-  .lb.home .screens-film video {
+  .lb.home .screen-tour video {
     grid-column: 4 / 13;
     display: block;
     width: 100%;
@@ -505,30 +499,27 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: #0f1012 url('/media/ensemble-tour-poster.jpg') center / cover no-repeat;
   }
-  .lb.home .screens-film figcaption {
-    grid-column: 1 / 4;
-    grid-row: 1;
-    align-self: end;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 0 20px 6px 23px;
-    font-size: 16px;
-    line-height: 1.45;
-    color: #dcdad5;
-  }
 }
-@media (min-width: 961px) and (max-width: 1100px) {
-  .lb.home .screens-film {
-    display: block;
-  }
-  .lb.home .screens-film figcaption {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 6px 0;
-  }
+.lb.home .screen-tour figcaption button {
+  display: block;
+  margin-top: 14px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: none;
+  color: var(--ink);
+  font: 500 16px / 1 'Albert Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+.lb.home .screen-tour figcaption button:hover {
+  border-color: var(--ink);
+}
+.lb.home .screen-tour figcaption button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+/* a picture for one size only (Screens.tsx Shot `only`) */
+.lb.home .screen picture.only-phone {
+  display: none;
 }
 /* 1100px and under: the tabs in a row, the picture full width, its caption under it. */
 @media (max-width: 1100px) {
@@ -543,6 +534,7 @@
     border-bottom: 3px solid transparent;
     font-size: 17px;
   }
+  .lb.home #screen-tour:checked ~ .screens-tabs label[for='screen-tour'],
   .lb.home #screen-open:checked ~ .screens-tabs label[for='screen-open'],
   .lb.home #screen-ticket:checked ~ .screens-tabs label[for='screen-ticket'],
   .lb.home #screen-review:checked ~ .screens-tabs label[for='screen-review'] {
@@ -551,6 +543,7 @@
   .lb.home .screen {
     grid-row: 2;
   }
+  .lb.home #screen-tour:checked ~ .screen-tour,
   .lb.home #screen-open:checked ~ .screen-open,
   .lb.home #screen-ticket:checked ~ .screen-ticket,
   .lb.home #screen-review:checked ~ .screen-review {
@@ -561,8 +554,30 @@
     max-width: 60ch;
   }
 }
-/* 960px and under: the phone layout's picture (Screens.tsx <source>), at its own size. */
+/* 960px and under: the phone layout's picture (Screens.tsx <source>), at its own size.
+   ⚠ NO TOUR HERE: its tab, input and figure are gone, and while its input is the checked
+   one (the page's first state, before script checks the first screen) "Every pull request"
+   is shown and its tab marked. */
 @media (max-width: 960px) {
+  .lb.home #screen-tour,
+  .lb.home .screens-tabs label[for='screen-tour'],
+  .lb.home .screen-tour {
+    display: none !important;
+  }
+  .lb.home #screen-tour:checked ~ .screens-tabs label[for='screen-open'] {
+    background: var(--surface);
+    border-image: var(--g-rule) 1;
+    color: var(--ink);
+  }
+  .lb.home #screen-tour:checked ~ .screen-open {
+    display: block;
+  }
+  .lb.home .screen picture.only-phone {
+    display: block;
+  }
+  .lb.home .screen picture.only-wide {
+    display: none;
+  }
   .lb.home .screen picture {
     max-width: 430px;
   }
@@ -572,6 +587,7 @@
 }
 /* a tablet has room beside the phone picture: the caption goes there */
 @media (max-width: 960px) and (min-width: 761px) {
+  .lb.home #screen-tour:checked ~ .screen-open,
   .lb.home #screen-open:checked ~ .screen-open,
   .lb.home #screen-ticket:checked ~ .screen-ticket,
   .lb.home #screen-review:checked ~ .screen-review {

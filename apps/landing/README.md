@@ -19,7 +19,7 @@ plus the three legal ones and the docs. (2026-11 restructure: `/teams` 301s to `
 
 | Route | Page | Focus |
 |---|---|---|
-| `/` | `pages/Home.tsx` | "Automated code review that knows your tickets and your docs", written for a team lead: the hero (the name, the claim, one line of facts — where it runs, no bot seat, the free size — the command, three points, Poincaré's line, and two banded quarters meeting on its right; below the words under 961px), then "Inside the app" (`Screens`: on wide screens a short silent tour video, then three real screenshots, one at a time, § Screenshots), then review as an ensemble (`EnsembleStory`: the team circle tells one pull request’s life in five steps, played once in view, Replay; finished picture under reduced motion) scrolling over the pinned Ring, who uses it today (`InUse`: first-party, and it says so), the six "Why Ensemble" tiles (`WhyEnsemble`, shared with `/everything-else`: what a lead asks about a tool that runs on people's own machines), the build flow (`BuildStory`: Build end to end in nine steps, from the press to the updated ticket and How to test; same engine and caption card as `EnsembleStory`, `components/board/story/`), dependency updates, then the close scrolling over the same ring pinned again, coming apart (Scene `reverse`) |
+| `/` | `pages/Home.tsx` | "Automated code review that knows your tickets and your docs", written for a team lead: the hero (the name, the claim, one line of facts — where it runs, no bot seat, the free size — the command, three points, Poincaré's line, and two banded quarters meeting on its right; below the words under 961px), then "Inside the app" (`Screens`: one list, one entry shown at a time: on wide screens a short silent tour video first, then three real screenshots, § Screenshots), then review as an ensemble (`EnsembleStory`: the team circle tells one pull request’s life in five steps, played once in view, Replay; finished picture under reduced motion) scrolling over the pinned Ring, who uses it today (`InUse`: first-party, and it says so), the six "Why Ensemble" tiles (`WhyEnsemble`, shared with `/everything-else`: what a lead asks about a tool that runs on people's own machines), the build flow (`BuildStory`: Build end to end in nine steps, from the press to the updated ticket and How to test; same engine and caption card as `EnsembleStory`, `components/board/story/`), dependency updates, then the close scrolling over the same ring pinned again, coming apart (Scene `reverse`) |
 | `/build` | `pages/Build.tsx` | How a ticket becomes a pull request, by hand and automatically; the story check; the Ticket design example; verifying the results |
 | `/ensemble-review` | `pages/EnsembleReview.tsx` | How each teammate's local agent joins one review with no server between them — GitHub's status lines, Claude + Codex, thread judgements, the licence above the free size |
 | `/automation` | `pages/Automation.tsx` | Everything the dependency automation does, and how it claims each pull request once per team |
@@ -225,8 +225,8 @@ mocks (above), and the docs never show an image (`test/docs.test.ts`).
 
 ### The tour video
 
-Above the three screens, **on screens wider than 960px only**, the band plays a short silent video
-(`Film` in `Screens.tsx`): `public/media/ensemble-tour.mp4` and its poster
+**The list's first entry, on screens wider than 960px only**, is "The tour": a short silent video
+in the picture's place (`Film` in `Screens.tsx`), `public/media/ensemble-tour.mp4` and its poster
 `ensemble-tour-poster.jpg`. It is the landing cut of the intro video in [`video/`](../../video/README.md)
 (Remotion), made from real screenshots of the same demo stack. Nothing in it is generated or redrawn.
 
@@ -235,11 +235,16 @@ Above the three screens, **on screens wider than 960px only**, the band plays a 
   run `node video/capture.mjs` and render again in the same commit.
 - **Its words are the hero's** (`Hero.tsx` POINTS and facts): change them together (`video/src/Root.tsx`).
 - **It never starts unasked under reduced motion or without script**: there it is a plain video with
-  the browser's controls. Otherwise it plays muted, on a loop, only while on screen, and the caption's
-  Pause button stops it.
-- **A phone fetches nothing of it**: the CSS hides it, the poster is a background inside the wide
-  media query, and the file has `preload="none"`. Its text would be too small to read there; the
-  phone screenshots do that job.
+  the browser's controls. Otherwise it plays muted, on a loop, only while its tab is picked and it is
+  on screen, and the caption's Pause button stops it.
+- ⚠ **960px and under has no tour** (its text would be too small to read), and the tour's input is
+  still the one checked in the HTML. So the CSS hides the tour's tab and figure there and shows
+  "Every pull request" while that input is checked (`home.css`, the end of § screens); with script
+  the first screen's input is then checked for real. Keep both halves when touching either.
+- **A phone fetches nothing of the video** (no poster attribute in the HTML; the poster is a CSS
+  background inside the wide media query; `preload="none"`), **and a wide screen fetches no
+  screenshot until a tab is picked**: the first screen's picture is in the HTML with its phone source
+  only (`picture.only-phone`).
 - `apps/site` serves `.mp4` with byte ranges (`static.ts`), which Safari needs to play it.
 
 The other files in `public/shots/` belong to `pnpm shots` (the default set of
