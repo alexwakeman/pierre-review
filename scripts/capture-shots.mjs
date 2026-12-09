@@ -94,7 +94,8 @@ async function console_(page, rail, extra = '', ready) {
 async function proShots() {
   // ---- the worklist ------------------------------------------------------
   await shot('pending-board.png', async () => {
-    const c = await ctx({ height: 1100 });
+    // The board fills the window's height, so a tall window is mostly empty space under My turn.
+    const c = await ctx({ height: 700 });
     const p = await c.newPage();
     await console_(p, 'attention');
     await p.waitForTimeout(2500);
@@ -103,15 +104,15 @@ async function proShots() {
   });
 
   await shot('pending-card.png', async () => {
-    const c = await ctx({ width: 1000, height: 900 });
+    const c = await ctx({ height: 760 });
     const p = await c.newPage();
     await console_(p, 'attention');
     await p.waitForTimeout(2500);
-    // One card, close up: the kind, the review standing, the merge actions.
-    await crop(p, p.getByTestId('attention-view').locator('li, article').first(), 'pending-card.png', {
-      pad: 10,
-      maxHeight: 420,
-    });
+    // One item, close up: its side panel names why it is here, the review standing and the
+    // actions. (Selecting a row writes nothing. The old crop took the first `li` on the board,
+    // which became a line of the docs offer once the cards turned into rows.)
+    await p.getByRole('listbox', { name: 'Pending items' }).getByRole('option').first().click();
+    await crop(p, p.getByTestId('pending-panel'), 'pending-card.png', { pad: 10, maxHeight: 760 });
     await c.close();
   });
 
@@ -215,15 +216,24 @@ async function proShots() {
     // tab), so the shot is the PR tab itself.
     const c = await ctx({ height: 1100 });
     const p = await c.newPage();
-    await open(p, '?view=pr-detail:113');
-    await p.getByTestId('pinned-pr-overlay').waitFor({ timeout: 25_000 });
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
     await p.waitForTimeout(2500);
     await crop(p, p.getByTestId('pinned-pr-overlay'), 'pr-detail.png', { maxHeight: 1150 });
     await c.close();
   });
 
-  // ⚠ NO `pr-threads` SHOT. It clicked a "Threads" tab that no longer exists (threads live in
-  // Changes), and no landing page used it.
+  // The PR's Threads tab: every review thread with its derived state. The repository README
+  // embeds this one (it was dropped while threads lived in Changes; the tab is back).
+  await shot('pr-threads.png', async () => {
+    const c = await ctx({ height: 1100 });
+    const p = await c.newPage();
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
+    const pane = p.getByTestId('pinned-pr-overlay');
+    await pane.getByRole('tab', { name: /^Threads/ }).first().click();
+    await p.waitForTimeout(2500);
+    await crop(p, pane, 'pr-threads.png', { maxHeight: 1150 });
+    await c.close();
+  });
 
   // ⚠ NO `pr-changes` SHOT. The Changes tab hydrates its patches from GitHub on
   // demand, and the demo's repositories do not exist there — so against this
@@ -244,9 +254,13 @@ async function proShots() {
     await console_(p, 'bots', '&botsTab=roi');
     await p.getByTestId('bot-roi-panel').waitFor({ timeout: 20_000 });
     await p.waitForTimeout(3000);
+    // The heading's own card. (`.filter({ hasText }).last()` took the INNERMOST match, the
+    // heading's line alone, so the picture was a strip of text with no figures in it.)
     await crop(
       p,
-      p.locator('section,div').filter({ hasText: /What the bots are flagging/ }).last(),
+      p
+        .getByRole('heading', { name: 'What the bots are flagging' })
+        .locator('xpath=ancestor::div[contains(@class,"rounded-ui")][1]'),
       'severity-strip.png',
       { maxHeight: 620 },
     );
@@ -323,7 +337,7 @@ async function homeShots() {
   };
   /** PR #113's own tab, on the named tab. */
   const prTab = async (p, tab) => {
-    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]', { dismiss: false });
+    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
     await p.getByTestId('pinned-pr-overlay').getByRole('tab', { name: tab }).first().click();
   };
 
@@ -331,7 +345,7 @@ async function homeShots() {
   // (can it land, checks, threads, the AI verdict) is in the picture too.
   await pair('open', async (p, phone) => {
     const list = p.getByRole('listbox', { name: 'Open pull requests' });
-    await open(p, '?view=activity', '[role="listbox"][aria-label="Open pull requests"]', { dismiss: false });
+    await open(p, '?view=activity', '[role="listbox"][aria-label="Open pull requests"]');
     if (!phone) await list.getByText('Refactor the upsert transaction boundaries').first().click();
   });
 

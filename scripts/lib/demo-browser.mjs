@@ -5,10 +5,10 @@
 // motion, and the localStorage seed that suppresses the first-run tour. They
 // live here once.
 //
-// A NARROW VIEWPORT IS THE WHOLE TRICK (inherited from capture-shots.mjs): the
-// SPA is responsive, so at 1180px the rail collapses to a chip strip and every
-// panel takes the full width. One panel fills the frame and its 12px body text
-// lands at a readable size once the frame is scaled into a marketing column.
+// A NARROW VIEWPORT IS THE WHOLE TRICK (inherited from capture-shots.mjs): at
+// 1180px a panel is close to the window's width (the sidebar still shows; a shot
+// crops it out), so its 12px body text lands at a readable size once the frame is
+// scaled into a page column.
 import { chromium } from 'playwright';
 
 export const DEMO_BASE = process.env.DEMO_BASE ?? 'http://localhost:5273/app/';
@@ -155,18 +155,15 @@ export function watchPage(page) {
  * fixed at its source instead: tab clicks are scoped INSIDE the pane, so they
  * cannot land on the board's own filter controls behind it.
  *
- * ⚠ `dismiss: false` FOR A PR TAB WITH THE SIDEBAR SHOWING (1024px and wider). The dismiss
- * click below presses the first button named dismiss / close / got it, and the sidebar's
- * "Close all" (open tabs) is one: it closes the very tab the capture came for.
+ * ⚠ NO BLANKET "DISMISS" CLICK EITHER. This used to press the first button named dismiss /
+ * close / got it, to clear the first-run tour (the localStorage seed in `ctx` already does
+ * that). With the sidebar showing it pressed whatever matched first: on a PR tab the sidebar's
+ * "Close all", which closed the tab the capture came for; on Pending a My Turn card's own
+ * "Dismiss", which WROTE to the demo database and removed one card from every later picture.
+ * A capture never presses a control it did not name.
  */
-export async function open(page, query = '', ready = '.vis-timeline', { settleMs = 1800, dismiss = true } = {}) {
+export async function open(page, query = '', ready = '.vis-timeline', { settleMs = 1800 } = {}) {
   await page.goto(`${DEMO_BASE}${query}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector(ready, { timeout: 40_000 });
-  if (dismiss)
-    await page
-      .getByRole('button', { name: /dismiss|close|got it/i })
-      .first()
-      .click({ timeout: 700 })
-      .catch(() => {});
   if (settleMs) await page.waitForTimeout(settleMs);
 }

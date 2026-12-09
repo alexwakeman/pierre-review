@@ -225,7 +225,8 @@ mocks (above), and the docs never show an image (`test/docs.test.ts`).
 
 The other files in `public/shots/` belong to `pnpm shots` (the default set of
 `scripts/capture-shots.mjs`, run by `scripts/demo-stack.mjs`): no page uses them; the repository
-README embeds three. The walkthrough clip and its pipeline are gone.
+README embeds three (`pending-board.png`, `pr-detail.png`, `pr-threads.png`: check its captions when
+one of them is retaken). The walkthrough clip and its pipeline are gone.
 
 ## Reading the copy
 

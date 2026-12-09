@@ -34,15 +34,19 @@ ranked tabs:
 
 ![Ensemble Pending board](apps/landing/public/shots/pending-board.png)
 
-Drill into any PR without leaving the dashboard — review threads grouped by file,
-each tagged with its derived state (resolved · replied · likely-addressed ·
-untouched), alongside CI, approvers, and the full activity feed:
+Open any pull request inside the app. Overview says whether it can land, what the AI
+review found, the checks and the people on it:
 
 ![Ensemble PR detail](apps/landing/public/shots/pr-detail.png)
 
-Every review thread already triaged, and every bot comment graded for severity:
+Threads lists every review thread by file, each tagged with its derived state
+(untouched · replied · likely addressed · resolved), with every bot comment graded
+for severity:
 
 ![Ensemble review threads](apps/landing/public/shots/pr-threads.png)
+
+The pictures are taken from the demo data (`pnpm demo`, then `pnpm shots`); the Acme
+team in them is made up.
 
 ## Prerequisites
 
