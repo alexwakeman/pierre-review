@@ -1,6 +1,6 @@
 # The Ensemble intro video
 
-A 38-second, 1920×1080 intro for the landing page and social posts, built with
+A 38-second, 1920×1080 intro for social posts, and a 28-second cut of it for the landing page, built with
 [Remotion](https://www.remotion.dev/) (React, rendered frame by frame). **A first pass: no sound yet.**
 
 It is **not a pnpm workspace** (Remotion stays out of the main lockfile and CI). It has its own
@@ -38,9 +38,17 @@ node video/capture.mjs
 # edit with a live preview
 cd video && pnpm studio
 
-# render out/ensemble-intro.mp4 and out/poster.png
+# render out/ensemble-intro.mp4 and out/poster.png (the whole video, for social posts)
 cd video && pnpm render
+
+# render the landing cut into apps/landing/public/media/ (what the home page plays)
+cd video && pnpm render:landing
 ```
+
+**Two cuts from one source** (`src/Root.tsx`): `EnsembleIntro` is the whole video and stands alone.
+`EnsembleLanding` drops the intro and the close, because the home page's hero has already said the
+name and the claim; it loops in the "Inside the app" band
+([apps/landing/README.md](../apps/landing/README.md) § The tour video).
 
 `CHROMIUM_PATH` names the browser for `capture.mjs` (a Chromium) and for `render.mjs`
 (a chrome-headless-shell). Without it Playwright and Remotion use their own downloads.
@@ -55,7 +63,8 @@ cd video && pnpm render
 
 ## Keeping it true
 
-- A user-visible change to a screen in the table: run `capture.mjs` and render again.
+- A user-visible change to a screen in the table: run `capture.mjs` and render again, the
+  landing cut too (`pnpm render:landing`): the home page shows it.
 - The words are the landing hero's (`apps/landing/src/components/board/Hero.tsx`). Change both together.
 - A highlight names a box in `shots.json`. A missing box fails the render; it does not move silently.
 
@@ -63,6 +72,5 @@ cd video && pnpm render
 
 - **Sound.** Add a voiceover and music with `<Audio src={staticFile('…')} />` in `Root.tsx`.
 - **Other shapes.** 1:1 and 9:16 for social need their own layouts (a second `<Composition>`).
-- **The landing embed.** The rendered file is not in the landing yet.
 - **Licence.** Remotion is free for individuals and companies of up to three people; larger
   companies need a Remotion company licence.

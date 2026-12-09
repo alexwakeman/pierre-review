@@ -94,13 +94,16 @@ const FACTS = 125;
 const CLOSE = 150;
 const TOTAL = INTRO + FEATURES.reduce((n, f) => n + f.d, 0) + FACTS + CLOSE;
 
-function Intro_(): JSX.Element {
+/** The scenes in order. `full` adds the intro and the close: the cut that stands alone. */
+function Cut({ full }: { full: boolean }): JSX.Element {
   return (
     <AbsoluteFill style={{ background: C.bg }}>
       <Series>
-        <Series.Sequence durationInFrames={INTRO}>
-          <Intro total={INTRO} />
-        </Series.Sequence>
+        {full && (
+          <Series.Sequence durationInFrames={INTRO}>
+            <Intro total={INTRO} />
+          </Series.Sequence>
+        )}
         {FEATURES.map(({ d, ...f }) => (
           <Series.Sequence key={f.step} durationInFrames={d}>
             <Feature total={d} {...f} />
@@ -109,14 +112,34 @@ function Intro_(): JSX.Element {
         <Series.Sequence durationInFrames={FACTS}>
           <Facts total={FACTS} />
         </Series.Sequence>
-        <Series.Sequence durationInFrames={CLOSE}>
-          <Close total={CLOSE} />
-        </Series.Sequence>
+        {full && (
+          <Series.Sequence durationInFrames={CLOSE}>
+            <Close total={CLOSE} />
+          </Series.Sequence>
+        )}
       </Series>
     </AbsoluteFill>
   );
 }
 
+// TWO CUTS FROM ONE SOURCE:
+//   EnsembleIntro    the whole video, for social posts: it has to stand alone.
+//   EnsembleLanding  the product scenes and the facts only, for the home page's "Inside the
+//                    app" band, where the hero above has already said the name and the claim.
+//                    It loops, so it ends on the ground colour it starts from.
 export function Root(): JSX.Element {
-  return <Composition id="EnsembleIntro" component={Intro_} durationInFrames={TOTAL} fps={FPS} width={W} height={H} />;
+  return (
+    <>
+      <Composition id="EnsembleIntro" component={Cut} defaultProps={{ full: true }} durationInFrames={TOTAL} fps={FPS} width={W} height={H} />
+      <Composition
+        id="EnsembleLanding"
+        component={Cut}
+        defaultProps={{ full: false }}
+        durationInFrames={TOTAL - INTRO - CLOSE}
+        fps={FPS}
+        width={W}
+        height={H}
+      />
+    </>
+  );
 }

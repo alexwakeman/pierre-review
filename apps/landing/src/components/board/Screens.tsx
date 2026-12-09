@@ -20,6 +20,13 @@ import { SITE_NAME } from '../../lib/site';
 // first picture is in the page and each other one is drawn when its tab is first picked
 // (`seen`). Without script all three are in the HTML, inside <noscript>.
 //
+// THE TOUR (Film, below) is a short silent video above the three screens, made from real
+// screenshots of the same demo stack (`video/`, its landing cut: `pnpm render:landing` there
+// writes public/media/). Wide screens only: under 961px its text is too small to read, so
+// the CSS hides it and nothing of it is fetched (no poster attribute; the poster is a CSS
+// background inside the wide media query, and the file loads on first play). The screens
+// stay: a reader can study a still, and a phone gets those.
+//
 // TWO SIZES PER SCREEN: the wide window above 960px, the phone layout below, where the wide
 // one would be too small to read. Width and height are the capture's own (HOME_WIDE and
 // HOME_PHONE in scripts/capture-shots.mjs, at 2x): change them together.
@@ -71,6 +78,68 @@ function Shot({ s }: { s: Screen }): JSX.Element {
   );
 }
 
+const POSTER = '/media/ensemble-tour-poster.jpg';
+
+/** The render's size (video/src/theme.ts W × H). */
+const FILM = { width: 1920, height: 1080 };
+
+/**
+ * The tour. Without script it is a plain video with the browser's controls, not started.
+ * With script, and when the reader has not asked for reduced motion, it plays (muted, on a
+ * loop) only while it is on screen, and one button pauses it. Reduced motion keeps the
+ * browser's controls: it plays when the reader starts it.
+ */
+function Film(): JSX.Element {
+  const video = useRef<HTMLVideoElement>(null);
+  /** The script runs the playback (so the page draws its own Pause button). */
+  const [auto, setAuto] = useState(false);
+  /** The reader pressed Pause. */
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    const v = video.current;
+    if (!v || typeof IntersectionObserver === 'undefined') return;
+    // The browser's own controls paint over the CSS background, so a wide screen gets the
+    // poster as an attribute too (the same file; a narrow screen still fetches nothing).
+    if (window.matchMedia('(min-width: 961px)').matches) v.poster = POSTER;
+    if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+    setAuto(true);
+    // Hidden by the CSS (a narrow screen), it never intersects, so it never loads or plays.
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting && !paused) v.play().catch(() => undefined);
+        else v.pause();
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [paused]);
+  return (
+    <figure className="screens-film rise">
+      <video
+        ref={video}
+        muted
+        loop
+        playsInline
+        preload="none"
+        controls={!auto}
+        aria-label={`A short silent tour of ${SITE_NAME} on demo data: one pull request’s review, the ticket check, a fix made in a sandbox, then the open pull requests.`}
+        {...FILM}
+      >
+        <source src="/media/ensemble-tour.mp4" type="video/mp4" />
+      </video>
+      <figcaption>
+        <span>A short tour: the review, the ticket check, a fix, then every open pull request. No sound.</span>
+        {auto && (
+          <button type="button" className="btn alt" aria-pressed={paused} onClick={() => setPaused((was) => !was)}>
+            {paused ? 'Play' : 'Pause'}
+          </button>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
 export function Screens(): JSX.Element {
   /** The screens whose picture is in the page: the first, then each one picked. */
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set([SCREENS[0]!.id]));
@@ -87,6 +156,7 @@ export function Screens(): JSX.Element {
         <h2 id="screens-h">Inside the app</h2>
         <p>Three screens from {SITE_NAME}, running on demo data. The Acme team in them is made up.</p>
       </div>
+      <Film />
       <div className="screens-view rise" role="radiogroup" aria-label="Which screen to show" ref={view}>
         {SCREENS.map((s, i) => (
           <input

@@ -8,6 +8,7 @@
     "capture": "node capture.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "node render.mjs",
+    "render:landing": "node render.mjs --landing",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

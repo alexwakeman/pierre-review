@@ -1,7 +1,9 @@
-// Renders the intro to out/ensemble-intro.mp4 (and a poster frame beside it).
+// Renders the video. Two cuts (src/Root.tsx):
 //
-//   node render.mjs                 the whole video
-//   node render.mjs --frames 0,90   stills of those frames only (out/frame-<n>.png), for a look
+//   node render.mjs                 the whole video  → out/ensemble-intro.mp4 (+ out/poster.png)
+//   node render.mjs --landing       the landing cut  → ../apps/landing/public/media/ensemble-tour.mp4
+//                                                      (+ ensemble-tour-poster.jpg), sized for the web
+//   node render.mjs [--landing] --frames 0,90        stills of those frames only (out/frame-<n>.png)
 //
 // CHROMIUM_PATH names a chrome-headless-shell to use; without it Remotion downloads its own.
 import { mkdirSync } from 'node:fs';
@@ -12,35 +14,74 @@ import { renderMedia, renderStill, selectComposition } from '@remotion/renderer'
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out');
+const MEDIA = join(HERE, '..', 'apps', 'landing', 'public', 'media');
 mkdirSync(OUT, { recursive: true });
 
+const LANDING = process.argv.includes('--landing');
 const i = process.argv.indexOf('--frames');
 const frames = i > 0 ? process.argv[i + 1].split(',').map(Number) : null;
 const browserExecutable = process.env.CHROMIUM_PATH || undefined;
 
 const serveUrl = await bundle({ entryPoint: join(HERE, 'src', 'index.ts'), publicDir: join(HERE, 'public') });
-const composition = await selectComposition({ serveUrl, id: 'EnsembleIntro', browserExecutable });
-console.log(`${composition.durationInFrames} frames · ${(composition.durationInFrames / composition.fps).toFixed(1)}s`);
+const composition = await selectComposition({ serveUrl, id: LANDING ? 'EnsembleLanding' : 'EnsembleIntro', browserExecutable });
+console.log(`${composition.id} · ${composition.durationInFrames} frames · ${(composition.durationInFrames / composition.fps).toFixed(1)}s`);
+
+const progress = () => {
+  let last = -1;
+  return ({ progress: p }) => {
+    const pct = Math.floor(p * 10) * 10;
+    if (pct !== last) console.log(`${(last = pct)}%`);
+  };
+};
 
 if (frames) {
   for (const frame of frames) {
     await renderStill({ composition, serveUrl, frame, output: join(OUT, `frame-${frame}.png`), browserExecutable });
     console.log(`frame ${frame}`);
   }
+} else if (LANDING) {
+  // The page's copy: smaller (a higher CRF, a slow preset) and with no sound track at all.
+  // ⚠ The poster is the frame the page shows before the video plays: keep POSTER_FRAME on a
+  // frame that reads as a still (the first scene, its window and words fully in).
+  const POSTER_FRAME = 58;
+  mkdirSync(MEDIA, { recursive: true });
+  const outputLocation = join(MEDIA, 'ensemble-tour.mp4');
+  await renderMedia({
+    composition,
+    serveUrl,
+    codec: 'h264',
+    crf: 30,
+    x264Preset: 'slow',
+    pixelFormat: 'yuv420p',
+    // Tagged BT.709, or a browser plays the dark ground as black.
+    colorSpace: 'bt709',
+    muted: true,
+    outputLocation,
+    browserExecutable,
+    onProgress: progress(),
+  });
+  await renderStill({
+    composition,
+    serveUrl,
+    frame: POSTER_FRAME,
+    imageFormat: 'jpeg',
+    jpegQuality: 82,
+    output: join(MEDIA, 'ensemble-tour-poster.jpg'),
+    browserExecutable,
+  });
+  console.log(`→ ${outputLocation}`);
 } else {
-  let last = -1;
   await renderMedia({
     composition,
     serveUrl,
     codec: 'h264',
     crf: 18,
     pixelFormat: 'yuv420p',
+    // Tagged BT.709, or a browser plays the dark ground as black.
+    colorSpace: 'bt709',
     outputLocation: join(OUT, 'ensemble-intro.mp4'),
     browserExecutable,
-    onProgress: ({ progress }) => {
-      const pct = Math.floor(progress * 10) * 10;
-      if (pct !== last) console.log(`${(last = pct)}%`);
-    },
+    onProgress: progress(),
   });
   await renderStill({ composition, serveUrl, frame: 120, output: join(OUT, 'poster.png'), browserExecutable });
   console.log(`→ ${join(OUT, 'ensemble-intro.mp4')}`);
