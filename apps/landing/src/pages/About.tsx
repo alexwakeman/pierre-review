@@ -71,8 +71,8 @@ export default function About(): JSX.Element {
             : usually the same day, and always within two working days.
           </li>
           <li>
-            The builder&rsquo;s own team uses it: five independent consultants on a full-stack web application. The
-            home page has{' '}
+            The builder&rsquo;s own team uses it: five independent consultants on a full-stack web application for a
+            UK government project. The home page has{' '}
             <Link className={LINK} to="/#proof">
               what it measured there
             </Link>

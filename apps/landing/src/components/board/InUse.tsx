@@ -4,15 +4,18 @@ import { SITE_NAME } from '../../lib/site';
 // review as an ensemble and "Why Ensemble". Three tiles: the statement, the measured figure,
 // and the account behind the figure with how it was measured.
 //
-// ⚠ IT IS FIRST-PARTY, AND SAYS SO: the team is the builder's own. The sentence is the
-// builder's, word for word (2026-12-09): five independent consultants, a full-stack web
-// application, the whole team, lead time, the developers' praise. Do not reword it, add a
-// figure or a name the team has not supplied, or word it as an independent customer's account.
+// ⚠ IT IS FIRST-PARTY, AND SAYS SO: the team is the builder's own. Every fact in the
+// statement is the builder's (2026-12-09): five independent consultants, a full-stack web
+// application for a UK government project, the whole team, lead time, the developers' praise.
+// The builder approved this wording the same day: the project is named ONCE, in the
+// statement (it was described two ways, two tiles apart, and read as two projects), and the
+// praise is stated plainly, with no superlative above a measured number. Do not add a figure
+// or a name the team has not supplied, or word it as an independent customer's account.
 //
 // THE FIGURES ARE HERE, NOT ON /reporting (moved 2026-12-09, at the builder's request): this
 // is where a reader asks "does it work?". They are the ONLY measured result on the site.
 // ⚠ ONE TEAM: the statement and the figures are about the SAME team, the builder's own (the
-// builder confirmed it, 2026-12-09), and the account says so ("the same team"). So the whole
+// builder confirmed it, 2026-12-09), and the account says so ("From the same team"). So the whole
 // section is first-party; never word the figures as a second team's or a customer's.
 // ⚠ NO NAMES, by the builder's choice: no person, no client, no department. "A UK government
 // project" is as far as it goes. Do not add one, here or on /about, unless the builder asks.
@@ -28,8 +31,8 @@ export function InUse(): JSX.Element {
         <p className="k">In use</p>
         <p className="say">
           {SITE_NAME} is used by its builder&rsquo;s own team: five independent consultants on a full-stack web
-          application. The whole team runs it. Lead time is much shorter, and the developers have given overwhelming
-          praise.
+          application for a UK government project. The whole team runs it. Lead time is much shorter, and the
+          developers have praised it.
         </p>
       </div>
       <div className="tile lapis iu-big rise">
@@ -40,13 +43,13 @@ export function InUse(): JSX.Element {
       <div className="tile iu-proof rise" id="proof">
         <h2>Faster reviews, fewer bottlenecks</h2>
         <p>
-          From the same team, on a UK government project: {SITE_NAME} took over the reviews in October. Half of the
-          project&rsquo;s pull requests now merge within an hour of working time, and twice as many land each week.
-          Apart from their own AI usage, it cost nothing extra.
+          From the same team: {SITE_NAME} took over the reviews in October. Half of the project&rsquo;s pull
+          requests now merge within an hour of working time, and twice as many land each week. Apart from their own AI
+          usage, it cost nothing extra.
         </p>
         <p className="src">
           Measured by {SITE_NAME}&rsquo;s Chronology report: merged pull requests by people, working hours, September
-          vs October 2026 after {SITE_NAME} auto-review introduced.
+          vs October 2026 after {SITE_NAME}&rsquo;s auto review was switched on.
         </p>
       </div>
     </section>
