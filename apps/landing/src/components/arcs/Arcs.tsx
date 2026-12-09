@@ -100,7 +100,8 @@ export function Arcs({
                     // a solid band draws out along a unit path length; seats fade in
                     pathLength={p.dash ? undefined : 1}
                     strokeDasharray={p.dash}
-                    style={{ '--k': p.k } as React.CSSProperties}
+                    // --k: the band's place (0 inner, 1 rim); --w: its width, for a CSS swell
+                    style={{ '--k': p.k, '--w': p.w } as React.CSSProperties}
                   />
                 ))}
               </g>

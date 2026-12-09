@@ -1,0 +1,27 @@
+{
+  "name": "ensemble-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Ensemble intro video (Remotion). Not a pnpm workspace: install with `pnpm install --ignore-workspace`.",
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "studio": "remotion studio src/index.ts",
+    "render": "node render.mjs",
+    "render:landing": "node render.mjs --landing",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.549",
+    "@remotion/cli": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.0"
+  }
+}
