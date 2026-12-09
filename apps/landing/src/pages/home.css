@@ -6,7 +6,7 @@
    CLASSES
      shared     .k (small label) · .cmd (copy button + code) · .section.chapter
      scenes     .scene.scene-ring (after the hero, then ensemble) · .scene.scene-ring-out.scene-reverse (then close): Scene.tsx
-     hero       .hero > .say (h1 > .name + .claim, .facts, .cmd, .needs, ul.points) · figure.motto (.rule) · .hero-art (Arcs; its bands draw in on load, then swell once)
+     hero       .hero > .say (h1 > .name + .claim, .facts, .cmd, .needs, ul.points) · figure.motto (.rule) · .hero-art > .hero-arcs (Arcs; its bands draw in on load, then swell once) + .hero-shot (TicketCheckMock)
      flow       .board.flow > .tile.flow-stage (BuildStory: svg.bstory-svg + .story-cap) · p.flow-note · p.flow-more
      ensemble   .board.ensemble > .tile.circle (EnsembleStory: svg.story-svg + .story-cap) · .ens-points > .tile (h3, p) · p.ens-more
      bots       .board.bots > .tile (h3, p, p.more)
@@ -169,12 +169,15 @@
   background: var(--gold) var(--g-gold);
   color: var(--dark);
 }
-/* The picture, on the right, in the middle of the FIRST SCREEN: its box is one screen tall
-   (the hero's own min-height) from the hero's top, and the 'meet' composition centres itself
-   in it (board.css .arcs-box), so a hero taller than the screen does not push it down.
+/* The picture, on the right, in the FIRST SCREEN: its box is one screen tall (the hero's own
+   min-height) from the hero's top, so a hero taller than the screen does not push it down.
+   Inside it, top to bottom: the arcs, then the story check (the product) under them, the pair
+   centred as one group. The arcs take the room the story check leaves ('meet' centres the
+   composition in its box, board.css .arcs-box) and are never squeezed under 120px.
    ⚠ It is ABSOLUTE, with its grid area (columns 7–12, both rows) as its containing block, so
    its height never sizes the hero's rows: as a grid item it made the hero taller than the
-   screen and pushed Poincaré's line below the fold. Assembled, it only fades in on load. */
+   screen and pushed Poincaré's line below the fold. The arcs are assembled from the first
+   paint and their bands draw in on load (below); the story check is simply there. */
 .lb.home .hero {
   position: relative;
 }
@@ -187,6 +190,21 @@
   right: 0;
   height: calc(100vh - 90px);
   height: calc(100svh - 90px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(16px, 2.4vh, 32px);
+  padding: clamp(12px, 3vh, 40px) 0;
+}
+.lb.home .hero-arcs {
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  min-height: 120px;
+}
+.lb.home .hero-shot {
+  flex: none;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 /* THE HERO'S QUARTERS DRAW IN ON PAGE LOAD, THEN SWELL ONCE, as the intro video's do
    (video/src/Arcs.tsx Quarter): each band is stroked in from its pole, the inner bands
@@ -195,9 +213,11 @@
    a quarter and settles. Arcs.tsx gives every band a unit path length, its place --k
    (0 inner, 1 rim) and its width --w. This repaints the bands, which the arcs otherwise
    never do, so it runs ONCE, on load, for about three and a half seconds, and never on
-   scroll. Without the animation (reduced motion, an old browser) the bands are simply there. */
+   scroll. Without the animation (reduced motion, an old browser) the bands are simply there.
+   ⚠ The selector is .hero-arcs, never .hero-art: the story check sits in .hero-art too, and
+   a unit dash would break any path drawn in it. */
 @media (prefers-reduced-motion: no-preference) {
-  .lb.home .hero-art path {
+  .lb.home .hero-arcs path {
     --at: 120ms;
     stroke-dasharray: 1 1;
     animation:
@@ -208,7 +228,7 @@
       calc(2150ms + var(--k) * 620ms);
   }
   /* the second quarter: drawn a beat later; the swell reaches both together */
-  .lb.home .hero-art .layer + .layer path {
+  .lb.home .hero-arcs .layer + .layer path {
     --at: 400ms;
   }
 }
@@ -836,7 +856,10 @@
     position: static;
     margin-top: 8px;
     height: auto;
-    aspect-ratio: 2 / 1;
+    padding: 0;
+  }
+  .lb.home .hero-arcs {
+    flex: none;
   }
   .lb.home .strip .ww-say,
   .lb.home .ww-tools,
@@ -875,8 +898,8 @@
   .lb.home .hero .motto blockquote {
     font-size: 16px;
   }
-  /* on a phone the hero is the words alone: the picture is not drawn */
-  .lb.home .hero-art {
+  /* on a phone the arcs are not drawn; the story check stays, under the words */
+  .lb.home .hero-arcs {
     display: none;
   }
   .lb.home .feat > .tile {

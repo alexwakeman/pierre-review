@@ -2,6 +2,7 @@ import { Link } from '../../router';
 import { FREE_TEAM_SIZE, INSTALL_COMMAND, NODE_MIN_VERSION, SITE_NAME } from '../../lib/site';
 import { Arcs } from '../arcs/Arcs';
 import type { Quarter } from '../arcs/geometry';
+import { TicketCheckMock } from '../mock/build';
 import { CopyCommand } from './CopyCommand';
 
 // ---------------------------------------------------------------------------
@@ -18,12 +19,16 @@ import { CopyCommand } from './CopyCommand';
 // change the three together.
 //
 // The hero, one screen: the name, the claim, the facts, the command, the points and
-// Poincaré's line on the left; on the right, its own picture: two banded quarters
-// meeting at one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble
-// deck. It is shown ASSEMBLED from the first paint (no assembly offset) and only fades in
-// (home.css). It sits on the right, centred top to bottom in the first screen. Under 961px
-// it sits below the words; at 760px and under (phones) it is not drawn. The ring (Home.tsx)
-// follows the hero, no longer behind it.
+// Poincaré's line on the left; on the right, its picture: two banded quarters meeting at
+// one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble deck, and
+// under them THE PRODUCT, doing what the claim says: one ticket's story check (each
+// acceptance criterion with its status, and the docs check quoting the team's own page).
+// That is the app's own screen as an HTML mock (TicketCheckMock, `short`: its criteria and
+// docs groups only), so it is sharp at any size and costs no image. The arcs are ASSEMBLED
+// from the first paint (no assembly offset); their bands draw in on load, then swell once
+// (home.css). The story check is there from the first paint. Under
+// 961px it sits below the words; at 760px and under (phones) the arcs are not drawn and the
+// story check stays. The ring (Home.tsx) follows the hero, no longer behind it.
 // ⚠ The command sits ABOVE the points so it is inside the first screen on a short laptop
 // (1280×720); keep it there.
 // ⚠ The line under the command names what `npx` needs BEFORE the reader runs it (the same two
@@ -99,12 +104,17 @@ export function Hero(): JSX.Element {
         </figcaption>
       </figure>
       <div className="hero-art">
-        <Arcs
-          viewBox={`0 0 ${2 * R} ${R}`}
-          quarters={PAIR}
-          fit="meet"
-          label="Two banded quarter-circles meeting at one point, one warm red to yellow, one cool plum to lime"
-        />
+        <div className="hero-arcs">
+          <Arcs
+            viewBox={`0 0 ${2 * R} ${R}`}
+            quarters={PAIR}
+            fit="meet"
+            label="Two banded quarter-circles meeting at one point, one warm red to yellow, one cool plum to lime"
+          />
+        </div>
+        <div className="hero-shot">
+          <TicketCheckMock short />
+        </div>
       </div>
     </section>
   );
