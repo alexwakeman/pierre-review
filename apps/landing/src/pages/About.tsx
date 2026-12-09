@@ -11,8 +11,8 @@ import { LEGAL_LINK, LegalPage, LegalSection, P, UL } from '../components/legal'
 // "Who makes Ensemble" comes FIRST: a team lead who is about to run a tool on every
 // developer's machine asks who is behind it before anything else. ⚠ Every line there is a
 // fact the site already states elsewhere (the company: lib/licence.ts; one person answering:
-// pages/Contact.tsx; the builder's own team: components/board/InUse.tsx). Add a person's
-// name, a photograph or a history only when that person supplies them; never guess one.
+// pages/Contact.tsx; the builder's own team: components/board/InUse.tsx). ⚠ NO NAMES, by the
+// builder's choice (2026-12-09): no person, client or photograph. Never add or guess one.
 //
 // "Using your own Claude login" lives HERE, not in the docs: it is a statement about
 // the product and Anthropic's terms, and the docs' providers page points here
@@ -74,7 +74,7 @@ export default function About(): JSX.Element {
             The builder&rsquo;s own team uses it: five independent consultants on a full-stack web application. The
             home page has{' '}
             <Link className={LINK} to="/#proof">
-              one project&rsquo;s measured result
+              what it measured there
             </Link>
             .
           </li>

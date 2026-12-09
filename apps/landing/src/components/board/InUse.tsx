@@ -9,13 +9,16 @@ import { SITE_NAME } from '../../lib/site';
 // application, the whole team, lead time, the developers' praise. Do not reword it, add a
 // figure or a name the team has not supplied, or word it as an independent customer's account.
 //
-// THE FIGURES ARE HERE, NOT ON /reporting (moved 2026-12-09, at the builder's request, as the
-// measure of the impact on that team): this is where a reader asks "does it work?". They are
-// the ONLY measured result on the site, and each word is the builder's: the figure, the
-// account ("the developer working on a UK government project") and the line that says how
-// it was measured. ⚠ Keep all three together, and keep the source line: a figure without the
-// month, the population and the instrument is a claim, not a measurement. Change a number
-// only when the builder supplies the new one with its source.
+// THE FIGURES ARE HERE, NOT ON /reporting (moved 2026-12-09, at the builder's request): this
+// is where a reader asks "does it work?". They are the ONLY measured result on the site.
+// ⚠ ONE TEAM: the statement and the figures are about the SAME team, the builder's own (the
+// builder confirmed it, 2026-12-09), and the account says so ("the same team"). So the whole
+// section is first-party; never word the figures as a second team's or a customer's.
+// ⚠ NO NAMES, by the builder's choice: no person, no client, no department. "A UK government
+// project" is as far as it goes. Do not add one, here or on /about, unless the builder asks.
+// ⚠ Keep the figure, the account and the source line together: a figure without the month,
+// the population and the instrument is a claim, not a measurement. Change a number only when
+// the builder supplies the new one with its source.
 // The account tile keeps `id="proof"`: /reporting and /about link to `/#proof`.
 
 export function InUse(): JSX.Element {
@@ -37,8 +40,8 @@ export function InUse(): JSX.Element {
       <div className="tile iu-proof rise" id="proof">
         <h2>Faster reviews, fewer bottlenecks</h2>
         <p>
-          From the developer working on a UK government project: {SITE_NAME} took over the reviews in October. Half of
-          the project&rsquo;s pull requests now merge within an hour of working time, and twice as many land each week.
+          From the same team, on a UK government project: {SITE_NAME} took over the reviews in October. Half of the
+          project&rsquo;s pull requests now merge within an hour of working time, and twice as many land each week.
           Apart from their own AI usage, it cost nothing extra.
         </p>
         <p className="src">

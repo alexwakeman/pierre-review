@@ -37,7 +37,7 @@ import './reporting.css';
 //
 // Running order: header · one window · period reports · Chronology (+ hours saved in
 // dollars) · over time · where the work is · bots (a lead to /bots) · This Sprint · run it.
-// The measured figures Chronology produced on one project are on the HOME page, in "In use"
+// The measured figures Chronology produced on the builder's own team are on the HOME page, in "In use"
 // (components/board/InUse.tsx, `/#proof`); the Chronology text links there.
 // ---------------------------------------------------------------------------
 
@@ -173,7 +173,7 @@ export default function Reporting(): JSX.Element {
             requests opened by automation, or that no person touched, are left out, and the page says how many.
           </p>
           <p>
-            <Link to="/#proof">What it measured on one project →</Link>
+            <Link to="/#proof">What it measured on its builder&rsquo;s own team →</Link>
           </p>
         </div>
         <Shot className="r-wide">
