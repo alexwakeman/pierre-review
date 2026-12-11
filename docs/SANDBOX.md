@@ -1355,7 +1355,8 @@ Measured live, 2026-11-07 (`session/fix-merge-session.live.test.ts`): see § Tes
   `session/fix-merge-session.live.test.ts` (`live`, `LIMN_SANDBOX_LIVE=claude`) runs one real merge.
 - **The real-daemon test** (`docker-real.test.ts`, the `slow` project): a sandbox on an internal network
   reaches `registry.npmjs.org` through the proxy, is refused `example.com` (logged against the sandbox
-  container), has no direct route out, gets `example.com` after "Allow for this session", the injector
+  container), has no direct route out, gets `example.com` after "Allow for this session" (⚠ judged by the proxy's CONNECT
+  reply and its log, never the site's status: example.com answers some GitHub runners 403), the injector
   refuses a foreign credential, the sandbox is non-root with no capabilities and `NoNewPrivs`, and
   nothing is left after. Skipped with its reason when no daemon answers; needs the internet; the first
   run builds the image unless `LIMN_SANDBOX_TEST_IMAGE` names one.
