@@ -236,9 +236,12 @@ describe('POST /api/reports/ai-adoption/commentary', () => {
 
   it('keeps the figures through a download longer than the TTL (each read renews it), then goes stale', async () => {
     answer = 'AI was involved in {{ai_share.after}} of merged PRs.';
+    // Freeze at the REAL present: the seed rows are dated from it, so a fixed date here would put
+    // them outside the report's window once the calendar passes it (the slide then has nothing to say).
+    const startedAt = Date.now();
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      vi.setSystemTime(new Date('2026-11-20T10:00:00Z'));
+      vi.setSystemTime(startedAt);
       const r = await getReport();
       const slides = ['summary', 'adoption', 'people', 'delivery'];
       for (const slide of slides) {
