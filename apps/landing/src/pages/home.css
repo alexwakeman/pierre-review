@@ -6,7 +6,7 @@
    CLASSES
      shared     .k (small label) · .cmd (copy button + code) · .section.chapter
      scenes     .scene.scene-ring (after the hero, then ensemble) · .scene.scene-ring-out.scene-reverse (then close): Scene.tsx
-     hero       .hero > .say (h1 > .name + .claim, .facts, .cmd, .needs, ul.points) · figure.motto (.rule) · .hero-art > .hero-arcs (Arcs; its bands draw in on load, then swell once) + .hero-shot (TicketCheckMock)
+     hero       .hero > .say (h1 > .name + .claim, .facts, .cmd, .needs, ul.points) · .hero-art > .hero-arcs (Arcs; its bands draw in on load, then swell once) + .hero-shot (TicketCheckMock)
      flow       .board.flow > .tile.flow-stage (BuildStory: svg.bstory-svg + .story-cap) · p.flow-note · p.flow-more
      ensemble   .board.ensemble > .tile.circle (EnsembleStory: svg.story-svg + .story-cap) · .ens-points > .tile (h3, p) · p.ens-more
      bots       .board.bots > .tile (h3, p, p.more)
@@ -58,17 +58,14 @@
 }
 
 /* ---- hero ------------------------------------------------------------- */
-/* One screen, laid out as the deck's cover: the name and the claim top left, Poincaré's
-   line under the warm rule bottom left, and the picture (two banded quarters meeting)
+/* One screen, laid out as the deck's cover: the name and the claim top left, and the picture (two banded quarters meeting)
    on the right, centred top to bottom. No card and no tiles: everything sits on the page's ground. */
 .lb.home .hero {
   min-height: calc(100vh - 90px);
   min-height: calc(100svh - 90px);
-  grid-template-rows: 1fr auto;
-  row-gap: clamp(32px, 4vw, 56px);
+  grid-template-rows: 1fr;
 }
-.lb.home .hero .say,
-.lb.home .hero .motto {
+.lb.home .hero .say {
   background: transparent;
   padding: 0;
 }
@@ -176,7 +173,7 @@
    composition in its box, board.css .arcs-box) and are never squeezed under 120px.
    ⚠ It is ABSOLUTE, with its grid area (columns 7–12, both rows) as its containing block, so
    its height never sizes the hero's rows: as a grid item it made the hero taller than the
-   screen and pushed Poincaré's line below the fold. The arcs are assembled from the first
+   screen. The arcs are assembled from the first
    paint and their bands draw in on load (below); the story check is simply there. */
 .lb.home .hero {
   position: relative;
@@ -244,46 +241,6 @@
   50% {
     stroke-width: calc(var(--w) * 1.25);
   }
-}
-.lb.home .hero .motto .rule {
-  width: 160px;
-  height: 3px;
-  margin-bottom: 18px;
-  background: var(--g-rule);
-}
-.lb.home .hero .motto {
-  grid-column: 1 / 6;
-  grid-row: 2;
-  align-self: end;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.lb.home .hero .motto blockquote {
-  margin: 0;
-  max-width: 46ch;
-  font-size: 19px;
-  line-height: 1.35;
-  letter-spacing: -0.005em;
-}
-.lb.home .hero .motto figcaption {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.lb.home .hero .motto figcaption::before {
-  content: '— ';
-}
-.lb.home .hero .motto figcaption a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.lb.home .hero .motto figcaption a:hover {
-  color: var(--amber);
-}
-.lb.home .hero .motto cite {
-  font-style: italic;
 }
 /* What scrolls over a scene after its runway starts right there: the runway's length
    sets when it covers the picture, so no section margin may push it later. */
@@ -882,7 +839,6 @@
   }
   /* the picture goes under the words, full width */
   .lb.home .hero .say,
-  .lb.home .hero .motto,
   .lb.home .hero-art {
     grid-column: 1 / -1;
     grid-row: auto;
@@ -935,9 +891,6 @@
 @media (max-width: 760px) {
   .lb.home .why4 > .tile {
     grid-column: 1 / -1;
-  }
-  .lb.home .hero .motto blockquote {
-    font-size: 16px;
   }
   /* on a phone the arcs are not drawn; the story check stays, under the words */
   .lb.home .hero-arcs {

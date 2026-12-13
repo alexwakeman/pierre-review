@@ -18,8 +18,8 @@ import { CopyCommand } from './CopyCommand';
 // (lib/routes.ts) and the social card (scripts/make-og-image.mjs) carry the same claim:
 // change the three together.
 //
-// The hero, one screen: the name, the claim, the facts, the command, the points and
-// Poincaré's line on the left; on the right, its picture: two banded quarters meeting at
+// The hero, one screen: the name, the claim, the facts, the command and the points on the
+// left (Poincaré's line is in the footer, Footer.tsx); on the right, its picture: two banded quarters meeting at
 // one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble deck, and
 // under them THE PRODUCT, doing what the claim says: one ticket's story check (each
 // acceptance criterion with its status, and the docs check quoting the team's own page).
@@ -90,19 +90,6 @@ export function Hero(): JSX.Element {
           ))}
         </ul>
       </div>
-      <figure className="tile motto">
-        <div className="rule" aria-hidden="true" />
-        <blockquote>
-          {/* Poincaré's line (the English translation), shortened. */}
-          <p>“It is the harmony of the diverse parts … that permits us to see both the ensemble and the details.”</p>
-        </blockquote>
-        <figcaption>
-          <a href="https://en.wikipedia.org/wiki/Henri_Poincar%C3%A9" target="_blank" rel="noreferrer noopener">
-            Henri Poincaré
-          </a>
-          , <cite>Science and Method</cite>, 1908
-        </figcaption>
-      </figure>
       <div className="hero-art">
         <div className="hero-arcs">
           <Arcs

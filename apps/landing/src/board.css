@@ -30,7 +30,7 @@
    The home page's own layout lives in pages/home.css; the product mocks in
    components/mock/mock.css.
    HEADER (.lb-nav): .bar > .mark · .links > a[aria-current] · .go ; .links-sm
-   FOOTER (.lb-foot): .flinks > div + p.c · .last
+   FOOTER (.lb-foot): .flinks > div + div.c (figure.motto, p.muted) · .last
    =========================================================================== */
 
 @font-face {
@@ -684,6 +684,32 @@ body:has(.lb) {
 }
 .lb-foot .flinks .c {
   grid-column: 9 / 13;
+  gap: 16px;
+}
+/* Poincaré's line (Footer.tsx), on the board's dark ground. */
+.lb-foot .motto {
+  margin: 0;
+}
+.lb-foot .motto blockquote {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+.lb-foot .motto figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lb-foot .motto figcaption::before {
+  content: '— ';
+}
+.lb-foot .flinks .motto figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lb-foot .motto cite {
+  font-style: italic;
 }
 .lb-foot .flinks a {
   text-decoration: none;
