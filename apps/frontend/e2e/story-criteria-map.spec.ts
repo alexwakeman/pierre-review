@@ -9,10 +9,11 @@ import type {
   WorkspaceTrackerSettings,
 } from '@pierre-review/shared';
 
-// THE STORY VIEW'S CRITERIA MAP ("How the code meets each criterion", docs/FRONTEND.md § The story view →
-// The criteria map) and A ONE-PR TICKET'S DESIGN (§ Design diagrams). Both draw from stored reads only:
-// the ticket review already loaded (its criteria + each member's card at its current commit) and the
-// PR's own design read.
+// THE STORY VIEW'S LEDGER (docs/FRONTEND.md § The story view): one row per acceptance criterion; opening a
+// row shows how the code meets it (the criteria map's lines, per criterion: each PR's words at its current
+// commit and its files) and, for Not met / Partly met, the reason — and A ONE-PR TICKET'S DESIGN in the
+// side column's Design tab (§ Design diagrams). Both draw from stored reads only: the ticket review already
+// loaded (its criteria + each member's card at its current commit) and the PR's own design read.
 
 const MAP_IDENT = 'jira:https://acme.atlassian.net#ACME-4';
 const SOLO_IDENT = 'jira:https://acme.atlassian.net#ACME-5';
@@ -166,34 +167,40 @@ async function withAi(page: Page): Promise<void> {
 
 const storyUrl = (ident: string) => `/app/?view=${encodeURIComponent(`ticket:${ident}`)}`;
 
-test.describe('the criteria map', () => {
-  test('lists each criterion with the PRs whose description claims it, and names the rest', async ({ page }) => {
+test.describe('the acceptance criteria ledger', () => {
+  test('one row per criterion; a row opens to how the code meets it, and names a PR with no description', async ({ page }) => {
     await withAi(page);
     await page.goto(storyUrl(MAP_IDENT));
-    const map = page.getByTestId('criteria-map');
-    await expect(map.getByRole('heading', { name: 'How the code meets each criterion' })).toBeVisible();
-    // One list: no lines.
-    await expect(map.locator('svg path[d^="M "]')).toHaveCount(0);
-    // AC4: no card claims it — said, never hidden.
-    const ac4 = map.locator('[data-map-criterion="AC4"]');
-    await expect(ac4).toContainText('No pull request claims this.');
+    const ledger = page.getByTestId('story-criteria');
+    await expect(ledger.getByRole('heading', { name: 'Acceptance criteria' })).toBeVisible();
+    // The state line counts the criteria once.
+    await expect(page.getByTestId('story-state-line')).toContainText('2 of 4 criteria met');
+    // AC4: no PR claims it and there is no reason: the row says Not met and draws no empty block.
+    const ac4 = ledger.locator('[data-ledger-criterion="AC4"]');
     await expect(ac4).toContainText('Not met');
-    // The PR pushed since its card is named under the list and says why.
-    await expect(map.locator(`[data-map-pr="${P3.id}"]`)).toContainText('No description at its current commit.');
-    // Each link is marked merged or open, its how on one line; a click opens the full how and the files.
-    const ac2 = map.locator('[data-map-criterion="AC2"]');
-    await expect(ac2.locator('[data-pr-state="open"]')).toHaveCount(1);
-    await ac2.getByRole('button', { name: /2 files/ }).click();
-    await expect(ac2.getByTestId('criteria-map-detail')).toContainText('writes one line per row, in column order.');
-    // Open, the row drops its one-line copy: the how is said once.
-    await expect(ac2.getByTestId('criteria-map-how')).toHaveText('');
-    await expect(ac2.getByRole('button', { name: 'src/reports/csv.ts' })).toBeVisible();
-    // The ⓘ says once what the cards are.
-    await map.getByRole('button', { name: 'About “How the code meets each criterion”' }).click();
-    await expect(page.getByText(/AI writes each description/)).toBeVisible();
+    await expect(ac4.getByTestId('criterion-detail')).toHaveCount(0);
+    // AC3 (Partly met) starts open, with the reason and how the code meets it.
+    const ac3 = ledger.locator('[data-ledger-criterion="AC3"]');
+    await expect(ac3.getByRole('button', { expanded: true })).toBeVisible();
+    await expect(ac3.getByTestId('criterion-detail')).toContainText('The route buffers the whole file first.');
+    await expect(ac3.getByTestId('criterion-detail')).toContainText('builds the whole file first.');
+    // AC2 (Met) starts closed; a click opens how the code meets it, with the PR marked open and its files.
+    const ac2 = ledger.locator('[data-ledger-criterion="AC2"]');
+    await expect(ac2.getByTestId('criterion-detail')).toHaveCount(0);
+    await ac2.getByRole('button', { expanded: false }).click();
+    const detail = ac2.getByTestId('criterion-detail');
+    await expect(detail).toContainText('writes one line per row, in column order.');
+    await expect(detail.locator(`[data-map-link="${P1.id}"] [title="Open"]`)).toBeVisible();
+    await expect(detail.getByRole('button', { name: 'src/reports/csv.ts' })).toBeVisible();
+    // The PR pushed since its description is named under the list.
+    await expect(ledger.getByTestId('criteria-no-card').locator(`[data-map-pr="${P3.id}"]`)).toBeVisible();
+    await expect(ledger.getByTestId('criteria-no-card')).toContainText('No description at its current commit');
+    // The ⓘ says once what the descriptions are.
+    await ledger.getByRole('button', { name: 'About “Acceptance criteria”' }).click();
+    await expect(page.getByText(/AI writes those descriptions/)).toBeVisible();
   });
 
-  test('a criterion met only by code outside the ticket says where, and the check names what it also read', async ({ page }) => {
+  test('a criterion met only by code outside the ticket says where on its row, and the check names what it also read', async ({ page }) => {
     await withAi(page);
     // AC4 is already done in a workspace repository with no PR on the ticket (docs/CLAUDE-REVIEW.md §
     // Ticket review → Outside the ticket): met, labelled apart.
@@ -212,45 +219,38 @@ test.describe('the criteria map', () => {
     };
     await page.route((u) => u.pathname.endsWith(`/api/ticket-reviews/${MAP_CHECK.id}`), (r) => r.fulfill(json(outsideCheck)));
     await page.goto(storyUrl(MAP_IDENT));
-    const ac4 = page.getByTestId('criteria-map').locator('[data-map-criterion="AC4"]');
+    const ac4 = page.getByTestId('story-criteria').locator('[data-ledger-criterion="AC4"]');
     await expect(ac4).toContainText('Met');
-    await expect(ac4.getByTestId('criteria-map-outside')).toHaveText('Already in acme/audit (no PR on this ticket)');
-    await expect(ac4.getByTestId('criteria-map-unclaimed')).toHaveCount(0);
-    // The criterion row says it too, and the check's one line names what it read and left out.
-    const story = page.getByTestId('story-review');
-    await expect(story.getByTestId('criterion-outside')).toHaveText('Already in acme/audit (no PR on this ticket)');
-    await expect(story.getByTestId('story-check-outside')).toContainText('Also read 1 other repository. Left out: acme/zeta.');
+    // On the row itself, not behind its opener.
+    await expect(ac4.getByTestId('criterion-outside')).toHaveText('Already in acme/audit (no PR on this ticket)');
+    await expect(page.getByTestId('story-check-outside')).toContainText('Also read 1 other repository. Left out: acme/zeta.');
   });
 
-  test('keeps each how on one line at phone width', async ({ page }) => {
+  test('reads at phone width: no sideways scroll, and an opened row wraps its text', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await withAi(page);
     await page.goto(storyUrl(MAP_IDENT));
-    const map = page.getByTestId('criteria-map');
-    await expect(map.locator('[data-map-criterion="AC1"]')).toContainText(`web#${P2.number}`);
-    const hows = map.getByTestId('criteria-map-how');
-    const n = await hows.count();
-    expect(n).toBe(3);
-    for (let i = 0; i < n; i++) {
-      const box = await hows.nth(i).boundingBox();
-      expect(box!.height).toBeLessThanOrEqual(22);
-    }
+    const ac1 = page.getByTestId('story-criteria').locator('[data-ledger-criterion="AC1"]');
+    await ac1.getByRole('button', { expanded: false }).click();
+    await expect(ac1.getByTestId('criterion-detail')).toContainText(`web#${P2.number}`);
+    await expect(ac1.getByTestId('criterion-detail')).toContainText('Adds the button to the report toolbar');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
 });
 
 test.describe("a one-PR ticket's design", () => {
-  test("shows that pull request's own design, with its Redraw", async ({ page }) => {
+  test("the Design tab shows that pull request's own design as steps, with its Redraw", async ({ page }) => {
     await withAi(page);
     await page.goto(storyUrl(SOLO_IDENT));
+    await page.getByRole('tablist', { name: 'Ticket or design' }).getByRole('tab', { name: 'Design' }).click();
     const design = page.getByTestId('story-design');
     await expect(design).toHaveAttribute('data-story-design', 'pr');
-    await expect(design.getByRole('heading', { name: 'Pull request design' })).toBeVisible();
+    await expect(design).toContainText('Pull request design');
     await expect(design).toContainText(`api#${P1.number}`);
     await expect(design).toContainText('Rate import');
     const redraw = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/prs/${P1.id}/sequence-diagrams/redraw`));
-    await page.getByRole('button', { name: 'Redraw design' }).click();
+    await design.getByRole('button', { name: 'Redraw design' }).click();
     await redraw;
   });
 });

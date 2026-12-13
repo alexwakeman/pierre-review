@@ -33,9 +33,11 @@ import { ESCAPE_OWNER_ATTR } from '../lib/escapeOwner.js';
 // Timeline"; a capture-phase listener that stops the event is the house pattern (HelpModal) for
 // letting a modal close without taking the reader somewhere else as well.
 
-const WIDTH: Record<'md' | 'lg', string> = {
+const WIDTH: Record<'md' | 'lg' | 'full', string> = {
   md: 'w-[34rem]',
   lg: 'w-[44rem]',
+  // A figure that needs the whole window (the story view's design as lanes).
+  full: 'w-[96vw]',
 };
 
 export interface InfoModalProps {
@@ -43,8 +45,8 @@ export interface InfoModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** 'md' = w-[34rem] (default), 'lg' = w-[44rem]; both max-w-[94vw]. */
-  width?: 'md' | 'lg';
+  /** 'md' = w-[34rem] (default), 'lg' = w-[44rem]; both max-w-[94vw]. 'full' = the window's width. */
+  width?: 'md' | 'lg' | 'full';
   /** Opened over another modal (Settings): its Escape closes THIS dialog only (lib/escapeOwner.ts). */
   overModal?: boolean;
 }

@@ -349,9 +349,9 @@ async function homeShots() {
     if (!phone) await list.getByText('Refactor the upsert transaction boundaries').first().click();
   });
 
-  /** Phone only: bring a heading of the PR tab to just under its pinned title and tab row. */
-  const scrollTo = async (p, name) => {
-    const h = p.getByTestId('pinned-pr-overlay').getByRole('heading', { name, exact: true }).first();
+  /** Phone only: bring a line of the PR tab (text or a pattern) to just under its pinned title and tab row. */
+  const scrollTo = async (p, text) => {
+    const h = p.getByTestId('pinned-pr-overlay').getByText(text, { exact: true }).first();
     await h.waitFor({ timeout: 15_000 });
     await h.evaluate((el) => {
       el.scrollIntoView({ block: 'start' });
@@ -364,18 +364,21 @@ async function homeShots() {
     });
   };
 
-  // The ticket check: each acceptance criterion marked met, not met, or can't tell. On a
-  // phone the ticket's header fills the first screen, so scroll to the criteria.
+  // The ticket check: the state line (a mark per criterion, "2 of 3 criteria met"), then each
+  // acceptance criterion marked met, not met, or can't tell. It leads the tab at both sizes.
+  // On a phone the PR's header fills the first screen, so scroll to the state line.
   await pair('ticket', async (p, phone) => {
     await prTab(p, /^Ticket/);
-    if (phone) await scrollTo(p, 'Ticket');
+    await p.getByTestId('pinned-pr-overlay').getByRole('heading', { name: 'Acceptance criteria', exact: true }).first().waitFor({ timeout: 15_000 });
+    if (phone) await scrollTo(p, /^\d+ of \d+ criteria met$/);
   });
 
-  // The AI review: the summary and every thread's judgement. The phone layout puts the
-  // review's controls first, so scroll to the summary.
+  // The AI review: the verdict band, then the queue in its four groups beside the open item.
+  // On a phone the PR's header fills the first screen, so scroll to the verdict.
   await pair('review', async (p, phone) => {
     await prTab(p, /^AI Review/);
-    if (phone) await scrollTo(p, 'Summary');
+    await p.getByTestId('pinned-pr-overlay').getByText(/^\d+ blockers?,/).first().waitFor({ timeout: 15_000 });
+    if (phone) await scrollTo(p, 'Request changes');
   });
 }
 

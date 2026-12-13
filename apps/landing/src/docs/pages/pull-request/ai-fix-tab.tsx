@@ -18,37 +18,52 @@ export default function Page(): JSX.Element {
       </p>
 
 
+      <H2 id="what-you-see">What you see</H2>
+      <p>
+        A bar of five steps heads the tab in every state: <Ui>Choose</Ui>, <Ui>Plan</Ui>, <Ui>Fix</Ui>,{' '}
+        <Ui>Check</Ui> and <Ui>Push</Ui>, each done, under way or waiting, with one short fact. The model, the cost,
+        the repositories, services and network sit behind one control beside it, with <Ui>Resume</Ui>,{' '}
+        <Ui>Discard</Ui> and <Ui>New fix</Ui> when they apply.
+      </p>
+
       <H2 id="what-you-can-do">What you can do</H2>
       <Steps>
         <li>
-          Open the tab. It lists what can be fixed, as the same cards the AI Review tab shows, each with a tick
-          box. Use <Ui>Tick all</Ui> or <Ui>Untick all</Ui>.
+          Open the tab. <Ui>Choose what to fix</Ui> lists what can be fixed, one row per item with a tick box, in
+          sections. Use the presets <Ui>All</Ui>, <Ui>Blocker and To fix</Ui> or <Ui>None</Ui>, and pick a row to read
+          it on the right.
         </li>
         <li>
-          Choose a model, and choose <Ui>Make a plan</Ui> if you want to agree a plan first. See{' '}
+          In the bar under the list, choose a model, and tick <Ui>Plan first</Ui> if you want to agree a plan first. See{' '}
           <DocLink to="ai-fix/plan-first">Plan first</DocLink>.
         </li>
         <li>
-          Choose <Ui>Start fix</Ui>. The agent's work shows as a conversation, with the repositories, services and
-          spend beside it. Send it a message to ask for more.
+          Choose <Ui>Start fix</Ui>. The tab shows what the agent did last; <Ui>Show terminal</Ui> shows every step.
+          Send it a message to ask for more.
         </li>
         <li>
-          Read the result: a report of what it fixed, what it did not and why, the test results, and the diff.
+          Read the result: how many items were fixed, each item under <Ui>Fixed</Ui>, <Ui>Left on purpose</Ui> (with
+          the agent's reason) or <Ui>Nothing reported</Ui>, the diff beside them, the test results, and{' '}
+          <Ui>The work</Ui>.
         </li>
         <li>
-          Choose Push to push the commits to the pull request's branch, or discard the fix.
+          In the push bar at the foot, check the commit message and where it goes, then choose <Ui>Push</Ui>. Or
+          discard the fix.
         </li>
       </Steps>
 
       <Illustration
-        label="An AI Fix result: two findings fixed, and the diff of policy.py."
+        label="An AI Fix result: 2 of 2 fixed, both under Fixed, and the diff of policy.py."
         caption="A finished fix, before Push."
       >
+        <p>
+          <b>2 of 2 fixed</b>
+        </p>
         <FindingRow chip="Fixed" tone="green">
-          RefundPolicy.allows() now reads paid_at.
+          F1 RefundPolicy.allows() never reads paid_at
         </FindingRow>
         <FindingRow chip="Fixed" tone="green">
-          A retried refund sends one email.
+          F2 Retried refund sends a second email
         </FindingRow>
         <Diff
           file="payments/refunds/policy.py"

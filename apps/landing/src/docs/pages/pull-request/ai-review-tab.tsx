@@ -19,8 +19,8 @@ export default function Page(): JSX.Element {
 
       <H2 id="run-a-review">Run a review</H2>
       <p>
-        Under <Ui>Run a review</Ui>, choose a model (or leave the default) and press the run button. The button
-        has two modes, on its arrow:
+        The run buttons sit at the top right of the tab. Choose a model (or leave the default) and press the run
+        button. The button has two modes, on its arrow:
       </p>
       <ul>
         <li>
@@ -48,94 +48,103 @@ export default function Page(): JSX.Element {
       </Warning>
 
       <H2 id="what-you-see">What you see</H2>
-      <p>The tab reads top to bottom (on a wide screen, the facts and actions sit in a column on the right):</p>
+      <p>The tab has two parts: the verdict at the top, then everything the review found, as one list.</p>
+      <H3 id="the-verdict">The verdict</H3>
       <ul>
         <li>
-          <b>Latest review by each person</b>: the pull request's latest commit (seven characters; click it to open it on
-          GitHub, or copy the full commit), then one row per person, in the same columns as the reviews below: their
-          newest review, with its date, time and commit. An earlier Request changes that still blocks the merge shows
-          under the row.
+          The verdict (<Ui>Comment</Ui>, <Ui>Request changes</Ui> or <Ui>Approve</Ui>) and what is left, for example{' '}
+          <Ui>1 blocker, 8 to fix, 7 for you to decide</Ui>.
         </li>
         <li>
-          <b>
-            <Ui>Reviews on this PR</Ui>
-          </b>
-          : every review, newest first, in columns: who, the date and time (24-hour clock), the commit it reviewed, the
-          outcome, and what ran it. On your own pull request GitHub takes only a Comment from you, so a review of
-          yours that approved reads <Ui>Approve (posted as Comment)</Ui>. When an open point or a setting stopped an
-          approval, the review reads what GitHub got, for example <Ui>Comment (approval held)</Ui>.
-          Match a review's commit against the latest commit above. The newest 10 show; <Ui>Show all</Ui> opens the
-          rest. Click a review to open it read-only. A run's cost is behind the ⓘ beside its summary.
+          The review's own summary, cut to three lines behind <Ui>More</Ui>, and on a follow-up review one line on
+          the earlier findings, for example <Ui>Last review’s 4 comments: 2 addressed, 2 not addressed.</Ui>
         </li>
         <li>
-          <b>
-            <Ui>Summary</Ui>
-          </b>
-          : what the change does and the review's main points. The models and the cost are behind the ⓘ.
+          One line of facts: the review switcher (<Ui>Review 2 of 2</Ui>, below), the commit it read, the model, whether
+          it is posted (said once, for example <Ui>Posted automatically · 2 hours ago</Ui>), the ticket and how many of
+          its criteria are met (it opens the <DocLink to="pull-request/ticket">Ticket tab</DocLink>),{' '}
+          <Ui>Add tickets</Ui>, and <Ui>Design</Ui>, which opens the diagram of the change at full width. See{' '}
+          <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>. The cost is behind the ⓘ beside the model.
+        </li>
+        <li>A thin bar, one part per group, sized by how many items each holds.</li>
+      </ul>
+      <H3 id="the-list">The list and the open item</H3>
+      <p>
+        Every item to deal with is in one list: the AI's findings, the reviewers' threads, SonarCloud issues and
+        failing CI checks. Chips above it show one source at a time (<Ui>All</Ui>, <Ui>AI findings</Ui>,{' '}
+        <Ui>Reviewer threads</Ui>, <Ui>SonarCloud</Ui>, <Ui>CI</Ui>), each only when that source has items. The list
+        has four groups, named for what you do:
+      </p>
+      <ul>
+        <li>
+          <Ui>Blocker</Ui> (a red diamond): an open finding that blocks the merge.
         </li>
         <li>
-          <b>
-            <Ui>Review threads</Ui>
-          </b>
-          : the AI's judgement of the open threads from people and bots. Not shown when there are none.
+          <Ui>To fix</Ui> (an amber triangle): open warnings, threads still to fix, serious SonarCloud issues and
+          failing checks.
         </li>
         <li>
-          <b>
-            <Ui>Findings</Ui>
-          </b>
-          : each finding with its severity, the code it is about, and who raised it. <Ui>Open</Ui> lists every
-          finding still open, earlier ones included; <Ui>Resolved or addressed</Ui> lists the rest. An earlier
-          finding says in one line how it was dealt with, or what is still needed. See{' '}
-          <DocLink to="ai-review/follow-ups">Follow-up reviews</DocLink>.
+          <Ui>Your call</Ui> (a blue ring): questions, nits, threads with no judgement yet, threads the AI says do not
+          hold up, and minor SonarCloud issues.
         </li>
         <li>
-          <b>
-            <Ui>Story check</Ui>
-          </b>
-          , the CI check, <Ui>SonarCloud</Ui> and <Ui>Reference docs</Ui>, where those are set up. See{' '}
-          <DocLink to="story-checks/overview">Story checks</DocLink>.
-        </li>
-        <li>
-          <b>
-            <Ui>Design</Ui>
-          </b>
-          : diagrams of the change. See <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>.
-        </li>
-        <li>
-          <b>
-            <Ui>Review chat</Ui>
-          </b>
-          : ask about the review. See <DocLink to="ai-review/review-chat">Review chat</DocLink>.
+          <Ui>Done</Ui> (a green tick): addressed or resolved. This group starts closed.
         </li>
       </ul>
+      <p>
+        Each row is one line: the title, who raised it and, only when one applies, a mark such as{' '}
+        <Ui>Still open</Ui>, <Ui>Partly done</Ui>, <Ui>Not posted</Ui> or <Ui>Needs a reply</Ui>. Pick a row to open
+        it beside the list (under it on a narrow screen): the file, the full text and the code. A thread shows the
+        reviewer's words and the AI's read apart, with <Ui>Is the comment right?</Ui> and <Ui>Is it done?</Ui>. The
+        item's own buttons are under it: post, reword, copy, ignore, show it in <Ui>Changes</Ui>, open it on GitHub.
+      </p>
+      <p>
+        The <Ui>Review chat</Ui> sits under the open item and asks about it. See{' '}
+        <DocLink to="ai-review/review-chat">Review chat</DocLink>. Under the list are the CI check and SonarCloud
+        sections, with their own buttons, and the pull request's reviews and actions.
+      </p>
 
       <Illustration
-        label="The AI Review tab's findings for #612: one Major, one Minor and one Nit finding."
-        caption="Findings on the AI Review tab."
+        label="The AI Review tab for #612: Request changes, one blocker, one to fix and one for you to decide. The blocker on paid_at is open beside the list."
+        caption="The verdict, the list in its groups, and the open item."
       >
         <p style={{ margin: '0 0 6px' }}>
-          <Pill tone="red">Request changes</Pill> <span className="muted">On latest commit · Claude</span>
+          <Pill tone="red">Request changes</Pill> <b>1 blocker, 1 to fix, 1 for you to decide</b>
         </p>
-        <FindingRow chip="Major" tone="red">
-          RefundPolicy.allows() never reads paid_at.
+        <p style={{ margin: '0 0 8px' }} className="muted">
+          Review 2 of 2 · a41c9e2 · Posted automatically · Ticket PAY-142: 2 of 4 met · Design
+        </p>
+        <FindingRow chip="Blocker" tone="red">
+          RefundPolicy.allows() never reads paid_at <span className="muted">· You and Priya</span>
         </FindingRow>
-        <FindingRow chip="Minor" tone="amber">
-          Retried refund sends a second email.
+        <FindingRow chip="To fix" tone="amber">
+          Retried refund sends a second email <span className="muted">· Still open · You</span>
         </FindingRow>
-        <FindingRow chip="Nit" tone="grey">
-          Unused import in policy.py.
+        <FindingRow chip="Your call" tone="blue">
+          Unused import in policy.py <span className="muted">· You</span>
         </FindingRow>
+        <FindingRow chip="Done">2</FindingRow>
       </Illustration>
+
+      <H2 id="earlier-reviews">Earlier and teammates' reviews</H2>
+      <p>
+        The review switcher (<Ui>Review 2 of 2</Ui>) opens <Ui>Latest review by each person</Ui> and{' '}
+        <Ui>Reviews on this PR</Ui>: every review, yours and your teammates', newest first, with who, the date and
+        time, the commit it reviewed, the outcome and what ran it. On your own pull request GitHub takes only a
+        Comment from you, so a review of yours that approved reads <Ui>Approve (posted as Comment)</Ui>. Pick a review
+        to open it read-only; <Ui>Back to now</Ui> returns to the newest. See{' '}
+        <DocLink to="ai-review/team-reviews">Reviewing as a team</DocLink>.
+      </p>
 
       <H2 id="post-to-github">Post to GitHub</H2>
       <p>
-        Tick the findings to keep, reword any of them, write or edit the summary, and choose the verdict. Use the
-        preview, then post. Everything you post goes to GitHub as one review under your account. See{' '}
-        <DocLink to="ai-review/verdicts-and-posting">Verdicts and posting</DocLink>.
+        <Ui>Post…</Ui> opens the composer (it starts closed). Keep or reword the findings, write or edit the summary,
+        and choose the verdict. Use the preview, then post. Everything you post goes to GitHub as one review under
+        your account. See <DocLink to="ai-review/verdicts-and-posting">Verdicts and posting</DocLink>.
       </p>
       <H3>Fix what it found</H3>
       <p>
-        <Ui>Generate fix from this review</Ui> hands the review's findings to the{' '}
+        <Ui>Fix from this review</Ui>, the main button, hands the review to the{' '}
         <DocLink to="pull-request/ai-fix-tab">AI Fix tab</DocLink>, where you choose what to fix.
       </p>
 

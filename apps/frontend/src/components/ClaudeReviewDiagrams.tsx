@@ -43,8 +43,6 @@ import { aiRunLabel } from '@pierre-review/shared';
 import { RegenProgressBar } from './Activity/RegenProgressBar.js';
 import { AiStatusLine } from './AiStatusLine.js';
 
-export { redrawRefusalText };
-
 const BTN =
   'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2 text-meta text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-40 touch:h-10 touch:px-3';
 
@@ -202,7 +200,12 @@ export function ClaudeReviewDiagramsSection({
   const q = usePrSequenceDiagrams(prId, ai.enabled, Number.isFinite(finishedMs) ? finishedMs : null);
   const redraw = useRedrawPrDiagram(prId);
   const redrawing = useRedrawingPr(prId);
-  if (!ai.enabled || q.data == null) return null;
+  if (!ai.enabled) return null;
+  // Opened on demand from the AI Review band: say what is happening rather than draw a blank.
+  if (q.data == null) {
+    if (q.isError) return <p className="text-meta text-ui-danger">Could not load the design.</p>;
+    return q.isLoading ? <p className={REVIEW_META}>Loading the design…</p> : null;
+  }
   const data = q.data;
   const drawing = redrawing || slotDrawing(data.pr);
   const refusal = redrawRefusalText(redraw.data);

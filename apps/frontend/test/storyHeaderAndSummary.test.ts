@@ -3,8 +3,8 @@
 //      (one sentence, then a bullet per criterion, clipped mid-word) reads as that sentence.
 //   2. A criterion's own leading ref is dropped ("AC1 AC1: …" never again).
 //   3. Why a stale ticket waits, and why a design was not redrawn, in a few words.
-//   4. The header is ONE component (`StoryViewHeader`): the currency is said there, never again in the
-//      Story card; the missing items are headed in plain words and their M-codes are never drawn.
+//   4. The header is ONE component (`StoryHeader`); the check's currency is said ONCE, in the state line
+//      (`StoryStateLine`); the missing items are headed in plain words and their M-codes are never drawn.
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/storyHeaderAndSummary.test.ts
 import { readFileSync } from 'node:fs';
@@ -127,15 +127,17 @@ describe('why it waits', () => {
 });
 
 describe('the story view wiring', () => {
-  it('the header is one row for the title, one for the facts; the currency is said once', () => {
-    const cards = src('components/Activity/OpenPrsCards.tsx');
-    expect(cards).toContain('function StoryViewHeader(');
-    expect(cards).toContain('data-testid="story-header"');
-    expect(cards).toContain('<StoryViewHeader');
-    const section = src('components/Activity/TicketStorySection.tsx');
-    expect(section).not.toContain('<CurrencyPill');
-    // The header names the one PR that changed, as the Story card's pill did.
-    expect(cards).toContain('ticketCurrency(state, labelOf)');
+  it('the header is one row of facts and the title; the currency is said once, in the state line', () => {
+    const header = src('components/Ticket/StoryHeader.tsx');
+    expect(header).toContain('data-testid="story-header"');
+    expect(header).toContain('<TicketStatusChip');
+    expect(header).toContain('<TicketAssigneePicker');
+    const line = src('components/Ticket/StoryStateLine.tsx');
+    // The state line names the one PR that changed.
+    expect(line).toContain('ticketCurrency(state, labelOf)');
+    // The long "waiting 2 quiet minutes after …" goes behind an ⓘ.
+    expect(line).toContain('splitAutoCheckWords(');
+    expect(src('components/Ticket/StoryViewBody.tsx')).not.toContain('<CurrencyPill');
   });
 
   it('one changed PR is named in the currency line', () => {

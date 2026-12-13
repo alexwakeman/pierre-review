@@ -1,8 +1,9 @@
 // THE TWO-COLUMN RAIL LAYOUT — one mechanism for every view that reads as CONTENT beside a rail
 // of FACTS AND ACTIONS (docs/FRONTEND.md § The story view → Wide layout, § The AI Review tab → Wide
-// layout). Two hosts today: the story view (Ticket/StoryLayout.tsx, `STORY_RAIL`) and the PR pane's AI
-// Review tab (`REVIEW_RAIL`, ClaudeReviewTab.tsx). Each passes its own config (slots, sections, words);
-// the measuring, the portals, the split around a wide block and the section nav are this file's.
+// layout). ⚠ No view mounts <RailLayout> today: the story view (Ticket/StoryViewBody.tsx) and the AI
+// Review tab lay out their own columns. What is still used from here is the wide-block machinery
+// (<RailWide>, <RailWideLeft>, <RailWideToggle>, <PaneWide>, `onEscapeFirst`), which falls back to a
+// plain block outside a layout.
 //
 // It MEASURES ITS OWN CONTAINER — never the window: This Sprint's tray and the PR drawer are narrow on a
 // wide screen.
@@ -15,9 +16,7 @@
 //            2026-11-03): then the rail STICKS just under the top of its scroll pane (the tab bar sits
 //            above the pane), and a rail taller than the pane scrolls with the page until its end
 //            shows, then holds there. Never a scroll box of its own: that would clip the agent log a
-//            rail piece widens leftwards (RailWideLeft). The rail's pieces render
-//            through <RailPiece slot=…> (a portal, so React context still reaches them). Narrow, the
-//            same piece renders its children in place (`inline`) or nothing (a rail-only extra).
+//            rail piece widens leftwards (RailWideLeft).
 //
 //   WIDE BLOCKS  <RailWide> (a design diagram) stays IN the reading column, scrolling sideways when it is
 //            wider (decided 2026-11-01: a block spanning the rail split it into two sticky segments and
@@ -25,11 +24,7 @@
 //            block's own header) lays it over the rail, to the container's right edge, until
 //            "Collapse" or Escape. The rail is ONE column.
 //
-//   SECTION NAV  every section the nav can reach carries `<sectionAttr>="<id>"`; the nav lists the ones
-//            present (re-read on every measure) and scrolls to them.
-//
-// ⚠ A PIECE NAMES A SLOT OF ITS OWN LAYOUT. A slot the enclosing layout does not have (a story piece
-// inside the review layout) renders as if narrow — in place or nothing — never into a missing portal.
+//   SECTIONS  every section `useScrollToRailSection` can reach carries `<sectionAttr>="<id>"`.
 import {
   createContext,
   useCallback,
@@ -42,7 +37,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { hasActivePopover } from '../lib/activePopover.js';
 import { escapeOwnedByControl } from '../lib/escapeOwner.js';
 import { escapeReachesBlock, openModals, registerExpandedBlock } from '../lib/expandedBlocks.js';
@@ -246,19 +240,6 @@ export function useRailWide(name: string): boolean {
 }
 
 /**
- * A piece of the rail. Wide: rendered into its slot (a portal). Narrow, outside a layout, or a slot this
- * layout does not have: rendered in place when `inline`, else nothing (a rail-only extra).
- */
-export function RailPiece({ slot, inline = false, children }: { slot: string; inline?: boolean; children: ReactNode }): JSX.Element | null {
-  const layout = useRailLayout();
-  if (layout?.wide && layout.config.slots.includes(slot)) {
-    const target = layout.slots[slot];
-    return target != null ? createPortal(children, target) : null;
-  }
-  return inline ? <>{children}</> : null;
-}
-
-/**
  * Escape collapses an expanded block — and ONLY that: taken in the CAPTURE phase and stopped, as every
  * layer above the page does (hooks/useKeyboard.ts), or the app's own Escape also leaves the PR view.
  * The block is registered (lib/expandedBlocks.ts), so a layer holding it (the PR drawer, the story
@@ -442,37 +423,6 @@ export function WideToggleButton({
       {expanded ? <CollapseWideIcon size={14} /> : <ExpandWideIcon size={14} />}
       {expanded ? 'Collapse' : 'Expand'}
     </button>
-  );
-}
-
-/** The rail's "On this page": the sections present, each a link that scrolls to it. */
-export function RailSectionNav(): JSX.Element | null {
-  const layout = useRailLayout();
-  if (layout == null || !layout.wide || layout.sections.length < 2) return null;
-  const { name } = layout.config;
-  const go = (id: string): void => scrollToSection(layout, id);
-  return (
-    <nav aria-label="On this page" data-testid={`${name}-section-nav`}>
-      <p className="mb-1 text-meta text-ui-mute">On this page</p>
-      <ul className="space-y-0.5">
-        {layout.config.sections
-          .filter((s) => layout.sections.includes(s.id))
-          .map((s) => (
-            <li key={s.id}>
-              <a
-                href={`#${name}-${s.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(s.id);
-                }}
-                className="hit -mx-1.5 block rounded-ui px-1.5 py-0.5 text-body text-ui-ink hover:bg-ui-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent"
-              >
-                {s.label}
-              </a>
-            </li>
-          ))}
-      </ul>
-    </nav>
   );
 }
 

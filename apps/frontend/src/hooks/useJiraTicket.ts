@@ -4,9 +4,10 @@ import { api } from '../api/client.js';
 import { TICKET_REVIEW_STATES_KEY } from './useTicketReview.js';
 
 // ONE STORED JIRA TICKET (`GET /api/prs/:id/tracker-ticket?key=`): the row core's tracker worker
-// wrote when the PR was RECEIVED — reading it makes no Jira call. ⚠ CLICK-GATED: the callers
-// enable it only once the reader opens a Story disclosure or a ticket modal, so nothing on a list
-// or a card fetches on mount. Same key as the story panel's reads (ClaudeReviewFollowUp.tsx), so
+// wrote when the PR was RECEIVED — reading it makes no Jira call. ⚠ GATED ON AN OPEN TICKET: the
+// callers enable it only once the reader opens a Story disclosure or a ticket modal, or has the
+// story view open on its Ticket side tab (`StoryAsWritten`), so nothing on a list or a card fetches
+// on mount. Same key as the story panel's reads (ClaudeReviewFollowUp.tsx), so
 // one cache serves both.
 
 export const jiraTicketKey = (prId: number, key: string): readonly unknown[] => ['jira-ticket', prId, key];

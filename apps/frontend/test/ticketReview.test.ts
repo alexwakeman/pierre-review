@@ -274,7 +274,8 @@ describe('the wiring', () => {
     expect(src('hooks/useTicketReview.ts')).not.toMatch(/useStartStoryCheck|pasted/);
     // The menu's pick (or "Claude + Codex", a pair) — never a story.
     expect(tab).toMatch(/\? \{ model: modelPick\.chosen\.model, pair: true \}\s*: \{ model: modelPick\.chosen\.model, provider: modelPick\.chosen\.provider \}/);
-    expect(tab).toMatch(/<TicketCoverageSection /);
+    // The story check on demand (a PR with no Ticket tab, adding tickets); its home is the Ticket tab.
+    expect(tab).toMatch(/<TicketCoverageSection\b/);
   });
 
   it('one start mutation key per ticket; `done` refreshes every member', () => {

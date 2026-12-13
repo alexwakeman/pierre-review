@@ -23,11 +23,11 @@ export const meta: DocMeta = {
 function RunControls(): JSX.Element {
   return (
     <Illustration
-      label="The Run a review controls: a Model menu set to Claude + Codex, then a split button that reads Review only, with a caret that offers Review and post."
-      caption="Run a review: pick the model, then press Review only, or open the caret for Review and post."
+      label="The top of the AI Review tab before any review: No AI review yet, then a Model menu set to Claude + Codex and a split button that reads Review only, with a caret that offers Review and post."
+      caption="The run buttons: pick the model, then press Review only, or open the caret for Review and post."
     >
       <p>
-        <b>Run a review</b>
+        <b>No AI review yet</b>
       </p>
       <Toolbar>
         <Chip>Model: Claude + Codex</Chip>
@@ -81,7 +81,7 @@ export default function Page(): JSX.Element {
           Open the pull request and choose the <Ui>AI Review</Ui> tab.
         </li>
         <li>
-          In <Ui>Run a review</Ui>, open the <Ui>Model</Ui> menu and pick who reviews. The menu lists each signed-in
+          At the top right of the tab, open the <Ui>Model</Ui> menu and pick who reviews. The menu lists each signed-in
           provider's models, most thorough first, for example <Ui>Claude Opus 5.5 (most thorough)</Ui>. With both
           Claude and Codex signed in, <Ui>Claude + Codex</Ui> is last in the list and is the default.
         </li>
@@ -121,12 +121,17 @@ export default function Page(): JSX.Element {
 
       <H2 id="read-the-findings">Read the findings</H2>
       <p>
-        The finished review opens with its verdict, a fact line (the commit it read, for example{' '}
-        <Ui>On latest commit · abc1234</Ui>, the model and the effort) and the summary. The findings follow, most
-        serious first. Each finding names its file and line, says what is wrong and why, and may carry a suggested
-        change.
+        The finished review opens with its verdict and what is left, for example{' '}
+        <Ui>1 blocker, 2 to fix, 3 for you to decide</Ui>, then the review's summary and one line of facts: the
+        commit it read, the model and the effort. Under it, every finding is a row in one list, in four groups:{' '}
+        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Your call</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
+        threads, SonarCloud issues and failing checks. See{' '}
+        <DocLink to="pull-request/ai-review-tab#the-list">The list and the open item</DocLink>.
       </p>
-      <p>On each finding you can:</p>
+      <p>
+        Pick a row to open it beside the list. The open finding names its file and line, says what is wrong and why,
+        shows the code, and may carry a suggested change. Under it you can:
+      </p>
       <ul>
         <li>
           <Ui>Reword</Ui> it. Your wording is what posts; the reviewer's stays beside it. After a reword the button
@@ -136,10 +141,10 @@ export default function Page(): JSX.Element {
           <Ui>Ignore</Ui> it, so it is left out of the review you post and out of AI Fix.
         </li>
         <li>
-          <Ui>Copy</Ui> it as Markdown, or use <Ui>Copy all</Ui> for every finding you kept.
+          <Ui>Copy</Ui> it as Markdown. <Ui>Copy all</Ui>, under the list, copies every finding you kept.
         </li>
         <li>
-          <Ui>Send to chat</Ui> to ask about it in the <Ui>Review chat</Ui>. See{' '}
+          Ask about it in the <Ui>Review chat</Ui> under it. See{' '}
           <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
         </li>
         <li>
@@ -147,22 +152,25 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           Post it alone with <Ui>Post as comment</Ui> (on its line) or <Ui>Post as PR comment</Ui> (when it has no
-          line). Once posted, the finding shows <Ui>Posted</Ui> with a link, and it cannot be posted twice.
+          line). Once posted, the finding links to it on GitHub, and it cannot be posted twice.
         </li>
       </ul>
       <p>
-        On a pull request that was reviewed before, the earlier findings are in the same <Ui>Findings</Ui> list:
-        still open ones under <Ui>Open</Ui>, the rest under <Ui>Resolved or addressed</Ui>, each with one line on
-        how it was dealt with. See{' '}
-        <DocLink to="ai-review/follow-ups">Follow-up reviews</DocLink>.
+        On a pull request that was reviewed before, the earlier findings are rows in the same list: still open ones
+        in their group, marked <Ui>Still open</Ui> or <Ui>Partly done</Ui>, the rest under <Ui>Done</Ui>, each with
+        one line on how it was dealt with. See <DocLink to="ai-review/follow-ups">Follow-up reviews</DocLink>.
       </p>
 
       <H2 id="post-your-review">Post your review</H2>
       <p>
-        <Ui>Post to GitHub</Ui> sends one review: your summary as its top comment, with the verdict you pick, and
-        every finding you have not ignored or already posted, each on its line.
+        <Ui>Post…</Ui>, beside the run buttons, opens <Ui>Post to GitHub</Ui>. It sends one review: your summary as
+        its top comment, with the verdict you pick, and every finding you have not ignored or already posted, each on
+        its line.
       </p>
       <Steps>
+        <li>
+          Press <Ui>Post…</Ui>.
+        </li>
         <li>
           Edit the summary box. After a <Ui>Review only</Ui> run it is filled with the reviewer's summary. It takes
           Markdown, and <Ui>@</Ui> mentions a teammate. <Ui>Save draft</Ui> keeps it without posting.
@@ -182,8 +190,8 @@ export default function Page(): JSX.Element {
 
       <H2 id="run-it-again">Run it again</H2>
       <p>
-        After new commits, the header says how far behind the review is (for example <Ui>2 newer commits</Ui>) and
-        the Run button becomes the main action again, labelled <Ui>Re-review only</Ui> or{' '}
+        After new commits, the facts line says how far behind the review is (for example <Ui>2 newer commits</Ui>) and
+        the run button becomes the main action again, labelled <Ui>Re-review only</Ui> or{' '}
         <Ui>Re-review and post</Ui>. A re-review follows up the earlier findings rather than starting over.
       </p>
       <p>
@@ -192,9 +200,10 @@ export default function Page(): JSX.Element {
       </p>
       <H3>Earlier reviews</H3>
       <p>
-        <Ui>Reviews on this PR</Ui> lists every review: yours, automatic ones and your teammates' posted reviews, with
-        the verdict, date and commit of each. Pick one to read it. Only the latest review can be edited and posted;
-        an earlier one is shown as <Ui>An earlier review · read-only</Ui>.
+        The review switcher in the facts line (<Ui>Review 2 of 2</Ui>) opens <Ui>Reviews on this PR</Ui>: every
+        review, yours, automatic ones and your teammates' posted reviews, with the verdict, date and commit of each.
+        Pick one to read it. Only the latest review can be edited and posted; an earlier one is read-only, and{' '}
+        <Ui>Back to now</Ui> returns to the latest.
       </p>
 
       <H2 id="effort">Effort</H2>

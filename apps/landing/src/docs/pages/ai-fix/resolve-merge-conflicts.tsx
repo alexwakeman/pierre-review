@@ -42,7 +42,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="when-it-is-offered">When it is offered</H2>
       <p>
-        The first item under <Ui>What to fix</Ui> reads <Ui>Resolve merge conflicts with</Ui> and the base branch, for
+        The first item under <Ui>Choose what to fix</Ui> reads <Ui>Resolve merge conflicts with</Ui> and the base branch, for
         example <b>main</b>. It is there, and ticked, when:
       </p>
       <ul>

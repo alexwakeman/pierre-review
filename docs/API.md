@@ -326,9 +326,10 @@ on read; the stored `changedFiles` never leave the server. Additive and optional
 It rides every read that returns a `TicketReview` (`GET /api/ticket-reviews/:id`, `GET
 /api/prs/:id/ticket-reviews`). Card availability is NOT part of the currency fingerprint.
 
-**The criteria map reads the same wire.** The story view's "How the code meets each criterion" is a pure
-SPA fold (shared `criteriaMap`, `criteria-map.ts`) over the run's `assessment.criteria` and each
-member's `card` — no route of its own, nothing fetched.
+**The criteria map reads the same wire.** In the story view each row of the Acceptance criteria ledger
+opens to show how the code meets that criterion: a pure SPA fold (shared `criteriaMap`,
+`criteria-map.ts`) over the run's `assessment.criteria` and each member's `card` — no route of its own,
+nothing fetched.
 
 **Currency** is server-computed (`deriveTicketReviewState`): the latest SUCCEEDED run's
 `fingerprint` = sha256(`TICKET_REVIEW_VERSION` | story hash | sorted `prId:headSha:state`)

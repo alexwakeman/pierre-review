@@ -3,9 +3,9 @@
 //      older comment opens the list in full.
 //   2. "New since the check" marks only comments written after the latest check, and only when the
 //      check's state says it missed some.
-//   3. The ONE body: the Story section mounts `StoryComments` from the story view's stored read
-//      (`useTicketStory`, never a request of its own), and both "As written in …" disclosures leave
-//      their copy out — the comments are shown once. A Story check block's disclosure keeps its own.
+//   3. The ONE body: the side column's Ticket tab mounts `StoryComments` from the story view's stored
+//      read (`useTicketStory`, never a request of its own), and "As written in …" leaves its copy out —
+//      the comments are shown once.
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/storyComments.test.ts
 import { readFileSync } from 'node:fs';
@@ -54,19 +54,18 @@ describe('"New since the check"', () => {
 });
 
 describe('shown once, from the story read', () => {
-  const section = src('components/Activity/TicketStorySection.tsx');
-  it('the Story section mounts StoryComments from useTicketStory', () => {
-    expect(section).toMatch(/<StoryComments comments=\{comments\} newIds=\{newIds\} \/>/);
-    expect(section).toMatch(/const comments = storyQ\.data\?\.comments;/);
+  const body = src('components/Ticket/StoryViewBody.tsx');
+  it('the side column mounts StoryComments from useTicketStory', () => {
+    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/<StoryComments comments=\{comments\} newIds=\{newIds\} \/>/);
+    expect(body).toMatch(/const comments = storyQ\.data\?\.comments;/);
     // The read is the story view's own key, with no "reviewed → null" gate that would drop the comments.
-    expect(section).toMatch(/useTicketStory\(workspaceId, ticket\.ident\)/);
+    expect(body).toMatch(/useTicketStory\(workspaceId, ident\)/);
   });
-  it('both "As written in …" disclosures leave their copy out; the Story check keeps its own', () => {
-    const disclosures = section.match(/<StoryDisclosure[\s\S]*?\/>/g) ?? [];
-    expect(disclosures.length).toBe(2);
-    for (const d of disclosures) expect(d).toContain('withComments={false}');
-    expect(src('components/TicketStory.tsx')).toMatch(/withComments && <TicketComments comments=\{data\.comments\} \/>/);
-    expect(src('components/TicketStory.tsx')).toMatch(/withComments = true/);
+  it('"As written in …" leaves its copy out', () => {
+    const story = src('components/TicketStory.tsx');
+    const asWritten = story.slice(story.indexOf('export function StoryAsWritten'));
+    expect(asWritten).toContain('withComments={false}');
+    expect(story).toMatch(/withComments && <TicketComments comments=\{data\.comments\} \/>/);
   });
   it('a citation reaches the open list (the shared listener), and nothing fetches', () => {
     const comments = src('components/TicketComments.tsx');

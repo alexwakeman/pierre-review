@@ -37,8 +37,8 @@ import { useRegisterCommands, type Command } from '../ui/commands.js';
 // § Build end to end: the tab opens AND starts — the plan approved automatically, the review loop, then the
 // Jira ticket updated and commented on) (shared `storyBuildOffered`, the ONE gate), "Open build · <mark>"
 // once a session is open. (The reference documents are no longer a choice: every session gets them when
-// the library has one, and the agent decides whether they help.) It sits first in the story's action group (TicketStorySection `StoryActions`: the rail's
-// actions in the two-column layout, the Story heading row otherwise), in EVERY story view — This
+// the library has one, and the agent decides whether they help.) It is the story's action (`story-actions`,
+// beside the pull request list's heading, Ticket/StoryViewBody.tsx), in EVERY story view — This
 // Sprint's tray, the story tab and the PR view's Story tab — and registers the same action in ⌘K.
 // Opens the build tab through `useOpenStoryBuild` (the one opener); only "Build end to end" starts, through
 // the tab's own start (`requestEndToEndStart`). Hidden, never disabled, unless `me.ai.enabled`.

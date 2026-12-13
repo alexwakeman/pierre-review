@@ -215,27 +215,26 @@ describe('the consolidated review (one view)', () => {
           review: r, editable: true, prUrl: 'https://github.com/acme/api/pull/5', repoFullName: 'acme/api', prHeadSha: 'abcdef1234',
           postingFindingId: null, postErrorFindingId: null, postErrorMessage: null, changedPaths: new Set<string>(),
           onToggleFinding: () => {}, onRewordFinding: async () => {}, onPostFinding: async () => {},
-          storyCheck: () => null, ciCheck: null,
         }),
       ),
     );
 
-  it('one "Summary" header (no run name, no "reviewed … ago"), one summary, ONE findings list with a quiet source label on each', () => {
+  it('the verdict band leads (no run name, no "reviewed … ago"), one summary, ONE queue with a row per finding; the open item keeps its quiet source label', () => {
     const html = render(review());
-    expect(html).toContain('>Summary</h3>');
+    expect(html).toContain('data-testid="review-verdict-band"');
+    expect(html).toContain('data-verdict="REQUEST_CHANGES"');
     expect(html).not.toContain('Claude + Codex review');
     expect(html).not.toMatch(/reviewed .* ago/);
-    // Both models are behind the header's ⓘ, never on the page.
-    expect(html).not.toContain('Claude Opus 5.5 + Codex · GPT-6.1 Sol');
     expect(html.match(/The lookup can crash\./g)?.length).toBe(1);
-    expect(html.match(/data-finding-source="/g)?.length).toBe(3);
+    // One queue (never a grouped view per half): a row per finding, grouped by what the reader does.
+    expect(html.match(/id="review-queue-finding-/g)?.length).toBe(3);
+    expect(html).toContain('1 blocker, 1 to fix, 1 for you to decide');
+    // The open item is the first open row: the blocker, with its source chip.
+    expect(html.match(/id="claude-finding-/g)?.length).toBe(1);
     expect(html).toMatch(/data-finding-source="both"[^>]*>Claude \+ Codex</);
-    expect(html).toMatch(/data-finding-source="claude"[^>]*>Claude</);
-    expect(html).toMatch(/data-finding-source="codex"[^>]*>Codex</);
     // The source label is the same neutral 11px chip as the lens: no colour per provider.
     expect(html).toMatch(/class="rounded-ui bg-ui-raise px-1\.5 py-0\.5 text-meta text-ui-mute" data-finding-source/);
-    // One list (never a grouped view per half), and the consolidation is not narrated.
-    expect(html.match(/id="claude-finding-/g)?.length).toBe(3);
+    // The consolidation is not narrated.
     expect(html).not.toMatch(/consolidat|merged by/i);
     expect(html).not.toContain('data-pair-failed-half');
   });
@@ -276,7 +275,7 @@ describe('the consolidated review (one view)', () => {
             review: review({ pair: null, findings: [posted] }), editable: true, prUrl: 'https://github.com/acme/api/pull/5', repoFullName: 'acme/api',
             prHeadSha: 'abcdef1234', postingFindingId: null, postErrorFindingId: null, postErrorMessage: null, changedPaths: new Set<string>(),
             onToggleFinding: () => {}, onRewordFinding: async () => {}, onPostFinding: async () => {},
-            storyCheck: () => null, ciCheck: null, ownPr,
+            ownPr,
           }),
         ),
       );
@@ -288,6 +287,6 @@ describe('the consolidated review (one view)', () => {
     const html = render(review({ pair: null, findings: [{ ...finding(1, 11, undefined, 'nit', 'Rename x') }] }));
     expect(html).not.toContain('data-finding-source');
     expect(html).not.toContain('Codex&#x27;s review');
-    expect(html).toContain('>Summary</h3>');
+    expect(html).toContain('data-testid="review-verdict-band"');
   });
 });

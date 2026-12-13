@@ -68,27 +68,97 @@ export const FINDINGS = {
     head: 'Handbook §4.2.',
     text: 'amount is a float; money is whole pence.',
   },
-  /** The AI Review tab's open findings. `by` is who raised it, as every row names it. */
-  review: [
-    { sev: 'Major', tone: 'red', code: 'RefundPolicy.allows()', text: 'never reads paid_at.', by: 'You and Priya' },
-    { sev: 'Minor', tone: 'amber', code: null, text: 'Retried refund sends a second email.', by: 'You' },
-    { sev: 'Nit', tone: 'grey', code: 'policy.py', text: 'Unused import in', by: 'You' },
-  ] as { sev: string; tone: Tone; code: string | null; text: string; by: string }[],
-  /** Closed findings, under "Resolved or addressed (n)", each saying why (lib/teamReview.ts closedReason)
-   *  and, where the latest review judged it, how in one line (the app's EarlierFindingNote). */
-  closed: [
-    {
-      sev: 'Major',
-      tone: 'red',
-      text: 'A partial refund closes the order.',
-      by: 'You',
-      reason: 'Priya’s review found it addressed · 3 Nov',
-      how: 'The order now stays open until the full amount is refunded.',
-    },
-    { sev: 'Minor', tone: 'amber', text: 'Refund amount is not logged.', by: 'Priya', reason: 'Resolved on GitHub', how: null },
-  ] as { sev: string; tone: Tone; text: string; by: string; reason: string; how: string | null }[],
   docs: { source: 'Payments handbook', section: '§4.2', text: 'money in whole pence' },
 } as const;
+
+// ---- the AI Review tab (ClaudeReviewTab.tsx, ClaudeReviewBand.tsx, ClaudeReviewQueue.tsx) ----------
+
+/** The queue's four groups, named for what the reader does (lib/reviewQueue.ts QUEUE_GROUP_LABEL). */
+export type QueueGroup = 'blocker' | 'to_fix' | 'your_call' | 'done';
+export const QUEUE_GROUPS: { id: QueueGroup; label: string }[] = [
+  { id: 'blocker', label: 'Blocker' },
+  { id: 'to_fix', label: 'To fix' },
+  { id: 'your_call', label: 'Your call' },
+  { id: 'done', label: 'Done' },
+];
+
+export type QueueItem = {
+  id: string;
+  group: QueueGroup;
+  /** The row's title, and the open item's. */
+  title: string;
+  /** Who raised it, as every row names it. */
+  who: string;
+  /** The open item's kind line ("AI finding · Blocker"). */
+  kind: string;
+  file: string | null;
+  text: string;
+  /** An exception mark, only when one applies ("Still open", "Partly done", "Not posted", "Needs a reply"). */
+  mark?: string;
+  /** Done only: why it is done (lib/teamReview.ts closedReason) and, where the latest review judged it, how. */
+  reason?: string;
+};
+
+export const REVIEW_TAB = {
+  verdict: 'Request changes',
+  /** The review's own summary, as written. */
+  summary: 'RefundPolicy still lets a refund through after 30 days, and a retried refund sends a second email.',
+  followUp: 'Last review’s 2 comments: 2 addressed.',
+  /** The quiet meta row: the review switcher, the commit, the posted state (said once), the ticket, Design. */
+  meta: { switcher: 'Review 2 of 2', sha: 'a41c9e2', posted: 'Posted automatically · 2 hours ago', ticket: 'Ticket PAY-142: 2 of 4 met', design: 'Design' },
+  buttons: { rereview: 'Re-review', post: 'Post…', fix: 'Fix from this review' },
+  filters: ['All', 'AI findings', 'Reviewer threads'],
+  items: [
+    {
+      id: 'paid',
+      group: 'blocker',
+      title: 'RefundPolicy.allows() never reads paid_at',
+      who: 'You and Priya',
+      kind: 'AI finding · Blocker',
+      file: 'refunds/policy.py:3',
+      text: 'A refund older than 30 days still goes through: allows() checks only the order status.',
+    },
+    {
+      id: 'email',
+      group: 'to_fix',
+      title: 'Retried refund sends a second email',
+      who: 'You',
+      kind: 'AI finding · Warning',
+      file: 'refunds/email.py:18',
+      text: 'The retry path calls send_refund_email() again, so the customer gets two.',
+      mark: 'Still open',
+    },
+    {
+      id: 'import',
+      group: 'your_call',
+      title: 'Unused import in policy.py',
+      who: 'You',
+      kind: 'AI finding · Nit',
+      file: 'refunds/policy.py:1',
+      text: '`decimal` is imported and never used.',
+    },
+    {
+      id: 'closes',
+      group: 'done',
+      title: 'A partial refund closes the order',
+      who: 'You',
+      kind: 'AI finding · Blocker',
+      file: null,
+      text: 'The order now stays open until the full amount is refunded.',
+      reason: 'Priya’s review found it addressed · 3 Nov',
+    },
+    {
+      id: 'logged',
+      group: 'done',
+      title: 'Refund amount is not logged',
+      who: 'Priya',
+      kind: 'Reviewer thread',
+      file: null,
+      text: 'Log the amount with the refund id.',
+      reason: 'Resolved on GitHub',
+    },
+  ] as QueueItem[],
+};
 
 // ---- the Pending board ------------------------------------------------------
 
@@ -222,22 +292,42 @@ export const PR_VIEW = {
 
 // ---- fix ------------------------------------------------------------------
 
-/** AI Fix: the findings it offers (two ticked, as "Fix 2 items" picks them), then its change. */
+/**
+ * AI Fix (AiFixTab.tsx, AiFix/FixPicker.tsx, AiFix/FixLedger.tsx, lib/aiFixView.ts): the step bar, the
+ * picker's sections and rows (two ticked, as the server's defaults pick them), then the finished ledger.
+ */
 export const FIX = {
+  /** The step bar that heads the tab in every state (lib/aiFixView.ts). */
+  steps: ['Choose', 'Plan', 'Fix', 'Check', 'Push'],
+  /** The picker's presets (lib/reviewQueue.ts PICKER_PRESET_LABEL). */
+  presets: { all: 'All', blockerAndToFix: 'Blocker and To fix', none: 'None' },
+  choose: 'Choose what to fix',
   items: [
-    { id: 'c3', sev: 'Major', tone: 'red', text: 'Criterion 3 not met: refunds older than 30 days still go through.', on: true },
-    { id: 'paid', sev: 'Major', tone: 'red', text: 'RefundPolicy.allows() never reads paid_at.', on: true },
-    { id: 'email', sev: 'Minor', tone: 'amber', text: 'Retried refund sends a second email.', on: false },
-  ] as { id: string; sev: string; tone: Tone; text: string; on: boolean }[],
+    // In the app's section order; a ticket gap shows its own ref (the others are numbered at Start).
+    { id: 'paid', ref: null, section: 'Claude’s findings', group: 'blocker', text: 'RefundPolicy.allows() never reads paid_at', on: true },
+    { id: 'email', ref: null, section: 'Claude’s findings', group: 'to_fix', text: 'Retried refund sends a second email', on: false },
+    { id: 'c3', ref: 'S1-AC3', section: 'Ticket gaps', group: 'to_fix', text: 'No refunds after 30 days', on: true },
+  ] as { id: string; ref: string | null; section: string; group: QueueGroup; text: string; on: boolean }[],
+  /** The bar pinned under the list. */
+  fits: 'all fit in one fix',
+  planFirst: 'Plan first',
   start: 'Start fix',
   // "Push when done" (ticked by default, as in the app): a clean fix on your own PR is pushed with no press.
   pushWhenDone: 'Push when done',
   busy: 'Setting up the sandbox…',
-  ready: 'Ready to push',
-  // The session's rows after the build turn (the agent runs the checks in the sandbox itself).
+  /** The finished view's ledger groups (lib/aiFixView.ts). */
+  fixed: 'Fixed',
+  // The work: what the agent did (the full terminal sits behind "Open the log").
   session: ['⏺ Read(refunds/policy.py)', '⏺ Edit(refunds/policy.py)', '⏺ Bash(pytest tests/refunds)', '  ⎿  42 passed'],
   said: 'Fixed both items. Only payments is pushed, to the PR branch.',
+  checks: 'Tests: 42 pass',
+  openLog: 'Open the log',
+  commitLabel: 'Commit message',
+  commit: 'fix(refunds): refuse refunds after 30 days',
+  sendTo: 'Send to',
+  prBranch: 'The PR’s branch',
   discard: 'Discard',
+  newFix: 'New fix',
   push: 'Push',
   pushing: 'Pushing…',
   pushedTo: 'Pushed to',

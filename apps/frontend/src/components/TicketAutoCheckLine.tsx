@@ -3,9 +3,10 @@ import type { TicketAutoCheck } from '@pierre-review/shared';
 import { ticketAutoCheckWords } from '../lib/ticketReview.js';
 
 // THE AUTOMATIC STORY CHECK, ONE LINE — when it starts or why it will not. Shown by the PR pane's AI
-// Review tab (TicketCoverage.tsx) and the Ticket / story view (Activity/OpenPrsCards.tsx), from the
-// server's `autoCheck` (the sweeper's own rule). It never fetches: the countdown ticks locally, once
-// a second only while a start time is less than an hour away; the pane's poll refreshes the state.
+// Review tab (TicketCoverage.tsx; the story view's state line words it through the same formatter),
+// from the server's `autoCheck` (the sweeper's own rule). It never fetches: the countdown ticks
+// locally, once a second only while a start time is less than an hour away; the pane's poll refreshes
+// the state.
 
 const TICK_MS = 1000;
 const TICK_WITHIN_MS = 60 * 60 * 1000;

@@ -48,7 +48,7 @@ export default function Page(): JSX.Element {
         ]}
       />
       <p>
-        The story check&rsquo;s ticket block says where the criteria came from, for example &ldquo;Criteria from:
+        The ticket&rsquo;s text, in the story view&rsquo;s <Ui>Ticket</Ui> tab, says where the criteria came from, for example &ldquo;Criteria from:
         Acceptance Criteria · Change in Settings&rdquo;. On Jira, choose the field in{' '}
         <DocLink to="integrations/jira#choose-the-ticket-fields">Settings → Integrations → Ticket fields</DocLink>. A
         change applies at once to every stored ticket of that type.
@@ -69,7 +69,7 @@ export default function Page(): JSX.Element {
       <H2 id="what-each-status-means">What each status means</H2>
       <Illustration
         label="The six criterion statuses as chips, each with a one-line example"
-        caption="Criterion statuses, as the story check shows them."
+        caption="Criterion statuses, as the story check shows them. In the story view each also has its own mark: a tick, a half circle, a cross, a question mark or a ring."
       >
         <FindingRow chip="Met" tone="green">
           The code does it, in a pull request the check names.
@@ -113,7 +113,8 @@ export default function Page(): JSX.Element {
         <li>
           <Ui>Can&rsquo;t tell from the code</Ui>: the code cannot answer it (a wording decision, a visual detail), or
           one of the pull requests could not be read. Ensemble never turns &ldquo;could not look&rdquo; into &ldquo;not
-          met&rdquo;.
+          met&rdquo;. In the story view the row reads <Ui>Can&rsquo;t tell</Ui> and offers <Ui>Ask how to test</Ui>,
+          which puts that question to the story&rsquo;s chat.
         </li>
         <li>
           <Ui>Not checked</Ui>: no check has run since the criterion appeared.

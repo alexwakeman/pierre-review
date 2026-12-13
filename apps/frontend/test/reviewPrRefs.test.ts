@@ -137,17 +137,18 @@ describe('the Review tab wiring', () => {
 
   it('wraps the tab in ONE provider and renders the summary and findings as linked markdown', () => {
     expect(tab.match(/<ReviewTabPrRefs /g)).toHaveLength(1);
-    expect(tab).toContain('<Markdown prRefs>{review.summary}</Markdown>');
+    // The summary is the band's (ClaudeReviewBand `ClampedSummary`), the shown review's own text.
+    expect(src('components/ClaudeReviewBand.tsx')).toContain('<Markdown prRefs>{text}</Markdown>');
+    expect(tab).toMatch(/: review\.summary\}/);
     expect(tab).toContain('<Markdown prRefs>{finding.body}</Markdown>');
   });
 
-  it('puts Review chat directly under Story check', () => {
-    const story = tab.indexOf('{storyCheck({');
+  it('docks Review chat under the open item of the queue', () => {
     const chat = tab.indexOf('<ReviewChatSection');
-    const findings = tab.indexOf('title="Findings"');
-    expect(findings).toBeGreaterThan(0);
-    expect(story).toBeGreaterThan(findings);
-    expect(chat).toBeGreaterThan(story);
+    const queue = tab.indexOf('<ReviewQueueView');
+    expect(queue).toBeGreaterThan(0);
+    expect(chat).toBeGreaterThan(queue);
+    expect(src('components/ClaudeReviewQueue.tsx')).toMatch(/\{chat != null && chat\(selected\?\.chat \?\? null\)\}/);
   });
 
   it('opens the review chat by default', () => {
@@ -157,7 +158,7 @@ describe('the Review tab wiring', () => {
   });
 
   it('renders the ticket summary as markdown and draws Story check with the shared type scale', () => {
-    // The result pieces are shared by the pane and the Open PRs stack (TicketReviewParts.tsx).
+    // The result pieces are shared by the pane and the story view (TicketReviewParts.tsx).
     const tc = src('components/TicketReviewParts.tsx');
     // Only the summary's leading prose (shared storySummaryProse), as markdown.
     expect(tc).toContain('storySummaryProse(a?.summary)');
@@ -168,7 +169,7 @@ describe('the Review tab wiring', () => {
     for (const f of [
       'components/TicketCoverage.tsx',
       'components/TicketReviewParts.tsx',
-      'components/Activity/TicketStorySection.tsx',
+      'components/Ticket/StoryLedger.tsx',
       'components/ClaudeReviewThreads.tsx',
       'components/ClaudeReviewCiFailures.tsx',
       'components/ClaudeReviewFollowUp.tsx',

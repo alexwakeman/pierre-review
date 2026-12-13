@@ -4,9 +4,8 @@
 //      the story view's (no count line, no "What this PR adds" in the pane). An item that names no
 //      owner stays postable (it is this PR's).
 //   2. SLIM OR FULL: only where the story view can hold the whole story.
-//   3. WIRING: the Story section is the story view's alone (the board never mounts it), always open,
-//      its heading carrying the two run buttons; no Post buttons there; "See the whole story" opens
-//      the story view tab.
+//   3. WIRING: the story is the story view's alone (the board never mounts it); each run button sits
+//      beside what it acts on; no Post buttons there; "See the whole story" opens the story view tab.
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/ticketShare.test.ts
 import { describe, expect, it } from 'vitest';
@@ -138,60 +137,47 @@ describe('slimStoryCheck', () => {
 describe('the wiring', () => {
   const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
-  it('the Story section is always open and reads the run by the states’ latestRunId', () => {
-    const panel = src('components/Activity/TicketStorySection.tsx');
-    // No disclosure: a plain heading, no open/onToggle props.
-    expect(panel).not.toMatch(/onToggle|ChevronIcon|open: boolean/);
-    expect(panel).toMatch(/>\s*Ticket\s*<\/h4>/);
-    expect(panel).toMatch(/<ReviewSummary\s+runId=\{summary\.runId\}/);
-    expect(panel.match(/useTicketReviewById\(/g)).toHaveLength(1);
-    // The docs check's notes ride along (empty unless written against this same list).
-    // …and the story's design sits right under the criteria (both summaries).
-    expect(panel).toMatch(/<TicketResults review=\{review\} viewedPrId=\{null\} docsItems=\{docsNotes\.items\} afterCriteria=\{afterCriteria\} \/>/);
-    // …the criteria map first, then the design.
-    expect(panel).toMatch(/const afterCriteria = \(\s*<>\s*<CriteriaMapSection review=\{review\} \/>\s*\{design\}/);
-    expect(panel).toMatch(/<BriefSummary brief=\{summary\.brief\} docsItems=\{briefNotes\.items\} afterCriteria=\{designNode\} \/>/);
-    expect(panel.match(/<StoryDesignSection\s/g)).toHaveLength(1);
-    // No Post anywhere in the stack, and no dependency or reference cards.
-    expect(panel).not.toMatch(/usePostStoryGaps|StoryGapsPost|references|Other tickets/);
-    // The per-stack request never sits on the cards list itself, and the board never mounts the
-    // section (every read in it starts on mount): only the story view's single stack does.
+  it('the story view reads the run by the states’ latestRunId, once; the board never reads it', () => {
+    const body = src('components/Ticket/StoryViewBody.tsx');
+    expect(body.match(/useTicketReviewById\(/g)).toHaveLength(1);
+    expect(body).toMatch(/useTicketReviewById\(summary\.kind === 'review' \? summary\.runId : null\)/);
+    // No Post anywhere in the story view, and no dependency or reference cards.
+    for (const f of ['StoryViewBody', 'StoryLedger', 'StoryPrList', 'StorySidePanel']) {
+      expect(src(`components/Ticket/${f}.tsx`)).not.toMatch(/usePostStoryGaps|StoryGapsPost|Other tickets/);
+    }
+    // The per-stack request never sits on the cards list, and the board never mounts the story (every
+    // read in it starts on mount).
     const cards = src('components/Activity/OpenPrsCards.tsx');
-    expect(cards).not.toMatch(/useTicketReviewById|useTicketReviews\(/);
-    expect(cards).toMatch(/\{single && t\?\.ident != null && \(\s*<TicketStorySection\s/);
-    expect(cards.match(/<TicketStorySection\s/g)).toHaveLength(1);
+    expect(cards).not.toMatch(/useTicketReviewById|useTicketReviews\(|<StoryViewBody\b/);
   });
 
-  // The CARD stack (the story view's one stack, Merged so far) never collapses. The redesigned Open
+  // The CARD stack (Merged so far) never collapses. The redesigned Open
   // PRs board draws its ticket GROUPS in OpenPrsRows.tsx, and those fold per session (test/openPrsRows.test.ts).
   it('a card stack never collapses, and its key + title are ONE button to the story view', () => {
     const cards = src('components/Activity/OpenPrsCards.tsx');
     expect(cards).not.toMatch(/data-stack-toggle|toggleCollapsed|collapsed\.includes|hidden=\{collapsed\}/);
     const header = cards.slice(cards.indexOf('function TicketStack('), cards.indexOf('function MergedPanel('));
     expect(header).toMatch(
-      /!single && t\.ident != null \? \([\s\S]*?<TicketKeyButton[\s\S]*?\{t\.key\}[\s\S]*?\{t\.title\}[\s\S]*?<\/TicketKeyButton>/,
+      /t\.ident != null \? \([\s\S]*?<TicketKeyButton[\s\S]*?\{t\.key\}[\s\S]*?\{t\.title\}[\s\S]*?<\/TicketKeyButton>/,
     );
     expect(header).not.toMatch(/onHeaderClick|cursor-pointer/);
     const store = src('store/openPrsView.ts');
     expect(store).not.toMatch(/collapsed|COLLAPSED_KEY/);
   });
 
-  it('the Story heading carries both run buttons; the blocks share their mutations and carry none', () => {
-    const panel = src('components/Activity/TicketStorySection.tsx');
-    expect(panel).toMatch(/<StoryDocsButton q=\{docs\.q\} start=\{docs\.start\} starting=\{docs\.starting\} \/>/);
-    expect(panel).toMatch(/<StoryDesignButton design=\{design\} \/>/);
-    expect(panel).toMatch(/<StoryDesignSection design=\{design\} \/>/);
-    // ONE start mutation each, owned by the section.
-    expect(panel.match(/useStartStoryDocsAlignment\(/g)).toHaveLength(1);
-    expect(panel.match(/useStoryDesign\(/g)).toHaveLength(1);
+  it('each run button sits beside what it acts on; the view owns one mutation each', () => {
+    const body = src('components/Ticket/StoryViewBody.tsx');
+    // Check against docs: the docs block's heading. Draw / Redraw design: the Design tab.
+    expect(body).toMatch(/action=\{<StoryDocsButton q=\{docsQ\} start=\{docsStart\} starting=\{docsStarting\} \/>\}/);
+    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/<StoryDesignButton design=\{design\} \/>/);
+    // ONE start mutation each, owned by the view.
+    expect(body.match(/useStartStoryDocsAlignment\(/g)).toHaveLength(1);
+    expect(body.match(/useStoryDesign\(/g)).toHaveLength(1);
     const design = src('components/Activity/StoryDesignSection.tsx');
     expect(design.match(/useRedrawStoryDiagram\(/g)).toHaveLength(1);
     expect(design).toContain("'Redraw design'");
     expect(design).toContain("'Draw design'");
     expect(design).toMatch(/data\.memberCount < 2\) return null/);
-    // The block draws no button of its own.
-    const block = design.slice(design.indexOf('export function StoryDesignSection'));
-    expect(block).not.toMatch(/<button/);
     const docs = src('components/Activity/StoryDocsAlignment.tsx');
     const docsBlock = docs.slice(docs.indexOf('export function StoryDocsAlignmentBlock'), docs.indexOf('function StoryDocsResultView'));
     expect(docsBlock).not.toMatch(/<button|AiRunGate/);
@@ -212,8 +198,7 @@ describe('the wiring', () => {
   });
 
   it('"What each PR adds" rides the loaded review in the story view; the AI Review tab shows none', () => {
-    const panel = src('components/Activity/TicketStorySection.tsx');
-    expect(panel).toMatch(/<MemberCards members=\{members\} \/>/);
+    expect(src('components/Ticket/StoryViewBody.tsx')).toMatch(/<MemberCards members=\{review\.members\} \/>/);
     const cov = src('components/TicketCoverage.tsx');
     expect(cov).not.toMatch(/PrCardDisclosure|prCardOf/);
     const parts = src('components/TicketReviewParts.tsx');

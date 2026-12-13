@@ -1,22 +1,23 @@
-// CHECK A STORY AGAINST THE DOCS — the Story section's docs block (TicketStorySection.tsx; docs/FRONTEND.md
+// CHECK A STORY AGAINST THE DOCS — the story view's docs block (Ticket/StoryViewBody.tsx; docs/FRONTEND.md
 // § The story view). CORE, free, LOCAL ONLY (`me.ai.enabled`), and only on a CLICK: Claude Sonnet reads the
 // workspace's reference library — all of it when it is short, else the sections Claude Haiku picks — and says where the story matches them and where it does not.
 //
 //   StoryDocsButton           "Check against docs" / "Check docs again" / "Check again anyway" (after a
-//                             click the server answered `reused`: the forced re-run) — one of the STORY'S
-//                             ACTIONS, in the Story section's heading row (TicketStorySection.tsx), not in the block
+//                             click the server answered `reused`: the forced re-run) — in the block's own
+//                             heading (its `action`, Ticket/StoryViewBody.tsx)
 //   StoryDocsAlignmentBlock   the heading, the ⓘ, progress, failure, refusal, "Nothing has changed since
 //                             this check." (a click the server answered `reused`), and the whole-story
 //                             result: verdict, 2-3 sentences, actionable bullets, points on other parts
 //                             of the story, and — when the notes cannot sit under the section's own
 //                             criteria — the run's own numbered list
-//   StoryDocsCriterionDetail  ONE criterion's note, drawn UNDER that criterion's row (both criteria
-//                             lists of the Story section take it through an optional prop)
+//   StoryDocsCriterionDetail  ONE criterion's note, drawn UNDER that criterion's row (the story view's
+//                             criteria ledger, Ticket/StoryLedger.tsx, and the PR pane's criteria list)
 //   StoryDocsRefLinks         every reference: the in-app library link (DocLink) and its quote beneath
 //
 // Every point was kept by the server only because its quote was found in the linked section, so the
 // lists are drawn as stored. The button and the block share the section's ONE start mutation, so a
 // refusal or error from the heading click shows in the block. All text is PLAIN TEXT. A verdict is a WORD and an icon, never a colour alone.
+import type { ReactNode } from 'react';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import {
   STORY_DOCS_ITEM_VERDICT_LABEL,
@@ -142,7 +143,7 @@ function reusedAnswer(
   return !clickStale && start.data?.outcome === 'reused' && shownRun(data)?.id === start.data.runId;
 }
 
-/** The Story heading's docs action. Only where agentic AI runs and the workspace has docs to check
+/** The docs check's run button (the block's heading `action` in the story view). Only where agentic AI runs and the workspace has docs to check
  *  against (`available`), behind the one AiRunGate. */
 export function StoryDocsButton({
   q,
@@ -172,6 +173,8 @@ export function StoryDocsAlignmentBlock({
   start,
   starting,
   attached,
+  action,
+  headingClassName,
 }: {
   q: UseQueryResult<StoryDocsAlignmentResponse>;
   start: UseMutationResult<StartStoryDocsAlignmentResponse, Error, StartStoryDocsVars>;
@@ -179,6 +182,10 @@ export function StoryDocsAlignmentBlock({
   starting: boolean;
   /** The per-criterion notes sit under the section's own criteria rows (else they are drawn here). */
   attached: boolean;
+  /** Beside the heading: the run button (`StoryDocsButton`) — the story view draws it by what it acts on. */
+  action?: ReactNode;
+  /** The heading's look where the host sets its own (the story view's ledger headings). */
+  headingClassName?: string;
 }): JSX.Element | null {
   const ai = useAiCapabilities();
   const look = useStorySectionLook();
@@ -195,7 +202,7 @@ export function StoryDocsAlignmentBlock({
   const failed = !starting && data.run?.status === 'failed' && !(!clickStale && start.data?.outcome === 'reused') ? data.run : null;
   const refusal = !clickStale && start.data?.outcome === 'refused' ? STORY_DOCS_REFUSAL_TEXT[start.data.refusal] : null;
   // The click was answered with the last good check (nothing changed since): say so — the heading's
-  // button is now "Check again anyway" (run buttons live in the Story heading, never in a block).
+  // button is now "Check again anyway" (the run button sits in the heading, never in the body).
   const reused = reusedAnswer(data, start, starting);
   return (
     <section
@@ -205,7 +212,7 @@ export function StoryDocsAlignmentBlock({
       data-story-section="docs"
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <h4 className={look?.heading ?? 'text-body font-medium text-ui-ink'}>Docs check</h4>
+        <h4 className={headingClassName ?? look?.heading ?? 'text-body font-medium text-ui-ink'}>Docs check</h4>
         <StoryDocsInfo />
         {shown != null && <AiRunLabel provider={shown.provider} model={shown.model} />}
         {shown != null && !shown.current && !checking && (
@@ -214,6 +221,7 @@ export function StoryDocsAlignmentBlock({
             Out of date
           </span>
         )}
+        {action != null && <span className="ml-auto">{action}</span>}
       </div>
       {/* The bar: each stored step has its share, eased by the time since the run began, so a reload
           draws it again where it was. It fills and fades when the check ends. */}
@@ -235,54 +243,6 @@ export function StoryDocsAlignmentBlock({
       {start.isError && !clickStale && <p className="text-meta text-ui-danger">{start.error.message}</p>}
       {shown != null && <StoryDocsResultView run={shown} attached={attached} />}
     </section>
-  );
-}
-
-/**
- * The wide story layout's rail: the docs check in one line — its verdict (or "Checking…", "Not checked
- * yet") and "Out of date" — the whole block stays in the reading column ("Docs" in the section nav).
- * Rendered only in the rail (`InRail slot="docs"`, rail-only), under the same condition as the block.
- */
-export function StoryDocsRailSummary({
-  q,
-  starting,
-}: {
-  q: UseQueryResult<StoryDocsAlignmentResponse>;
-  starting: boolean;
-}): JSX.Element | null {
-  const ai = useAiCapabilities();
-  const data = q.data;
-  if (!ai.enabled || data == null) return null;
-  const shown = shownRun(data);
-  if (!data.available && data.run == null && shown == null) return null;
-  const checking = docsChecking(data, starting);
-  const overall = shown?.result?.overall ?? null;
-  const outcome = shown?.result?.outcome ?? null;
-  const tone = overall != null ? OVERALL_TONE[overall.verdict] : null;
-  return (
-    <div data-testid="story-docs-rail">
-      <p className="mb-1 text-meta text-ui-mute">Docs check</p>
-      <div className="flex flex-wrap items-center gap-1.5 text-body text-ui-ink">
-        {checking ? (
-          <span>{docsProgressText(data.run?.status, starting)}</span>
-        ) : shown == null ? (
-          <span className="text-ui-mute">Not checked yet</span>
-        ) : overall != null && tone != null ? (
-          <span className={`${REVIEW_CHIP} ${TONE_CLASS[tone]}`}>
-            <ToneIcon tone={tone} />
-            {STORY_DOCS_OVERALL_VERDICT_LABEL[overall.verdict]}
-          </span>
-        ) : (
-          <span className="text-ui-mute">{outcome === 'no_relevant_docs' ? 'No docs bear on this ticket' : 'Nothing to report'}</span>
-        )}
-        {shown != null && !shown.current && !checking && (
-          <span className={`${REVIEW_CHIP} ${OUTDATED_CLASS}`}>
-            <WarningIcon size={11} aria-hidden />
-            Out of date
-          </span>
-        )}
-      </div>
-    </div>
   );
 }
 

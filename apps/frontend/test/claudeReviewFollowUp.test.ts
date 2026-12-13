@@ -403,23 +403,22 @@ describe('source guards', () => {
     expect(code(readFileSync(join(SRC, 'api/client.ts'), 'utf8'))).not.toMatch(/tickets\/\$\{index\}\/post|postClaudeTicketAnalysis/);
   });
 
-  it('like for like: a story finding renders as THE finding card inside its story, and once', () => {
+  it('like for like: every finding is the ONE finding card, in the queue, with its story chip', () => {
     const tab = code(read('components/ClaudeReviewTab.tsx'));
-    // ONE card builder, used by the Findings list AND handed to Story check's older stories. The
-    // other mount is the SAME card for every other point (a teammate's, an older run's, a closed one).
-    expect(tab.match(/<FindingRow\b/g) ?? []).toHaveLength(2);
-    expect(tab.slice(tab.indexOf('function PointFindingCard')).match(/<FindingRow\b/g) ?? []).toHaveLength(1);
-    expect(tab).toMatch(/renderFinding: findingCard/);
-    expect(tab).toMatch(/findingIds: storyIds/);
+    // ONE card builder for the queue's open item (`findingCard`, the pane form), the SAME card for every
+    // other point (a teammate's, an older run's, a closed one), and the read-only card the on-demand
+    // story check hands its older stories.
+    expect(tab.match(/<FindingRow\b/g) ?? []).toHaveLength(3);
+    expect(tab.slice(tab.indexOf('function PointFindingCard'), tab.indexOf('function ReviewTabPrRefs')).match(/<FindingRow\b/g) ?? []).toHaveLength(1);
+    // Story check is the Ticket tab's: no finding is placed away from the queue.
+    expect(tab).toMatch(/const findings = sortFindingsForDisplay\(review\.findings\);/);
+    // A story finding keeps its chip in the list.
+    expect(tab).toMatch(/f\.story != null \? storyChipLabel\(f\.story, review\.tickets\) : null/);
+    // The on-demand story check still places an older run's stories' findings inside them.
+    expect(tab).toMatch(/placeStoryFindings\(shownReview\.findings, legacyStories\)\.ids/);
     const cov = code(read('components/TicketCoverage.tsx'));
     expect(cov).toMatch(/renderFinding=\{legacy\.renderFinding\}/);
     expect(cov).toMatch(/findingIds=\{legacy\.findingIds\}/);
-    // Only the stories Story check SHOWS are placed; the Findings list leaves out exactly those.
-    expect(tab).toMatch(/placeStoryFindings\(review\.findings, legacyEntries\)/);
-    expect(tab).toMatch(/legacyOnlyEntries\(review\.tickets \?\? \[\], ticketReviews\?\.tickets \?\? \[\]\)/);
-    expect(tab).toMatch(/review\.findings\.filter\(\(f\) => !placement\.placed\.has\(f\.id\)\)/);
-    // A story finding the stories cannot place keeps its chip in the list.
-    expect(tab).toMatch(/f\.story != null \? storyChipLabel\(f\.story, review\.tickets\) : null/);
     const fu = code(read('components/ClaudeReviewFollowUp.tsx'));
     expect(fu).toMatch(/storyFindingIdFor\(findingIds, entry\.index, \{ ref: c\.ref \}\)/);
     expect(fu).toMatch(/storyFindingIdFor\(findingIds, entry\.index, \{ missingIndex: i \}\)/);
@@ -445,16 +444,12 @@ describe('source guards', () => {
     expect(all).not.toMatch(/'Previous review'/);
     expect(titles.sort()).toEqual(
       [
+        // The verdict band and the queue are the tab's own (ClaudeReviewBand / ClaudeReviewQueue); the
+        // shells left are the checks that act on a whole source, the composer and the chat.
         'CI check',
-        'Findings',
-        // The same Findings section with no run of the reader's: teammates' open findings only.
-        'Findings',
         'Post to GitHub',
         'Review chat',
-        'Review threads',
         'Reviews and actions',
-        'Run a review',
-        'Summary',
       ].sort(),
     );
     // The run's own section is "Summary": no run name ("Codex's review", "Claude + Codex review",
@@ -468,17 +463,15 @@ describe('source guards', () => {
     for (const f of files) expect(code(read(f)), f).not.toMatch(/<section\b/);
   });
 
-  it('earlier findings ride on their own Findings rows, then a row each for the rest', () => {
+  it('earlier findings ride on their own queue rows, then a row each for the rest', () => {
     const tab = code(read('components/ClaudeReviewTab.tsx'));
     // The run's own card and every other point's card both carry the note.
     expect(tab).toMatch(/note=\{noteFor\(ids, \{ reraisedChip: priorStatusById\.has\(f\.id\), closedReason: false \}\)\}/);
     expect(tab).toMatch(/note=\{noteFor\(ids, \{ reraisedChip: false, closedReason: c\.reason != null \}\)\}/);
-    // An item no row shows: its own row, one line only, in the same group.
+    // An item no row shows: its own row, in its group (open by severity, closed and settled ones Done).
     expect(tab).toMatch(/unplacedEarlier\(review\.followUp\?\.items \?\? \[\], settledEarlier, shownIds\)/);
-    expect(tab).toMatch(/oneLine: true/);
-    expect(tab).toMatch(/moreOpen=\{moreOpen\}/);
-    expect(tab).toMatch(/moreClosed=\{moreClosed\}/);
-    expect(code(read('components/TeamReviewLayout.tsx'))).toContain('Resolved or addressed ({count})');
+    expect(tab).toMatch(/const group = followUpGroup\(it\);/);
+    expect(tab).toMatch(/<SettledEarlierRow\b/);
   });
 
   it('the "Already posted" chip is wired into the findings list', () => {

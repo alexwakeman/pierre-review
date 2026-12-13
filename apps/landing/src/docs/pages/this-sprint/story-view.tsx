@@ -10,29 +10,29 @@ export const meta: DocMeta = {
 function StoryHeader(): JSX.Element {
   return (
     <Illustration
-      label="The story view of PAY-142 Partial refunds: status In Review, 3 of 4 met, 2 PRs, then the Ticket section with the summary and the four criteria"
-      caption="The top of a story view: the ticket's facts, then the Ticket section with the story check's summary and criteria."
+      label="The story view of PAY-142 Partial refunds: status In Review; a mark per criterion and 2 of 4 criteria met, with the check's summary and Re-check; then the acceptance criteria, Not met open with its reason; beside them the Ticket and Design tabs"
+      caption="The top of a story view: the ticket, the state of the story check, then the criteria. The Ticket and Design tabs sit beside them on a wide screen."
       title="PAY-142 · Ticket"
     >
       <Card title="PAY-142 Partial refunds" chip={<Pill tone="blue">In Review</Pill>}>
         <p>
-          <Pill tone="green">3 of 4 met</Pill> <Pill>2 PRs</Pill> <span>1 PR changed since · checked 1 hour ago</span>{' '}
+          <b>2 of 4 criteria met</b> · The two pull requests deliver partial refunds. The 30-day limit is still
+          missing. <span className="muted">reviewed 1 hour ago · 1 new comment since this check</span>{' '}
           <Btn>Re-check</Btn>
         </p>
       </Card>
-      <Card title="Ticket" chip={<Btn>Check against docs</Btn>}>
-        <p>The two pull requests deliver partial refunds. The 30-day limit is still missing.</p>
+      <Card title="Acceptance criteria">
         <FindingRow chip="Met" tone="green">
-          A partial refund keeps the order open
+          AC1 A partial refund keeps the order open
         </FindingRow>
-        <FindingRow chip="Met" tone="green">
-          The customer gets one email
+        <FindingRow chip="Partly met" tone="amber">
+          AC2 The customer gets one email — the retry path still sends two
         </FindingRow>
         <FindingRow chip="Not met" tone="red">
-          No refunds after 30 days
+          AC3 No refunds after 30 days — Belongs in #612
         </FindingRow>
-        <FindingRow chip="Met outside code changes" tone="green">
-          The refund reaches the daily ledger — per Dana Wu&rsquo;s comment, 4 Mar
+        <FindingRow chip="Met" tone="green">
+          AC4 The refund reaches the daily ledger
         </FindingRow>
       </Card>
     </Illustration>
@@ -74,75 +74,83 @@ export default function Page(): JSX.Element {
 
       <H3 id="the-header">The header</H3>
       <ul>
-        <li>The key, a link <Ui>Open in Jira</Ui> (or the name of your tracker), and the title.</li>
         <li>
-          The status, the issue type and the assignee. On Jira the status is a menu, and on Jira, GitHub Issues and
-          Linear the assignee is a menu (see below).
+          One row: the key, the issue type, a link <Ui>Open in Jira</Ui> (or the name of your tracker), the status and
+          the assignee. On Jira the status is a menu, and on Jira, GitHub Issues and Linear the assignee is a menu (see
+          below). In a pull request&rsquo;s Ticket tab the row also has <Ui>Open ticket tab</Ui>.
         </li>
-        <li>
-          Facts as chips: how many criteria are met (&ldquo;3 of 4 met&rdquo;), failing CI across the pull
-          requests, and the number of pull requests.
-        </li>
-        <li>
-          One line on how current the story check is (&ldquo;1 PR changed since · checked 1 hour ago&rdquo;) and,
-          when one is due, when the next automatic check starts. <Ui>Re-check</Ui> runs one now.
-        </li>
+        <li>The title.</li>
       </ul>
-      <p>On a wide screen these facts sit in a column on the right, with &ldquo;On this page&rdquo; links under them.</p>
 
-      <H3 id="the-ticket-section">The Ticket section</H3>
-      <p>Always open, in this order:</p>
+      <H3 id="the-state-line">The state of the check</H3>
+      <p>
+        One mark per criterion (its shape and colour say its state), how many are met (&ldquo;2 of 4 criteria
+        met&rdquo;) and the story check&rsquo;s own summary. On the right: when it was checked, what changed since
+        (&ldquo;1 new comment since this check&rdquo;, said once), when the next automatic check starts (its ⓘ says
+        why), and <Ui>Re-check</Ui>. See <DocLink to="story-checks/overview">Story checks</DocLink>.
+      </p>
+
+      <H3 id="the-ticket-section">The main column</H3>
+      <p>In this order, each part drawn only when it has something to show:</p>
       <ol>
         <li>
-          <strong>The summary and the criteria.</strong> After a{' '}
-          <DocLink to="story-checks/overview">story check</DocLink>: two or three sentences on how far the pull
-          requests deliver the ticket, then each criterion with its status and the pull request that does it. Before
-          any check: the criteria from the ticket, numbered, or &ldquo;Worked out from the description&rdquo; when
-          the ticket has none written. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
+          <strong>Acceptance criteria</strong>: one row per criterion, with its mark, its number, its text and its
+          state. Open a row to see how the code meets it: the pull requests that move it forward, merged or open, how
+          each does it, and the files. A row that is not met starts open, with the reason. A criterion that only{' '}
+          <Ui>Can&rsquo;t tell</Ui> offers <Ui>Ask how to test</Ui>, which puts that question in the chat below.
+          Before any check: the criteria from the ticket, numbered, or &ldquo;Worked out from the description&rdquo;
+          when the ticket has none written. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
         </li>
         <li>
-          <strong>How the code meets each criterion</strong>, after a story check: each criterion with the pull
-          requests whose description says they move it forward listed under it. Each pull request is marked
-          Merged or Open, with one line on how it meets the criterion; select the line to read it in full and see
-          the files. A criterion no pull request claims says &ldquo;No pull request claims this.&rdquo; A pull
-          request pushed since its description is listed below with &ldquo;No description at its current
-          commit.&rdquo; until the next check. The descriptions are written by AI from each pull request&rsquo;s
-          changes; the status is the story check&rsquo;s.
+          <strong>Also asked for</strong>: what the ticket&rsquo;s title or description asks for that no criterion
+          covers and no pull request does, and each ticket comment written since the check, as{' '}
+          <Ui>Not checked</Ui>.
         </li>
         <li>
-          <strong>The design</strong>: with two or more pull requests, a drawing of how the pieces fit; with one,
-          that pull request&rsquo;s own design. <Ui>Draw design</Ui> or <Ui>Redraw design</Ui> is in the section
-          heading.
+          <strong>Not asked for</strong>: work in the pull requests the ticket does not ask for.
         </li>
         <li>
-          <strong>Asked for outside the criteria</strong>: what the ticket&rsquo;s title or description asks for that
-          no criterion covers and no pull request does.
-        </li>
-        <li>
-          <strong>Docs check</strong>, after you press <Ui>Check against docs</Ui>. See{' '}
+          <strong>Docs check</strong>, with <Ui>Check against docs</Ui> in its heading. See{' '}
           <DocLink to="story-checks/check-against-docs">Check against docs</DocLink>.
-        </li>
-        <li>
-          <strong>As written in Jira</strong> (or your tracker): the ticket&rsquo;s own text, closed until you open
-          it.
-        </li>
-        <li>
-          <strong>Comments</strong>, open: the newest three, then <Ui>Show all</Ui>. See{' '}
-          <DocLink to="story-checks/ticket-comments">Ticket comments</DocLink>.
         </li>
       </ol>
 
       <H3 id="the-pull-requests">The pull requests</H3>
       <p>
-        Under the Ticket section: every open pull request on the ticket as a card, as on Open pull requests, then{' '}
-        <Ui>Merged</Ui> and, closed, <Ui>Closed without merging</Ui>. A ticket with none says &ldquo;No pull
-        requests for this ticket yet.&rdquo; Pull requests in other workspaces are counted, not listed.
+        Last in the main column, <Ui>Pull requests</Ui> lists each open pull request on one line: its number and
+        title, the author, its size, then its facts with the most serious first (the AI review&rsquo;s verdict and
+        worst count, CI, whether it can merge), and <Ui>Open review</Ui>. Merged pull requests follow, then, closed,{' '}
+        <Ui>Closed without merging</Ui>. A ticket with none says &ldquo;No pull requests for this ticket yet.&rdquo;
+        Pull requests in other workspaces are counted, not listed. <Ui>What each PR adds</Ui> sits under the list.
       </p>
+
+      <H3 id="ticket-and-design">Ticket and Design</H3>
+      <p>
+        Beside the main column on a wide screen (under it on a narrow one), two tabs. Ensemble remembers which one you
+        chose last.
+      </p>
+      <ul>
+        <li>
+          <Ui>Ticket</Ui>: <Ui>As written in Jira</Ui> (or your tracker), open from the start, then the comments, with{' '}
+          &ldquo;New since the check&rdquo; on the ones written after it. See{' '}
+          <DocLink to="story-checks/ticket-comments">Ticket comments</DocLink>.
+        </li>
+        <li>
+          <Ui>Design</Ui>: with two or more pull requests, how the pieces fit; with one, that pull request&rsquo;s own
+          design. It is a numbered list of steps: the verb, what passes, from where to where, and{' '}
+          <Ui>changed</Ui> on a step the change touches. <Ui>Open as lanes</Ui> draws the full diagram.{' '}
+          <Ui>Draw design</Ui> or <Ui>Redraw design</Ui> is here too. See{' '}
+          <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>.
+        </li>
+      </ul>
 
       <H2 id="what-you-can-do">What you can do</H2>
       <Steps>
         <li>
           Press <Ui>Re-check</Ui> to run the story check again now.
+        </li>
+        <li>
+          On a criterion marked <Ui>Can&rsquo;t tell</Ui>, press <Ui>Ask how to test</Ui>, then <Ui>Ask</Ui>.
         </li>
         <li>
           Press <Ui>Check against docs</Ui> to compare the story with your{' '}
@@ -192,7 +200,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="ask-about-this-story">Ask about this story</H2>
       <p>
-        At the bottom of the story view, ask for advice about the ticket and its pull requests. Pick a ready-made
+        Under the Ticket and Design tabs, ask for advice about the ticket and its pull requests. Pick a ready-made
         question or type your own, then press <Ui>Ask</Ui>:
       </p>
       <ul>

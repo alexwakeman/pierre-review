@@ -15,9 +15,10 @@ describe('stickyRailTop', () => {
     // 900 tall in a 768 pane: top = 768 - 8 - 900.
     expect(stickyRailTop(900, 768)).toBe(-140);
   });
-  it('only the review layout is sticky', () => {
+  it('the story layout is not sticky; the AI Review tab no longer draws a rail (its queue column sticks instead)', () => {
     const read = (f: string): string => readFileSync(join(__dirname, '../src', f), 'utf8');
-    expect(read('components/ClaudeReviewTab.tsx')).toMatch(/sticky: true,/);
+    expect(read('components/ClaudeReviewTab.tsx')).not.toMatch(/<RailLayout\b/);
+    expect(read('components/ClaudeReviewQueue.tsx')).toMatch(/sticky top-0/);
     expect(read('components/Ticket/StoryLayout.tsx')).not.toMatch(/sticky: true/);
   });
 });

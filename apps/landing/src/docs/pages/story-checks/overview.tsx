@@ -10,28 +10,27 @@ export const meta: DocMeta = {
 function StoryCheckSection(): JSX.Element {
   return (
     <Illustration
-      label="The Story check section on pull request 612: PAY-142, 3 of 4 met, a line saying the next automatic check starts in 1 minute 40 seconds, and one Post 1 gap to this PR button"
-      caption="The Story check section in a pull request's AI Review tab."
+      label="The Ticket PAY-142 tab on pull request 612: a mark per criterion, 2 of 4 criteria met, the check's summary, checked 1 hour ago, Story check starts in 1m 40s, and Re-check; then the acceptance criteria, each with its state"
+      caption="The story check at the top of a pull request's Ticket tab, then the criteria."
       title="#612 Partial refunds"
-      meta="AI Review"
+      meta="Ticket PAY-142"
     >
-      <Card title="Story check · PAY-142" chip={<Pill tone="amber">3 of 4 met</Pill>}>
-        <p className="muted">
-          Story check starts in 1m 40s — waiting 2 quiet minutes after the last push to payments#612
-        </p>
-        <FindingRow chip="Met" tone="green">
-          A partial refund keeps the order open — Done in #612
-        </FindingRow>
-        <FindingRow chip="Partly met" tone="amber">
-          The customer gets one email — Code in #612, the retry path still sends two
-        </FindingRow>
-        <FindingRow chip="Not met" tone="red">
-          No refunds after 30 days — belongs in #612
-        </FindingRow>
-        <p>
-          <Btn>Post 1 gap to this PR</Btn> <Btn>Re-check</Btn>
-        </p>
+      <Card title="2 of 4 criteria met" chip={<Btn>Re-check</Btn>}>
+        <p>The two pull requests deliver partial refunds. The 30-day limit is still missing.</p>
+        <p className="muted">reviewed 1 hour ago · Story check starts in 1m 40s ⓘ</p>
       </Card>
+      <FindingRow chip="Met" tone="green">
+        AC1 A partial refund keeps the order open
+      </FindingRow>
+      <FindingRow chip="Partly met" tone="amber">
+        AC2 The customer gets one email — Code in #612, the retry path still sends two
+      </FindingRow>
+      <FindingRow chip="Not met" tone="red">
+        AC3 No refunds after 30 days — Belongs in #612
+      </FindingRow>
+      <FindingRow chip="Met" tone="green">
+        AC4 The refund reaches the daily ledger
+      </FindingRow>
     </Illustration>
   );
 }
@@ -64,13 +63,15 @@ export default function Page(): JSX.Element {
       <H2 id="where-you-see-it">Where you see it</H2>
       <ul>
         <li>
-          In a pull request&rsquo;s <Ui>AI Review</Ui> tab, in the <Ui>Story check</Ui> section: the ticket&rsquo;s
-          criteria this pull request delivers and what belongs in it, and a <Ui>See the whole ticket</Ui> link to
-          the story view.
+          In the <DocLink to="this-sprint/story-view">story view</DocLink>, and in a pull request&rsquo;s{' '}
+          <DocLink to="pull-request/ticket">Ticket tab</DocLink>, which is the same view: the whole ticket across all
+          its pull requests, criterion by criterion, and what each pull request adds.
         </li>
         <li>
-          In the <DocLink to="this-sprint/story-view">story view</DocLink>: the whole ticket across all its pull
-          requests, with how many criteria other pull requests meet and what each pull request adds.
+          In a pull request&rsquo;s <Ui>AI Review</Ui> tab, the line under the verdict names the ticket and how many
+          criteria are met, for example <Ui>Ticket PAY-142: 2 of 4 met</Ui>; it opens the Ticket tab.{' '}
+          <Ui>Add tickets</Ui> beside it opens the <Ui>Story check</Ui> panel: this pull request&rsquo;s share of the
+          ticket, what belongs in it, and the button that posts its gaps.
         </li>
         <li>On This Sprint cards (&ldquo;3 of 4 criteria met&rdquo;) and on Open pull requests, as a coverage chip.</li>
       </ul>
@@ -88,8 +89,8 @@ export default function Page(): JSX.Element {
           it, and the evidence. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
         </li>
         <li>
-          <strong>Asked for outside the criteria</strong>: things the title or description asks for that no criterion
-          names and no pull request does.
+          <strong>Also asked for</strong>: things the title or description asks for that no criterion names and no
+          pull request does. Ticket comments written since the check are listed here too, as <Ui>Not checked</Ui>.
         </li>
         <li>
           <strong>Not asked for</strong>: work in the pull requests that the ticket does not ask for.
@@ -107,16 +108,17 @@ export default function Page(): JSX.Element {
       <H2 id="run-a-check">Run a check</H2>
       <Steps>
         <li>
-          Open the pull request and choose the <Ui>AI Review</Ui> tab.
+          Open the pull request and choose its <Ui>Ticket</Ui> tab, or open the ticket&rsquo;s story view.
         </li>
         <li>
-          In <Ui>Story check</Ui>, press <Ui>Check</Ui> (or <Ui>Re-check</Ui> when one has run). In the story view,
-          press <Ui>Re-check</Ui> in the header.
+          Press <Ui>Check story</Ui> (or <Ui>Re-check</Ui> when one has run), at the right of the line under the
+          ticket&rsquo;s title.
         </li>
         <li>Wait for the result. A check usually takes a few minutes, as the agent reads every pull request.</li>
       </Steps>
       <p>
-        To stop a check that is waiting in line or running, press <Ui>Stop</Ui> in its Story check section. A
+        To stop a check that is waiting in line or running, press <Ui>Stop</Ui> in the <Ui>Story check</Ui> panel
+        (open it from the <Ui>AI Review</Ui> tab). A
         stopped automatic check does not start again by itself until something changes: a push, a pull request
         joining or merging, a change to the ticket or a new comment. The line says &ldquo;No automatic story check
         — you stopped it&rdquo;.
@@ -129,7 +131,7 @@ export default function Page(): JSX.Element {
       </p>
       <Steps>
         <li>
-          Open <Ui>Add tickets</Ui> in the Story check section.
+          On the <Ui>AI Review</Ui> tab, press <Ui>Add tickets</Ui> in the line under the verdict.
         </li>
         <li>
           Paste one or more ticket links or keys, like <code>PROJ-123</code>. Ensemble shows a chip for each one it can
@@ -157,9 +159,10 @@ export default function Page(): JSX.Element {
           change restarts the 2 minutes. After 20 minutes of changes it starts anyway.
         </li>
         <li>
-          <strong>One line says when.</strong> The AI Review tab and the story view show the same line, for example
-          &ldquo;Story check starts in 1m 40s — waiting 2 quiet minutes after the last push to backend#615&rdquo;, or
-          why no check will start: &ldquo;No automatic story check — auto review is off in this workspace&rdquo;.
+          <strong>A few words say when.</strong> Beside <Ui>Re-check</Ui>, the story view says, for example,
+          &ldquo;Story check starts in 1m 40s&rdquo;; its ⓘ gives the reason (&ldquo;waiting 2 quiet minutes after the
+          last push to backend#615&rdquo;), or why no check will start: &ldquo;No automatic story check — auto review
+          is off in this workspace&rdquo;.
         </li>
         <li>
           <strong>Not when every criterion is met.</strong> When the latest check found every acceptance criterion
@@ -179,9 +182,10 @@ export default function Page(): JSX.Element {
 
       <H2 id="post-the-gaps">Post the gaps to GitHub</H2>
       <p>
-        The criteria that are not met, and the things asked for outside the criteria, are &ldquo;gaps&rdquo;. Each
-        gap belongs to one pull request: the one where the check says the code should go. Press{' '}
-        <Ui>Post 1 gap to this PR</Ui> (the number changes) to post them as one comment on that pull request. A gap is
+        The criteria that are not met, and the things also asked for, are &ldquo;gaps&rdquo;. Each gap belongs to one
+        pull request: the one where the check says the code should go. On that pull request&rsquo;s{' '}
+        <Ui>AI Review</Ui> tab, press <Ui>Add tickets</Ui> to open the <Ui>Story check</Ui> panel, then{' '}
+        <Ui>Post 1 gap to this PR</Ui> (the number changes) to post them as one comment. A gap is
         posted once; a later check posts only new gaps, in a new comment.
       </p>
       <Warning>

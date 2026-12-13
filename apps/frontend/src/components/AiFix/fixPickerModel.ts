@@ -75,3 +75,11 @@ export function onlySectionOverrides(preview: AiFixPickerPreview, section: AiFix
   for (const i of preview.items) out[i.key] = i.section === section;
   return out;
 }
+
+/** A ticket item's own ref, read off its key (`story:<ticket index>:<ref>` → "S1-AC3"); null for every
+ *  other item. The other refs (F1, T3…) are numbered by the server over the ticked items at Start, so the
+ *  picker does not guess them. */
+export function pickerItemRef(key: string): string | null {
+  const m = /^story:(\d+):(.+)$/.exec(key);
+  return m != null ? `S${Number(m[1]) + 1}-${m[2]}` : null;
+}

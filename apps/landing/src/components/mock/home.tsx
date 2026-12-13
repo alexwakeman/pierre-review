@@ -3,27 +3,29 @@ import type { ReactNode } from 'react';
 import {
   ACTIONS,
   CI_FAILURE,
-  FINDINGS,
   FIX,
   FIX_DIFF,
   PENDING,
   PRS,
   PR_VIEW,
+  QUEUE_GROUPS,
+  REVIEW_TAB,
   pendingTabCount,
   prLabel,
 } from '../../mock/acme';
-import type { PendingCardId, PendingTabId, PrTabId } from '../../mock/acme';
+import type { PendingCardId, PendingTabId, PrTabId, QueueGroup } from '../../mock/acme';
 import {
   Act,
+  Btn,
   CheckRow,
   Chip,
   Diff,
-  FindingRow,
   Group,
   Log,
   MockFrame,
   MockTabs,
   PrRow,
+  TextBox,
   useAction,
 } from './kit';
 
@@ -60,59 +62,134 @@ function RunButton({
   );
 }
 
-function ReviewFindings(): JSX.Element {
+/** A queue group's mark: shape AND colour (Blocker ◆ red, To fix ▲ amber, Your call ○ blue, Done ✓ green). */
+const GROUP_MARK: Record<QueueGroup, string> = { blocker: '◆', to_fix: '▲', your_call: '○', done: '✓' };
+export function GroupMark({ group }: { group: QueueGroup }): JSX.Element {
   return (
-    <>
-      {FINDINGS.review.map((f) => (
-        <FindingRow key={f.sev} chip={f.sev} tone={f.tone}>
-          <small className="mk-by">{f.by}</small>
-          {f.sev === 'Nit' ? (
-            <>
-              {f.text} <code>{f.code}</code>.
-            </>
-          ) : f.code ? (
-            <>
-              <code>{f.code}</code> {f.text}
-            </>
-          ) : (
-            f.text
-          )}
-        </FindingRow>
-      ))}
-    </>
+    <span className={`mk-gm g-${group}`} aria-hidden="true">
+      {GROUP_MARK[group]}
+    </span>
   );
 }
 
-/** The AI Review tab's findings: "Open", then a collapsed "Resolved or addressed (n)" saying why and,
- *  for an earlier finding the latest review judged, how in one line (there is no "Previous review"). */
-function ReviewFindingsByState({ onTouch }: { onTouch: () => void }): JSX.Element {
-  const [showClosed, setShowClosed] = useState(false);
+const countWords = (g: QueueGroup, n: number): string =>
+  g === 'blocker' ? `${n} blocker${n === 1 ? '' : 's'}` : g === 'to_fix' ? `${n} to fix` : g === 'your_call' ? `${n} for you to decide` : `${n} done`;
+
+/**
+ * The AI Review tab: the verdict band (verdict, counts, the review's own summary, the follow-up line,
+ * one quiet meta row, the run buttons, the segmented bar), then the queue in four groups beside the
+ * open item. Done starts closed. "Fix from this review" opens the AI Fix tab.
+ */
+function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => void }): JSX.Element {
+  const items = REVIEW_TAB.items;
+  const [source, setSource] = useState<'All' | 'AI findings' | 'Reviewer threads'>('All');
+  const [openId, setOpenId] = useState<string>(items[0]?.id ?? '');
+  const [doneOpen, setDoneOpen] = useState(false);
+  const count = (g: QueueGroup): number => items.filter((i) => i.group === g).length;
+  const counts = QUEUE_GROUPS.filter((g) => g.id !== 'done' && count(g.id) > 0)
+    .map((g) => countWords(g.id, count(g.id)))
+    .join(', ');
+  const ofSource = (s: typeof source) =>
+    items.filter((i) => s === 'All' || (s === 'AI findings') === i.kind.startsWith('AI finding'));
+  const shown = ofSource(source);
+  const open = items.find((i) => i.id === openId) ?? null;
+  const touch = (fn: () => void) => () => {
+    fn();
+    onTouch();
+  };
+  const m = REVIEW_TAB.meta;
   return (
     <>
-      <Group first>Open</Group>
-      <ReviewFindings />
-      <button type="button" className="mk-disc" aria-expanded={showClosed} onClick={() => {
-          setShowClosed((o) => !o);
-          onTouch();
-        }}>
-        Resolved or addressed ({FINDINGS.closed.length})
-      </button>
-      {showClosed
-        ? FINDINGS.closed.map((f) => (
-            <FindingRow key={f.text} chip={f.sev} tone={f.tone}>
-              <small className="mk-by">
-                {f.by} · {f.reason}
-              </small>
-              {f.text}
-              {f.how != null ? (
-                <>
-                  <br />
-                  <b>{f.how}</b>
-                </>
-              ) : null}
-            </FindingRow>
-          ))
-        : null}
+      <div className="mk-band">
+        <div className="mk-band-top">
+          <span>
+            <Chip tone="red">{REVIEW_TAB.verdict}</Chip> <b>{counts}</b>
+          </span>
+          <span className="mk-band-acts">
+            <Btn>{REVIEW_TAB.buttons.rereview}</Btn>
+            <Btn>{REVIEW_TAB.buttons.post}</Btn>
+            <Act tone="go" onClick={onFix}>
+              {REVIEW_TAB.buttons.fix}
+            </Act>
+          </span>
+        </div>
+        <p className="mk-note">
+          <b>{REVIEW_TAB.followUp}</b> {REVIEW_TAB.summary}
+        </p>
+        <p className="mk-band-meta">
+          <span>{m.switcher}</span>
+          <code>{m.sha}</code>
+          <span>{m.posted}</span>
+          <span>{m.ticket}</span>
+          <span>{m.design}</span>
+        </p>
+        <div
+          className="mk-segbar"
+          role="img"
+          aria-label={QUEUE_GROUPS.map((g) => countWords(g.id, count(g.id))).join(', ')}
+        >
+          {QUEUE_GROUPS.map((g) => (
+            <span key={g.id} className={`g-${g.id}`} style={{ flexGrow: count(g.id) }} />
+          ))}
+        </div>
+      </div>
+      <div className="mk-queue">
+        <div className="mk-qlist">
+          <div className="mk-chips" role="group" aria-label="Show">
+            {REVIEW_TAB.filters.map((f) => (
+              <Act key={f} pressed={source === f} onClick={touch(() => setSource(f as typeof source))}>
+                {f} {ofSource(f as typeof source).length}
+              </Act>
+            ))}
+          </div>
+          {QUEUE_GROUPS.map((g) => {
+            const rows = shown.filter((i) => i.group === g.id);
+            if (rows.length === 0) return null;
+            const closed = g.id === 'done' && !doneOpen;
+            return (
+              <Fragment key={g.id}>
+                {g.id === 'done' ? (
+                  <button type="button" className="mk-disc" aria-expanded={doneOpen} onClick={touch(() => setDoneOpen((o) => !o))}>
+                    {g.label} {rows.length}
+                  </button>
+                ) : (
+                  <p className="mk-qhead">
+                    <GroupMark group={g.id} /> {g.label} {rows.length}
+                  </p>
+                )}
+                {closed
+                  ? null
+                  : rows.map((i) => (
+                      <button
+                        key={i.id}
+                        type="button"
+                        className="mk-qrow"
+                        aria-current={openId === i.id ? 'true' : undefined}
+                        onClick={touch(() => setOpenId(i.id))}
+                      >
+                        <GroupMark group={i.group} />
+                        <span className="t">{i.title}</span>
+                        {i.mark ? <span className="mk-qmark">{i.mark}</span> : null}
+                        <span className="w">{i.who}</span>
+                      </button>
+                    ))}
+              </Fragment>
+            );
+          })}
+        </div>
+        {open ? (
+          <div className="mk-qitem" aria-live="polite">
+            <p className="mk-muted">
+              <GroupMark group={open.group} /> {open.kind}
+            </p>
+            <b>{open.title}</b>
+            <p className="mk-muted">{open.who}</p>
+            {open.file ? <code>{open.file}</code> : null}
+            <p>{open.text}</p>
+            {open.reason ? <p className="mk-muted">{open.reason}</p> : null}
+          </div>
+        ) : null}
+      </div>
     </>
   );
 }
@@ -272,7 +349,33 @@ export function PendingListMock({ initialTab = 'my_turn' }: { initialTab?: 'my_t
 
 // ---- one pull request ----------------------------------------------------------
 
-/** AI Fix: tick findings → Start fix → the review rounds → (Push when done: Pushed) or the diff → Push → Pushed. */
+type StepState = 'done' | 'current' | 'waiting' | 'skipped';
+
+/** The step bar that heads AI Fix in every state: Choose · Plan · Fix · Check · Push, each done,
+ *  current, waiting or skipped, with one short fact (lib/aiFixView.ts). */
+function StepBar({ steps }: { steps: [StepState, string][] }): JSX.Element {
+  return (
+    <ol className="mk-steps" aria-label="Steps">
+      {FIX.steps.map((name, i) => {
+        const [state, fact] = steps[i] ?? ['waiting', 'waiting'];
+        return (
+          <li key={name} className={`s-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <span className="dot" aria-hidden="true">
+              {state === 'done' ? '✓' : ''}
+            </span>
+            <span>
+              <b>{name}</b>
+              <small>{fact}</small>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** AI Fix: tick items → Start fix → (Push when done: Pushed) or the ledger, the diff, the checks, the
+ *  review rounds and the push bar → Push → Pushed. */
 function FixFlow(): JSX.Element {
   const [ticked, setTicked] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(FIX.items.map((i) => [i.id, i.on])),
@@ -281,28 +384,64 @@ function FixFlow(): JSX.Element {
   const [pushWhenDone, setPushWhenDone] = useState(true);
   const fix = useAction(900);
   const push = useAction();
-  const n = Object.values(ticked).filter(Boolean).length;
+  const picked = FIX.items.filter((i) => ticked[i.id]);
+  const n = picked.length;
+  const nItems = `${n} item${n === 1 ? '' : 's'}`;
+  const setAll = (keep: (i: (typeof FIX.items)[number]) => boolean) =>
+    setTicked(Object.fromEntries(FIX.items.map((i) => [i.id, keep(i)])));
 
   if (push.phase === 'done' || (fix.phase === 'done' && pushWhenDone)) {
     return (
-      <div className="mk-done" role="status">
-        <Chip tone="green">
-          {FIX.pushedTo} {PR_VIEW.branch} · <code>{FIX.pushedSha}</code>
-        </Chip>
-        <p className="mk-note">
-          {push.phase !== 'done' && <>{FIX.pushedAuto}. </>}
-          {n} item{n === 1 ? '' : 's'} fixed in <code>{FIX_DIFF.file}</code>.
-        </p>
-      </div>
+      <>
+        <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['done', '1 turn'], ['done', '42 pass'], ['done', 'pushed']]} />
+        <div className="mk-done" role="status">
+          <Chip tone="green">
+            {FIX.pushedTo} {PR_VIEW.branch} · <code>{FIX.pushedSha}</code>
+          </Chip>
+          <p className="mk-note">
+            {push.phase !== 'done' && <>{FIX.pushedAuto}. </>}
+            {n} of {n} fixed in <code>{FIX_DIFF.file}</code>.
+          </p>
+        </div>
+      </>
     );
   }
   if (fix.phase === 'done') {
     return (
       <>
-        <div className="mk-chips" style={{ marginBottom: 8 }}>
-          <Chip tone="green">{FIX.ready}</Chip>
+        <div className="mk-steprow">
+          <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['done', '1 turn'], ['done', '42 pass'], ['current', 'ready']]} />
+          <span className="mk-end">
+            <Act onClick={() => fix.reset()} disabled={push.phase === 'busy'}>
+              {FIX.discard}
+            </Act>
+          </span>
         </div>
-        <Log lines={FIX.session} />
+        <p className="mk-fixhead">
+          <b>
+            {n} of {n} fixed
+          </b>
+        </p>
+        <div className="mk-fixgrid">
+          <div className="mk-picks">
+            <p className="mk-qhead">
+              <span className="mk-gm g-done" aria-hidden="true">✓</span> {FIX.fixed} {n}
+            </p>
+            {picked.map((i, k) => (
+              <p key={i.id} className="mk-qrow static">
+                <span className="mk-gm g-done" aria-hidden="true">✓</span>
+                <span className="t">
+                  <code>{i.ref ?? `F${k + 1}`}</code> {i.text}
+                </span>
+              </p>
+            ))}
+          </div>
+          <div>
+            <Diff file={FIX_DIFF.file} lines={FIX_DIFF.lines} />
+            <p className="mk-note">{FIX.checks}</p>
+          </div>
+        </div>
+        <Group>The work</Group>
         <p className="mk-note">{FIX.said}</p>
         {/* AI Fix's own review rounds, before the push (the app's FixLoopSection). */}
         <div className="mk-chips" style={{ marginBottom: 8 }} aria-label={FIX.roundsTitle}>
@@ -311,11 +450,15 @@ function FixFlow(): JSX.Element {
           ))}
         </div>
         <p className="mk-note">{FIX.roundsLine}</p>
-        <Diff file={FIX_DIFF.file} lines={FIX_DIFF.lines} />
-        <div className="mk-end">
-          <Act onClick={() => fix.reset()} disabled={push.phase === 'busy'}>
-            {FIX.discard}
-          </Act>
+        <div className="mk-pushbar">
+          <span>
+            <small className="mk-muted">{FIX.commitLabel}</small>
+            <TextBox mono value={FIX.commit} />
+          </span>
+          <span>
+            <small className="mk-muted">{FIX.sendTo}</small>
+            <span>{FIX.prBranch}</span>
+          </span>
           <Act tone="go" onClick={() => push.run()} disabled={push.phase === 'busy'}>
             {push.phase === 'busy' ? FIX.pushing : FIX.push}
           </Act>
@@ -323,36 +466,88 @@ function FixFlow(): JSX.Element {
       </>
     );
   }
+  if (fix.phase === 'busy') {
+    return (
+      <>
+        <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['current', 'setting up'], ['waiting', 'waiting'], ['waiting', 'waiting']]} />
+        <p className="mk-fixhead">
+          <b>Fixing {nItems}</b> · {FIX.busy}
+        </p>
+        <div className="mk-picks">
+          {picked.map((i) => (
+            <p key={i.id} className="mk-qrow static">
+              <GroupMark group={i.group} />
+              <span className="t">{i.text}</span>
+              <span className="w">Waiting</span>
+            </p>
+          ))}
+        </div>
+      </>
+    );
+  }
+  const sections = [...new Set(FIX.items.map((i) => i.section))];
   return (
     <>
+      <StepBar
+        steps={[['current', `${n} of ${FIX.items.length} ticked`], ['skipped', 'skipped'], ['waiting', 'waiting'], ['waiting', 'waiting'], ['waiting', 'waiting']]}
+      />
+      <div className="mk-fixhead">
+        <b>{FIX.choose}</b> · {n} of {FIX.items.length} ticked
+        <span className="mk-chips" role="group" aria-label="Tick">
+          <Act onClick={() => setAll(() => true)}>{FIX.presets.all}</Act>
+          <Act onClick={() => setAll((i) => i.group === 'blocker' || i.group === 'to_fix')}>{FIX.presets.blockerAndToFix}</Act>
+          <Act onClick={() => setAll(() => false)}>{FIX.presets.none}</Act>
+        </span>
+      </div>
       <div className="mk-picks">
-        {FIX.items.map((i) => (
-          <label key={i.id} className="mk-pick">
-            <input
-              type="checkbox"
-              checked={ticked[i.id] ?? false}
-              disabled={fix.phase === 'busy'}
-              onChange={(e) => setTicked((t) => ({ ...t, [i.id]: e.target.checked }))}
-            />
-            <Chip tone={i.tone}>{i.sev}</Chip>
-            <span>{i.text}</span>
-          </label>
-        ))}
+        {sections.map((sec) => {
+          const rows = FIX.items.filter((i) => i.section === sec);
+          const on = rows.filter((i) => ticked[i.id]).length;
+          return (
+            <Fragment key={sec}>
+              <label className="mk-pick head">
+                <input
+                  type="checkbox"
+                  checked={on === rows.length}
+                  onChange={(e) => setTicked((t) => ({ ...t, ...Object.fromEntries(rows.map((r) => [r.id, e.target.checked])) }))}
+                />
+                <span>
+                  <b>{sec}</b> {on} of {rows.length}
+                </span>
+              </label>
+              {rows.map((i) => (
+                <label key={i.id} className="mk-pick">
+                  <input
+                    type="checkbox"
+                    checked={ticked[i.id] ?? false}
+                    onChange={(e) => setTicked((t) => ({ ...t, [i.id]: e.target.checked }))}
+                  />
+                  <span>
+                    <GroupMark group={i.group} /> {i.ref ? <code>{i.ref}</code> : null} {i.text}
+                  </span>
+                </label>
+              ))}
+            </Fragment>
+          );
+        })}
       </div>
       <div className="mk-end">
+        <span className="mk-muted">
+          {n} ticked · {FIX.fits}
+        </span>
         <label className="mk-pick">
-          <input type="checkbox" checked={pushWhenDone} disabled={fix.phase === 'busy'} onChange={(e) => setPushWhenDone(e.target.checked)} />
+          <input type="checkbox" checked={pushWhenDone} onChange={(e) => setPushWhenDone(e.target.checked)} />
           <span>{FIX.pushWhenDone}</span>
         </label>
-        <Act tone="gold" onClick={() => fix.run()} disabled={n === 0 || fix.phase === 'busy'}>
-          {fix.phase === 'busy' ? FIX.busy : FIX.start}
+        <Act tone="gold" onClick={() => fix.run()} disabled={n === 0}>
+          {FIX.start}
         </Act>
       </div>
     </>
   );
 }
 
-function PrPanel({ tab, onTouch }: { tab: PrTabId; onTouch: () => void }): JSX.Element {
+function PrPanel({ tab, onTouch, onFix }: { tab: PrTabId; onTouch: () => void; onFix: () => void }): JSX.Element {
   if (tab === 'overview') {
     return (
       <>
@@ -379,7 +574,7 @@ function PrPanel({ tab, onTouch }: { tab: PrTabId; onTouch: () => void }): JSX.E
     );
   }
   if (tab === 'ai_fix') return <FixFlow />;
-  return <ReviewFindingsByState onTouch={onTouch} />;
+  return <ReviewQueue onTouch={onTouch} onFix={onFix} />;
 }
 
 /** Review chapter: one pull request with its detail tabs. Opens on AI Review. */
@@ -393,7 +588,6 @@ export function ReviewMock(): JSX.Element {
     <MockFrame
       live
       title={prLabel(refunds)}
-      right={<Chip tone="green">Posted to GitHub</Chip>}
       onReset={
         tab !== 'claude_review' || round > 0 || touched
           ? () => {
@@ -404,7 +598,7 @@ export function ReviewMock(): JSX.Element {
             }
           : null
       }
-      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review, posted to GitHub, has one major, one minor and one nit open, and two findings resolved or addressed"
+      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one for you to decide, and two done. Pick a row to read it; Fix from this review opens AI Fix"
     >
       <MockTabs
         label="Pull request tabs"
@@ -416,7 +610,15 @@ export function ReviewMock(): JSX.Element {
         }}
         boxed
       >
-        <PrPanel key={`${gen}-${round}`} tab={tab} onTouch={() => setTouched(true)} />
+        <PrPanel
+          key={`${gen}-${round}`}
+          tab={tab}
+          onTouch={() => setTouched(true)}
+          onFix={() => {
+            setTab('ai_fix');
+            setRound((r) => r + 1);
+          }}
+        />
       </MockTabs>
     </MockFrame>
   );
@@ -470,7 +672,7 @@ export function FixMock(): JSX.Element {
   return (
     <Resettable
       title={`AI Fix · #${refunds.num}`}
-      label="AI Fix on pull request 612: pick the findings, start the fix in a sandbox, watch it run the tests, read the diff, then push it"
+      label="AI Fix on pull request 612: the steps Choose, Plan, Fix, Check and Push; tick the items, start the fix in a sandbox, read what was fixed beside the diff and the test result, then push it"
     >
       <FixFlow />
     </Resettable>

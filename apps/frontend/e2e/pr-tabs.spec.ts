@@ -63,7 +63,8 @@ test.describe('PR tabs on the wire', () => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=ai_review`);
     await expect(tabs(page).getByRole('tab', { name: /^AI Review/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('review-layout')).toBeVisible();
+    // The redesigned tab has no right rail: with no review yet it reads so, with its Run controls.
+    await expect(page.getByRole('tabpanel', { name: 'AI Review' })).toContainText('No AI review yet');
     await expect(page).toHaveURL(/prTab=ai_review/);
   });
 

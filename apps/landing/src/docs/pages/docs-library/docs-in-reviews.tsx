@@ -44,9 +44,8 @@ export default function Page(): JSX.Element {
       </p>
       <ul>
         <li>
-          A <Ui>Reference docs</Ui> section lists the passages the review used, with counts of how many support or
-          contradict the change. If the library has nothing that bears on it: &ldquo;Nothing in the library bears on
-          this change.&rdquo;
+          <Ui>Reference docs</Ui>, in the line of facts under the verdict, lists the passages the review used, with
+          counts of how many support or contradict the change. It shows only when the review used some.
         </li>
         <li>A finding that rests on the library carries a line &ldquo;Reference: Document › Section&rdquo;.</li>
       </ul>
@@ -64,7 +63,8 @@ export default function Page(): JSX.Element {
       <p>
         The <DocLink to="story-checks/overview">story check</DocLink> looks for passages that bear on the story and
         reports every contradiction between the story, its criteria or its code and the library, plus support where
-        the library backs it. These show in a compact block in the Story check section.
+        the library backs it. These show with the criteria they bear on, in the ticket's story view and the pull
+        request&rsquo;s Ticket tab.
       </p>
 
       <H2 id="what-stays-the-same">What stays the same</H2>

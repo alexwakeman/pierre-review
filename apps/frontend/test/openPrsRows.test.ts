@@ -77,11 +77,11 @@ describe('the wiring', () => {
   const rows = src('components/Activity/OpenPrsRows.tsx');
   const cards = src('components/Activity/OpenPrsCards.tsx');
 
-  it('Open PRs mounts the rows; the story view and Merged so far keep the cards', () => {
+  it('Open PRs mounts the rows; Merged so far keeps the cards; the story view draws neither', () => {
     expect(src('components/Activity/OpenPrsDetail.tsx')).toMatch(/<OpenPrsCards\s+layout="rows"/);
-    expect(cards).toMatch(/const rowsLayout = layout === 'rows' && story == null && !merged;/);
+    expect(cards).toMatch(/const rowsLayout = layout === 'rows' && !merged;/);
     expect(cards).toMatch(/<OpenPrsRows\s/);
-    expect(src('components/Ticket/StoryViewBody.tsx')).not.toMatch(/layout="rows"/);
+    expect(src('components/Ticket/StoryViewBody.tsx')).not.toMatch(/layout="rows"|<OpenPrsCards\b/);
     expect(src('components/Activity/MergedPrsView.tsx')).not.toMatch(/layout="rows"/);
   });
 

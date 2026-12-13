@@ -104,6 +104,7 @@ import type {
   StoryBuildActivityResponse,
   StoryBuildAutoApproveResponse,
   StoryBuildTicketReviewResponse,
+  JiraTicketDetails,
   StoryBuildAutoPushResponse,
   StoryBuildRepo,
   StoryBuildLoop,
@@ -2833,6 +2834,24 @@ export async function installMockApi(
         return json(route, { prId: Number(pushSummariesMatch[1]), summaries: [] } satisfies PrPushSummariesResponse);
       if (path.endsWith('/api/ticket-reviews/states')) return json(route, TICKET_REVIEW_STATES);
       if (path.endsWith(`/api/ticket-reviews/${ACME_2_CHECK.id}`)) return json(route, ACME_2_CHECK);
+      // The STORED tracker row behind the story view's "As written in Jira" (Ticket side tab, open from
+      // the start): a plain ticket with no criteria field and no comments.
+      const trackerTicketMatch = path.match(/\/api\/prs\/(\d+)\/tracker-ticket$/);
+      if (trackerTicketMatch) {
+        const key = new URL(route.request().url()).searchParams.get('key') ?? '';
+        return json(route, {
+          prId: Number(trackerTicketMatch[1]),
+          key,
+          title: `The ${key} story`,
+          description: `As a user I want ${key} done.`,
+          issueType: { id: '10001', name: 'Story' },
+          candidates: [],
+          omittedCandidates: 0,
+          acceptanceCriteria: '',
+          acField: null,
+          comments: [],
+        } satisfies JiraTicketDetails);
+      }
       const ticketReviewsMatch = path.match(/\/api\/prs\/(\d+)\/ticket-reviews$/);
       if (ticketReviewsMatch) return json(route, prTicketReviewsFor(Number(ticketReviewsMatch[1])));
       if (path.endsWith('/api/ci-reviews/states')) return json(route, CI_REVIEW_STATES);

@@ -1,5 +1,6 @@
-// The Claude Review tab's "Review threads" section: what the run found about every OTHER reviewer's
-// open thread (people and review bots). Limn's own posted findings are the follow-up's, not this.
+// Other reviewers' threads in the AI Review tab: what the run found about every OTHER reviewer's open
+// thread (people and review bots). Each is a row of the tab's queue; `ThreadOpenItem` is its open item.
+// `ThreadRow` is the card the AI Fix picker draws. Limn's own posted findings are the follow-up's.
 //
 // Rules (same as ClaudeReviewFollowUp.tsx):
 //  - Every string from a comment or from Claude renders as PLAIN TEXT: no Markdown. The one href is
@@ -7,15 +8,13 @@
 //  - Verdicts and counts come from the server's reconcile step, which never invents "addressed";
 //    ordering and colours live in lib/claudeReviewFollowUp.ts.
 //  - `draftReply` is a suggestion only. There is no route that posts it, so it offers Copy.
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { THREAD_VALIDITY_LABEL, isThreadToFix, threadAssessmentCounts } from '@pierre-review/shared';
-import type { ClaudeThreadAssessment, ClaudeThreadAssessmentCounts } from '@pierre-review/shared';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { THREAD_VALIDITY_LABEL, isThreadToFix } from '@pierre-review/shared';
+import type { ClaudeThreadAssessment } from '@pierre-review/shared';
 import {
   THREAD_VALIDITY_CLASS,
   anchorLabel,
-  partitionThreads,
   threadAddressedClass,
-  threadCountPills,
   threadNotCheckedReason,
 } from '../lib/claudeReviewFollowUp.js';
 import {
@@ -27,10 +26,8 @@ import {
 import { safeExternalUrl } from '../lib/ui.js';
 import { CopyButton } from './CopyButton.js';
 import { BotIcon, ChevronIcon, ExternalLinkIcon } from './Icons.js';
-import { InfoButton } from './InfoModal.js';
-import { ReviewSection } from './ReviewSection.js';
 import { PrRefText } from './ReviewPrRefs.js';
-import { REVIEW_CHIP, REVIEW_ITEM_GROUP, REVIEW_PROSE } from '../lib/reviewStyles.js';
+import { REVIEW_CHIP, REVIEW_PROSE } from '../lib/reviewStyles.js';
 import { useAiProviderName } from '../hooks/useAiCapabilities.js';
 
 const CHIP = REVIEW_CHIP;
@@ -235,84 +232,139 @@ export function ThreadRow({
 }
 
 /**
- * Every other reviewer's open thread the run judged. Still to fix first; addressed and not-valid
- * ones behind "Show N more". null = the run did not assess threads, or none → nothing.
+ * ONE THREAD AS THE AI REVIEW TAB'S OPEN ITEM (the queue's right pane): the reviewer's words and the
+ * AI's read as two visibly different blocks — the reviewer's on the page ground under their name, the
+ * read on the AI surface under "<provider>'s read" — with the two scales asked as plain questions in
+ * the app's own words ("Is the comment right?" Holds up / Partly / Doesn’t hold; "Is it done?" Open /
+ * Partly addressed / Addressed / Resolved). No "Unchanged since" line: a carried judgement is the
+ * normal case. Then the thread's actions, once: Show in Changes, Open on GitHub, and Copy on the
+ * suggested reply. Plain text throughout (the module's rules).
  */
-export function ClaudeReviewThreadsSection({
-  items,
-  counts,
+export function ThreadOpenItem({
+  t,
   onOpenThread,
-  actions,
   by,
 }: {
-  items: readonly ClaudeThreadAssessment[] | null | undefined;
-  counts: ClaudeThreadAssessmentCounts | null | undefined;
-  // Opens the thread in the PR's Changes tab (PrDetail). Absent ⇒ path:line is plain text.
+  t: ClaudeThreadAssessment;
   onOpenThread?: (threadId: number) => void;
-  // Right-aligned header controls ("Check threads").
-  actions?: ReactNode;
-  // The provider that ran this review (`aiRunProviderName(review)`); absent ⇒ the active one.
+  // The provider that judged it (absent ⇒ the active one).
   by?: string;
-}): JSX.Element | null {
-  const [moreOpen, setMoreOpen] = useState(false);
+}): JSX.Element {
   const activeName = useAiProviderName();
-  const providerName = by ?? activeName;
-  const parts = useMemo(() => partitionThreads(items ?? []), [items]);
-  // No other review threads: no section at all (2026-11-10).
-  if (items == null || items.length === 0) return null;
-  const pills = threadCountPills(counts ?? threadAssessmentCounts(items));
+  const name = by ?? activeName;
+  const [whyOpen, setWhyOpen] = useState(false);
+  const replyId = useId();
+  const href = safeExternalUrl(t.url);
+  const label = anchorLabel(t.path, t.line);
+  const judged = t.validity !== 'not_checked' || t.addressed !== 'not_checked';
+  const validityPill = claudeValidityPill(t.validity);
+  const statePill = claudeStatePill(t.addressed, t.resolved === true);
+  const reason = t.reason != null && t.reason.trim() !== '' ? t.reason.trim() : null;
+  const explanation = t.explanation != null && t.explanation !== '' ? t.explanation : null;
+  const lead = reason ?? explanation;
+  const BTN =
+    'inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover touch:h-10 touch:px-3';
   return (
-    <ReviewSection
-      title="Review threads"
-      section="threads"
-      actions={actions}
-      pills={pills.map((p) => (
-        <span key={p.key} className={`${CHIP} ${p.cls}`}>
-          {p.label}
-        </span>
-      ))}
-      info={
-        <InfoButton title="Review threads">
-          <p>
-            Comments from people and other review bots. {providerName} checks each one against the code:
-            does the comment hold up, and where does the code stand. Each carries a one-line reason;
-            More opens the longer one.
-          </p>
-          <p className="mt-2">
-            &ldquo;Generate fix from this review&rdquo; includes the ones still to fix.
-          </p>
-        </InfoButton>
-      }
-    >
-      <>
-          {parts.shown.length > 0 && (
-            <ul className={REVIEW_ITEM_GROUP}>
-              {parts.shown.map((t) => (
-                <ThreadRow key={t.threadId} t={t} muted={false} onOpenThread={onOpenThread} by={by} />
-              ))}
-            </ul>
+    <div className="space-y-3 text-body" data-testid="thread-detail">
+      {onOpenThread != null ? (
+        <button
+          type="button"
+          onClick={() => onOpenThread(t.threadId)}
+          className="hit break-all text-left font-mono text-meta text-ui-ink hover:underline"
+          title="Show this thread in the Changes tab"
+        >
+          {label}
+        </button>
+      ) : (
+        <span className={`break-all font-mono text-meta ${MUTED}`}>{label}</span>
+      )}
+      {/* THE REVIEWER'S WORDS: on the page ground, under their name. */}
+      <div className="space-y-1 border-l-2 border-ui-line pl-3" data-voice="reviewer">
+        <div className="flex flex-wrap items-center gap-2 text-meta text-ui-mute">
+          {t.authorLogin != null ? <span className="font-medium text-ui-ink">@{t.authorLogin}</span> : <span>Reviewer</span>}
+          {t.authorIsBot && (
+            <span className="inline-flex items-center gap-1">
+              <BotIcon size={12} />
+              Bot
+            </span>
           )}
-          {parts.more.length > 0 && (
-            <div>
-              <button
-                type="button"
-                onClick={() => setMoreOpen((o) => !o)}
-                aria-expanded={moreOpen}
-                className={`inline-flex items-center gap-1 text-meta ${MUTED} hover:text-ui-ink`}
-              >
-                <ChevronIcon dir={moreOpen ? 'down' : 'right'} size={11} />
-                {moreOpen ? 'Show fewer' : `Show ${parts.more.length} more`}
-              </button>
-              {moreOpen && (
-                <ul className={`mt-1.5 ${REVIEW_ITEM_GROUP}`}>
-                  {parts.more.map((t) => (
-                    <ThreadRow key={t.threadId} t={t} muted onOpenThread={onOpenThread} by={by} />
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-      </>
-    </ReviewSection>
+        </div>
+        {t.excerpt !== '' ? (
+          <p className={`${REVIEW_PROSE} whitespace-pre-wrap`}>
+            <PrRefText text={t.excerpt} />
+          </p>
+        ) : (
+          <p className={`text-meta ${MUTED}`}>No text.</p>
+        )}
+      </div>
+      {/* THE AI'S READ: on the AI surface, the two scales as questions. */}
+      <div className="space-y-1.5 rounded-ui border border-ai-border bg-ai-surface px-3 py-2.5" data-voice="ai">
+        <div className="text-meta font-semibold text-ai-ink">{name}’s read</div>
+        {judged ? (
+          <>
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-body">
+              <div className="flex gap-1.5">
+                <dt className="text-ai-muted">Is the comment right?</dt>
+                <dd className="text-ai-ink">{validityPill != null ? CLAUDE_VALIDITY_LABEL[validityPill] : THREAD_VALIDITY_LABEL.not_checked}</dd>
+              </div>
+              <div className="flex gap-1.5">
+                <dt className="text-ai-muted">Is it done?</dt>
+                <dd className="text-ai-ink">{statePill != null ? CLAUDE_STATE_LABEL[statePill] : THREAD_VALIDITY_LABEL.not_checked}</dd>
+              </div>
+            </dl>
+            {lead != null && (
+              <p className={`${REVIEW_PROSE} text-ai-ink`}>
+                <PrRefText text={lead} />
+              </p>
+            )}
+            {reason != null && explanation != null && explanation !== reason && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setWhyOpen((o) => !o)}
+                  aria-expanded={whyOpen}
+                  className="text-meta text-ai-muted hover:text-ai-ink"
+                >
+                  {whyOpen ? 'Less' : 'More'}
+                </button>
+                {whyOpen && (
+                  <p className={`${REVIEW_PROSE} text-ai-ink`}>
+                    <PrRefText text={explanation} />
+                  </p>
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <p className="text-meta text-ai-muted">{threadNotCheckedReason(t, name)}</p>
+        )}
+      </div>
+      {t.draftReply != null && t.draftReply !== '' && (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span id={replyId} className={`text-meta font-medium ${MUTED}`}>
+              Suggested reply
+            </span>
+            <CopyButton text={t.draftReply} what="suggested reply" />
+          </div>
+          <p aria-labelledby={replyId} className={`rounded-ui bg-ui-raise px-2 py-1 ${REVIEW_PROSE} whitespace-pre-wrap`}>
+            {t.draftReply}
+          </p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {onOpenThread != null && (
+          <button type="button" onClick={() => onOpenThread(t.threadId)} className={BTN}>
+            Show in Changes
+          </button>
+        )}
+        {href != null && (
+          <a href={href} target="_blank" rel="noreferrer noopener" className={BTN}>
+            Open on GitHub
+            <ExternalLinkIcon size={11} />
+          </a>
+        )}
+      </div>
+    </div>
   );
 }

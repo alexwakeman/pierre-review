@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import {
   criterionDone,
   type AiFixPickerItem,
@@ -21,27 +21,32 @@ import { FollowUpRow } from '../ClaudeReviewFollowUp.js';
 import { ThreadRow } from '../ClaudeReviewThreads.js';
 import { CiFailureRow } from '../ClaudeReviewCiFailures.js';
 import { SonarIssueRow } from '../ClaudeReviewSonar.js';
-import { ConflictIcon } from '../Icons.js';
+import { ConflictIcon, ExternalLinkIcon } from '../Icons.js';
 import { CriterionRow, MissingRow } from '../TicketReviewParts.js';
 import {
   PICKER_SECTION_LABEL,
   PICKER_SECTION_ORDER,
   budgetCutKeys,
   isPicked,
+  pickerItemRef,
   pickerSectionLabel,
   type PickerOverrides,
 } from './fixPickerModel.js';
 
-// THE FIX PICKER — what a manual "Fix from review" will hand the fixer, before it starts. Grouped by
-// section, each item ticked or not. The folds (defaults, ticks, the budget) live in
-// `fixPickerModel.ts`; this file only draws.
+// THE FIX PICKER — what a manual "Fix from review" will hand the fixer, before it starts
+// (docs/FRONTEND.md § The AI Fix tab → Choose). ONE ROW PER ITEM, grouped by the server's sections: a tick
+// box, the item's group mark (lib/reviewQueue.ts `pickerQueueItem`: Blocker, To fix, Your call), its
+// title, "Won't fit" when the budget cuts it, and who raised it. A section heading ticks or clears its
+// section and counts its ticks; three presets (All, Blocker and To fix, None) set every tick at once. The
+// folds (defaults, ticks, the budget) live in `fixPickerModel.ts`; the run bar is the caller's (`footer`,
+// pinned under the list).
 //
-// ⚠ EACH ITEM IS DRAWN WITH THE CLAUDE REVIEW TAB'S OWN CARD for its kind — FindingRow,
-// FollowUpRow, ThreadRow, CiFailureRow, SonarIssueRow, CriterionRow / MissingRow — with `actions={false}` and the
-// tick box in the card's `selection` slot. Never a copy of a card's markup here: a second copy is a
-// card that drifts. The server names the card (`AiFixPickerItem.card`); findings and earlier
-// findings are joined against the source review, ticket gaps against Story check's own query. An
-// item whose card data is not on hand (still loading, or an older server) draws the plain row.
+// ⚠ PICKING A ROW OPENS IT IN THE READING PANE, DRAWN WITH THE CLAUDE REVIEW TAB'S OWN CARD for its kind —
+// FindingRow, FollowUpRow, ThreadRow, CiFailureRow, SonarIssueRow, CriterionRow / MissingRow — with
+// `actions={false}` and no tick box. Never a copy of a card's markup here: a second copy is a card that
+// drifts. The server names the card (`AiFixPickerItem.card`); findings and earlier findings are joined
+// against the source review, ticket gaps against Story check's own query. An item whose card data is not
+// on hand (still loading, or an older server) draws its label, place and one line.
 
 export {
   PICKER_SECTION_LABEL,
@@ -52,6 +57,16 @@ export {
   type PickerOverrides,
 } from './fixPickerModel.js';
 import { CheckboxBox } from '../ui/FormControls.js';
+import { DESKTOP_QUERY, QueueRow, cx, FOCUS_RING } from '../ui/index.js';
+import {
+  PICKER_PRESET_LABEL,
+  pickerPresetOverrides,
+  pickerQueueItem,
+  QUEUE_SOURCE_LABEL,
+  type PickerPreset,
+} from '../../lib/reviewQueue.js';
+import { reviewAnchorsForKey, useOpenInReview } from './FixReport.js';
+import { pickerRowTitle } from '../../lib/aiFixView.js';
 
 const SEVERITY_LABEL: Record<ClaudeFindingSeverity, string> = {
   blocker: 'Blocker',
@@ -60,101 +75,34 @@ const SEVERITY_LABEL: Record<ClaudeFindingSeverity, string> = {
   question: 'Question',
   praise: 'Praise',
 };
-const SEVERITY_CLASS: Partial<Record<ClaudeFindingSeverity, string>> = {
-  blocker: 'bg-ui-danger/10 text-ui-danger',
-  warning: 'bg-ui-raise text-ui-warn',
-  nit: 'bg-ui-raise text-ui-mute',
-};
-const WONT_FIT_CHIP =
-  'whitespace-nowrap rounded-ui bg-ui-raise px-1 py-px text-meta text-ui-warn';
 const NO_PATHS: ReadonlySet<string> = new Set();
+const PRESETS: readonly PickerPreset[] = ['all', 'blocker_and_to_fix', 'none'];
 
 function where(path: string | null, line: number | null): string | null {
   if (!path) return null;
   return line != null ? `${path}:${line}` : path;
 }
 
-/** The tick box every card carries in its header, plus "Won't fit" when the budget cuts it. */
-function PickCheck({
-  item,
-  picked,
-  cut,
-  disabled,
-  onToggle,
-}: {
-  item: AiFixPickerItem;
-  picked: boolean;
-  cut: boolean;
-  disabled?: boolean;
-  onToggle: (on: boolean) => void;
-}): JSX.Element {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 pt-0.5">
-      {/* A label of its own, 40 × 40 on touch: the bare 16px box was the whole target. */}
-      <label className="flex cursor-pointer items-center touch:-my-3 touch:min-h-10 touch:min-w-10 touch:justify-center">
-        <CheckboxBox
-          checked={picked}
-          disabled={disabled}
-          onChange={(e) => onToggle(e.target.checked)}
-          aria-label={`Include in the fix: ${item.label}`}
-        />
-      </label>
-      {picked && cut && <span className={WONT_FIT_CHIP}>Won’t fit</span>}
-    </span>
-  );
-}
-
 /** The fallback when an item's card data is not on hand: the label, its place and one line. */
-function PlainRow({
-  item,
-  picked,
-  cut,
-  disabled,
-  onToggle,
-}: {
-  item: AiFixPickerItem;
-  picked: boolean;
-  cut: boolean;
-  disabled?: boolean;
-  onToggle: (on: boolean) => void;
-}): JSX.Element {
+function PlainItem({ item }: { item: AiFixPickerItem }): JSX.Element {
   const loc = where(item.path, item.line);
   return (
-    <li>
-      <label
-        className={`flex cursor-pointer items-start gap-2 rounded-ui border px-2 py-1.5 text-meta ${
-          picked
-            ? 'border-ui-line bg-ui-sel'
-            : 'border-ui-line'
-        }`}
-      >
-        <CheckboxBox
-          className="mt-0.5"
-          checked={picked}
-          disabled={disabled}
-          onChange={(e) => onToggle(e.target.checked)}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-1.5">
-            {item.severity && SEVERITY_CLASS[item.severity] && (
-              <span className={`rounded-ui px-1 py-px text-meta font-medium ${SEVERITY_CLASS[item.severity]}`}>
-                {SEVERITY_LABEL[item.severity]}
-              </span>
-            )}
-            {item.section === 'conflicts' && <ConflictIcon size={12} className="shrink-0 text-ui-mute" />}
-            <span className="break-words text-ui-ink">{item.label}</span>
-            {picked && cut && <span className={WONT_FIT_CHIP}>Won’t fit</span>}
-          </span>
-          {(loc || item.detail) && (
-            <span className="mt-0.5 block break-words text-meta text-ui-mute">
-              {loc && <span className="font-mono">{loc}</span>}
-              {loc && item.detail ? ' · ' : ''}
-              {item.detail}
-            </span>
-          )}
-        </span>
-      </label>
-    </li>
+    <div className="rounded-ui border border-ui-line px-2.5 py-2 text-meta">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {item.severity && item.severity !== 'praise' && (
+          <span className="rounded-ui bg-ui-raise px-1 py-px font-medium text-ui-ink">{SEVERITY_LABEL[item.severity]}</span>
+        )}
+        {item.section === 'conflicts' && <ConflictIcon size={12} className="shrink-0 text-ui-mute" />}
+        <span className="break-words text-body text-ui-ink">{item.label}</span>
+      </div>
+      {(loc || item.detail) && (
+        <p className="mt-0.5 break-words text-ui-mute">
+          {loc && <span className="font-mono">{loc}</span>}
+          {loc && item.detail ? ' · ' : ''}
+          {item.detail}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -165,6 +113,7 @@ export function FixPicker({
   disabled,
   pr,
   review,
+  footer,
 }: {
   preview: AiFixPickerPreview;
   overrides: PickerOverrides;
@@ -172,8 +121,10 @@ export function FixPicker({
   disabled?: boolean;
   pr: PrDetail;
   // The review the preview was built from (`preview.sourceReviewId`). null while it loads: the
-  // finding cards draw as plain rows until then.
+  // finding cards draw as plain items until then.
   review: ClaudeReview | null;
+  /** The run bar (model, Plan first, Push when done, Start fix), pinned under the list. */
+  footer?: ReactNode;
 }): JSX.Element {
   const cut = budgetCutKeys(preview, overrides);
   const bySection = new Map<AiFixPickerSection, AiFixPickerItem[]>();
@@ -187,6 +138,9 @@ export function FixPicker({
     for (const k of keys) next[k] = on;
     onChange(next);
   };
+  const [picked, setPicked] = useState<string | null>(null);
+  const paneId = useId();
+  const openInReview = useOpenInReview(pr);
 
   // The source review, as the Claude Review tab shows it: praise hidden, and the two re-raise chips
   // worked out by the same helpers.
@@ -235,14 +189,13 @@ export function FixPicker({
   }
 
   const headSha = source?.headSha ?? pr.headSha;
+  const ordered = PICKER_SECTION_ORDER.filter((s) => bySection.has(s)).flatMap((s) => bySection.get(s)!);
+  const selected = ordered.find((i) => i.key === picked) ?? ordered[0]!;
+  const tickedCount = preview.items.filter((i) => isPicked(i, overrides)).length;
+  const presetCount = (p: PickerPreset): number => Object.values(pickerPresetOverrides(preview.items, p)).filter(Boolean).length;
 
-  const renderItem = (item: AiFixPickerItem): JSX.Element => {
-    const picked = isPicked(item, overrides);
-    const isCut = cut.has(item.key);
-    const onToggle = (on: boolean): void => set([item.key], on);
-    const selection = (
-      <PickCheck item={item} picked={picked} cut={isCut} disabled={disabled} onToggle={onToggle} />
-    );
+  // The open item's card: the Claude Review tab's own, with no buttons and no tick box.
+  const renderCard = (item: AiFixPickerItem): JSX.Element => {
     const card = item.card;
     switch (card?.kind) {
       case 'finding': {
@@ -264,7 +217,6 @@ export function FixPicker({
             priorStatus={priorStatusById.get(f.id)}
             alreadyPosted={alreadyPostedIds.has(f.id)}
             actions={false}
-            selection={selection}
             docReferences={source?.docReferences ?? null}
           />
         );
@@ -281,7 +233,6 @@ export function FixPicker({
             headMoved={shown?.followUp?.headMoved ?? false}
             changedPaths={NO_PATHS}
             actions={false}
-            selection={selection}
             by={by}
           />
         );
@@ -293,28 +244,19 @@ export function FixPicker({
             t={card.assessment}
             muted={false}
             actions={false}
-            selection={selection}
             notCheckedNote={card.inReview ? undefined : `${threadsBy} didn’t check this one.`}
             by={threadsBy}
           />
         );
       case 'ci':
-        return (
-          <CiFailureRow
-            key={item.key}
-            f={card.item}
-            suggestion={card.item.suggestion}
-            changedPaths={NO_PATHS}
-            selection={selection}
-          />
-        );
+        return <CiFailureRow key={item.key} f={card.item} suggestion={card.item.suggestion} changedPaths={NO_PATHS} />;
       case 'sonar':
-        return <SonarIssueRow key={item.key} issue={card.issue} selection={selection} />;
+        return <SonarIssueRow key={item.key} issue={card.issue} />;
       case 'story': {
         const run = ticketRuns.get(card.ticketReviewId);
         const ti = run?.items.find((x) => x.id === card.itemId);
         if (run == null || ti == null) break;
-        const ctx = { review: run, viewedPrId: pr.id, changedPaths: NO_PATHS, actions: false, selection };
+        const ctx = { review: run, viewedPrId: pr.id, changedPaths: NO_PATHS, actions: false };
         if (ti.status === 'missing') return <MissingRow key={item.key} item={ti} {...ctx} />;
         const c = run.assessment?.criteria.find((x) => x.ref === ti.ref);
         if (c == null || criterionDone(c.status)) break;
@@ -323,57 +265,142 @@ export function FixPicker({
       default:
         break;
     }
-    return (
-      <PlainRow
-        key={item.key}
-        item={item}
-        picked={picked}
-        cut={isCut}
-        disabled={disabled}
-        onToggle={onToggle}
-      />
-    );
+    return <PlainItem key={item.key} item={item} />;
   };
 
-  return (
-    <div className="space-y-3">
-      {PICKER_SECTION_ORDER.filter((s) => bySection.has(s)).map((section) => {
-        const items = bySection.get(section)!;
-        const on = items.filter((i) => isPicked(i, overrides)).length;
-        const all = on === items.length;
-        return (
-          <section key={section} aria-label={pickerSectionLabel(section, by)}>
-            <div className="mb-1 flex items-center gap-2">
-              <h4 className="text-meta font-semibold text-ui-ink">
-                {pickerSectionLabel(section, by)}
-              </h4>
-              <span className="text-meta text-ui-mute">
-                {on} of {items.length}
-              </span>
-              <button
-                type="button"
-                className="hit ml-auto text-meta text-ui-accent hover:underline disabled:opacity-50"
-                disabled={disabled}
-                onClick={() =>
-                  set(
-                    items.map((i) => i.key),
-                    !all,
-                  )
-                }
-              >
-                {all ? 'Untick all' : 'Tick all'}
-              </button>
-            </div>
-            <ul className="space-y-1.5">{items.map(renderItem)}</ul>
-          </section>
-        );
-      })}
+  // A finding, an earlier finding, a thread, a SonarCloud or CI item lives in the AI Review tab too.
+  const inReview = preview.sourceReviewId != null && /^(finding|thread|sonar|ci):/.test(selected.key);
+  const selItem = pickerQueueItem(selected, { wontFit: isPicked(selected, overrides) && cut.has(selected.key) });
+
+  const list = (
+    <div className="min-w-0">
+      <div className="max-h-[min(60vh,34rem)] overflow-y-auto overscroll-contain rounded-ui bg-ui-surface py-1 max-lg:max-h-none">
+        {PICKER_SECTION_ORDER.filter((s) => bySection.has(s)).map((section) => {
+          const items = bySection.get(section)!;
+          const on = items.filter((i) => isPicked(i, overrides)).length;
+          const all = on === items.length;
+          const label = pickerSectionLabel(section, by);
+          return (
+            <section key={section} aria-label={label} className="py-1">
+              <div className="flex min-h-7 items-center gap-2 px-3 text-meta touch:min-h-10">
+                <label className="flex cursor-pointer items-center gap-2 touch:min-h-10">
+                  <CheckboxBox
+                    checked={all}
+                    ref={(el) => {
+                      if (el) el.indeterminate = on > 0 && !all;
+                    }}
+                    disabled={disabled}
+                    onChange={() => set(items.map((i) => i.key), !all)}
+                    aria-label={`${all ? 'Clear' : 'Tick'} every item in ${label}`}
+                  />
+                  <h4 className="font-semibold text-ui-ink">{label}</h4>
+                </label>
+                <span className="text-ui-mute">
+                  {on} of {items.length}
+                </span>
+              </div>
+              <ul className="m-0 list-none p-0">
+                {items.map((item) => {
+                  const isOn = isPicked(item, overrides);
+                  const q = { ...pickerQueueItem(item, { wontFit: isOn && cut.has(item.key) }), title: pickerRowTitle(item) };
+                  return (
+                    <li key={item.key}>
+                      <QueueRow
+                        item={q}
+                        refLabel={pickerItemRef(item.key) ?? undefined}
+                        selected={item.key === selected.key}
+                        dim={!isOn}
+                        onSelect={() => {
+                          setPicked(item.key);
+                          // Stacked (below lg): bring the opened item into view under the list.
+                          if (!window.matchMedia?.(DESKTOP_QUERY).matches) {
+                            requestAnimationFrame(() => document.getElementById(paneId)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+                          }
+                        }}
+                        className="pl-6"
+                        lead={
+                          // A label of its own, 40 × 40 on touch: the bare 16px box was the whole target.
+                          <label className="flex cursor-pointer items-center touch:-my-1 touch:min-h-10 touch:min-w-10 touch:justify-center">
+                            <CheckboxBox
+                              checked={isOn}
+                              disabled={disabled}
+                              onChange={(e) => set([item.key], e.target.checked)}
+                              aria-label={`Include in the fix: ${item.label}`}
+                            />
+                          </label>
+                        }
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
       {cut.size > 0 && (
-        <p className="text-meta text-ui-warn">
+        <p className="mt-1.5 text-meta text-ui-warn">
           {cut.size} ticked {cut.size === 1 ? 'item does' : 'items do'} not fit in one fix and will be left out.
           Untick something to make room.
         </p>
       )}
+    </div>
+  );
+
+  const pane = (
+    <section id={paneId} aria-label="The picked item" data-testid="fix-picker-pane" className="min-w-0 space-y-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ui-mute">
+        <span>
+          {QUEUE_SOURCE_LABEL[selItem.source]} · {pickerSectionLabel(selected.section, by)}
+        </span>
+        {selItem.mark === 'wont_fit' && <span className="text-ui-warn">Won’t fit</span>}
+        {inReview && (
+          <button
+            type="button"
+            className={cx('hit ml-auto inline-flex items-center gap-1 font-medium text-ui-accent hover:underline', FOCUS_RING)}
+            onClick={() => openInReview(reviewAnchorsForKey(selected.key))}
+          >
+            Open in AI Review
+            <ExternalLinkIcon size={11} />
+          </button>
+        )}
+      </div>
+      {renderCard(selected)}
+    </section>
+  );
+
+  return (
+    <div data-testid="fix-picker" className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="text-body font-semibold text-ui-ink">
+          Choose what to fix · <span className="font-normal text-ui-mute">{tickedCount} of {preview.items.length} ticked</span>
+        </h4>
+        <div role="group" aria-label="Tick a set" className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+          {PRESETS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              disabled={disabled}
+              data-preset={p}
+              className={cx(
+                'hit inline-flex h-7 items-center gap-1.5 rounded-ui bg-ui-raise px-2.5 text-meta text-ui-ink hover:bg-ui-hover disabled:opacity-50 touch:h-10',
+                FOCUS_RING,
+              )}
+              onClick={() => onChange(pickerPresetOverrides(preview.items, p))}
+            >
+              {PICKER_PRESET_LABEL[p]}
+              {p !== 'none' && <span className="text-ui-mute">{presetCount(p)}</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {list}
+          {footer}
+        </div>
+        {pane}
+      </div>
     </div>
   );
 }

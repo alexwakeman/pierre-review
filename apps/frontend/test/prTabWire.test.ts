@@ -68,42 +68,41 @@ describe('the Story tab', () => {
   });
   it('mounts the one story body', () => {
     const tab = read('components/pr/PrStoryTab.tsx');
-    expect(tab).toMatch(/<StoryViewBody key=\{ticket\.ident\}/);
+    expect(tab).toMatch(/<StoryViewBody\s+key=\{ticket\.ident\}/);
+    // "Open ticket tab" is a quiet link in the story header's key row, never the tab's first line.
+    expect(tab).toMatch(/headerLink=\{/);
     expect(tab).toMatch(/useOpenStory\(\)/);
     // The "Open story" menu item stays.
     expect(pd).toMatch(/label: 'Open ticket'/);
   });
 });
 
-describe('the AI Review tab wide layout', () => {
+describe('the AI Review tab: verdict band, one queue, one open item', () => {
   const tab = read('components/ClaudeReviewTab.tsx');
-  it('mounts the shared rail layout', () => {
-    expect(tab).toMatch(/<RailLayout config=\{REVIEW_RAIL\} oneColumn=\{oneColumn\}>/);
-    expect(read('components/Ticket/StoryLayout.tsx')).toMatch(/<RailLayout config=\{embedded \? STORY_RAIL_EMBEDDED : STORY_RAIL\} oneColumn=\{oneColumn\}>/);
-  });
-  it('actions and post render in place when narrow; no run-name status block, no "In this review" counts; no section nav', () => {
-    expect(tab).toMatch(/<RailPiece slot="actions" inline>/);
-    expect(tab).toMatch(/<RailPiece slot="run" inline>/);
-    expect(tab).toMatch(/<RailPiece slot="post" inline>/);
-    // The rail's status slot holds the standings only (2026-11-10): no "Claude + Codex review / On
-    // latest commit / reviewed … ago" block, no "In this review" counts.
-    expect(tab).toMatch(/<RailPiece slot="status" inline>/);
-    expect(tab).not.toMatch(/<RailPiece slot="status">/);
-    expect(tab).not.toMatch(/<RailPiece slot="counts">/);
+  it('no rail any more: the band leads, then the queue beside the open item, from the tab\'s own width', () => {
+    expect(tab).not.toMatch(/<RailLayout\b|<RailPiece\b|REVIEW_RAIL/);
+    expect(tab).toMatch(/<ReviewVerdictBand\b/);
+    expect(tab).toMatch(/<ReviewQueueView\b/);
+    // Side by side from the TAB's width; the PR drawer is always one column.
+    expect(tab).toMatch(/const wide = !oneColumn && boxWidth >= QUEUE_SIDE_BY_SIDE_PX;/);
+    // No run-name status block, no "In this review" counts, no section nav.
     expect(tab).not.toMatch(/In this review/);
-    expect(tab).not.toMatch(/ReviewRailStatus|ReviewedAgo/);
-    expect(read('components/TeammateReviews.tsx')).not.toMatch(/<RailPiece|relativeTime/);
-    expect(tab).not.toMatch(/<RailPiece slot="nav">/);
-    expect(tab).not.toMatch(/RailSectionNav/);
+    expect(tab).not.toMatch(/ReviewRailStatus|ReviewedAgo|RailSectionNav/);
   });
-  it('the rail sticks; it names no commit or model, and "Also read" is gone', () => {
-    expect(tab).toMatch(/sticky: true,/);
-    expect(tab).not.toMatch(/showSha=\{false\}/);
-    expect(tab).not.toMatch(/meta=\{metaLine/);
-    expect(tab).not.toMatch(/Also read/);
+  it('the band: the review switcher holds every review and the standings; the composer and the design open on demand', () => {
+    expect(tab).toMatch(/reviewSwitcherLabel\(/);
+    expect(tab).toMatch(/const reviewsPanel = reviewsOpen && \(/);
+    expect(tab).toMatch(/<ReviewsOnPrSection\b/);
+    expect(tab).toMatch(/<StandingsSection\b/);
     expect(tab).toMatch(/reviewCountLine\(data\?\.teamView\?\.reviewCount\)/);
+    expect(tab).toMatch(/const composer = postOpen && canPostReview/);
+    expect(tab).toMatch(/const designPanel = designOpen && \(/);
+    // The main button hands the review to AI Fix.
+    expect(tab).toContain('Fix from this review');
+    expect(tab).not.toMatch(/Generate fix from this review/);
+    expect(tab).not.toMatch(/Also read/);
   });
-  it('the design spans the rail, and the run button keeps its AiRunGate', () => {
+  it('the design is full width with its own Expand, and the run button keeps its AiRunGate', () => {
     // The PR's diagram is its own RailWide with its own Expand; the ticket's design is not on this tab.
     const diagrams = read('components/ClaudeReviewDiagrams.tsx');
     expect(diagrams.match(/<RailWide className=/g)?.length).toBe(1);
@@ -111,20 +110,14 @@ describe('the AI Review tab wide layout', () => {
     expect(diagrams).not.toMatch(/data\.stories\.map/);
     expect(tab).toMatch(/<AiRunGate kind="review" auth=\{data\?\.auth\} anyProvider provider=\{modelPick\.chosen\.provider\}[^>]*>/);
   });
-  it('every section the nav lists is marked where it renders', () => {
-    const marks: Record<string, string> = {
-      threads: 'components/ClaudeReviewThreads.tsx',
-      stories: 'components/TicketCoverage.tsx',
-      ci: 'components/CiCheckSection.tsx',
-      sonar: 'components/ClaudeReviewSonar.tsx',
-      refs: 'components/DocReferences.tsx',
-      design: 'components/ClaudeReviewDiagrams.tsx',
-      chat: 'components/ClaudeReviewChat.tsx',
-    };
-    for (const [id, file] of Object.entries(marks)) expect(read(file)).toContain(`section="${id}"`);
-    expect(tab).toContain('section="review"');
-    expect(tab).toContain('section="findings"');
-    // Earlier findings live on the Findings list: there is no "Previous review" section to jump to.
-    expect(tab).not.toMatch(/id: 'previous'/);
+  it('the queue carries every source, and no tick boxes or per-row buttons', () => {
+    expect(tab).toMatch(/threadQueueItem\(t\)/);
+    expect(tab).toMatch(/sonarQueueItem\(issue\)/);
+    expect(tab).toMatch(/ciQueueItem\(item\)/);
+    expect(tab).toMatch(/pointQueueItem\(p, /);
+    const queue = read('components/ClaudeReviewQueue.tsx');
+    expect(queue).not.toMatch(/type="checkbox"|lead=\{/);
+    // The chat docks under the open item.
+    expect(tab).toMatch(/<ReviewChatSection reviewId=\{chatReviewId\} prId=\{review\.prId\} reviewProvider=\{chatProvider\} about=\{about\} \/>/);
   });
 });

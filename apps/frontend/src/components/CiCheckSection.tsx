@@ -71,27 +71,20 @@ function CurrencyPill({ currency }: { currency: CiCurrency }): JSX.Element {
   );
 }
 
-/** The "CI check" section. Local only (`me.ai`); null when there is nothing to say. */
-export function CiCheckSection({
-  pr,
-  legacy = null,
-  changedPaths,
-  onOpenInChanges,
-}: {
-  pr: PrDetail;
-  // The shown code review: its stored CI diagnosis is history, shown only when no CI review exists.
-  legacy?: Pick<ClaudeReview, 'ciFailures' | 'headSha'> | null;
-  changedPaths: ReadonlySet<string>;
-  onOpenInChanges?: OpenInChanges;
-}): JSX.Element | null {
+/**
+ * WHICH CI ROWS SHOW (the section's own rule, shared with the AI Review tab's queue so the queue lists
+ * exactly the rows the section would): the latest succeeded CI review at the PR's current head, else an
+ * older code review's stored diagnosis of this commit as history. Reads the same cached queries.
+ */
+export function useCiCheckRows(
+  pr: PrDetail,
+  legacy: Pick<ClaudeReview, 'ciFailures' | 'headSha'> | null = null,
+) {
   const ai = useAiCapabilities();
   const { data, isLoading, isError } = useCiReview(pr.id, ai.enabled);
-  const start = useStartCiReview(pr.id);
-  const starting = useCiReviewStarting(pr.id);
   const state = data?.state ?? null;
   const review = data?.review ?? null;
   const running = state?.status === 'running';
-  const stream = useCiReviewStream(state?.runningRunId ?? null, running);
   // The result shown is the latest SUCCEEDED run: `review` when it is that run, else read by id.
   const latestOk = review?.status === 'succeeded' ? review : null;
   // (Not fetched when that run read an earlier commit — it would not be shown.)
@@ -108,9 +101,6 @@ export function CiCheckSection({
   const legacyFailures = legacy != null && ciRunAtCurrentHead(legacy.headSha, pr.headSha) ? legacy.ciFailures : null;
   const items = useMemo(() => orderCiFailures(shown?.items ?? []), [shown]);
   const legacyItems = useMemo(() => orderCiFailures(legacyFailures ?? []), [legacyFailures]);
-  const openAiFixForCi = useFilters((s) => s.openAiFixForCi);
-
-  if (!ai.enabled || isLoading) return null;
   // A refusal of the newest attempt at the PR's current head (the server says which), and a run
   // that failed outright — only while it is the latest, and only at the current head.
   const refused = !running ? (state?.refused ?? null) : null;
@@ -122,13 +112,40 @@ export function CiCheckSection({
       ? (review.error ?? 'The check failed.')
       : null;
   const show = isError
-    ? 'offer'
+    ? ('offer' as const)
     : ciSectionShow({
         hasCurrentRun: shown != null || refused != null || failed != null,
         running,
         legacyFailures,
         prCiStatus: pr.ciStatus,
       });
+  return { ai, isLoading, isError, state, review, running, shown, items, legacyItems, refused, failed, show };
+}
+
+/** The "CI check" section. Local only (`me.ai`); null when there is nothing to say. */
+export function CiCheckSection({
+  pr,
+  legacy = null,
+  changedPaths,
+  onOpenInChanges,
+  rowsInQueue = false,
+}: {
+  pr: PrDetail;
+  // The shown code review: its stored CI diagnosis is history, shown only when no CI review exists.
+  legacy?: Pick<ClaudeReview, 'ciFailures' | 'headSha'> | null;
+  changedPaths: ReadonlySet<string>;
+  onOpenInChanges?: OpenInChanges;
+  // The AI Review tab lists each failing check as a row of its queue (`useCiCheckRows`): the section
+  // then keeps its header, Check / Re-check, summary and the AI Fix hand-off, and draws no rows.
+  rowsInQueue?: boolean;
+}): JSX.Element | null {
+  const { ai, isLoading, isError, state, running, shown, items, legacyItems, refused, failed, show } = useCiCheckRows(pr, legacy);
+  const start = useStartCiReview(pr.id);
+  const starting = useCiReviewStarting(pr.id);
+  const stream = useCiReviewStream(state?.runningRunId ?? null, running);
+  const openAiFixForCi = useFilters((s) => s.openAiFixForCi);
+
+  if (!ai.enabled || isLoading) return null;
   if (show === 'hidden') return null;
 
   const currency = state != null && (shown != null || running) ? ciCurrency(state) : null;
@@ -216,7 +233,7 @@ export function CiCheckSection({
           Couldn’t post automatically{shown.autoPost.error ? `: ${shown.autoPost.error}` : '.'}
         </p>
       )}
-      {rows.length > 0 && (
+      {!rowsInQueue && rows.length > 0 && (
         <ul className="space-y-1.5">
           {show === 'legacy'
             ? legacyItems.map((f) => (

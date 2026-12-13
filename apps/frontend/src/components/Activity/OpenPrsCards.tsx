@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { ClaudeReviewPrState, MergeQueueEntryState, TicketMergedPr, TicketReviewState, TimelinePr, User } from '@pierre-review/shared';
-import { SPRINT_STAGE_LABEL, TRACKER_PROVIDER_LABEL, canAssignTickets, isCancelledStatusName, landsAfterOf } from '@pierre-review/shared';
+import { SPRINT_STAGE_LABEL, isCancelledStatusName, landsAfterOf } from '@pierre-review/shared';
 import { useRepos, useUsers } from '../../hooks/useTimeline.js';
 import { useMaintainersByRepo } from '../../hooks/useMaintainers.js';
 import { aiReadyFor, useAiCapabilities, useAiProviderName } from '../../hooks/useAiCapabilities.js';
@@ -41,14 +41,11 @@ import { Avatar } from '../CommentCard.js';
 import { CopyButton } from '../CopyButton.js';
 import { githubPrUrl } from '../../lib/prLink.js';
 import { ArrowIcon, CaretIcon, CheckCircleIcon, CheckIcon, ChevronIcon, LinkIcon, MergeIcon, SparkleIcon, TicketIcon } from '../Icons.js';
-import { TrackerLinkOut } from '../TrackerLinkOut.js';
 import { cardTicketLabel, cardTickets, type CardTicket } from '../../lib/cardTickets.js';
 import {
   cardTicketPills,
   refusalSentence,
   ticketCoverage,
-  prLabelOf,
-  newCommentsWords,
   ticketCurrency,
   type CoverageTone,
 } from '../../lib/ticketReview.js';
@@ -56,17 +53,14 @@ import {
   initialsOf,
   mergedByStack,
   mergedPanelKeys,
-  prCountLabel,
   stackDomId,
   stackOpenPrs,
   stackRollup,
   stackRollupParts,
   stackIdFor,
   stacksWorthShowing,
-  storyStack,
   type OpenPrsStack,
   type OpenPrsView,
-  type StoryStackInput,
 } from '../../lib/openPrsStacks.js';
 import { useOpenPrsView } from '../../store/openPrsView.js';
 import {
@@ -80,8 +74,6 @@ import {
   type OpenPrsWindowScope,
 } from '../../lib/openPrsWindow.js';
 import { ReviewedAgo } from '../ReviewedAgo.js';
-import { TicketAutoCheckLine } from '../TicketAutoCheckLine.js';
-import { TicketStorySection } from './TicketStorySection.js';
 import { OpenPrsRows } from './OpenPrsRows.js';
 import { ThreadStateBar } from './ThreadStateBar.js';
 import { ClaudeReviewPanel, TicketPillsRow } from './ClaudeReviewCell.js';
@@ -89,9 +81,6 @@ import { BlastRadiusChip } from './BlastRadiusChip.js';
 import { LargePrFlag } from './LargePrFlag.js';
 import { PrChips } from './PrChips.js';
 import { TicketStatusPicker } from '../Ticket/TicketStatusPicker.js';
-import { TicketAssigneePicker } from '../Ticket/TicketAssigneePicker.js';
-import { PageHeader } from '../ui/PageHeader.js';
-import { InRail, useInRail } from '../Ticket/StoryLayout.js';
 import { FloatingLayer } from '../ui/FloatingLayer.js';
 import {
   CARD_CHIP,
@@ -150,17 +139,11 @@ import {
 // "Merged (n)" panel lists every MERGED PR linked to the same ticket (any repo, same Jira site),
 // from ONE batched `GET /api/ticket-merged-prs` for the whole board; it never makes a stack of
 // its own, and the header's "n PRs" stays the open count.
-// The board draws NO Story section: the whole story (TicketStorySection.tsx — the ticket review's
+// The board draws NO Story section: the whole story (Ticket/StoryViewBody.tsx — the ticket review's
 // result, else the sprint brief, the ticket as written, the docs check and the design) is in the story
 // view, one click on the header away. ⚠ So nothing on the board reads a brief, a design or a docs check.
 // The header adds "reviewed X ago" from the batched states. The PR pane shows only its own share and
 // links to the story view.
-//
-// ONE TICKET (`story`): the STORY VIEW (Ticket/TicketTabView.tsx) renders this same component for one
-// ticket — exactly ONE stack, every PR handed in as its rows (detection is not asked which ticket they
-// belong to), drawn even with NO pull request, its key and title plain text, its Story section ALWAYS
-// OPEN (heading row = the story's actions), and its "Merged (n)" panel fed from the view's own read.
-// Never a copy of the stack: change the look here, once.
 
 // The chip classes and the CI chip are the shared card shell's (PrCardShell.tsx), so the Pending
 // board's cards wear the same chips.
@@ -377,7 +360,6 @@ export function OpenPrsCards({
       No open PRs here.
     </>
   ),
-  story,
   windowScope,
   layout = 'cards',
   writableRepoIds,
@@ -407,14 +389,12 @@ export function OpenPrsCards({
   // ReactNode, not string: the DEFAULT is the all-clear state and leads with a muted tick, while
   // an override ("adjust the repo filter") is plain prose that must NOT wear one.
   emptyLabel?: ReactNode;
-  /** The STORY VIEW: one ticket's stack, drawn even with no PR (see the header). */
-  story?: StoryStackInput;
   /** Draw the list a page at a time (lib/openPrsWindow.ts) — the list's place from OUTSIDE this
    *  component (workspace + repo filter); the sort and the layout are added here, and a change to
    *  any of them resets the window to one page. Absent = draw every card. */
   windowScope?: OpenPrsWindowScope;
   /** 'rows' = the redesign's one-line rows + side panel (OpenPrsRows.tsx) — Activity → Open PRs.
-   *  The story view and "Merged so far" keep the cards. Every read above is the same either way. */
+   *  "Merged so far" keeps the cards. Every read above is the same either way. */
   layout?: 'cards' | 'rows';
   /** `OpenPrsResponse.writableRepoIds` — the rows' menu offers Merge only in these repos. */
   writableRepoIds?: readonly number[];
@@ -464,11 +444,8 @@ export function OpenPrsCards({
   // reader wants to know about LANDED work (the code review and CI panels are not).
   const ticketReviewOn = aiOn && ticketsOn;
   const ticketIdents = useMemo(
-    () => [
-      ...(story != null ? [story.ticket.ident] : []),
-      ...(ticketData?.prs ?? []).flatMap((p) => cardTickets(p).map((t) => t.ident)),
-    ],
-    [ticketData, story],
+    () => (ticketData?.prs ?? []).flatMap((p) => cardTickets(p).map((t) => t.ident)),
+    [ticketData],
   );
   const { data: ticketStatesData } = useTicketReviewStates(ticketIdents, ticketReviewOn);
   const ticketStates = useMemo(
@@ -520,9 +497,7 @@ export function OpenPrsCards({
   const wantsStacks = grouped && ticketsOn;
   const stacked = useMemo(
     () =>
-      story != null
-        ? storyStack(story, rows, (pr) => cardTickets(detectedTickets.get(pr.id)))
-        : wantsStacks && !ticketGate.heldList && ticketData != null
+      wantsStacks && !ticketGate.heldList && ticketData != null
         ? stackOpenPrs(
             rows,
             (pr) => cardTickets(detectedTickets.get(pr.id)),
@@ -533,21 +508,16 @@ export function OpenPrsCards({
             { mergeShared: layout === 'rows' && !merged },
           )
         : null,
-    [story, wantsStacks, ticketGate.heldList, ticketData, rows, detectedTickets, merged, layout],
+    [wantsStacks, ticketGate.heldList, ticketData, rows, detectedTickets, merged, layout],
   );
-  const showStacks = stacked != null && (story != null || stacksWorthShowing(stacked));
+  const showStacks = stacked != null && stacksWorthShowing(stacked);
   // Each stack's "Merged (n)" panel: ONE request for every stack on the board, only while the
   // stacks are on screen.
   const mergedKeys = useMemo(() => (showStacks && stacked != null ? mergedPanelKeys(stacked.stacks) : []), [showStacks, stacked]);
-  const { data: mergedData } = useTicketMergedPrs(workspaceId, mergedKeys, ticketsOn && showStacks && !merged && story == null);
+  const { data: mergedData } = useTicketMergedPrs(workspaceId, mergedKeys, ticketsOn && showStacks && !merged);
   const mergedStacks = useMemo(
-    () =>
-      story != null && stacked != null
-        ? new Map(stacked.stacks.map((st) => [st.id, [...story.merged]] as const))
-        : stacked != null
-          ? mergedByStack(stacked.stacks, mergedData)
-          : new Map<string, TicketMergedPr[]>(),
-    [story, stacked, mergedData],
+    () => (stacked != null ? mergedByStack(stacked.stacks, mergedData) : new Map<string, TicketMergedPr[]>()),
+    [stacked, mergedData],
   );
   const openPrDetailTab = usePinnedTabs((s) => s.openPrDetailTab);
   const openMerged = (m: TicketMergedPr): void =>
@@ -566,8 +536,8 @@ export function OpenPrsCards({
 
   // THE WINDOW (lib/openPrsWindow.ts): only the first page of cards is drawn, the next page each
   // time the reader nears the bottom. Paging is over `rows` / the stacks — already sorted and
-  // filtered — so every count stays the full population. Never in the story view (one stack).
-  const windowed = windowScope != null && story == null;
+  // filtered — so every count stays the full population.
+  const windowed = windowScope != null;
   const fullKey = windowed ? openPrsWindowKey(windowScope, shownSort, showStacks) : null;
   const win = useOpenPrsWindow(fullKey);
   const stackSizes = useMemo(
@@ -607,7 +577,7 @@ export function OpenPrsCards({
   }, [windowed, drawnCards, totalCards, showStacks, stacked, stackCount, stackRows, rows.length]);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const rowsLayout = layout === 'rows' && story == null && !merged;
+  const rowsLayout = layout === 'rows' && !merged;
   if (rowsLayout && (isLoading || ticketGate.waiting)) {
     return (
       <div className="space-y-px" aria-busy="true" aria-label="Loading open pull requests">
@@ -637,7 +607,7 @@ export function OpenPrsCards({
   if (isError) {
     return <div className="text-body text-ui-danger">{merged ? 'Couldn’t load the merged PRs.' : 'Couldn’t load the open PRs.'}</div>;
   }
-  if (rows.length === 0 && story == null) {
+  if (rows.length === 0) {
     return (
       <div className="rounded-ui border border-dashed border-ui-line p-6 text-center text-body text-ui-mute">
         {emptyLabel}
@@ -771,21 +741,17 @@ export function OpenPrsCards({
             merged={merged ? [] : (mergedStacks.get(stack.id) ?? [])}
             onOpenMerged={openMerged}
             showRollup={!merged}
-            single={story != null}
-            page={story?.page === true}
-            embedded={story?.embedded === true}
             review={
-              // Who starts the check: any PR on the ticket (the story view's merged ones count too).
-              (ticketReviewOn || merged) && stack.ticket?.ident != null && (stack.rows[0]?.pr.id ?? story?.merged[0]?.prId) != null
+              // Who starts the check: any PR on the ticket.
+              (ticketReviewOn || merged) && stack.ticket?.ident != null && stack.rows[0] != null
                 ? {
                     ident: stack.ticket.ident,
                     state: ticketReviewOn ? ticketStates.get(stack.ticket.ident) : undefined,
-                    prId: (stack.rows[0]?.pr.id ?? story?.merged[0]?.prId) as number,
+                    prId: stack.rows[0].pr.id,
                     canCheck: ticketReviewOn,
                   }
                 : null
             }
-            storyState={stack.ticket?.ident != null && ticketReviewOn ? ticketStates.get(stack.ticket.ident) : undefined}
           >
             {stack.rows.slice(0, stackRows[stackIndex]).map((r) =>
               renderCard(r.pr, {
@@ -833,7 +799,7 @@ export function OpenPrsCards({
 /**
  * A ticket's key and title, as ONE button: a click opens its STORY VIEW in a tab (`useOpenStory` —
  * the same standalone view This Sprint, search and the PR pane open). The ticket's text is in that
- * view's Story section, so there is no modal. ⚠ The card beneath it opens the PR on click, so the
+ * view, so there is no modal. ⚠ The card beneath it opens the PR on click, so the
  * button stops the event.
  */
 export function TicketKeyButton({
@@ -1066,7 +1032,7 @@ function StackCoverage({
 }
 
 /** The ticket's status (the story view's Jira status picker), type and assignee — a header's left facts. */
-function TicketStatusChip({
+export function TicketStatusChip({
   t,
   cat,
   single,
@@ -1097,35 +1063,21 @@ function TicketStatusChip({
 function TicketPeopleAndStatus({
   t,
   cat,
-  single,
-  status = true,
 }: {
   t: NonNullable<OpenPrsStack['ticket']>;
   cat: 'new' | 'indeterminate' | 'done' | null;
-  single: boolean;
-  /** false: the status is drawn elsewhere (the wide story layout's rail). */
-  status?: boolean;
 }): JSX.Element {
   return (
     <>
-      {status && <TicketStatusChip t={t} cat={cat} single={single} />}
+      <TicketStatusChip t={t} cat={cat} single={false} />
       {t.issueType != null && <span className="text-meta text-ui-mute">{t.issueType}</span>}
-      {single && t.ident != null && canAssignTickets(t.provider) ? (
-        // The story view's ticket on a tracker Limn can assign: the assignee is the picker.
-        <TicketAssigneePicker
-          ident={t.ident}
-          assignee={t.assignee ?? null}
-          trackerLabel={TRACKER_PROVIDER_LABEL[t.provider ?? 'jira']}
-        />
-      ) : (
-        <TicketAssigneeFact t={t} />
-      )}
+      <TicketAssigneeFact t={t} />
     </>
   );
 }
 
 /** The ticket's assignee as a plain fact (every tracker Limn cannot assign, and every card). */
-function TicketAssigneeFact({ t }: { t: NonNullable<OpenPrsStack['ticket']> }): JSX.Element {
+export function TicketAssigneeFact({ t }: { t: NonNullable<OpenPrsStack['ticket']> }): JSX.Element {
   return (
     <>
       {t.assignee != null && (
@@ -1144,262 +1096,15 @@ function TicketAssigneeFact({ t }: { t: NonNullable<OpenPrsStack['ticket']> }): 
   );
 }
 
-/**
- * THE STORY VIEW'S HEADER (one ticket, `single`). Two rows, never squeezed side by side:
- *   1. the key and the link out to the tracker (small), then the TITLE on the full width;
- *   2. one meta row that wraps as whole groups — status, type and assignee; the facts as chips of one
- *      kind ("3 of 10 met", "1 failing CI", "2 PRs"); and, pushed right, the ticket review's currency
- *      as one quiet line ("2 PRs changed since · reviewed 52 mins ago") with Re-check beside it.
- * The currency is said HERE only: the Story section below does not repeat it.
- */
-function StoryViewHeader({
-  headingId,
-  t,
-  cat,
-  rollup,
-  prCount,
-  review,
-  prs,
-  page = false,
-  bare = false,
-}: {
-  headingId: string;
-  t: NonNullable<OpenPrsStack['ticket']>;
-  cat: 'new' | 'indeterminate' | 'done' | null;
-  rollup: readonly { text: string; tone: 'bad' | 'good' }[];
-  prCount: number;
-  review: { ident: string; state: TicketReviewState | undefined; prId: number; canCheck?: boolean } | null;
-  /** Every PR the view knows (open and merged): one changed PR is named in the currency line. */
-  prs: ReadonlyArray<{ prId: number; repoId: number | null; repoFullName: string | null; number: number }>;
-  /** The story TAB: drawn as THE page header (the shared one), the same facts in the same order. */
-  page?: boolean;
-  /** No card around it (the PR view's Story tab beside its rail): no top inset, so the key line sits
-   *  level with the rail's first line. */
-  bare?: boolean;
-}): JSX.Element {
-  const { data: repos } = useRepos();
-  const labelOf = useMemo(() => {
-    const repoName = new Map((repos ?? []).map((r) => [r.id, r.fullName]));
-    return prLabelOf(
-      prs.map((p) => ({ prId: p.prId, number: p.number, repo: p.repoFullName ?? (p.repoId != null ? repoName.get(p.repoId) : null) })),
-    );
-  }, [prs, repos]);
-  const checked = review != null && review.canCheck !== false;
-  const cov = checked ? ticketCoverage(review.state) : null;
-  const keyLine = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-meta">
-      <span className="inline-flex items-center gap-1 font-mono text-body font-semibold text-ui-ink">
-        <TicketIcon size={13} className="shrink-0" />
-        {t.key}
-      </span>
-      <TrackerLinkOut url={t.url} provider={t.provider} />
-    </div>
-  );
-  // The wide story layout moves the status, the criteria reading and Re-check to the rail.
-  const rail = useInRail();
-  const facts = (
-      <div className={`flex flex-wrap items-center gap-x-4 gap-y-2${page ? ' mt-1.5' : ''}`}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ui-mute">
-          <TicketPeopleAndStatus t={t} cat={cat} single status={!rail} />
-        </div>
-        <ul aria-label="Facts" className="flex flex-wrap items-center gap-1.5">
-          {cov != null && !rail && (
-            <li className={`${CHIP} border-transparent ${COVERAGE_TONE[cov.tone]}`} title={cov.title}>
-              {cov.running && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-ui-accent-fill" />}
-              {cov.label}
-            </li>
-          )}
-          {rollup.map((p) => (
-            <li key={p.text} className={`${CHIP} border-transparent ${p.tone === 'bad' ? COVERAGE_TONE.bad : COVERAGE_TONE.ok}`}>
-              {p.text}
-            </li>
-          ))}
-          {prCount > 0 && <li className={NEUTRAL_CHIP}>{prCountLabel(prCount)}</li>}
-        </ul>
-        {checked && !rail && <StoryCurrencyLine ident={review.ident} state={review.state} prId={review.prId} labelOf={labelOf} />}
-        <InRail slot="check">
-          <StoryRailCheck t={t} cat={cat} cov={cov} counts={checked ? (review.state?.counts ?? null) : null}>
-            {checked && <StoryCurrencyLine ident={review.ident} state={review.state} prId={review.prId} labelOf={labelOf} />}
-          </StoryRailCheck>
-        </InRail>
-      </div>
-  );
-  if (page) {
-    // THE PAGE HEADER (the story tab): the title at the page gutter like every destination, the key
-    // and its link out beside it, the facts under it.
-    return (
-      <PageHeader
-        inset={false}
-        testId="story-header"
-        titleId={headingId}
-        title={
-          <>
-            <span className="sr-only">{t.key}: </span>
-            {t.title ?? t.key}
-          </>
-        }
-        info={keyLine}
-        sub={facts}
-      />
-    );
-  }
-  return (
-    <header className={`space-y-2 px-4 pb-3 ${bare ? 'pt-0' : 'pt-3.5'}`} data-testid="story-header">
-      {keyLine}
-      <h3 id={headingId} className="break-words text-title font-semibold leading-snug text-ui-ink">
-        <span className="sr-only">{t.key}: </span>
-        {t.title ?? t.key}
-      </h3>
-      {facts}
-    </header>
-  );
-}
-
-/** The criteria counts the rail lists under the coverage pill, in verdict order; zeros are left out. */
-const RAIL_COUNT_WORDS: ReadonlyArray<{ key: 'met' | 'metOutsideCode' | 'partlyMet' | 'notMet' | 'unclear' | 'notChecked'; label: string }> = [
-  { key: 'met', label: 'Met' },
-  { key: 'metOutsideCode', label: 'Met outside code changes' },
-  { key: 'partlyMet', label: 'Partly met' },
-  { key: 'notMet', label: 'Not met' },
-  { key: 'unclear', label: 'Can’t tell' },
-  { key: 'notChecked', label: 'Not checked' },
-];
-
-/**
- * THE WIDE STORY LAYOUT'S FACTS (the rail's first block, `InRail slot="check"`): the ticket's status
- * (the Jira picker), the ticket review's "N of M met" with its met / partly / not met / can't tell
- * counts, and the currency line with Re-check. Narrow, these stay in the page header.
- */
-function StoryRailCheck({
-  t,
-  cat,
-  cov,
-  counts,
-  children,
-}: {
-  t: NonNullable<OpenPrsStack['ticket']>;
-  cat: 'new' | 'indeterminate' | 'done' | null;
-  cov: ReturnType<typeof ticketCoverage>;
-  counts: TicketReviewState['counts'];
-  children: ReactNode;
-}): JSX.Element {
-  const rows = counts != null ? RAIL_COUNT_WORDS.filter((w) => (counts[w.key] ?? 0) > 0) : [];
-  const hasStatus = cat != null || t.status != null;
-  return (
-    <div className="space-y-3" data-testid="story-rail-check">
-      {hasStatus && (
-        <div>
-          <p className="mb-1 text-meta text-ui-mute">Status</p>
-          <TicketStatusChip t={t} cat={cat} single />
-        </div>
-      )}
-      {cov != null && (
-        <div>
-          <p className="mb-1 text-meta text-ui-mute">Acceptance criteria</p>
-          <span className={`${CHIP} border-transparent ${COVERAGE_TONE[cov.tone]}`} title={cov.title}>
-            {cov.running && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-ui-accent-fill" />}
-            {cov.label}
-          </span>
-          {rows.length > 0 && (
-            <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-body" data-testid="story-rail-counts">
-              {rows.map((w) => (
-                <div key={w.key} className="contents">
-                  <dt className="text-ui-mute">{w.label}</dt>
-                  <dd className="text-right tabular-nums text-ui-ink">{counts![w.key]}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      )}
-      {children}
-    </div>
-  );
-}
-
-/** The story header's quiet currency line and Re-check (or Check story): the ticket review's state. */
-function StoryCurrencyLine({
-  ident,
-  state,
-  prId,
-  labelOf,
-}: {
-  ident: string;
-  state: TicketReviewState | undefined;
-  prId: number;
-  labelOf: (prId: number) => string | null;
-}): JSX.Element | null {
-  const ready = aiReadyFor(useAiCapabilities(), 'ticket_review');
-  const start = useStartTicketReview(ident);
-  const starting = useTicketReviewStarting(ident);
-  const cov = ticketCoverage(state);
-  const currency = state != null ? ticketCurrency(state, labelOf) : null;
-  const running = state?.status === 'running';
-  const refused = start.data?.runs.find((r) => r.ident === ident)?.refused ?? null;
-  const stale =cov != null && cov.stale && currency != null;
-  const comments = newCommentsWords(state);
-  return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:ml-auto">
-      {comments != null && (
-        <span className="text-meta text-ui-mute" title={comments.title} data-testid="ticket-new-comments">
-          {comments.label}
-        </span>
-      )}
-      {(stale || state?.checkedAt != null) && (
-        <span className="text-meta text-ui-mute">
-          {stale && (
-            <span className="text-ui-warn" title={currency.title}>
-              {currency.label}
-            </span>
-          )}
-          {stale && state?.checkedAt != null && (
-            <span aria-hidden className="decorative-mark text-ui-faint">
-              {' · '}
-            </span>
-          )}
-          {state?.checkedAt != null && <ReviewedAgo at={state.checkedAt} className="text-meta" />}
-        </span>
-      )}
-      {!running && <TicketAutoCheckLine autoCheck={state?.autoCheck} labelOf={labelOf} />}
-      {ready && !running && (
-        <button
-          type="button"
-          disabled={starting}
-          onClick={() => start.mutate({ prId, ident })}
-          title="Check this ticket against all its PRs"
-          className="inline-flex h-6 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:opacity-60 touch:h-10 touch:px-3"
-        >
-          {starting ? 'Starting…' : cov == null ? 'Check story' : 'Re-check'}
-        </button>
-      )}
-      {refused != null && <span className="text-meta text-ui-danger">{refusalSentence(refused)}</span>}
-      {start.isError && <span className="text-meta text-ui-danger">Could not start the check.</span>}
-    </div>
-  );
-}
-
 function TicketStack({
   stack,
   review,
-  storyState,
   merged,
   onOpenMerged,
   showRollup = true,
-  single = false,
-  page = false,
-  embedded = false,
   children,
 }: {
   stack: OpenPrsStack;
-  /** The ticket review's state for the Story section (undefined = none / no AI here). */
-  storyState: TicketReviewState | undefined;
-  /** The story view's ONE stack: plain key and title, and the Story section (always open). */
-  single?: boolean;
-  /** The story TAB: the header is the page header (components/ui/PageHeader.tsx), no card tone. */
-  page?: boolean;
-  /** The PR view's Story tab: no card tone while the story rail is drawn (the rail sits beside the
-   *  whole story, as the AI Review tab's does); the card stays in one column. */
-  embedded?: boolean;
   /** false on Open PRs → Merged: failing CI / ready to merge say nothing about landed work. */
   showRollup?: boolean;
   /** Every merged PR linked to this ticket (the "Merged (n)" panel); [] = no panel. */
@@ -1411,20 +1116,10 @@ function TicketStack({
   children: ReactNode;
 }): JSX.Element {
   const headingId = useId();
-  const railWide = useInRail();
   const t = stack.ticket;
   const cat = t?.statusCategory ?? null;
   const href = t != null ? safeExternalUrl(t.url) : null;
   const rollup = showRollup ? stackRollupParts(stackRollup(stack.rows)) : [];
-  // Any PR on the ticket reads its stored row; only a Jira ticket (it has an ident) has one.
-  const storyPrId = t?.ident != null ? (stack.rows[0]?.pr.id ?? merged[0]?.prId ?? null) : null;
-  const knownPrs = useMemo(
-    () => [
-      ...stack.rows.map((r) => ({ prId: r.pr.id, repoId: r.pr.repoId, repoFullName: null, number: r.pr.number })),
-      ...merged.map((m) => ({ prId: m.prId, repoId: m.repoId, repoFullName: m.repoFullName, number: m.number })),
-    ],
-    [stack.rows, merged],
-  );
 
   return (
     <section
@@ -1432,21 +1127,15 @@ function TicketStack({
       aria-labelledby={headingId}
       tabIndex={-1}
       // A tone, not a border (a "no ticket" stack keeps its dashed edge: it says "not a ticket").
-      // The story view (`single`) is the page itself, so below sm it drops even the tone.
-      className={`scroll-mt-4 rounded-ui focus:outline-none ${
-        t == null ? 'border border-dashed border-ui-line bg-ui-surface' : single && (page || (embedded && railWide)) ? '' : single ? 'bg-ui-surface max-sm:-mx-3 max-sm:bg-transparent' : 'bg-ui-surface'
-      }`}
+      className={`scroll-mt-4 rounded-ui focus:outline-none ${t == null ? 'border border-dashed border-ui-line bg-ui-surface' : 'bg-ui-surface'}`}
     >
-      {single && t != null ? (
-        <StoryViewHeader headingId={headingId} t={t} cat={cat} rollup={rollup} prCount={stack.rows.length} review={review} prs={knownPrs} page={page} bare={embedded && railWide} />
-      ) : (
       <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 px-3 py-3">
         <div className="min-w-0 flex-1 basis-[16rem]">
           <h3 id={headingId} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
             {t == null ? (
               <span className="text-title font-semibold text-ui-ink">No ticket</span>
-            ) : !single && t.ident != null ? (
-              // On the board the key AND title are ONE button: it opens the ticket's story view.
+            ) : t.ident != null ? (
+              // The key AND title are ONE button: it opens the ticket's story view.
               <TicketKeyButton
                 ticket={{ ...t, ident: t.ident }}
                 className="group inline-flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5"
@@ -1464,9 +1153,8 @@ function TicketStack({
               </TicketKeyButton>
             ) : (
               <>
-                {/* In the standalone story view the key is plain text (this IS its story); on the board
-                    a ticket with no ident links its key to the tracker. */}
-                {!single && href != null ? (
+                {/* A ticket with no ident links its key to the tracker. */}
+                {href != null ? (
                   <a
                     href={href}
                     target="_blank"
@@ -1494,13 +1182,10 @@ function TicketStack({
             )}
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ui-mute">
-            {t != null && <TicketPeopleAndStatus t={t} cat={cat} single={false} />}
+            {t != null && <TicketPeopleAndStatus t={t} cat={cat} />}
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 sm:mt-0.5">
-          {/* The story view's key is plain text (this IS its story), so the way to the ticket itself
-              is this link out; on the board the key links there already. */}
-          {single && t != null && <TrackerLinkOut url={t.url} provider={t.provider} />}
           {review != null && review.canCheck !== false && (
             <StackCoverage ident={review.ident} state={review.state} prId={review.prId} />
           )}
@@ -1516,41 +1201,15 @@ function TicketStack({
               ))}
             </span>
           )}
-          {/* The story view keeps its count; the Open PRs groups carry none (their rows are the count). */}
-          {single && stack.rows.length > 0 && (
-            <span className="whitespace-nowrap rounded-full bg-ui-surface px-2 py-px text-meta font-medium text-ui-mute ring-1 ring-ui-line">
-              {prCountLabel(stack.rows.length)}
-            </span>
-          )}
         </div>
       </div>
-      )}
-      {/* The Story section is the story view's alone: on the board it would start every story read
-          per stack on mount. */}
-      {single && t?.ident != null && (
-        <TicketStorySection
-          key={t.ident}
-          ticket={{ ...t, ident: t.ident }}
-          state={storyState}
-          storyPrId={storyPrId}
-          prCount={stack.rows.length + merged.length}
-          // The story design is for the fuller story displays (the story tab, the PR's Story tab);
-          // This Sprint's drawer (neither) leaves it out.
-          withDesign={page || embedded}
-        />
-      )}
       <ul
         aria-label={t != null ? `Pull requests for ${t.key}` : 'Pull requests with no ticket'}
         className="space-y-2 px-3 pb-3"
       >
         {children}
       </ul>
-      {merged.length > 0 && (
-        // The story view's wide layout lists the merged PRs in its rail.
-        <InRail slot="merged" inline>
-          <MergedPanel stackId={stack.id} prs={merged} onOpen={onOpenMerged} />
-        </InRail>
-      )}
+      {merged.length > 0 && <MergedPanel stackId={stack.id} prs={merged} onOpen={onOpenMerged} />}
     </section>
   );
 }
@@ -1574,10 +1233,8 @@ function MergedPanel({
   const open = useMergedPanelOpen((s) => s.open.has(stackId));
   const toggle = useMergedPanelOpen((s) => s.toggle);
   const listId = useId();
-  // In the story view's rail (wide layout) the rail is the margin.
-  const inRail = useInRail();
   return (
-    <div className={inRail ? '' : 'px-3 pb-3'}>
+    <div className="px-3 pb-3">
       <button
         type="button"
         aria-expanded={open}

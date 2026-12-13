@@ -13,6 +13,39 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Pull request, AI Review: the tab opens on the verdict and what is left ("1 blocker, 8 to fix, 7 for you to
+  decide"), the review's summary and one line of facts: the review switcher ("Review 2 of 2", which holds every
+  earlier and teammate review), the commit, the model, whether it is posted, the ticket and Design. Findings,
+  reviewer threads, SonarCloud issues and failing checks are one list in four groups (Blocker, To fix, Your call,
+  Done); pick a row to read it beside the list, with its buttons and the review chat under it. Post… opens the
+  composer, and Fix from this review opens AI Fix.
+- Pull request, AI Review: the design diagram opens from Design, at full width, and no longer loads with the tab.
+- Story view and the pull request's Ticket tab: one line says the state of the story check (a mark per criterion,
+  "2 of 3 criteria met", its summary, when it ran, what changed since, and Re-check). Each criterion is a row that
+  opens to show how the code meets it; a criterion that is not met starts open with the reason. "Also asked for"
+  lists the ticket's comments written since the check as Not checked. Pull requests are one line each.
+- Story view: the ticket's text, its comments and the design sit in two tabs, Ticket and Design, beside the
+  criteria. The design is a numbered list of steps; Open as lanes draws the full diagram. Ask about this story
+  sits under both.
+- Story view: a criterion marked Can't tell offers Ask how to test, which puts the question to the story's chat.
+- Pull request, AI Fix: a bar of steps (Choose, Plan, Fix, Check, Push) heads the tab. Choose what to fix lists one
+  row per item, with the presets All, Blocker and To fix, and None; pick a row to read it on the right.
+- Pull request, AI Fix: a finished fix leads with how many items were fixed, then every item under Fixed, Left on
+  purpose (with the agent's reason) or Nothing reported, beside the diff. Fix the N next ticks only the items with
+  nothing reported. The push bar stays at the foot and says why a destination is off.
+- Pull request, AI Fix: the model, cost, repositories, services and network are behind one control beside the
+  steps, with Resume, Discard and New fix. While a fix runs, the tab shows what the agent did last; Show terminal
+  shows every step.
+
+### Removed
+
+- Pull request, AI Review: the Story check section (the Ticket tab has it; Add tickets opens it on demand), the
+  "Unchanged since" line and the per-finding "Posted automatically" line.
+- Story view: "On this page" and the separate "How the code meets each criterion" section (each criterion row
+  shows it now).
+
 ## [1.0.99] - 2026-12-13
 
 ### Changed

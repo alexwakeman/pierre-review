@@ -1,4 +1,4 @@
-// CHECK A STORY AGAINST THE DOCS — the pure half of the Story section's docs block
+// CHECK A STORY AGAINST THE DOCS — the pure half of the story view's docs block
 // (components/Activity/StoryDocsAlignment.tsx; docs/FRONTEND.md § The story view).
 //
 //   shownRun             the run whose result is drawn: the newest when it SUCCEEDED, else the last good

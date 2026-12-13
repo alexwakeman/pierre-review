@@ -153,19 +153,31 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('source guards', () => {
-  it('mounts the section exactly once', () => {
+  it('a thread is a row of the AI Review queue: its open item is mounted exactly once, and the old section is gone', () => {
     const all = walk(SRC)
       .map((f) => code(readFileSync(f, 'utf8')))
       .join('\n');
-    expect(all.match(/<ClaudeReviewThreadsSection\b/g) ?? []).toHaveLength(1);
+    expect(all.match(/<ThreadOpenItem\b/g) ?? []).toHaveLength(1);
+    expect(all).not.toMatch(/ClaudeReviewThreadsSection/);
+  });
+
+  it('the open item asks the two scales as plain questions, the reviewer and the AI in separate blocks, no "Unchanged since"', () => {
+    const src = code(readFileSync(join(SRC, 'components/ClaudeReviewThreads.tsx'), 'utf8'));
+    const detail = src.slice(src.indexOf('export function ThreadOpenItem'));
+    expect(detail).toContain('Is the comment right?');
+    expect(detail).toContain('Is it done?');
+    expect(detail).toMatch(/data-voice="reviewer"/);
+    expect(detail).toMatch(/data-voice="ai"/);
+    expect(detail).not.toMatch(/Unchanged since/);
   });
 
   it('renders comment and Claude text as plain text, with one href through safeExternalUrl', () => {
     const src = code(readFileSync(join(SRC, 'components/ClaudeReviewThreads.tsx'), 'utf8'));
     expect(src).not.toMatch(/Markdown/);
     expect(src).not.toMatch(/dangerouslySetInnerHTML/);
-    expect(src.match(/\bhref=/g) ?? []).toHaveLength(1);
-    expect(src).toMatch(/href=\{href\}/);
-    expect(src).toMatch(/const href = safeExternalUrl\(t\.url\)/);
+    // The card (the fix picker's) and the open item each link the thread once, through the same href.
+    expect(src.match(/\bhref=/g) ?? []).toHaveLength(2);
+    expect(src.match(/\bhref=\{href\}/g) ?? []).toHaveLength(2);
+    expect(src.match(/const href = safeExternalUrl\(t\.url\)/g) ?? []).toHaveLength(2);
   });
 });

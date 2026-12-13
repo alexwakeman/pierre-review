@@ -1,5 +1,5 @@
 // THE TICKET REVIEW'S RESULT PIECES — shared by the PR pane's Story check (TicketCoverage.tsx) and
-// the story view's Story section (Activity/TicketStorySection.tsx), so both draw one
+// the story view (Ticket/StoryViewBody.tsx, Ticket/StoryLedger.tsx), so both draw one
 // criterion, one missing item and one currency pill the same way.
 //
 // `viewedPrId` is the PR the reader is looking at, or null in the story view, where no PR is
@@ -133,7 +133,7 @@ interface PickerRowProps {
 }
 
 /** A code location: into the Changes tab when it is the viewed PR's file, else plain text. */
-function EvidenceRef({
+export function EvidenceRef({
   ev,
   viewedPrId,
   members,
@@ -581,7 +581,7 @@ export function MissingList({ items, ...ctx }: RowContext & { items: readonly Ti
   const look = useStorySectionLook();
   if (items.length === 0) return null;
   return (
-    // `data-story-section`: the story view's section nav reaches it (Ticket/StoryLayout.tsx).
+    // `data-story-section` names the section; its look is Ticket/StoryLayout.tsx `useStorySectionLook`.
     <div className={`scroll-mt-4 space-y-1.5 focus:outline-none ${look?.section ?? ''}`} data-story-section="missing">
       <div className="flex items-center gap-1">
         <h5 className={look?.heading ?? REVIEW_SUBHEAD}>{`${STORY_MISSING_HEADING} (${items.length})`}</h5>
@@ -668,7 +668,6 @@ export function TicketResults({
   const byRef = useMemo(() => itemsByRef(review.items), [review.items]);
   const missing = useMemo(() => missingItems(review.items), [review.items]);
   const summary = useMemo(() => storySummaryProse(a?.summary), [a?.summary]);
-  const outsideLine = outsideReadLine(a?.outside);
   if (a == null) return <p className={`text-meta ${MUTED}`}>No result stored.</p>;
   const ctx = { review, viewedPrId, changedPaths, onOpenInChanges };
   const autoPostFailed = autoPostFailureLine(review.autoPost);
@@ -689,13 +688,32 @@ export function TicketResults({
       {afterCriteria}
       <MissingList items={missing} {...ctx} />
       <NotRequestedList items={a.notRequested} {...ctx} />
-      <DocReferencesBlock references={a.references} />
-      {review.members.some((m) => !m.checkedOut) && (
+      <TicketCheckNotes review={review} withAutoPost={false} />
+    </div>
+  );
+}
+
+/**
+ * What a finished check says about ITSELF, under its rows: the auto-post failure (when `withAutoPost`),
+ * the doc references it read, the PRs it could not check out, and the code outside the ticket it read.
+ * The story view draws these under its ledger; `TicketResults` under its lists.
+ */
+export function TicketCheckNotes({ review, withAutoPost = true }: { review: TicketReview; withAutoPost?: boolean }): JSX.Element | null {
+  const a = review.assessment;
+  const outsideLine = outsideReadLine(a?.outside);
+  const autoPostFailed = withAutoPost ? autoPostFailureLine(review.autoPost) : null;
+  const notCheckedOut = review.members.filter((m) => !m.checkedOut);
+  const refs = a?.references ?? [];
+  if (autoPostFailed == null && refs.length === 0 && notCheckedOut.length === 0 && outsideLine == null) return null;
+  return (
+    <div className="space-y-3" data-testid="ticket-check-notes">
+      {autoPostFailed != null && <p className="text-meta text-ui-warn">{autoPostFailed}</p>}
+      <DocReferencesBlock references={refs} />
+      {notCheckedOut.length > 0 && (
         <p className={`text-meta ${MUTED}`}>
           Not checked out:{' '}
           <PrRefText
-            text={review.members
-              .filter((m) => !m.checkedOut)
+            text={notCheckedOut
               .map(memberLabel)
               .join(', ')}
           />

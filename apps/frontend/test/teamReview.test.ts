@@ -481,9 +481,9 @@ describe('newest always shows', () => {
 describe('the tab, by its source', () => {
   const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
-  it('"Review only, or review and post" is the Run a review section’s own ⓘ', () => {
+  it('"Review only, or review and post" is the run button’s own ⓘ, beside it in the band', () => {
     const tab = read('../src/components/ClaudeReviewTab.tsx');
-    expect(tab).toMatch(/title="Run a review"\s*info=\{\s*<InfoButton title="Review only, or review and post">/);
+    expect(tab).toMatch(/<\/AiRunGate>\s*<InfoButton title="Review only, or review and post">/);
   });
 
   it('Add tickets starts collapsed, behind a chevron', () => {
@@ -613,6 +613,7 @@ describe('the shared finding card', () => {
     expect(tab).toContain('const canPostComment = editable && !isPosted;');
     expect(tab).toContain('const canIgnore = editable && !isPosted;');
     expect(tab).toContain('{editable && !isPosted && !rewording && (');
-    expect(tab).toContain('{card == null && (\n              <SendToChatButton');
+    // Send to chat only on the card form of the reader's own (the AI Review tab's open item docks the chat instead).
+    expect(tab).toContain('{!pane && card == null && (\n              <SendToChatButton');
   });
 });
