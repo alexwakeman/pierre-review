@@ -8,7 +8,7 @@ import { VENDOR_LEGAL_LINE } from '../lib/licence';
 
 // ---------------------------------------------------------------------------
 // The footer, on the board's dark ground (styles: .lb-foot in board.css): 
-// four columns of links, the picture credits,
+// four columns of links, Poincaré's line and the picture credits,
 // and a last line with the © and "Back to top".
 //
 // Two of these links are compliance, not decoration, and must stay on every page:
@@ -79,9 +79,21 @@ export default function Footer(): JSX.Element {
             </button>
           )}
         </div>
-        <p className="c muted">
-          Every picture here is drawn in code, from one banded quarter-circle.
-        </p>
+        <div className="c">
+          <figure className="motto">
+            <blockquote>
+              {/* Poincaré's line (the English translation), shortened. */}
+              <p>“It is the harmony of the diverse parts … that permits us to see both the ensemble and the details.”</p>
+            </blockquote>
+            <figcaption>
+              <a href="https://en.wikipedia.org/wiki/Henri_Poincar%C3%A9" target="_blank" rel="noreferrer noopener">
+                Henri Poincaré
+              </a>
+              , <cite>Science and Method</cite>, 1908
+            </figcaption>
+          </figure>
+          <p className="muted">Every picture here is drawn in code, from one banded quarter-circle.</p>
+        </div>
       </div>
 
       <div className="last">
