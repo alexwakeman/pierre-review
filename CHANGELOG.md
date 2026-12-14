@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.100] - 2026-12-14
+
 ### Added
 
 - Pull request, AI Review: items the review links as one defect (a finding and a teammate's thread making the same
