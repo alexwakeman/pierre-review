@@ -18,9 +18,12 @@ export interface PrStoryTicket {
 
 export function PrStoryTab({
   ticket,
+  prId,
   oneColumn = false,
 }: {
   ticket: PrStoryTicket;
+  /** This PR: the story's unposted gaps can be posted to it from here. */
+  prId: number;
   /** The PR drawer: always one column. */
   oneColumn?: boolean;
 }): JSX.Element {
@@ -34,6 +37,7 @@ export function PrStoryTab({
         ident={ticket.ident}
         meta={{ key: ticket.key, title: null }}
         embedded
+        postGapsPrId={prId}
         oneColumn={oneColumn}
         headerLink={
           <button

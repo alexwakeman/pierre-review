@@ -141,10 +141,15 @@ describe('the wiring', () => {
     const body = src('components/Ticket/StoryViewBody.tsx');
     expect(body.match(/useTicketReviewById\(/g)).toHaveLength(1);
     expect(body).toMatch(/useTicketReviewById\(summary\.kind === 'review' \? summary\.runId : null\)/);
-    // No Post anywhere in the story view, and no dependency or reference cards.
+    // No dependency or reference cards; posting gaps only in the PR's Ticket tab (`postGapsPrId`, which
+    // only PrStoryTab passes), through the ONE StoryGapsPost — never a post of the story view's own.
     for (const f of ['StoryViewBody', 'StoryLedger', 'StoryPrList', 'StoryDetails']) {
-      expect(src(`components/Ticket/${f}.tsx`)).not.toMatch(/usePostStoryGaps|StoryGapsPost|Other tickets/);
+      expect(src(`components/Ticket/${f}.tsx`)).not.toMatch(/usePostStoryGaps|Other tickets/);
     }
+    expect(body).toMatch(/postGapsPrId != null && succeeded != null \? <StoryGapsPost review=\{succeeded\} viewedPrId=\{postGapsPrId\} \/>/);
+    expect(src('components/pr/PrStoryTab.tsx')).toMatch(/postGapsPrId=\{prId\}/);
+    expect(src('components/Ticket/TicketTabView.tsx')).not.toMatch(/postGapsPrId/);
+    expect(src('components/Sprint/SprintStoryTray.tsx')).not.toMatch(/postGapsPrId/);
     // The per-stack request never sits on the cards list, and the board never mounts the story (every
     // read in it starts on mount).
     const cards = src('components/Activity/OpenPrsCards.tsx');

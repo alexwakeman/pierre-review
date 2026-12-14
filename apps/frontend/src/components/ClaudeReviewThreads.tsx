@@ -278,17 +278,8 @@ export function ThreadOpenItem({
       ) : (
         <span className={`break-all font-mono text-meta ${MUTED}`}>{label}</span>
       )}
-      {/* THE REVIEWER'S WORDS: on the page ground, under their name. */}
+      {/* THE REVIEWER'S WORDS, on the page ground. Who wrote them (and "bot") is the open item's chips. */}
       <div className="space-y-1 border-l-2 border-ui-line pl-3" data-voice="reviewer">
-        <div className="flex flex-wrap items-center gap-2 text-meta text-ui-mute">
-          {t.authorLogin != null ? <span className="font-medium text-ui-ink">@{t.authorLogin}</span> : <span>Reviewer</span>}
-          {t.authorIsBot && (
-            <span className="inline-flex items-center gap-1">
-              <BotIcon size={12} />
-              Bot
-            </span>
-          )}
-        </div>
         {t.excerpt !== '' ? (
           <p className={`${REVIEW_PROSE} whitespace-pre-wrap`}>
             <PrRefText text={t.excerpt} />

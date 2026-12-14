@@ -49,6 +49,11 @@ export default function Page(): JSX.Element {
           Under the state of the check, <Ui>Ticket</Ui> and <Ui>Design</Ui>: press one to show the ticket's own text
           and its comments (the ones new since the last check marked), or the design in full. Both start hidden.
         </li>
+        <li>
+          When the check found gaps that are not posted yet, <Ui>Post 1 gap to this PR</Ui> (or{' '}
+          <Ui>Post 2 gaps to api#88</Ui>) sits at the end of that row. It posts them as one comment on that pull
+          request. Only the pull request&rsquo;s Ticket tab offers it.
+        </li>
       </ul>
 
       <Illustration

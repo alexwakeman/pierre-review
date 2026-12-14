@@ -111,11 +111,16 @@ test.describe('the AI Review queue', () => {
     const rowMark = queue.getByRole('list', { name: 'Blocker' }).getByRole('img', { name: 'Blocker' });
     expect((await rowMark.boundingBox())!.x).toBeGreaterThan((await headingMark.boundingBox())!.x + 8);
 
-    // The first row is open to start with; the model is not named on a line under its title.
+    // The first row is open to start with. The row is its title only; what it is and who raised it (the
+    // model, for the reader's own run) are the open item's chips, said once.
     const pane = page.getByTestId('review-open-item');
     await expect(pane.getByRole('heading', { name: 'An empty report writes no header row' })).toBeVisible();
     await expect(pane).toContainText('With zero rows the writer returns an empty string');
-    await expect(pane.locator('[data-open-item-who]')).not.toContainText('Claude');
+    const chips = pane.locator('[data-open-item-chips]');
+    await expect(chips).toContainText('AI finding');
+    await expect(chips).toContainText('Blocker');
+    await expect(pane.locator('[data-open-item-by]')).toHaveText(/Claude/);
+    await expect(queue.getByRole('list', { name: 'Blocker' })).not.toContainText('Claude');
 
     // FIXED HEIGHT (wide): the block's height and whatever follows it hold still when another item opens.
     const block = page.getByTestId('review-queue-block');
@@ -180,12 +185,15 @@ test.describe('same issue', () => {
     await expect(band).not.toContainText('to fix');
 
     const queue = page.getByTestId('review-queue');
-    // Two sources: the chips show; a bot's name stays in the who column.
+    // Two sources: the chips show. A row is its title only: no who, no state, no same-issue count.
     await expect(queue.getByRole('group', { name: 'Show' })).toContainText('Reviewer threads');
-    await expect(queue.getByRole('list', { name: 'Minor' })).toContainText('copilot[bot]');
+    await expect(queue.getByRole('list', { name: 'Minor' })).toContainText('Rename this variable.');
+    await expect(queue.getByRole('list', { name: 'Minor' })).not.toContainText('copilot[bot]');
     const blockers = queue.getByRole('list', { name: 'Blocker' });
     await expect(blockers).toContainText('An empty report writes no header row');
-    await expect(blockers).toContainText('+1 same');
+    await expect(blockers).not.toContainText('+1 same');
+    // The count is a chip on the open item instead.
+    await expect(page.getByTestId('review-open-item').locator('[data-open-item-chips]')).toContainText('+1 same');
     await expect(queue.getByRole('list', { name: 'To fix' })).toHaveCount(0);
     await expect(queue).not.toContainText('An empty export has no header line.');
 

@@ -185,7 +185,6 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
                 {closed
                   ? null
                   : groupRows.map((i) => {
-                      const same = SAME_ISSUE.count(membersOf(i).length);
                       return (
                         <button
                           key={i.id}
@@ -198,10 +197,8 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
                           })}
                         >
                           <GroupMark group={i.group} />
+                          {/* The row is its title only (ClaudeReviewQueue.tsx): the rest is the open item's chips. */}
                           <span className="t">{i.title}</span>
-                          {same ? <span className="w">{same}</span> : null}
-                          {i.mark ? <span className="mk-qmark">{i.mark}</span> : null}
-                          {i.who ? <span className="w">{i.who}</span> : null}
                         </button>
                       );
                     })}
@@ -211,11 +208,18 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
         </div>
         {open ? (
           <div className="mk-qitem" aria-live="polite">
-            <p className="mk-muted">
-              <GroupMark group={open.group} /> {open.kind}
+            <b>
+              <GroupMark group={open.group} /> {open.title}
+            </b>
+            <p className="mk-chips">
+              {[...open.kind.split(' · '), open.who ?? 'Claude Opus 5.5', open.mark, SAME_ISSUE.count(membersOf(open).length)]
+                .filter(Boolean)
+                .map((c) => (
+                  <span key={c} className="mk-chip">
+                    {c}
+                  </span>
+                ))}
             </p>
-            <b>{open.title}</b>
-            {open.who ? <p className="mk-muted">{open.who}</p> : null}
             {open.kind.startsWith('AI finding') && open.group !== 'done' ? (
               <p>
                 <Act

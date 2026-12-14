@@ -43,8 +43,11 @@ import { QueueGroupHeading, QueueGroupMark, QueueRow, cx, FOCUS_RING } from './u
 
 /** One row of the review queue, with what its open item shows. */
 export interface ReviewQueueEntry extends QueueItem {
-  // "AI finding · Blocker · Impact", "Reviewer thread · 3 comments".
+  // "AI finding · Blocker · Impact", "Reviewer thread · 3 comments": drawn as chips on the open item.
   kindLine: string;
+  // WHO RAISED IT, for the open item's one chip: the model for the reader's own run ("Claude Opus 5.5",
+  // "Claude + Codex"), else a person or a bot. Absent ⇒ `who`.
+  by?: string | null;
   // The open item's body: the item's existing card, in its pane form.
   body: () => ReactNode;
   // What "Add to chat" pins (a finding of the chat's run); null ⇒ no button (threads, SonarCloud, CI).
@@ -52,6 +55,45 @@ export interface ReviewQueueEntry extends QueueItem {
 }
 
 const NO_EDGES: readonly SameIssueEdge[] = [];
+
+const CHIP = 'inline-flex max-w-full items-center truncate rounded-ui bg-ui-raise px-1.5 py-0.5 text-meta text-ui-ink';
+
+/** The open item's chips: what it is, who raised it, its state, its same-issue count — each said once. */
+export function OpenItemChips({
+  kind,
+  by,
+  mark,
+  same,
+}: {
+  kind: string;
+  by: string | null | undefined;
+  mark: string | null;
+  same: string | null;
+}): JSX.Element {
+  // Each word once: a SonarCloud issue's kind and its raiser are both "SonarCloud".
+  const parts = [...new Set(kind.split(' · ').filter((x) => x !== ''))];
+  if (by != null && parts.includes(by)) by = null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-open-item-chips>
+      {parts.map((p) => (
+        <span key={p} className={cx(CHIP, 'text-ui-mute')}>
+          {p}
+        </span>
+      ))}
+      {by != null && by !== '' && (
+        <span className={CHIP} data-open-item-by title={`Raised by ${by}`}>
+          {by}
+        </span>
+      )}
+      {mark != null && <span className={cx(CHIP, 'text-ui-warn')}>{mark}</span>}
+      {same != null && (
+        <span className={cx(CHIP, 'text-ui-mute')} data-same-issue-count>
+          {same}
+        </span>
+      )}
+    </div>
+  );
+}
 
 /**
  * The open item's "Same issue" list: every OTHER member of its set — what it is, its title, who raised
@@ -214,8 +256,9 @@ export function ReviewQueueView({
                     <li key={set.id}>
                       <QueueRow
                         id={rowDomId(set.id)}
-                        item={set.lead}
-                        sameLabel={sameIssueCountLabel(set)}
+                        // THE TITLE ONLY: who raised it, its state and its same-issue count are chips on
+                        // the open item, said once there.
+                        item={{ ...set.lead, who: null, mark: null }}
                         selected={set.id === selectedId}
                         onSelect={() => pick(set.id)}
                         // Indented under the group heading: the row's mark sits under the heading's word.
@@ -238,19 +281,19 @@ export function ReviewQueueView({
     selected != null ? (
       <div className="space-y-3">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-ui-mute">
-            <QueueGroupMark group={selected.group} />
-            <span>{selected.kindLine}</span>
-          </div>
-          <h3 className="text-title font-semibold leading-snug text-ui-ink">{selected.title}</h3>
-          {/* Who raised it (a person or a bot). The reader's own run is never named here: a pair's
-              finding names its half in the card's one chip. */}
-          {((selected.who != null && selected.who !== '') || selected.mark != null) && (
-            <div className="flex flex-wrap items-center gap-x-3 text-meta text-ui-mute" data-open-item-who>
-              {selected.who != null && selected.who !== '' && <span>{selected.who}</span>}
-              {selected.mark != null && <span className="text-ui-warn">{QUEUE_MARK_LABEL[selected.mark]}</span>}
-            </div>
-          )}
+          <h3 className="flex items-start gap-2 text-title font-semibold leading-snug text-ui-ink">
+            <QueueGroupMark group={selected.group} className="mt-1.5 w-3 shrink-0" />
+            <span className="min-w-0">{selected.title}</span>
+          </h3>
+          {/* EVERYTHING ELSE ABOUT IT, ONCE, AS CHIPS: what it is and its severity, who raised it (the
+              model for the reader's own run, else a person or a bot), its state, its same-issue count.
+              The row shows the title only; the card below repeats none of these. */}
+          <OpenItemChips
+            kind={selected.kindLine}
+            by={selected.by ?? selected.who}
+            mark={selected.mark != null ? QUEUE_MARK_LABEL[selected.mark] : null}
+            same={selectedSet != null ? sameIssueCountLabel(selectedSet) : null}
+          />
           {/* ADD TO CHAT: a finding of the chat's run (the button hides while no chat is mounted). */}
           {chatPrId != null && selected.chat != null && (
             <div className="pt-1 empty:hidden" data-open-item-chat>

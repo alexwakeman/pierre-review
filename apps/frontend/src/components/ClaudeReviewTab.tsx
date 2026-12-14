@@ -969,8 +969,9 @@ export function FindingRow({
               <TeammateChip by={raisedBy.posters} label={raisedBy.label} title={`Raised by ${raisedBy.label}`} />
             )}
             {!pane && card?.reason != null && <span className={REVIEW_META}>{card.reason}</span>}
-            {/* A Claude + Codex pair's finding: who raised it, quietly (one neutral chip). */}
-            {raisedBy == null && finding.source != null && (
+            {/* A Claude + Codex pair's finding: who raised it, quietly (one neutral chip). In the pane the
+                open item's own "raised by" chip says it. */}
+            {!pane && raisedBy == null && finding.source != null && (
               <span
                 className="rounded-ui bg-ui-raise px-1.5 py-0.5 text-meta text-ui-mute"
                 data-finding-source={finding.source}
@@ -1624,10 +1625,13 @@ export function ClaudesReview({
     seen.add(e.id);
     entries.push(e);
   };
-  const reraisedWords = (id: number): string | null => {
-    const s = priorStatusById.get(id);
-    return s != null ? RERAISED_CHIP[s].label : null;
-  };
+  // WHO RAISED a finding of the reader's own run, for the open item's one chip: the half of a pair, else
+  // the run's model.
+  const runModel = aiRunLabel(storedReview.provider, storedReview.model);
+  const modelOf = (f: Pick<ClaudeFinding, 'source'>): string => (f.source != null ? findingSourceLabel(f.source) : runModel);
+  // A team point: the people who raised it; the reader's alone, the models that raised it.
+  const pointBy = (p: Pick<ClaudeTeamPoint, 'providers'>, raised: RaisedBy): string =>
+    raised.posters.length > 0 || p.providers.length === 0 ? raised.label : (providersLabel(p.providers) ?? raised.label);
   const ownEntry = (f: ClaudeFinding, raised: RaisedBy | null, ids: readonly number[]): ReviewQueueEntry | null => {
     const item = ownFindingQueueItem(f, {
       reraised: priorStatusById.get(f.id),
@@ -1637,7 +1641,8 @@ export function ClaudesReview({
     if (item == null) return null;
     return {
       ...item,
-      kindLine: findingKindLine(f, [reraisedWords(f.id)]),
+      by: raised != null ? raised.label : modelOf(f),
+      kindLine: findingKindLine(f),
       body: () => findingCard(f, raised, ids),
       chat: findingChat(f),
     };
@@ -1656,11 +1661,18 @@ export function ClaudesReview({
       if (e.own != null) {
         const own = e.own;
         const item = pointQueueItem(p, { reraised: priorStatusById.get(own.id), who: others != null ? pointWho(others) : null });
-        push({ ...item, kindLine: findingKindLine(own, [reraisedWords(own.id)]), body: () => findingCard(own, others, ids), chat: findingChat(own) });
+        push({
+          ...item,
+          by: others != null ? others.label : modelOf(own),
+          kindLine: findingKindLine(own),
+          body: () => findingCard(own, others, ids),
+          chat: findingChat(own),
+        });
       } else {
         const c = pointCard(p);
         push({
           ...pointQueueItem(p, { who: pointWho(raised) }),
+          by: pointBy(p, raised),
           kindLine: findingKindLine({ ...c.finding, unlabelled: c.unlabelled }, [closedReason(p.state)]),
           body: () => (
             <PointFindingCard card={c} raisedBy={raised} env={cardEnv} variant="pane" note={noteFor(ids, { reraisedChip: false, closedReason: c.reason != null })} />
@@ -1675,6 +1687,7 @@ export function ClaudesReview({
       const c = pointCard(p);
       push({
         ...pointQueueItem(p, { who: pointWho(raised) }),
+        by: pointBy(p, raised),
         kindLine: findingKindLine({ ...c.finding, unlabelled: c.unlabelled }, [closedReason(p.state)]),
         body: () => (
           <PointFindingCard card={c} raisedBy={raised} env={cardEnv} variant="pane" note={noteFor(ids, { reraisedChip: false, closedReason: c.reason != null })} />

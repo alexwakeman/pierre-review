@@ -22,9 +22,12 @@ no internals.
   Blocker and To fix leaves Question and Minor unticked.
 - Pull request, AI Review: the source chips (All, AI findings, Reviewer threads, SonarCloud, CI) show only when the
   list holds more than one source. Rows sit indented under their group's heading.
-- Pull request, AI Review: rows and the open item no longer name your own AI review ("Claude", "Codex",
-  "Claude + Codex", "You"). Teammates and bots are still named, and a point a teammate also raised reads, for
-  example, "You and Robin". A Claude + Codex finding names its model once, in the chip on its card.
+- Pull request, AI Review: a row in the list shows only its title. Everything else about the open item is a chip
+  under its title, each said once: what it is and its severity, who raised it (the model for your own review, such
+  as "Claude Opus 5.5" or "Claude + Codex"; a person or a bot otherwise; "You and Robin" when a teammate raised it
+  too), its state ("Still open") and "+1 same".
+- Pull request, Ticket tab: "Post 1 gap to this PR" sits beside Ticket and Design when the check found gaps not
+  posted yet.
 - Pull request, AI Review: on a wide screen the list and the open item have one fixed height and scroll on their
   own, so what is under them stays put when you pick a row.
 - Pull request, AI Review: the review chat is one section under the list, at the full width of the tab, titled

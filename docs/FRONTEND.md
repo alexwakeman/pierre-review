@@ -1213,9 +1213,14 @@ Top to bottom:
     SonarCloud snapshot's gate items + issues (`sonarQueueItem`; the same cached `usePrSonar` read) and
     the CI check's failing checks (`ciQueueItem`, from `useCiCheckRows` — the section's own rule). Under
     the list: the queue's ⓘ (what each group means), Check threads, Copy all, the left-out line.
-    The open item: the group mark and the kind line ("AI finding · Blocker · Impact", `findingKindLine` /
-    `threadKindLine` / `sonarKindLine` / `ciKindLine`), the title, who + the mark (never the reader's
-    model: a pair's finding names its half ONCE, in the card's source chip), then the item's EXISTING
+    ⚠ **A ROW IS ITS GROUP MARK AND TITLE ONLY** (2026-12-14). The open item: the group mark and the title,
+    then ONE row of chips (`OpenItemChips`), each fact ONCE: the kind line's parts ("AI finding", "Blocker",
+    "Impact"; `findingKindLine` / `threadKindLine` / `sonarKindLine` / `ciKindLine`), WHO RAISED IT
+    (`ReviewQueueEntry.by` ?? `who`: the model for the reader's own run — `aiRunLabel` of the run, a pair's
+    half by `findingSourceLabel`, a team point the reader alone raised by its providers —, else the people
+    "You and Robin", a thread's author, SonarCloud, a check), the mark ("Still open") and "+1 same"; a chip
+    equal to an earlier one is dropped. The card below repeats none of them (no pair-source chip in the
+    pane, no author line on a thread's words, no re-raised words in the kind line). Then the item's EXISTING
     card in its `variant="pane"` form (`FindingRow`, `SonarIssueRow`, `CiFailureRow`) or, for a thread,
     `ThreadOpenItem` — the reviewer's words and the AI's read in two visibly different blocks, the scales
     as plain questions ("Is the comment right?" / "Is it done?", today's words). Its actions show ONCE
@@ -4828,6 +4833,9 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      heading carries the story's build action (`StoryBuildEntry`); "What each PR adds" (`MemberCards`)
      sits under the list. The old card chips (threads, fix ready, earlier findings, posted counts, CI
      explained, Review/Re-review) are the PR's own tabs, one press away.
+   ⚠ **POSTING GAPS: the PR's Ticket tab ONLY** (`postGapsPrId`, which only `pr/PrStoryTab.tsx` passes): the
+   check's unposted gaps get the ONE "Post N gaps to …" button per PR (`TicketReviewParts.tsx`
+   `StoryGapsPost`) at the right end of the Ticket / Design row. The story tab and This Sprint's tray never post.
 4. **Ticket and Design panels** (`Ticket/StoryDetails.tsx`, 2026-12-14; they replace the side column's
    Ticket | Design tabs). Under the state line, ONE row of two quiet show/hide buttons — "Ticket" (with
    the comment count: "Ticket · 2 comments") and "Design" — each with a chevron: THE SAME BUTTON the AI

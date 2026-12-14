@@ -1401,7 +1401,7 @@ export function PrDetail({
         ) : effectiveTab === 'ai_fix' ? (
           <AiFixTab pr={pr} />
         ) : effectiveTab === 'story' ? (
-          currentStory != null && <PrStoryTab ticket={currentStory} oneColumn={placement === 'pane'} />
+          currentStory != null && <PrStoryTab ticket={currentStory} prId={pr.id} oneColumn={placement === 'pane'} />
         ) : (
           <ClaudeReviewTab
             pr={pr}

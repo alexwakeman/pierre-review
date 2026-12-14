@@ -39,6 +39,7 @@ import { StoryHeader } from './StoryHeader.js';
 import { AlsoAskedFor, BriefCriteriaLedger, CheckTail, CriteriaLedger, type CriteriaHand } from './StoryLedger.js';
 import { StoryPrList } from './StoryPrList.js';
 import { StoryChat, type StoryChatPrefill } from './StoryChat.js';
+import { StoryGapsPost } from '../TicketReviewParts.js';
 import { StoryDesignPanel, StoryDetailToggles, StoryTicketPanel, useStoryDetails } from './StoryDetails.js';
 import { StoryStateLine } from './StoryStateLine.js';
 
@@ -122,7 +123,12 @@ export function StoryViewBody({
   oneColumn = false,
   sprintNode = null,
   headerLink = null,
+  postGapsPrId = null,
 }: {
+  /** The PR view's Ticket tab: this PR's id. The check's unposted gaps get their ONE "Post N gaps to …"
+   *  button per PR (TicketReviewParts.tsx `StoryGapsPost`) beside the Ticket / Design buttons. Only
+   *  here: the story tab and This Sprint's tray never post. null ⇒ no post. */
+  postGapsPrId?: number | null;
   /** This Sprint's tray: the board's node for this ticket, so the story's build action reads it and
    *  fetches nothing (StoryBuild/StoryBuildEntry.tsx). */
   sprintNode?: SprintGraphNode | null;
@@ -387,7 +393,11 @@ export function StoryViewBody({
               canCheck={checkOn}
               hand={hand}
             />
-            <StoryDetailToggles details={details} comments={(comments ?? []).length} />
+            <StoryDetailToggles
+              details={details}
+              comments={(comments ?? []).length}
+              trailing={postGapsPrId != null && succeeded != null ? <StoryGapsPost review={succeeded} viewedPrId={postGapsPrId} /> : null}
+            />
             {/* The design in full, at the view's width (as the AI Review tab's Design). */}
             <StoryDesignPanel details={details} design={shownDesign} />
             {/* ONE tree for both layouts: crossing the width, or opening the Ticket panel, keeps open rows and
