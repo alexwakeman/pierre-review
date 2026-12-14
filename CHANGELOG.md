@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.102] - 2026-12-14
+
 ### Changed
 
 - Pull request, AI Review: the review history is a line down the left of the tab, one dot for each review. Press a
