@@ -546,6 +546,7 @@ function tierFor(method: string, path: string): readonly Tier[] {
   //   POST /api/ticket-reviews/:id/post                 one GitHub comment       → github_write
   //   POST /api/ticket-reviews/:id/cancel               stops a queued/running run → read
   //   GET  …/:id, …/:id/stream, /api/prs/:id/ticket-reviews                      → read
+  //   GET/POST/DELETE …/:id/confirmations[/:cid]  "Confirmed by hand", DB only   → read
   if (path === '/api/ticket-reviews' && mutating) return [TIERS.ai, TIERS.aiHourly];
   if (path === '/api/ticket-reviews/states') return [TIERS.read];
   if (mutating && /^\/api\/ticket-reviews\/\d+\/post$/.test(path)) return [TIERS.githubWrite];

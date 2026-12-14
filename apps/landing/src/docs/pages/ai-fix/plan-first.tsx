@@ -45,10 +45,11 @@ export default function Page(): JSX.Element {
       <PlanPicture />
       <Steps>
         <li>
-          On the <Ui>AI Fix</Ui> tab, tick the items under <Ui>What to fix</Ui>.
+          On the <Ui>AI Fix</Ui> tab, tick the items under <Ui>Choose what to fix</Ui>.
         </li>
         <li>
-          Tick <Ui>Plan first</Ui> beside the Run button. The button now reads <Ui>Make a plan</Ui>.
+          Tick <Ui>Plan first</Ui> in the bar under the list. <Ui>Start fix</Ui> now reads <Ui>Make a plan</Ui>, and the{' '}
+          <Ui>Plan</Ui> step at the top of the tab is next.
         </li>
         <li>
           Press <Ui>Make a plan</Ui>. The tab says <Ui>The agent is making a plan.</Ui>, then{' '}

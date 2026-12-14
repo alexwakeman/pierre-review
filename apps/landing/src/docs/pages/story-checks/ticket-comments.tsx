@@ -40,13 +40,17 @@ export default function Page(): JSX.Element {
       </Illustration>
       <ul>
         <li>
-          <strong>Comments (n)</strong>, open, at the end of the Ticket section of the{' '}
-          <DocLink to="this-sprint/story-view">story view</DocLink>. That is the ticket tab, a pull request&rsquo;s
+          <strong>Comments (n)</strong>, open, in the <Ui>Ticket</Ui> tab beside the criteria in the{' '}
+          <DocLink to="this-sprint/story-view">story view</DocLink>, under the ticket&rsquo;s own text. That is the ticket tab, a pull request&rsquo;s
           Ticket tab and the panel on This Sprint. It works on every tracker, and for a ticket with no pull request.
         </li>
         <li>The newest three comments, oldest first, with the author and the date. <Ui>Show all</Ui> opens the rest.</li>
         <li>
           <Ui>New since the check</Ui> on a comment written after the latest story check.
+        </li>
+        <li>
+          Each comment written after the latest check is also a row under <Ui>Also asked for</Ui>, marked{' '}
+          <Ui>Not checked</Ui>. Select it to read it in the <Ui>Ticket</Ui> tab.
         </li>
         <li>Comments by bots and tracker automations are left out.</li>
       </ul>
@@ -79,7 +83,7 @@ export default function Page(): JSX.Element {
       </Illustration>
       <Steps>
         <li>Select the citation, &ldquo;Per Dana Wu&rsquo;s comment, 4 Mar&rdquo;.</li>
-        <li>The Comments section opens in full and moves to that comment, so you can read it.</li>
+        <li>The <Ui>Ticket</Ui> tab opens, shows every comment and moves to that one, so you can read it.</li>
       </Steps>
       <p>
         It counts as done, is never posted as a gap and is never given to Fill gaps. Counts name it apart, for

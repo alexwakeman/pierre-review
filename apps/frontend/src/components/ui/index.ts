@@ -49,3 +49,12 @@ export {
 export { isTypingTarget, shortcutBlocked, escapeBelongsToLayer, isPaletteChord, modKeyLabel, modalOpen } from './keys.js';
 export { useEdgeFade } from './edgeFade.js';
 export { PageHeader, PAGE_GUTTER, PAGE_HEADER_TOP } from './PageHeader.js';
+export {
+  QueueGroupMark,
+  QueueRow,
+  QueueGroupHeading,
+  QueueSegmentBar,
+  QUEUE_GROUP_INK,
+  QUEUE_GROUP_FILL,
+} from './ReviewQueue.js';
+export { StepBar, type Step, type StepState } from './StepBar.js';

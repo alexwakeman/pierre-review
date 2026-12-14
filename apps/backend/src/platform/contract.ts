@@ -250,6 +250,9 @@ export interface ReviewFinding {
   // A docs run only: the library section links the model said this finding rests on, RAW (the
   // manager checks them into `docCitations` before storing).
   docRefs?: unknown;
+  // SAME ISSUE: the refs ('R2', 'P1') of the threads and earlier findings of this run the model said
+  // describe the same defect, RAW (the manager resolves them with same-issue.ts; unknown refs dropped).
+  sameAs?: unknown;
   // (A STORY FINDING's origin used to ride here. Stories left the PR review for the ticket review
   // (review/ticket-review/), so a run makes none; old rows keep theirs in the story_* columns.)
 }
@@ -294,6 +297,9 @@ export interface ReviewThreadReport {
   // One line (≤ 120 chars): why. Optional here — the server clips it and stores null when absent.
   reason?: string | null;
   draftReply?: string | null;
+  // SAME ISSUE: the refs of the other threads here that describe the same defect, RAW from the model
+  // (threads.ts `reconcileThreads` keeps only refs it sent). Absent/null = none.
+  sameAs?: unknown;
 }
 
 // One FAILING CI check, as Claude diagnosed it ('F1'… as the prompt named them). Core-only, passed

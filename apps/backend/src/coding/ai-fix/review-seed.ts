@@ -1,4 +1,4 @@
-import { isThreadToFix } from '@pierre-review/shared';
+import { isThreadToFix, reviewSameIssueEdges, sameIssueSets, type SameIssueEdge } from '@pierre-review/shared';
 import type {
   AiFixChangeReport,
   AiFixPickerCard,
@@ -744,6 +744,8 @@ export function buildReviewSeed(
     merge?: { baseRef: string } | null;
     // Absent ⇒ the section defaults.
     selection?: SeedSelection;
+    // SAME ISSUE: the team points' identity links (a point several people raised), beside the review's own.
+    sameIssueEdges?: readonly SameIssueEdge[];
   },
 ): ReviewSeed {
   const budget = opts.budgetChars ?? REVIEW_SEED_CHAR_BUDGET;
@@ -791,6 +793,13 @@ export function buildReviewSeed(
   // The merge comes first (fix-merge.ts): one line ahead of the items says so.
   if (all.some((s) => s.item.kind === 'merge_conflicts') && !all.every((s) => s.item.kind === 'merge_conflicts')) parts.push(MERGE_FIRST_LINE);
   for (const s of shown) parts.push(block(s));
+  // SAME ISSUE: the shown items the review links as one defect (docs/CLAUDE-REVIEW.md § Same issue).
+  const shownRefs = new Set(shown.map((s) => s.item.ref));
+  const refByKey = new Map(cands.map((c, i) => [c.key, all[i]!.item.ref]));
+  const same = seedSameIssueSets(review, cands.map((c) => c.key), opts.sameIssueEdges)
+    .map((set) => set.map((k) => refByKey.get(k)!).filter((r) => shownRefs.has(r)))
+    .filter((refs) => refs.length > 1);
+  if (same.length > 0) parts.push(sameIssueSeedText(same));
   if (left.length > 0) {
     parts.push(
       `Left out to fit the prompt (you were NOT shown these; do not report on them): ${left
@@ -820,6 +829,7 @@ export function buildPickerPreview(
     threads?: readonly SeedThread[];
     sonarIssues?: readonly SonarIssue[];
     merge?: { baseRef: string } | null;
+    sameIssueEdges?: readonly SameIssueEdge[];
   },
 ): AiFixPickerPreview {
   const budget = opts.budgetChars ?? REVIEW_SEED_CHAR_BUDGET;
@@ -861,7 +871,35 @@ export function buildPickerPreview(
     items,
     budgetChars: budget,
     cutByBudget: defaults.filter((_, i) => cut.has(i)).map((i) => i.key),
+    sameIssueSets: seedSameIssueSets(review, items.map((i) => i.key), opts.sameIssueEdges),
   };
+}
+
+/**
+ * SAME ISSUE (docs/CLAUDE-REVIEW.md § Same issue): the sets of two or more of these keys the stored
+ * review links as one defect — by identity or by the reviewer's own `sameIssue` (shared
+ * `reviewSameIssueEdges` + `sameIssueSets`; never by comparing text). Each set in `keys` order. A null
+ * review (the CI-only seed) links nothing. `extra`: the team points' identity links (manager.ts
+ * `loadTeamPointEdges`), so a point the reader and a teammate both raised folds here as it does in the
+ * AI Review tab.
+ */
+export function seedSameIssueSets(
+  review: ClaudeReview | null,
+  keys: readonly string[],
+  extra: readonly SameIssueEdge[] = [],
+): string[][] {
+  if (review == null) return [];
+  return sameIssueSets(keys, [...reviewSameIssueEdges(review), ...extra]).filter((set) => set.length > 1);
+}
+
+/** The seed's lines for the linked items: fix the defect once, report every ref. Our own vocabulary only. */
+export function sameIssueSeedText(sets: ReadonlyArray<readonly string[]>): string {
+  const list = (refs: readonly string[]): string =>
+    refs.length === 2 ? `${refs[0]} and ${refs[1]}` : `${refs.slice(0, -1).join(', ')} and ${refs[refs.length - 1]}`;
+  return [
+    'Same issue: the review says these items describe one defect. Fix each defect once, and still cite every ref in your report.',
+    ...sets.map((refs) => `- ${list(refs)}`),
+  ].join('\n');
 }
 
 // ---- The agent's report, validated ----

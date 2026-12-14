@@ -688,6 +688,34 @@ export function DotIcon({ size = 8, ...rest }: IconProps): JSX.Element {
   );
 }
 
+// THE REVIEW QUEUE'S GROUP MARKS (lib/reviewQueue.ts; drawn by `ui/ReviewQueue.tsx` `QueueGroupMark`),
+// so a group is a SHAPE as well as a colour: a filled diamond (Blocker), a filled triangle (To fix),
+// a ring (Your call) and CheckIcon (Done). Purpose-built: RingIcon is the bot charts' anomaly marker
+// and the Stage* marks are pinned to the sprint graph.
+export function BlockerMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
+  return (
+    <IconShell size={size} variant="solid" {...rest}>
+      <path d="M12 3.5 20.5 12 12 20.5 3.5 12z" />
+    </IconShell>
+  );
+}
+
+export function ToFixMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
+  return (
+    <IconShell size={size} variant="solid" {...rest}>
+      <path d="M12 3.5 21.5 20h-19z" />
+    </IconShell>
+  );
+}
+
+export function YourCallMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
+  return (
+    <IconShell size={size} strokeWidth={3} {...rest}>
+      <circle cx="12" cy="12" r="7.5" />
+    </IconShell>
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────────────────────
    Git objects
    ───────────────────────────────────────────────────────────────────────────────────────── */

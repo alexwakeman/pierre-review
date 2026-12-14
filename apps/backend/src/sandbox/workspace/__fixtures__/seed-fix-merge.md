@@ -34,6 +34,16 @@ From the person who asked for this fix:
 Resolve the merge conflicts (MERGE) and change nothing else.
 ---END TASK n0nce---
 
+## Say how each item goes
+
+The reader watches each item while you work. Run these as their own commands, not inside another command:
+
+- `node /home/agent/.limn/fix-progress.cjs MERGE working` when you start on an item.
+- `node /home/agent/.limn/fix-progress.cjs MERGE fixed` when you fixed it.
+- `node /home/agent/.limn/fix-progress.cjs MERGE left "<why>"` when you leave it on purpose.
+
+Use the item's own ref. This is not the report: still write the report at the end of the turn.
+
 ## The report
 
 At the end of every build turn, write `/Users/alex/Projects/FINCO/ledger-fe-be/.limn/fix-report.json`: one JSON object, in this shape.

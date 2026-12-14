@@ -47,6 +47,7 @@ export class MergeTreeParseError extends Error {
 }
 
 const OID_RE = /^[0-9a-f]{40,64}$/;
+const SUBMODULE_ADVICE_RE = /^Recursive merging with submodules /;
 
 /**
  * Parse the raw bytes. Throws `MergeTreeParseError` on anything it cannot account for —
@@ -62,8 +63,14 @@ export function parseMergeTree(stdout: Buffer): MergeTreeOutput {
   //
   // The output always ends with a NUL, so the split leaves one trailing empty element that
   // is a delimiter artefact rather than a record.
+  //
+  // ⚠ git before 2.44 breaks that rule on a submodule conflict: after the last NUL it prints
+  // a free-text advice block ("Recursive merging with submodules currently only supports
+  // trivial cases. …") that no NUL ends. Only that exact unterminated trailing block is
+  // dropped; any other unterminated tail still fails the parse below.
   const raw = stdout.toString('utf8').split('\0');
   if (raw[raw.length - 1] === '') raw.pop();
+  else if (raw.length > 1 && SUBMODULE_ADVICE_RE.test(raw[raw.length - 1] as string)) raw.pop();
 
   const treeOid = raw[0];
   if (treeOid === undefined || !OID_RE.test(treeOid)) {

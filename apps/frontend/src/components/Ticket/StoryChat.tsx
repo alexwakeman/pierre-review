@@ -63,7 +63,26 @@ export function liveLine(live: StoryChatLive): string {
   }
 }
 
-export function StoryChat({ workspaceId, ident, warm }: { workspaceId: number; ident: string; warm: boolean }): JSX.Element | null {
+/** A question handed in by the page (the ledger's "Ask how to test"): put in the box, never sent —
+ *  the reader presses Ask (behind the one AiRunGate). `n` changes on every hand-in. */
+export interface StoryChatPrefill {
+  text: string;
+  n: number;
+}
+
+export function StoryChat({
+  workspaceId,
+  ident,
+  warm,
+  prefill = null,
+  className = 'rounded-ui bg-ui-surface p-3',
+}: {
+  workspaceId: number;
+  ident: string;
+  warm: boolean;
+  prefill?: StoryChatPrefill | null;
+  className?: string;
+}): JSX.Element | null {
   const ai = useAiCapabilities();
   const [chatId, setChatId] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
@@ -80,10 +99,23 @@ export function StoryChat({ workspaceId, ident, warm }: { workspaceId: number; i
   // "How to test" pointer): that one is shown, and the panel scrolled into view.
   const pending = useStoryChatFocus((st) => (st.pending?.ident === ident ? st.pending.chatId : null));
   const sectionRef = useRef<HTMLElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     setChatId(null);
     setDraft('');
   }, [ident]);
+  const prefillN = prefill?.n ?? null;
+  useEffect(() => {
+    if (prefillN == null || prefill == null) return;
+    setDraft(prefill.text);
+    setFocused(true);
+    requestAnimationFrame(() => {
+      sectionRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      boxRef.current?.focus({ preventScroll: true });
+    });
+    // Only a new hand-in moves the box (`n`), never a re-render with the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefillN]);
   useEffect(() => {
     if (pending == null) return;
     const id = useStoryChatFocus.getState().take(ident);
@@ -127,7 +159,7 @@ export function StoryChat({ workspaceId, ident, warm }: { workspaceId: number; i
   };
 
   return (
-    <section ref={sectionRef} data-testid="story-chat" aria-labelledby="story-chat-heading" className="space-y-3 rounded-ui bg-ui-surface p-3">
+    <section ref={sectionRef} data-testid="story-chat" aria-labelledby="story-chat-heading" className={`space-y-3 ${className}`}>
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="story-chat-heading" className="text-title font-semibold text-ui-ink">
           Ask about this story
@@ -214,6 +246,7 @@ export function StoryChat({ workspaceId, ident, warm }: { workspaceId: number; i
       )}
 
       <textarea
+        ref={boxRef}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={() => setFocused(true)}

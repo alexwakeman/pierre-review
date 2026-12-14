@@ -1,19 +1,16 @@
-// A TICKET'S OWN STORY, read-only, as markdown — two mounts of one body:
+// A TICKET'S OWN STORY, read-only, as markdown — ONE mount:
 //
-//   StoryDisclosure  — the collapsible "Story" in each Story check block (TicketCoverage.tsx) and the
-//                      "As written in Jira" of the Story section (Activity/TicketStorySection.tsx):
-//                      the key linked to Jira, the title, description and acceptance criteria, and
-//                      for a Jira ticket the field the criteria come from (chosen in Settings → Integrations), and the
-//                      people's comments, collapsed (TicketComments.tsx) — except in the story view, whose
-//                      Story section shows them OPEN under the disclosure (`withComments={false}` here).
-//   (The Open PRs ticket-key modal is GONE, 2026-10-18: the key opens the story view instead,
-//    whose Story section carries this disclosure.)
+//   StoryAsWritten  — the story view's "As written in Jira" (Ticket/StorySidePanel.tsx, the side
+//                     column's Ticket tab): the title, description and acceptance criteria, and for a
+//                     Jira ticket the field the criteria come from (chosen in Settings → Integrations).
+//                     The people's comments are the host's (`StoryComments`), never here.
+//   (The Open PRs ticket-key modal is GONE, 2026-10-18: the key opens the story view instead.)
 //
-// ⚠ CLICK-GATED. The stored Jira row (`GET /api/prs/:id/tracker-ticket?key=`, written by the
-// plugin's worker when the PR was received — no Jira call) is fetched only once the disclosure is
-// opened. Nothing here fetches on a list's or a card's mount. Pure half:
-// lib/ticketStory.ts. Every href goes through `safeExternalUrl`.
-import { useId, useState } from 'react';
+// ⚠ NEVER ON A BOARD. The stored Jira row (`GET /api/prs/:id/tracker-ticket?key=`, written by the
+// plugin's worker when the PR was received — no Jira call) is read when the story view's Ticket tab
+// mounts it. Nothing here fetches on a list's or a card's mount. Pure half: lib/ticketStory.ts. Every
+// href goes through `safeExternalUrl`.
+import { useId } from 'react';
 import type { ClaudeReviewTicket, TicketRef } from '@pierre-review/shared';
 import { hasFixedAcSource, jiraSiteOf } from '../lib/jiraTicket.js';
 import { pulledAcField, jiraStoryFromDetails, acFieldText } from '../lib/storyText.js';
@@ -23,7 +20,6 @@ import { safeExternalUrl } from '../lib/ui.js';
 import { useStoredJiraTicket } from '../hooks/useJiraTicket.js';
 import { useSettingsModal } from '../store/settingsModal.js';
 import { JiraStoryView, StoryText } from './ClaudeReviewTickets.js';
-import { ChevronIcon, ExternalLinkIcon } from './Icons.js';
 import { TicketComments } from './TicketComments.js';
 
 const MUTED = 'text-ui-mute';
@@ -107,59 +103,59 @@ function StoredStory({ ticket, url, linkKey }: { ticket: ClaudeReviewTicket; url
   );
 }
 
+function StorySourceBody({
+  source,
+  prId,
+  fallback,
+  url,
+  linkKey,
+  withComments,
+}: {
+  source: Exclude<ReturnType<typeof storySourceOf>, { kind: 'none' }>;
+  prId: number | null;
+  fallback: ClaudeReviewTicket | null;
+  url: string | null;
+  linkKey: boolean;
+  withComments: boolean;
+}): JSX.Element | null {
+  return source.kind === 'jira' ? (
+    // `source` is 'jira' only with a PR to read through.
+    prId != null ? <JiraStory prId={prId} jiraRef={source.ref} fallback={fallback} linkKey={linkKey} withComments={withComments} /> : null
+  ) : (
+    <StoredStory ticket={source.ticket} url={url} linkKey={linkKey} />
+  );
+}
+
 /**
- * The collapsible "Story" of one Story check block. The stored Jira row when Limn can read it for
- * this PR (fetched on open), else the first stored ticket with text.
+ * THE STORY VIEW'S "As written in Jira" (Ticket/StorySidePanel.tsx, the side column's Ticket tab): the
+ * stored row (else a stored snapshot), OPEN from the start under a quiet label — the ticket's own words beside
+ * the check. The comments are the host's (`StoryComments`), never here. Its tracker read is the stored
+ * row (`GET /api/prs/:id/tracker-ticket`, DB only, written when the PR was received); it starts when
+ * this mounts, i.e. when the story view is open on its Ticket tab — never on a board.
  */
-export function StoryDisclosure({
+export function StoryAsWritten({
   prId,
   jiraRef,
   stored,
   url,
-  label = 'Ticket',
-  linkKey = true,
-  withComments = true,
+  label,
 }: {
-  /** Any PR on the ticket (the stored tracker row is read through it); null = none, so only `stored`. */
   prId: number | null;
   jiraRef: TicketRef | null;
-  // In order of preference: the latest ticket review's snapshot, then an older run's ticket.
   stored: readonly (ClaudeReviewTicket | null | undefined)[];
   url: string | null;
-  /** The toggle's words. */
-  label?: string;
-  /** false: the key is plain text, no link into the tracker (the Story check). */
-  linkKey?: boolean;
-  /** false: the people's comments are shown by the host (the story view), not here — never twice. */
-  withComments?: boolean;
+  label: string;
 }): JSX.Element | null {
-  const [open, setOpen] = useState(false);
-  const bodyId = useId();
+  const headingId = useId();
   const source = storySourceOf(prId != null ? jiraRef : null, stored);
   if (source.kind === 'none') return null;
   const fallback = stored.find((t): t is ClaudeReviewTicket => t != null) ?? null;
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls={bodyId}
-        className="hit inline-flex items-center gap-1 text-meta font-medium text-ui-ink hover:text-ui-ink"
-      >
-        <ChevronIcon dir={open ? 'down' : 'right'} className="shrink-0" />
+    <section aria-labelledby={headingId} className="space-y-1.5" data-testid="story-as-written">
+      <h3 id={headingId} className="text-meta font-medium text-ui-mute">
         {label}
-      </button>
-      {open && (
-        <div id={bodyId} className="mt-1.5 rounded-ui border border-ui-line p-2">
-          {source.kind === 'jira' ? (
-            // `source` is 'jira' only with a PR to read through (above).
-            prId != null && <JiraStory prId={prId} jiraRef={source.ref} fallback={fallback} linkKey={linkKey} withComments={withComments} />
-          ) : (
-            <StoredStory ticket={source.ticket} url={url} linkKey={linkKey} />
-          )}
-        </div>
-      )}
-    </div>
+      </h3>
+      <StorySourceBody source={source} prId={prId} fallback={fallback} url={url} linkKey={false} withComments={false} />
+    </section>
   );
 }

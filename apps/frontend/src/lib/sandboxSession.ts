@@ -90,6 +90,9 @@ export function applySessionEvent(s: SessionStreamState, e: SandboxSessionStream
     // Live screenshots: the newest list, as the server keeps it.
     case 'shots':
       return { ...s, session: { ...cur, liveShots: e.shots } };
+    // AI Fix: what the agent said per item (cleared when a valid report is stored).
+    case 'fix_progress':
+      return { ...s, session: { ...cur, fixProgress: e.progress } };
     case 'plan':
       return { ...s, session: { ...cur, plan: e.plan } };
     // Plan first: the planned PRs live on the build, not the session — the query's read brings them.
@@ -127,6 +130,8 @@ export function mergeSessionViews(read: StoryBuildSession | null | undefined, st
     plan: stream.plan ?? read.plan,
     // Live screenshots stream in as the agent takes them.
     ...(stream.liveShots != null || read.liveShots != null ? { liveShots: stream.liveShots ?? read.liveShots } : {}),
+    // AI Fix's item progress streams in as the agent says it.
+    ...(stream.fixProgress != null || read.fixProgress != null ? { fixProgress: stream.fixProgress ?? read.fixProgress } : {}),
     agentState: stream.agentState,
     mode: stream.mode,
     live: stream.live,

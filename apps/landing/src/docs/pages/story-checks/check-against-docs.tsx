@@ -34,7 +34,7 @@ export default function Page(): JSX.Element {
           Open the ticket&rsquo;s <DocLink to="this-sprint/story-view">story view</DocLink>.
         </li>
         <li>
-          Press <Ui>Check against docs</Ui> in the Ticket section&rsquo;s heading. The button reads{' '}
+          In the story view, press <Ui>Check against docs</Ui> in the <Ui>Docs check</Ui> heading. The button reads{' '}
           <Ui>Checking…</Ui> while it runs, with &ldquo;Choosing sections…&rdquo; and then &ldquo;Reading the
           docs…&rdquo; under a progress bar.
         </li>

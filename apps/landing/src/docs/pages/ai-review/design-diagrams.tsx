@@ -50,7 +50,8 @@ export default function Page(): JSX.Element {
       <H2 id="what-you-see">What you see</H2>
       <FlowPicture />
       <p>
-        The diagram is in the <Ui>AI Review</Ui> tab, under <Ui>Design</Ui>. It has two to seven lanes, left to right in
+        In the <Ui>AI Review</Ui> tab, press <Ui>Design</Ui> in the line of facts under the verdict: the diagram
+        opens at the tab's full width. It has two to seven lanes, left to right in
         the order the data first reaches them. Each lane is one kind of thing: <Ui>Screen</Ui>, <Ui>API route</Ui>,{' '}
         <Ui>Service</Ui>, <Ui>Queue / job</Ui>, <Ui>Database</Ui>, <Ui>File / cache</Ui> or <Ui>Outside API</Ui>. A
         lane's border says whether the pull request adds it, changes it, or leaves it as it was.
@@ -65,8 +66,10 @@ export default function Page(): JSX.Element {
           Click a step to open its file in the <Ui>Changes</Ui> tab.
         </li>
         <li>
-          In a ticket's story view, the diagram covers every pull request of the ticket, and each box and step names the
-          pull request that does it.
+          In a ticket's story view, the <Ui>Design</Ui> tab beside the criteria lists the steps as a numbered list (the
+          verb, what passes, from where to where, and a <Ui>changed</Ui> mark), so nothing scrolls sideways.{' '}
+          <Ui>Open as lanes</Ui> draws the full diagram. There it covers every pull request of the ticket, and each box
+          and step names the pull request that does it.
         </li>
       </ul>
       <Note>
@@ -77,10 +80,12 @@ export default function Page(): JSX.Element {
       <H2 id="draw-or-redraw">Draw or redraw</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>AI Review</Ui> tab and find <Ui>Design</Ui>.
+          Open the pull request's <Ui>AI Review</Ui> tab and press <Ui>Design</Ui>. In a story view, choose the{' '}
+          <Ui>Design</Ui> tab beside the criteria.
         </li>
         <li>
-          Press <Ui>Draw</Ui> (or <Ui>Redraw</Ui> when there is one). The button reads <Ui>Drawing…</Ui> while it runs.
+          Press <Ui>Draw</Ui> (or <Ui>Redraw</Ui> when there is one; in a story view, <Ui>Draw design</Ui> or{' '}
+          <Ui>Redraw design</Ui>). The button reads <Ui>Drawing…</Ui> while it runs.
         </li>
       </Steps>
       <p>

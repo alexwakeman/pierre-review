@@ -158,15 +158,17 @@ describe('praise is hidden, never deleted', () => {
 });
 
 describe('source guards', () => {
-  it('the tab mounts CI check after Story check and before the chat, and the code review draws no CI', () => {
+  it('the tab lists each failing check as a queue row and keeps the CI check section; the code review draws no CI', () => {
     const tab = code('components/ClaudeReviewTab.tsx');
-    const story = tab.indexOf('{storyCheck({');
-    const ci = tab.indexOf('{ciCheck}');
-    const chat = tab.indexOf('<ReviewChatSection');
-    expect(story).toBeGreaterThan(-1);
-    expect(ci).toBeGreaterThan(story);
-    expect(chat).toBeGreaterThan(ci);
+    // The rows come from the section's own rule (`useCiCheckRows`), the section keeps its header,
+    // Check / Re-check, summary and the AI Fix hand-off.
+    expect(tab).toMatch(/useCiCheckRows\(pr, /);
+    expect(tab).toMatch(/<CiCheckSection[\s\S]*?rowsInQueue/);
+    expect(tab).toMatch(/ciQueueItem\(item\)/);
     expect(tab).not.toMatch(/ciFailures/);
+    const section = code('components/CiCheckSection.tsx');
+    expect(section).toMatch(/export function useCiCheckRows/);
+    expect(section).toMatch(/!rowsInQueue && rows\.length > 0/);
   });
   // 2026-11-10: no "reviewed … ago", no model and no "On latest commit" on the AI Review tab; when
   // and with what is in the section's ⓘ.

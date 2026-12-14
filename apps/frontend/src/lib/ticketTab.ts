@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext } from 'react';
 import { usePinnedTabs } from '../store/pinnedTabs.js';
 
 // THE ONE WAY TO OPEN A STORY (docs/FRONTEND.md § The story view). The story view is the ticket tab:
-// one ticket's header, its Story section (OPEN here) and its pull requests, drawn as the Open PRs ticket
-// stack. Every entry point — This Sprint's tickets, Reports → Stories' "Time and pull requests", a
+// one ticket's header, its state line, the acceptance criteria ledger, its pull requests and a side column
+// (Ticket/StoryViewBody.tsx). Every entry point — This Sprint's tickets, Reports → Stories' "Time and pull requests", a
 // ticket key in a Claude answer — calls the function this hook returns:
 //
 //   const openStory = useOpenStory();
@@ -13,8 +13,8 @@ import { usePinnedTabs } from '../store/pinnedTabs.js';
 // tracker key printed on the chip; `title` may be null. Opening from Activity arms the Back entry
 // exactly like a PR tab (`fromActivity: true`). The view is FREE core.
 //
-// ⚠ The Story section is ALWAYS OPEN, and only here: the Open PRs board does not draw it (its ticket
-// key + title open this view instead). The internal
+// ⚠ The story is drawn only here: the Open PRs board does not draw it (its ticket key + title open this
+// view instead). The internal
 // TabKind stays 'ticket' and the key/URL `ticket:<ident>`, so old links still land here.
 export interface OpenStoryArgs {
   ident: string;

@@ -1826,6 +1826,23 @@ linked GitHub file (`url`, `owner`, `repo`, `ref`, `ref_kind`, `path`), the vers
 `auto_applied_hash`. A new account-bearing table: erased explicitly, listed in `accountScopedTables()`, covered
 by `verify:isolation`. Additive, no backfill; journal idx 222, `when` `1795939200000`. [TEAM-CONFIG.md](TEAM-CONFIG.md).
 
+### `0223_criterion_confirmations` — "Confirmed by hand" (2026-12-13)
+
+`CREATE TABLE criterion_confirmations` (one row per `(account_id, workspace_id, ticket_ident, criterion_key)`, unique
+index `criterion_confirmations_account_ws_ticket_key`; `account_id` → `accounts` cascade; the named composite FK
+`criterion_confirmations_workspace_account_fk` → `workspaces (id, account_id)` cascade). `ticket_review_id` is a plain
+integer (provenance, no FK). A new account-bearing table: erased explicitly, listed in `accountScopedTables()`,
+exported. No backfill. Additive; journal idx 223, `when` `1796025600000`. [DATA-MODEL.md](DATA-MODEL.md) §
+`criterion_confirmations`.
+
+### `0224_finding_same_issue` — "Same issue" links (2026-12-13)
+
+`ALTER TABLE claude_review_findings ADD same_issue text` — JSON keys of the other items of the run the reviewer
+named as the same defect, server-checked (`review/claude-review/same-issue.ts`). NULL = none named; no backfill (a
+run stored before shows no link it did not already hold by identity). Not a new table and not account-bearing on its
+own: the column goes wherever its finding row goes. Additive; journal idx 224, `when` `1796112000000`.
+[CLAUDE-REVIEW.md](CLAUDE-REVIEW.md) § Same issue.
+
 ### `0221_workspace_policy_choices` — when team policies differ (2026-11-24; DORMANT since 2026-12-06)
 
 `CREATE TABLE workspace_policy_choices` (one row per `(account_id, workspace_id)`, unique index

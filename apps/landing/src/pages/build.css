@@ -11,7 +11,6 @@
      check    .bd-pair > .bd-id (.bd-word, .bd-story) · .bd-wide (.bd-stat)
      verify   .bd-verify > .gold.bd-vhead · .bd-tier ×3 · .bd-checklist (ol.bd-ol)
      start    .bd-start > .gold.bd-start-main (code.bd-cmd) · .bd-start-list
-     mocks    ol.bd-cm-crit (li, .bd-cm-link: .bd-cm-state · .bd-cm-how · .bd-cm-files)
               .bd-flow (--n lanes) > ul.bd-lanes > li.bd-lane.ch-* · ol.bd-steps > .bd-line,
               li.bd-step.(to-r|to-l|self).k-* (.seg, .bd-box) · .bd-keys · .bd-md
    Under 961px everything restacks to one column, and the diagram's steps become a list.
@@ -159,94 +158,6 @@
   gap: var(--gap);
 }
 /* A five-step flow (Automation) fills the row on wide screens; narrower ones use the rules below. */
-/* ---- mock: How the code meets each criterion (CriteriaMapMock) -------- */
-.lb.build .bd-cm-crit {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.lb.build .bd-cm-crit > li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid #3a3b42;
-  border-radius: 4px;
-  background: #1b1c20;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.lb.build .bd-cm-crit > li.bd-cm-none {
-  border-style: dashed;
-}
-.lb.build .bd-cm-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.lb.build .bd-cm-ref,
-.lb.build .bd-cm-pr {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.lb.build .bd-cm-ref,
-.lb.build .bd-cm-n,
-.lb.build .bd-cm-empty {
-  color: var(--muted);
-  font-size: 12px;
-}
-.lb.build .bd-cm-n {
-  white-space: nowrap;
-}
-.lb.build .bd-cm-link button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-.lb.build .bd-cm-link button:hover {
-  background: #26272d;
-}
-/* The how: ONE line at every width, truncated. */
-.lb.build .bd-cm-how {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lb.build .bd-cm-state {
-  flex: none;
-  color: var(--muted);
-  font-size: 12px;
-}
-.lb.build .bd-cm-state.merged {
-  color: inherit;
-}
-.lb.build .bd-cm-files {
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 2px 4px 4px 20px;
-}
-.lb.build .bd-cm-files code {
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
 @media (min-width: 1101px) {
   .lb.build .bd-flowsteps.five {
     grid-template-columns: repeat(5, minmax(0, 1fr));

@@ -1,12 +1,11 @@
 import { fixCanStartNow, fixWaitingLine } from '../lib/aiFixProgress.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import {
   aiProviderName,
   aiRunProvider,
   aiRunProviderName,
   aiRunLabel,
-  AI_FIX_REVIEW_ITEM_LABELS,
   DEFAULT_AI_FIX_MODEL,
   type AiFix,
   type AiFixMerge,
@@ -43,7 +42,8 @@ import {
   useStartPlan,
 } from '../hooks/useAiFix.js';
 import { useSandboxRuntime } from '../hooks/useStoryBuild.js';
-import { mergeSessionViews, sessionCanDiscard, sessionTurnRunning } from '../lib/sandboxSession.js';
+import { useRunCostText } from '../hooks/useAiBudget.js';
+import { mergeSessionViews, networkRows, sessionCanDiscard, sessionTurnRunning } from '../lib/sandboxSession.js';
 import {
   fixErrorTone,
   fixMergeBlockedLine,
@@ -58,12 +58,25 @@ import {
   leftOutLine,
   type FixPushFooter,
 } from '../lib/aiFixSession.js';
+import {
+  defaultBranchName,
+  fixHeadline,
+  fixLedger,
+  fixSteps,
+  nextFixKeys,
+  pushTargetOffReason,
+  recentActivity,
+  workTurns,
+  type FixStepId,
+} from '../lib/aiFixView.js';
 import { ApprovedPlanNote, PlanHistory } from './AiFix/PlanPanel.js';
 import { FixLoopSection } from './AiFix/FixLoopSection.js';
+import { FixLedger } from './AiFix/FixLedger.js';
+import { CHANGE_REPORT_CHIP, ChangeReportSections } from './AiFix/ChangeReport.js';
 import { useClaudeReview, useClaudeReviewById } from '../hooks/useClaudeReview.js';
 import { fixSourceReviewId, olderSourceNote } from '../lib/aiFixSource.js';
 import { ApiError } from '../api/client.js';
-import { FixReport, fixSourceLine } from './AiFix/FixReport.js';
+import { fixSourceLine } from './AiFix/FixReport.js';
 import { FixPicker } from './AiFix/FixPicker.js';
 import { budgetCutKeys, onlySectionOverrides, pickedKeys, type PickerOverrides } from './AiFix/fixPickerModel.js';
 import { Markdown } from './Markdown.js';
@@ -72,11 +85,13 @@ import { parseGitPatch } from '../lib/diff.js';
 import { InfoButton } from './InfoModal.js';
 import { CheckboxBox, RadioBox } from './ui/FormControls.js';
 import { useLocalStorage } from '../hooks/useLocalStorage.js';
-import { ChecksReport, ChecksStatus } from './AiFix/RunTests.js';
-import { RailSection, SharedSessionView, type SessionActions, type SessionWords } from './sandbox/SessionView.js';
+import { ChecksReport, ChecksStatus, checksStatusLine } from './AiFix/RunTests.js';
+import { SessionLog, SessionRail, SharedSessionView, type SessionActions, type SessionWords } from './sandbox/SessionView.js';
 import { SandboxRuntimeLine } from './StoryBuild/SandboxSetupHelp.js';
 import { Button } from './ui/Button.js';
-import { CheckIcon, ConflictIcon, WarningIcon } from './Icons.js';
+import { StepBar, type Step } from './ui/StepBar.js';
+import { cx, FOCUS_RING } from './ui/cx.js';
+import { CheckIcon, ChevronIcon, ConflictIcon, WarningIcon } from './Icons.js';
 
 /** "Push when done" (ON by default): this browser remembers the reader's last choice. */
 const AI_FIX_PUSH_WHEN_DONE_KEY = 'limn.aiFix.pushWhenDone';
@@ -92,29 +107,19 @@ function errText(err: unknown): string {
 const BTN_SECONDARY =
   'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3';
 
-function SectionTitle({
-  children,
-  info,
-}: {
-  children: React.ReactNode;
-  info?: React.ReactNode;
-}): JSX.Element {
-  return (
-    <div className="flex items-center gap-1.5 px-4 pb-2 pt-4 text-title text-ui-ink md:px-5">
-      <h3>{children}</h3>
-      {info}
-    </div>
-  );
-}
+/** A section heading inside the tab ("The work", "Checks"). */
+const SUBHEAD = 'mb-1.5 flex items-center gap-1.5 text-meta font-semibold text-ui-ink';
 
 // THE AI FIX TAB (docs/FRONTEND.md § The AI Fix tab; docs/SANDBOX.md § AI Fix sessions). Every fix runs
 // as a WORKSPACE SESSION: a sandbox on this computer with every repository of the workspace, the PR's
-// repository checked out at the PR's head. Top to bottom: the FIX PICKER (AiFix/FixPicker.tsx: the
-// server lists every item with a stable key and its default, the reader ticks) with Start fix and Plan
-// first — or, with no container runtime, ONE line and How to set up in place of the buttons; then the
-// session (the boot, the conversation, Stop, follow-ups, Start fix after a plan, Discard, Resume — the
-// shared components/sandbox/SessionView.tsx); then the result (the per-change report, the diff, Push to
-// the PR's branch) and the earlier fixes. Nothing is pushed before Push.
+// repository checked out at the PR's head. A STEP BAR heads the tab in every state (Choose · Plan · Fix ·
+// Check · Push, `lib/aiFixView.ts` `fixSteps`), with the run's details behind ONE control and New fix
+// beside it. Under it, one of: the FIX PICKER (AiFix/FixPicker.tsx: one row per item, the picked one read
+// in a pane, the run bar pinned under the list — or, with no container runtime, ONE line and How to set
+// up in place of Start); the RUN (a headline, what the agent did last, the terminal behind "Show
+// terminal", the follow-up box, the asked items waiting); or the RESULT in the order the reader needs it:
+// the receipt (AiFix/FixLedger.tsx) beside the diff, the checks, the work, and the push bar pinned at
+// the foot. Then the review loop, the plan history and the earlier fixes. Nothing is pushed before Push.
 export function AiFixTab({ pr }: { pr: PrDetail }): JSX.Element {
   // FREE and local-only (`me.ai`).
   const aiFix = useAiCapabilities().enabled;
@@ -184,7 +189,6 @@ function FixerSection({
   // "Plan first" (manual only): the session opens in chat mode, makes a plan from the picked items and
   // waits for Start fix. Off by default. When the PICKED provider cannot run a plan, there is no
   // checkbox and none is sent — the plan would only fail.
-  const ai = useAiCapabilities();
   const canPlan = aiProviderReadyFor(me, modelPick.chosen.provider, 'plan');
   const [planFirstPicked, setPlanFirst] = useState(false);
   const planFirst = planFirstPicked && canPlan;
@@ -240,10 +244,11 @@ function FixerSection({
     onOnlySectionApplied();
   }, [onlySection, preview.data, onOnlySectionApplied]);
   const showPicker = !holdsPr && (pickerOpen || !fix || fix.status !== 'succeeded');
+  const choosing = fixSource && showPicker;
 
   // THE CONTAINER RUNTIME (docs/SANDBOX.md § Setting up a runtime). Read only while the picker shows
-  // (DB-free; the server caches it). None ⇒ the picker stays (what would be fixed) and the run row is
-  // ONE line + How to set up — hidden, never disabled.
+  // (DB-free; the server caches it). None ⇒ the picker stays (what would be fixed) and the run bar says
+  // ONE line + How to set up in Start's place, before anything is ticked — hidden, never disabled.
   const runtime = useSandboxRuntime(showPicker && fixSource);
   const noRuntime = runtime.data != null && !runtime.data.available;
 
@@ -253,6 +258,20 @@ function FixerSection({
 
   const picked = preview.data ? pickedKeys(preview.data, overrides) : [];
   const cutCount = preview.data ? budgetCutKeys(preview.data, overrides).size : 0;
+
+  // "FIX THE N NEXT" (lib/aiFixView.ts `nextFixKeys`): the finished fix's items with no outcome, matched to
+  // the picker's keys from data on hand. None matched ⇒ no button.
+  const nextKeys = fix?.status === 'succeeded' && preview.data ? nextFixKeys(fix, preview.data) : [];
+  const fixNext =
+    !holdsPr && fixSource && nextKeys.length > 0 && preview.data
+      ? (): void => {
+          const next: PickerOverrides = {};
+          for (const i of preview.data!.items) next[i.key] = nextKeys.includes(i.key);
+          setOverrides(next);
+          setPickerOpen(true);
+          requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+        }
+      : null;
 
   const startFromReview = (): void => {
     if (!fixSource || !preview.data || picked.length === 0) return;
@@ -281,54 +300,107 @@ function FixerSection({
     }
   };
 
+  // THE STEP BAR (lib/aiFixView.ts `fixSteps`): derived from what the tab already has.
+  const topRef = useRef<HTMLDivElement | null>(null);
+  const pushRef = useRef<HTMLDivElement | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const detailsId = useId();
+  const stepFacts = fixSteps({
+    choosing,
+    picked: picked.length,
+    listed: preview.data?.items.length,
+    planFirst,
+    fix: choosing ? null : fix,
+    session: choosing ? null : session,
+    starting: fixStarting || waiting != null,
+    pushable: fix != null && fixPushable(fix),
+    checksLine: checksStatusLine(fix?.checks)?.text ?? null,
+  });
+  const canOpenPicker = !holdsPr && fixSource && fix != null && !showPicker;
+  const goTo: Partial<Record<FixStepId, () => void>> = {
+    ...(canOpenPicker ? { choose: () => setPickerOpen(true) } : {}),
+    ...(!choosing && fix?.status === 'succeeded' ? { push: () => pushRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) } : {}),
+  };
+  const steps: Step[] = stepFacts.map((st) => ({
+    ...st,
+    fact: st.id === 'choose' && !fixSource && fix == null && !holdsPr ? 'needs an AI review' : st.fact,
+    onClick: goTo[st.id],
+    title: st.id === 'choose' && goTo.choose ? 'Choose what to fix next' : undefined,
+  }));
+  const agentWorking = !choosing && (turnRunning || session?.phase === 'booting' || fixStarting);
+
+  const runner = !choosing && sessionShown && session != null && fix != null && (turnRunning || session.phase === 'booting' || (session.live && session.mode === 'chat'));
+
   return (
-    <div>
-      <SectionTitle
-        info={
-          <InfoButton title="AI Fix">
-            <p>
-              {pickedName} reads the PR's code and fixes it in a sandbox on this computer. The sandbox holds
-              every repository in the workspace; the PR's repository is at the PR's latest commit. There{' '}
-              {pickedName} can run the project's own tests, lint and type checks, and start the services you
-              picked for integration tests.
-            </p>
-            <p>
-              A fix starts from an AI review. Pick what it should work on: the review's findings,
-              earlier findings still open, threads the review says need a fix, unanswered threads, CI
-              failures and ticket gaps are ticked; style bot comments are not.
-            </p>
-            <p>
-              With no AI review, a fix can start from a finished CI check: it works on the failures
-              the check says this PR can fix.
-            </p>
-            <p>
-              When the PR conflicts with its base branch, Resolve merge conflicts is ticked too. {pickedName}{' '}
-              merges the base first and resolves each conflict, then fixes the other items on top. Ensemble checks
-              the merge commit before Push. You can still resolve conflicts by hand with Resolve conflicts.
-            </p>
-            <p>
-              Start fix starts at once. Watch it work, press Stop, or ask for more in the same session.
-              Tick Plan first to read and discuss {pickedName}'s plan before anything changes, then press
-              Start fix.
-            </p>
-            <p>{pickedName} reports what it changed in each file and what it left alone, and why.</p>
-            <p>
-              Only the PR's repository is pushed, to the PR's own branch. Edits in other repositories are
-              shown and left out. Nothing is pushed until you press Push. An automatic fix on your own PR is
-              pushed for you only when Push automatically is on in Settings.
-            </p>
-          </InfoButton>
-        }
-      >
-        AI Fix
-      </SectionTitle>
-      <div className="px-4">
+    <div ref={topRef} className="scroll-mt-4">
+      <div className="flex items-center gap-1.5 px-4 pb-2 pt-4 md:px-5">
+        <h3 className="text-title text-ui-ink">AI Fix</h3>
+        <InfoButton title="AI Fix">
+          <p>
+            {pickedName} reads the PR's code and fixes it in a sandbox on this computer. The sandbox holds
+            every repository in the workspace; the PR's repository is at the PR's latest commit. There{' '}
+            {pickedName} can run the project's own tests, lint and type checks, and start the services you
+            picked for integration tests.
+          </p>
+          <p>
+            A fix starts from an AI review. Pick what it should work on: the review's findings,
+            earlier findings still open, threads the review says need a fix, unanswered threads, CI
+            failures and ticket gaps are ticked; style bot comments are not.
+          </p>
+          <p>
+            With no AI review, a fix can start from a finished CI check: it works on the failures
+            the check says this PR can fix.
+          </p>
+          <p>
+            When the PR conflicts with its base branch, Resolve merge conflicts is ticked too. {pickedName}{' '}
+            merges the base first and resolves each conflict, then fixes the other items on top. Ensemble checks
+            the merge commit before Push. You can still resolve conflicts by hand with Resolve conflicts.
+          </p>
+          <p>
+            Start fix starts at once. Watch it work, press Stop, or ask for more in the same session.
+            Tick Plan first to read and discuss {pickedName}'s plan before anything changes, then press
+            Start fix.
+          </p>
+          <p>{pickedName} reports what it changed in each file and what it left alone, and why.</p>
+          <p>
+            Only the PR's repository is pushed, to the PR's own branch. Edits in other repositories are
+            shown and left out. Nothing is pushed until you press Push. An automatic fix on your own PR is
+            pushed for you only when Push automatically is on in Settings.
+          </p>
+        </InfoButton>
+      </div>
+      <div className="px-4 md:px-5">
         {data?.enabled === false ? (
           <p className="text-body text-ui-mute">
             The agentic fixer is turned off.
           </p>
         ) : (
           <>
+            <StepBar
+              steps={steps}
+              label="Fix steps"
+              currentTone={agentWorking ? 'ai' : 'accent'}
+              className="mb-3"
+              trailing={
+                <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                  {!choosing && fix != null && (
+                    <RunDetailsButton fix={fix} session={session} open={detailsOpen} controls={detailsId} onToggle={() => setDetailsOpen((v) => !v)} />
+                  )}
+                  {!choosing && !runner && fix != null && session != null && sessionShown && (
+                    <FixSessionButtons pr={pr} fix={fix} session={session} />
+                  )}
+                  {canOpenPicker && (
+                    <button type="button" data-ai-fix-action="new-fix" className={BTN_SECONDARY} onClick={() => setPickerOpen(true)}>
+                      New fix
+                    </button>
+                  )}
+                </span>
+              }
+            />
+            {!choosing && fix != null && detailsOpen && (
+              <RunDetailsPanel id={detailsId} pr={pr} fix={fix} session={session} headRef={data?.headInfo?.headRef ?? pr.headRefName ?? null} />
+            )}
+
             {waiting != null && <FixWaitingLine prId={pr.id} line={fixWaitingLine(waiting)} startNow={fixCanStartNow(waiting)} />}
 
             {!holdsPr && !fixSource && !reviewLoading && !preview.isLoading && (
@@ -348,13 +420,7 @@ function FixerSection({
               </div>
             )}
 
-            {!holdsPr && fixSource && !showPicker && (
-              <button type="button" className={BTN_SECONDARY} onClick={() => setPickerOpen(true)}>
-                New fix
-              </button>
-            )}
-
-            {fixSource && showPicker && (
+            {choosing && (
               <div>
                 {olderNote && (
                   <p className="mb-2 text-meta text-ui-mute">{olderNote}</p>
@@ -376,69 +442,82 @@ function FixerSection({
                     disabled={fixStarting}
                     pr={pr}
                     review={sourceReview}
+                    footer={
+                      preview.data.items.length > 0 && (
+                        // THE RUN BAR, pinned under the list (sticky on a phone, where the list runs
+                        // several screens): the tick count and whether it fits, the model, Plan first,
+                        // Push when done and Start fix — or, with no container runtime, the ONE line and
+                        // How to set up in Start's place, before anything is ticked.
+                        <div
+                          data-testid="ai-fix-run-bar"
+                          className="sticky bottom-0 z-20 mt-2 space-y-2 rounded-ui bg-ui-raise px-3 py-2 max-lg:-mx-4 max-lg:rounded-none max-lg:pl-4 max-lg:pr-20"
+                        >
+                          <p className="text-meta text-ui-mute">
+                            {picked.length === 0
+                              ? 'Nothing ticked.'
+                              : cutCount === 0
+                                ? `${picked.length} ticked · all fit in one fix`
+                                : `${picked.length} ticked · ${cutCount} won’t fit`}
+                          </p>
+                          {noRuntime && (
+                            <div data-testid="ai-fix-no-runtime">
+                              <SandboxRuntimeLine status={runtime.data} loading={false} testId="ai-fix-runtime-line" />
+                            </div>
+                          )}
+                          {!noRuntime && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <ModelPicker state={modelPick} onPick={modelPick.pick} disabled={fixStarting} />
+                              {canPlan && (
+                                <label className="flex cursor-pointer items-center gap-1.5 text-meta text-ui-ink touch:min-h-10">
+                                  <CheckboxBox
+                                    checked={planFirst}
+                                    disabled={fixStarting}
+                                    onChange={(e) => setPlanFirst(e.target.checked)}
+                                  />
+                                  Plan first
+                                </label>
+                              )}
+                              <label data-testid="ai-fix-push-when-done" className="flex cursor-pointer items-center gap-1.5 text-meta text-ui-ink touch:min-h-10">
+                                <CheckboxBox checked={pushWhenDone} disabled={fixStarting} onChange={(e) => setPushWhenDone(e.target.checked)} />
+                                Push when done
+                                <InfoButton title="Push when done">
+                                  <p>When the fix finishes on your own pull request, Ensemble pushes it to the pull request's branch. You do not press Push.</p>
+                                  <p className="mt-2">
+                                    It waits for your press instead when the agent says something is not fixed, its report does not cover
+                                    every item, or the pull request is someone else's. The session says which.
+                                  </p>
+                                  <p className="mt-2">A push ends the session, so untick this to keep talking to the agent first.</p>
+                                </InfoButton>
+                              </label>
+                              <span className="ml-auto flex flex-wrap items-center gap-2">
+                                <SandboxRuntimeLine status={runtime.data} loading={runtime.isLoading} testId="ai-fix-runtime-line" />
+                                {fix?.status === 'succeeded' && (
+                                  <button type="button" className={BTN_SECONDARY} onClick={() => setPickerOpen(false)}>
+                                    Close
+                                  </button>
+                                )}
+                                {/* No AI runtime or no credential: one line (or the one-time setup) in place
+                                    of the start button. Any provider that can fix may run it (the menu lists
+                                    those); "Plan first" shows only when the PICKED one can also plan (canPlan). */}
+                                <AiRunGate kind="fix" auth={data?.auth} anyProvider provider={modelPick.chosen.provider}>
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    data-ai-fix-action="start"
+                                    disabled={fixStarting || picked.length === 0}
+                                    title={picked.length === 0 ? 'Tick at least one item.' : undefined}
+                                    onClick={startFromReview}
+                                  >
+                                    {fixStarting ? 'Starting…' : planFirst ? 'Make a plan' : 'Start fix'}
+                                  </Button>
+                                </AiRunGate>
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    }
                   />
-                )}
-                {preview.data && preview.data.items.length > 0 && noRuntime && (
-                  // No container runtime: the picker shows what would be fixed; the run row is this
-                  // ONE line and How to set up (the line Implement shows).
-                  <div className="mt-3" data-testid="ai-fix-no-runtime">
-                    <SandboxRuntimeLine status={runtime.data} loading={false} testId="ai-fix-runtime-line" />
-                  </div>
-                )}
-                {preview.data && preview.data.items.length > 0 && !noRuntime && (
-                  // THE RUN ROW. Below md it is a sticky footer (the side panel's action-bar look):
-                  // the picker list runs several screens on a phone, and the model, Plan first and
-                  // Start fix must stay in reach while ticking. Same controls, same AiRunGate.
-                  <div className="mt-3 flex flex-wrap items-center gap-2 max-md:sticky max-md:bottom-0 max-md:z-20 max-md:-mx-4 max-md:bg-ui-surface max-md:px-4 max-md:py-3">
-                    <ModelPicker state={modelPick} onPick={modelPick.pick} disabled={fixStarting} />
-                    {canPlan && (
-                      <label className="flex cursor-pointer items-center gap-1.5 text-meta text-ui-ink">
-                        <CheckboxBox
-                          checked={planFirst}
-                          disabled={fixStarting}
-                          onChange={(e) => setPlanFirst(e.target.checked)}
-                        />
-                        Plan first
-                      </label>
-                    )}
-                    <label data-testid="ai-fix-push-when-done" className="flex cursor-pointer items-center gap-1.5 text-meta text-ui-ink">
-                      <CheckboxBox checked={pushWhenDone} disabled={fixStarting} onChange={(e) => setPushWhenDone(e.target.checked)} />
-                      Push when done
-                      <InfoButton title="Push when done">
-                        <p>When the fix finishes on your own pull request, Ensemble pushes it to the pull request's branch. You do not press Push.</p>
-                        <p className="mt-2">
-                          It waits for your press instead when the agent says something is not fixed, its report does not cover
-                          every item, or the pull request is someone else's. The session says which.
-                        </p>
-                        <p className="mt-2">A push ends the session, so untick this to keep talking to the agent first.</p>
-                      </InfoButton>
-                    </label>
-                    {/* No AI runtime or no Claude credential: one line (or the one-time setup) in
-                        place of the start button. */}
-                    {/* Any provider that can fix may run it (the menu lists those); "Plan first" shows
-                        only when the PICKED one can also plan (canPlan). */}
-                    <AiRunGate kind="fix" auth={data?.auth} anyProvider provider={modelPick.chosen.provider}>
-                      <button
-                        type="button"
-                        className={BTN_PRIMARY}
-                        data-ai-fix-action="start"
-                        disabled={fixStarting || picked.length === 0}
-                        onClick={startFromReview}
-                      >
-                        {fixStarting ? 'Starting…' : planFirst ? 'Make a plan' : 'Start fix'}
-                      </button>
-                    </AiRunGate>
-                    <span className="text-meta text-ui-mute">
-                      {picked.length === 0
-                        ? 'Nothing ticked.'
-                        : `${picked.length - cutCount} item${picked.length - cutCount === 1 ? '' : 's'}`}
-                    </span>
-                    {fix?.status === 'succeeded' && (
-                      <button type="button" className={BTN_SECONDARY} onClick={() => setPickerOpen(false)}>
-                        Close
-                      </button>
-                    )}
-                  </div>
                 )}
               </div>
             )}
@@ -449,20 +528,37 @@ function FixerSection({
               </p>
             )}
 
-            {sessionShown && fix != null && session != null && (
-              <FixSession pr={pr} fix={fix} session={session} partials={stream.partials} headRef={data?.headInfo?.headRef ?? pr.headRefName ?? null} />
+            {/* WHILE IT RUNS (or plans): the headline, what the agent did last, the terminal behind a press,
+                the follow-up box, the asked items waiting. */}
+            {runner && (
+              <FixRunning pr={pr} fix={fix} session={session} partials={stream.partials} headRef={data?.headInfo?.headRef ?? pr.headRefName ?? null} />
             )}
 
             {/* AI FIX'S OWN REVIEW LOOP: the rounds, what each found and what the agent did, why it stopped. */}
             {/* The progress sentence is said ONCE: in the session's status line when that shows, else here. */}
             {fix?.loop != null && <FixLoopSection prId={pr.id} loop={fix.loop} showProgress={!(sessionShown && session != null)} />}
 
-            {fix && !turnRunning && session?.phase !== 'booting' && (
+            {fix && !turnRunning && session?.phase !== 'booting' && !runner && (
               <FixResult
                 pr={pr}
                 fix={fix}
                 headInfo={data?.headInfo ?? null}
                 viewerCanPush={data?.viewerCanPush ?? false}
+                onFixNext={fixNext}
+                nextCount={nextKeys.length}
+                pushRef={pushRef}
+                pinned={!choosing}
+                work={
+                  <FixWork
+                    pr={pr}
+                    fix={fix}
+                    session={session}
+                    partials={stream.partials}
+                    sessionShown={sessionShown}
+                    underPicker={choosing}
+                    headRef={data?.headInfo?.headRef ?? pr.headRefName ?? null}
+                  />
+                }
               />
             )}
             {isLoading && !fix && (
@@ -492,6 +588,8 @@ const FIX_WORDS: SessionWords = {
   resumeNote: 'Resume starts a new sandbox with this fix. The agent does not remember the conversation.',
   // A chat turn (Plan first) is a plan pass; every build turn is a fix.
   gate: { chat: 'plan', build: 'fix' },
+  // "The sandbox is closed" is said ONCE, in the status line above the composer.
+  closedLine: null,
 };
 
 function fixActions(prId: number, fixId: number, workspaceId: number | null, noteBuild: () => void): SessionActions {
@@ -526,8 +624,136 @@ function fixActions(prId: number, fixId: number, workspaceId: number | null, not
   };
 }
 
-/** The fix's workspace session: its status line, then the shared view (conversation, rail). */
-function FixSession({
+function useFixSessionActions(pr: PrDetail, fix: AiFix): SessionActions {
+  const workspaceId = useFilters((s) => s.workspaceId);
+  const noteAiFixRun = useFilters((s) => s.noteAiFixRun);
+  return useMemo(
+    () =>
+      fixActions(pr.id, fix.id, workspaceId, () =>
+        noteAiFixRun({ prId: pr.id, repoFullName: pr.repoFullName, prNumber: pr.number, prTitle: pr.title }),
+      ),
+    [pr.id, pr.repoFullName, pr.number, pr.title, fix.id, workspaceId, noteAiFixRun],
+  );
+}
+
+function repoStatusFor(pr: PrDetail, fix: AiFix, headRef: string | null): (r: SandboxSessionRepo) => ReturnType<typeof fixRepoStatus> {
+  const leftOut = fix.leftOut ?? [];
+  return (r) =>
+    fixRepoStatus(r, { prRepoId: pr.repoId, headRef, filesChanged: fix.filesChanged.length, pushed: fix.pushedAt != null, leftOut, merge: fix.merge ?? null });
+}
+
+/** The session's ONE status sentence: the review loop's round, a refused merge, else the session's phase. */
+function statusLineOf(fix: AiFix, session: StoryBuildSession): string {
+  return fixLoopStatusLine(fix.loop) ?? fixMergeBlockedLine(fix.merge, session) ?? fixSessionStatusLine(session, fix.unattended === true);
+}
+
+/**
+ * THE SHARED SESSION VIEW in the AI Fix tab: the composer (Send, Start fix, Stop, Resume, Discard), the
+ * terminal only when asked (`terminal`), no rail (its panels sit behind the run-details control).
+ */
+function FixSessionView({
+  pr,
+  fix,
+  session,
+  partials,
+  headRef,
+  terminal,
+  discard = true,
+  rail = false,
+}: {
+  pr: PrDetail;
+  fix: AiFix;
+  session: StoryBuildSession;
+  partials: ReadonlyMap<string, string>;
+  headRef: string | null;
+  terminal: boolean;
+  /** Discard on the composer's row (default true). Off where FixSessionButtons draws it beside the step bar. */
+  discard?: boolean;
+  /** Draw the session's rail beside it (default false: it sits behind the run-details control). */
+  rail?: boolean;
+}): JSX.Element {
+  const actions = useFixSessionActions(pr, fix);
+  return (
+    <SharedSessionView
+      session={session}
+      partials={partials}
+      actions={actions}
+      words={FIX_WORDS}
+      provider={providerOf(fix)}
+      testPrefix="fix-session"
+      actionAttr="data-ai-fix-action"
+      railTop={null}
+      rail={rail}
+      terminal={terminal}
+      repoStatus={repoStatusFor(pr, fix, headRef)}
+      composerExtra={discard && sessionCanDiscard(session) && session.phase !== 'pushed' ? <DiscardFixButton prId={pr.id} fixId={fix.id} live={session.live} /> : null}
+    />
+  );
+}
+
+/**
+ * RESUME and DISCARD beside the step bar, for a finished fix whose session is still shown (a closed,
+ * resumable sandbox; or a live one waiting for a follow-up). Resume sits in the session's own gate (a
+ * follow-up fix turn on the provider that ran it), as on the composer.
+ */
+function FixSessionButtons({ pr, fix, session }: { pr: PrDetail; fix: AiFix; session: StoryBuildSession }): JSX.Element | null {
+  const resume = useResumeFix(pr.id);
+  const busy = useIsMutating({ mutationKey: aiFixSessionMutationKey(pr.id) }) > 0;
+  const canResume = !session.live && session.resumable;
+  const canDiscard = sessionCanDiscard(session) && session.phase !== 'pushed';
+  if (!canResume && !canDiscard) return null;
+  return (
+    <span data-testid="ai-fix-session-buttons" className="flex flex-wrap items-center gap-2">
+      {canResume && (
+        <AiRunGate kind="fix" followUp provider={providerOf(fix)}>
+          <Button size="sm" data-ai-run data-ai-fix-action="resume" disabled={busy} onClick={() => resume.mutate(fix.id)}>
+            Resume
+          </Button>
+        </AiRunGate>
+      )}
+      {canDiscard && <DiscardFixButton prId={pr.id} fixId={fix.id} live={session.live} />}
+      {resume.isError && <span className="text-meta text-ui-danger">{errText(resume.error)}</span>}
+    </span>
+  );
+}
+
+/** "Show terminal" / "Hide terminal": the full conversation, one press away. */
+function TerminalToggle({
+  open,
+  onToggle,
+  controls,
+  label = 'Show terminal',
+  openLabel = 'Hide terminal',
+}: {
+  open: boolean;
+  onToggle: () => void;
+  controls?: string;
+  label?: string;
+  openLabel?: string;
+}): JSX.Element {
+  return (
+    <button
+      type="button"
+      data-testid="ai-fix-terminal-toggle"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cx('hit inline-flex items-center gap-1 text-meta font-medium text-ui-accent hover:underline', FOCUS_RING)}
+    >
+      <ChevronIcon dir={open ? 'down' : 'right'} size={10} />
+      {open ? openLabel : label}
+    </button>
+  );
+}
+
+/**
+ * WHILE IT RUNS: "Fixing 16 items · 3 fixed, 1 left on purpose" (or "· turn 2" until the agent says how an item
+ * goes), the status sentence, what the agent did last (a few lines), the terminal behind "Show terminal" (open
+ * while Plan first plans: the plan IS the conversation), the composer with Stop and the follow-up box, and THE
+ * LEDGER in its running state: each asked item Working on, Fixed, Left on purpose or Waiting, as the agent says it
+ * (`session.fixProgress`, streamed; docs/FRONTEND.md § The AI Fix tab → While it runs).
+ */
+function FixRunning({
   pr,
   fix,
   session,
@@ -540,70 +766,235 @@ function FixSession({
   partials: ReadonlyMap<string, string>;
   headRef: string | null;
 }): JSX.Element {
-  const workspaceId = useFilters((s) => s.workspaceId);
-  const noteAiFixRun = useFilters((s) => s.noteAiFixRun);
-  const actions = useMemo(
-    () =>
-      fixActions(pr.id, fix.id, workspaceId, () =>
-        noteAiFixRun({ prId: pr.id, repoFullName: pr.repoFullName, prNumber: pr.number, prTitle: pr.title }),
-      ),
-    [pr.id, pr.repoFullName, pr.number, pr.title, fix.id, workspaceId, noteAiFixRun],
+  const planning = session.mode === 'chat';
+  const [terminal, setTerminal] = useState<boolean | null>(null);
+  const showTerminal = terminal ?? planning;
+  const asked = (fix.reviewItems ?? []).filter((i) => i.included);
+  const n = asked.length;
+  const buildTurns = session.conversation.filter((c) => c.kind === 'turn' && c.mode === 'build').length;
+  const what = fix.seed === 'plain' ? 'your instruction' : `${n} item${n === 1 ? '' : 's'}`;
+  const ledger = useMemo(
+    () => (fix.seed === 'plain' ? null : fixLedger(fix, { running: true, progress: session.fixProgress ?? null })),
+    [fix, session.fixProgress],
   );
-  const leftOut = fix.leftOut ?? [];
-  const repoStatus = (r: SandboxSessionRepo) =>
-    fixRepoStatus(r, { prRepoId: pr.repoId, headRef, filesChanged: fix.filesChanged.length, pushed: fix.pushedAt != null, leftOut, merge: fix.merge ?? null });
+  const said = ledger != null ? fixHeadline(ledger).tail : '';
+  const headline =
+    session.phase === 'booting'
+      ? `Setting up to fix ${what}`
+      : planning
+        ? `Planning ${what}`
+        : `Fixing ${what} · ${said !== '' ? said : `turn ${buildTurns + 1}`}`;
+  const recent = recentActivity([...session.conversation], 4);
+  const termId = useId();
   return (
-    <div data-testid="ai-fix-session" className="mt-3">
-      <p data-testid="ai-fix-session-status" className="flex flex-wrap items-center gap-2 text-meta text-ui-mute">
+    <div data-testid="ai-fix-session" className="mt-1">
+      <div className="flex flex-wrap items-center gap-2">
         {fix.trigger === 'auto' && <AutoFixChip />}
-        <span>{fixLoopStatusLine(fix.loop) ?? fixMergeBlockedLine(fix.merge, session) ?? fixSessionStatusLine(session, fix.unattended === true)}</span>
-        {session.model != null && <span>· {aiRunLabel(session.provider, session.model, session.effort)}</span>}
+        <h4 className="text-title text-ui-ink">{headline}</h4>
+      </div>
+      <p data-testid="ai-fix-session-status" className="mt-0.5 text-meta text-ui-mute">
+        {statusLineOf(fix, session)}
       </p>
-      <SharedSessionView
-        session={session}
-        partials={partials}
-        actions={actions}
-        words={FIX_WORDS}
-        provider={providerOf(fix)}
-        testPrefix="fix-session"
-        actionAttr="data-ai-fix-action"
-        railTop={<WhatToFixPanel pr={pr} fix={fix} />}
-        repoStatus={repoStatus}
-        composerExtra={sessionCanDiscard(session) && session.phase !== 'pushed' ? <DiscardFixButton prId={pr.id} fixId={fix.id} live={session.live} /> : null}
-      />
+      {session.phase !== 'booting' && (
+        <div className="mt-3 rounded-ui bg-ui-surface px-3 py-2">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-meta font-semibold text-ui-ink">Now</span>
+            <TerminalToggle open={showTerminal} controls={termId} onToggle={() => setTerminal(!showTerminal)} />
+          </div>
+          {recent.length === 0 ? (
+            <p className="text-meta text-ui-mute">Nothing yet.</p>
+          ) : (
+            <ul data-testid="ai-fix-recent" className="m-0 list-none space-y-0.5 p-0 text-meta">
+              {recent.map((r) => (
+                <li key={r.id} className="flex min-w-0 items-start gap-1.5">
+                  <span aria-hidden className="mt-0.5 inline-flex w-3 shrink-0 justify-center">
+                    {r.state === 'ok' ? (
+                      <CheckIcon size={11} className="text-ui-success" />
+                    ) : r.state === 'failed' ? (
+                      <WarningIcon size={11} className="text-ui-danger" />
+                    ) : r.state === 'running' ? (
+                      <span className="decorative-mark mt-1 h-1.5 w-1.5 animate-pulse rounded-full bg-ai-signal-fill" />
+                    ) : (
+                      <span className="decorative-mark mt-1 h-1.5 w-1.5 rounded-full bg-ui-faint" />
+                    )}
+                  </span>
+                  <span className="sr-only">{r.state === 'ok' ? 'Done:' : r.state === 'failed' ? 'Failed:' : r.state === 'running' ? 'Running:' : 'Said:'}</span>
+                  <span className={cx('min-w-0 truncate', r.state === 'said' ? 'text-ui-ink' : 'font-mono text-ui-ink')}>{r.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <div id={termId}>
+        <FixSessionView pr={pr} fix={fix} session={session} partials={partials} headRef={headRef} terminal={showTerminal} />
+      </div>
+      {ledger != null && n > 0 && (
+        <section aria-label="Asked for" data-testid="fix-session-items" className="mt-4">
+          <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={null} />
+        </section>
+      )}
+      {(fix.seed === 'plain' || n === 0) && <p className="mt-3 text-meta text-ui-mute">{fixSourceLine(fix)}</p>}
+      <p className="mt-1.5 text-meta text-ui-mute">
+        Pushes only to <span className="font-mono">{pr.repoFullName}</span>.
+      </p>
     </div>
   );
 }
 
-/** The rail's first panel: the items the fix was given (frozen at the start), as the report's chips. */
-function WhatToFixPanel({ pr, fix }: { pr: PrDetail; fix: AiFix }): JSX.Element {
-  const items = (fix.reviewItems ?? []).filter((i) => i.included);
+/**
+ * "THE WORK" under the result: one short entry per turn, "Open the log" for the terminal, and the session's
+ * own line and buttons once (Resume, Discard when closed; the follow-up box while the sandbox lives).
+ */
+function FixWork({
+  pr,
+  fix,
+  session,
+  partials,
+  sessionShown,
+  underPicker,
+  headRef,
+}: {
+  pr: PrDetail;
+  fix: AiFix;
+  session: StoryBuildSession | null;
+  partials: ReadonlyMap<string, string>;
+  sessionShown: boolean;
+  /** The picker is open above (a new fix being chosen): the step bar is the new fix's, so this session keeps
+   *  its own controls here — the rail, Resume and Discard on the composer. */
+  underPicker: boolean;
+  headRef: string | null;
+}): JSX.Element | null {
+  const [log, setLog] = useState(false);
+  const logId = useId();
+  const actions = useFixSessionActions(pr, fix);
+  if (session == null) return null;
+  const turns = workTurns(session.conversation);
   return (
-    <RailSection title="What to fix" testId="fix-session-items">
-      {fix.seed === 'plain' ? (
-        <p className="text-meta text-ui-mute">Your instruction.</p>
-      ) : items.length === 0 ? (
-        <p className="text-meta text-ui-mute">{fixSourceLine(fix)}</p>
-      ) : (
-        <ul className="space-y-1 text-meta text-ui-ink">
-          {items.map((i) => (
-            <li key={i.ref} className="break-words">
-              <span className="font-mono text-ui-mute">{i.ref}</span>{' '}
-              <span className="text-ui-mute">{AI_FIX_REVIEW_ITEM_LABELS[i.kind]}</span> {i.title}
-              {i.path != null && (
-                <span className="block break-all font-mono text-ui-mute">
-                  {i.path}
-                  {i.line != null && `:${i.line}`}
-                </span>
-              )}
+    <section aria-label="The work" data-testid="ai-fix-work" className="mt-5">
+      <div className={SUBHEAD}>
+        <h4>The work</h4>
+        {session.conversation.length > 0 && (
+          <span className="ml-2 font-normal">
+            <TerminalToggle open={log} controls={logId} onToggle={() => setLog((v) => !v)} label="Open the log" openLabel="Close the log" />
+          </span>
+        )}
+      </div>
+      {turns.length > 0 && (
+        <ol className="m-0 list-none space-y-1 p-0 text-meta">
+          {turns.map((t) => (
+            <li key={t.id} className="min-w-0">
+              <span className="font-medium text-ui-ink">{t.label}.</span>{' '}
+              <span className="text-ui-mute">
+                {t.tools > 0 ? `${t.tools} tool call${t.tools === 1 ? '' : 's'}. ` : ''}
+                {t.outcome !== 'done' && t.outcome !== 'completed' ? `${t.outcome}.` : ''}
+              </span>
+              {t.said != null && <span className="line-clamp-2 block text-ui-ink">{t.said}</span>}
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-      <p className="mt-1.5 text-meta text-ui-mute">
-        Pushes only to <span className="font-mono">{pr.repoFullName}</span>.
-      </p>
-    </RailSection>
+      {sessionShown ? (
+        <div data-testid="ai-fix-session" className="mt-2">
+          <p data-testid="ai-fix-session-status" className="flex flex-wrap items-center gap-2 text-meta text-ui-mute">
+            {fix.trigger === 'auto' && <AutoFixChip />}
+            <span>{statusLineOf(fix, session)}</span>
+            {!underPicker && !session.live && session.resumable && <span>{FIX_WORDS.resumeNote}</span>}
+          </p>
+          <div id={logId}>
+            {underPicker || session.live ? (
+              // The composer: the follow-up box while the sandbox lives; under the picker, Resume and Discard too.
+              <FixSessionView pr={pr} fix={fix} session={session} partials={partials} headRef={headRef} terminal={log} discard={underPicker} rail={underPicker} />
+            ) : (
+              // Closed: Resume and Discard sit beside the step bar (FixSessionButtons); here only the log.
+              log && (
+                <div className="mt-2">
+                  <SessionLog session={session} partials={partials} actions={actions} words={FIX_WORDS} provider={providerOf(fix)} testPrefix="fix-session" actionAttr="data-ai-fix-action" />
+                </div>
+              )
+            )}
+          </div>
+        </div>
+      ) : (
+        log && (
+          <div id={logId} className="mt-2">
+            <SessionLog session={session} partials={partials} actions={actions} words={FIX_WORDS} provider={providerOf(fix)} testPrefix="fix-session" actionAttr="data-ai-fix-action" />
+          </div>
+        )
+      )}
+    </section>
+  );
+}
+
+/**
+ * THE RUN'S DETAILS, behind ONE control beside the step bar: who ran it (`aiRunLabel`: provider, model,
+ * effort) and what it cost (`useRunCostText`); opened, the session's rail (repositories, services, network
+ * with its Allow buttons, spend). A blocked request is counted on the control itself, so it is never
+ * hidden behind it.
+ */
+function RunDetailsButton({
+  fix,
+  session,
+  open,
+  controls,
+  onToggle,
+}: {
+  fix: AiFix;
+  session: StoryBuildSession | null;
+  open: boolean;
+  controls: string;
+  onToggle: () => void;
+}): JSX.Element {
+  const costText = useRunCostText();
+  const provider = session?.provider ?? providerOf(fix);
+  const cost = costText(session?.spend.costUsd ?? fix.costUsd, provider);
+  const tokens = session != null ? session.spend.inputTokens + session.spend.outputTokens : 0;
+  const blocked = session != null ? networkRows(session.network).filter((r) => !r.allowed).length : 0;
+  const label = session?.model != null ? aiRunLabel(session.provider, session.model, session.effort) : runLabelOf(fix);
+  return (
+    <button
+      type="button"
+      data-testid="ai-fix-run-details"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cx('hit inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-ui bg-ui-raise px-2.5 text-meta text-ui-ink hover:bg-ui-hover touch:min-h-10', FOCUS_RING)}
+    >
+      <span className="truncate">
+        {label}
+        {cost != null && ` · ${cost}`}
+        {cost == null && tokens > 0 && ` · ${tokens.toLocaleString('en-GB')} tokens`}
+      </span>
+      {blocked > 0 && <span className="shrink-0 font-medium text-ui-warn">· {blocked} blocked</span>}
+      <ChevronIcon dir={open ? 'up' : 'down'} size={10} className="shrink-0 text-ui-mute" />
+    </button>
+  );
+}
+
+function RunDetailsPanel({ id, pr, fix, session, headRef }: { id: string; pr: PrDetail; fix: AiFix; session: StoryBuildSession | null; headRef: string | null }): JSX.Element {
+  const actions = useFixSessionActions(pr, fix);
+  const costText = useRunCostText();
+  return (
+    <div id={id} data-testid="ai-fix-run-details-panel" className="mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {session != null ? (
+        <SessionRail
+          session={session}
+          actions={actions}
+          words={FIX_WORDS}
+          provider={providerOf(fix)}
+          testPrefix="fix-session"
+          actionAttr="data-ai-fix-action"
+          railTop={null}
+          repoStatus={repoStatusFor(pr, fix, headRef)}
+        />
+      ) : (
+        <p className="text-meta text-ui-mute">
+          {runLabelOf(fix)}
+          {costText(fix.costUsd, providerOf(fix)) != null && ` · ${costText(fix.costUsd, providerOf(fix))}`}
+          {fix.numTurns != null && ` · ${fix.numTurns} turn${fix.numTurns === 1 ? '' : 's'}`}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -625,7 +1016,7 @@ function DiscardFixButton({ prId, fixId, live }: { prId: number; fixId: number; 
     );
   }
   return (
-    <Button size="sm" variant="ghost" data-ai-fix-action="discard" onClick={() => setAsking(true)}>
+    <Button size="sm" variant="secondary" data-ai-fix-action="discard" onClick={() => setAsking(true)}>
       Discard
     </Button>
   );
@@ -651,21 +1042,46 @@ function runLabelOf(run: Pick<AiFix, 'provider' | 'model' | 'effort'>): string {
   return aiRunLabel(run.provider, run.model, run.effort);
 }
 
+/**
+ * THE RESULT, in the order the reader needs it: the headline ("1 of 16 fixed", what was left on purpose
+ * and what has nothing reported) with "Fix the N next"; the receipt beside the diff; the merge, the old
+ * tests' results, edits left out; the work; and the push bar pinned at the foot.
+ */
 function FixResult({
   pr,
   fix,
   headInfo,
   viewerCanPush,
+  onFixNext,
+  nextCount,
+  pushRef,
+  pinned,
+  work,
 }: {
   pr: PrDetail;
   fix: AiFix;
   headInfo: PrHeadInfo | null;
   viewerCanPush: boolean;
+  onFixNext: (() => void) | null;
+  nextCount: number;
+  pushRef: React.RefObject<HTMLDivElement>;
+  /** Pin the push bar at the foot (off while the picker is open above: its run bar is pinned then). */
+  pinned: boolean;
+  work: ReactNode;
 }): JSX.Element {
   const diffFiles = useMemo<DiffFile[]>(
     () => parseGitPatch(fix.patch),
     [fix.patch],
   );
+  // What the agent said per item during the run fills in an item no report covers (`fixLedger`; marked so).
+  const progress = fix.session?.fixProgress ?? null;
+  const ledger = useMemo(() => fixLedger(fix, { progress }), [fix, progress]);
+  // A failed or stopped fix: what the agent said during the run stays visible (the list alone, no diff).
+  const saidLedger = ledger != null && (progress?.items.length ?? 0) > 0 ? (
+    <div className="mt-3">
+      <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={null} />
+    </div>
+  ) : null;
   const merge = fix.merge ?? null;
 
   // Plan mode: a first planning pass that produced no plan, and a plan the reader discarded.
@@ -681,19 +1097,27 @@ function FixResult({
   }
   if (fix.status === 'failed') {
     return (
-      <div className="mt-3 rounded-ui border border-ui-danger/40 bg-ui-danger/10 p-2 text-meta text-ui-danger">
-        The fix run failed: {fix.error ?? 'unknown error'}
-      </div>
+      <>
+        <div className="mt-3 rounded-ui border border-ui-danger/40 bg-ui-danger/10 p-2 text-meta text-ui-danger">
+          The fix run failed: {fix.error ?? 'unknown error'}
+        </div>
+        {saidLedger}
+        {work}
+      </>
     );
   }
   if (fix.status === 'cancelled') {
     return (
-      <p className="mt-3 text-meta text-ui-mute">
-        {fix.session != null ? 'The fix was stopped or discarded. Nothing was pushed.' : 'The fix run was cancelled.'}
-      </p>
+      <>
+        <p className="mt-3 text-meta text-ui-mute">
+          {fix.session != null ? 'The fix was stopped or discarded. Nothing was pushed.' : 'The fix run was cancelled.'}
+        </p>
+        {saidLedger}
+        {work}
+      </>
     );
   }
-  if (fix.status !== 'succeeded') return <></>;
+  if (fix.status !== 'succeeded') return <>{work}</>;
 
   const noFixChanges = !fix.patch || fix.filesChanged.length === 0;
   // A fix with the merge: Push sends a VALID merge (and the fix on top, if any); anything else sends nothing.
@@ -701,23 +1125,47 @@ function FixResult({
   const errorTone = fixErrorTone(fix);
   const leftOut = (fix.leftOut ?? []).filter((x) => x.files.length > 0);
   // THE PUSH FOOTER's line (`fixPushFooter`): an AUTOMATIC push that failed (never retried), or "Push when done"
-  // held. Drawn HERE, not in PushControls, so the reason shows even when Push is not offered (no write access,
-  // a merge the reader cannot push, an invalid merge).
+  // held. Drawn in the push bar, ABOVE PushControls, so the reason shows even when Push is not offered (no write
+  // access, a merge the reader cannot push, an invalid merge).
   const footer = fixPushFooter(fix, { headRef: headInfo?.headRef ?? pr.headRefName ?? null, repoFullName: pr.repoFullName });
+  const head = ledger != null ? fixHeadline(ledger) : null;
+  const filesWord = `${fix.filesChanged.length} file${fix.filesChanged.length === 1 ? '' : 's'} changed`;
+  const diffTitle = (
+    <>
+      {merge != null && <span className="font-semibold text-ui-ink">Fixes on top of the merge · </span>}
+      {filesWord}
+    </>
+  );
 
   return (
-    <div className="mt-3 border-t border-ui-line pt-3">
-      <p className="mb-1 text-meta text-ui-mute">
-        {fix.trigger === 'auto' && (
-          <>
-            <AutoFixChip />{' '}
-          </>
+    <div data-testid="ai-fix-result" className="mt-1">
+      {/* THE HEADLINE: the result, said first. */}
+      <div className="mb-3 flex flex-wrap items-start gap-x-3 gap-y-2">
+        <div className="min-w-[min(100%,20rem)] flex-1">
+          {/* One flowing line, never a flex row: wrapped as a block, the tail started a line with "·". */}
+          <p>
+            {fix.trigger === 'auto' && <><AutoFixChip />{' '}</>}
+            <span data-testid="ai-fix-headline" className="text-title font-semibold text-ui-ink">
+              {head != null ? head.headline : noFixChanges ? 'No files changed' : filesWord}
+            </span>
+            {head != null && head.tail !== '' && <span className="text-body text-ui-mute"> · {head.tail}</span>}
+          </p>
+          <p className="mt-0.5 text-meta text-ui-mute">
+            {fixSourceLine(fix)}
+            {fix.finishedAt && <> · {relativeTime(fix.finishedAt)}</>}
+          </p>
+          {fix.summary && (
+            <div className="prose prose-sm mt-1 max-w-none dark:prose-invert">
+              <Markdown>{fix.summary}</Markdown>
+            </div>
+          )}
+        </div>
+        {onFixNext != null && (
+          <button type="button" data-ai-fix-action="fix-next" className={BTN_SECONDARY} onClick={onFixNext}>
+            Fix the {nextCount} next
+          </button>
         )}
-        {fixSourceLine(fix)}
-        {' · '}
-        {runLabelOf(fix)}
-        {fix.finishedAt && <> · {relativeTime(fix.finishedAt)}</>}
-      </p>
+      </div>
       {/* A row's own error. An AUTOMATIC push that failed is the push footer's line (`fixPushFooter`). */}
       {fix.pushedAt == null && errorTone === 'warn' && !(fix.error ?? '').startsWith('Automatic push failed') && (
         <p className="mb-2 rounded-ui bg-ui-raise p-2 text-meta text-ui-warn">
@@ -730,15 +1178,32 @@ function FixResult({
         <p className="mb-2 text-meta text-ui-mute">{fix.error}</p>
       )}
       <ApprovedPlanNote fix={fix} />
-      <PlanHistory fix={fix} />
-      {fix.summary && (
-        <div className="prose prose-sm max-w-none dark:prose-invert">
-          <Markdown>{fix.summary}</Markdown>
+      {merge != null && <MergeResult merge={merge} headSha={fix.baseSha} />}
+
+      {/* THE RECEIPT beside THE DIFF. A fix with no item list (your instruction, an older row) shows the diff alone. */}
+      {ledger != null ? (
+        <div className="mt-2">
+          <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={noFixChanges ? [] : diffFiles} diffTitle={noFixChanges ? (merge != null ? 'No other changes on top of the merge.' : 'No files changed.') : diffTitle} />
+        </div>
+      ) : noFixChanges ? (
+        <>
+          <NoItemsReport fix={fix} />
+          <p className="mt-2 text-meta text-ui-mute">
+            {merge != null ? 'No other changes on top of the merge.' : 'No files changed.'}
+          </p>
+        </>
+      ) : (
+        <div data-testid="ai-fix-changes">
+          <NoItemsReport fix={fix} />
+          <div className="mb-1 mt-2 flex items-center justify-between gap-3 text-meta text-ui-mute">
+            <span>{diffTitle}</span>
+            <DiffWrapToggle />
+          </div>
+          <div className="overflow-hidden rounded-ui bg-ui-surface text-ui-ink">
+            <FileDiffView files={diffFiles} />
+          </div>
         </div>
       )}
-      {/* Mounted ABOVE the "no changes" branch: a run that judged every item wrong produces no
-          diff at all, and that is exactly the run whose "Not addressed" list matters most. */}
-      <FixReport pr={pr} fix={fix} />
       {/* Edits the agent made in other repositories of the workspace: shown, never pushed. */}
       {leftOut.length > 0 && (
         <ul data-testid="ai-fix-left-out" className="mt-2 space-y-0.5 text-meta text-ui-mute">
@@ -752,46 +1217,65 @@ function FixResult({
       )}
       {/* "Run tests" on an older row: Limn's own run of the chosen checks (read-only history). */}
       <ChecksReport checks={fix.checks} />
-      {merge != null && <MergeResult merge={merge} headSha={fix.baseSha} />}
-      {noFixChanges ? (
-        <p className="mt-2 text-meta text-ui-mute">
-          {merge != null ? 'No other changes on top of the merge.' : 'No files changed.'}
-        </p>
-      ) : (
-        <div data-testid="ai-fix-changes">
-          <div className="mb-1 mt-2 flex items-center justify-between gap-3 text-meta text-ui-mute">
-            {/* The agent ran the repository's own checks in the sandbox and says so in its last
-                message (the conversation above); this line states only the size. */}
-            <span>
-              {merge != null && <span className="font-semibold text-ui-ink">Fixes on top of the merge · </span>}
-              {fix.filesChanged.length} file
-              {fix.filesChanged.length === 1 ? '' : 's'} changed
-            </span>
-            <DiffWrapToggle />
-          </div>
-          <div className="overflow-hidden rounded-ui bg-ui-surface text-ui-ink">
-            <FileDiffView files={diffFiles} />
-          </div>
-        </div>
-      )}
-      {footer.kind === 'failed' && (
-        <p data-testid="ai-fix-push-line" className="mt-3 rounded-ui bg-ui-raise p-2 text-meta text-ui-warn">
-          {footer.line}
-        </p>
-      )}
-      {footer.kind === 'held' && (
-        <p data-testid="ai-fix-push-line" className="mt-3 text-meta text-ui-mute">
-          {footer.line}
-        </p>
-      )}
-      {pushable && (
-        <PushControls
-          pr={pr}
-          fix={fix}
-          headInfo={headInfo}
-          viewerCanPush={viewerCanPush}
-        />
-      )}
+      {work}
+      <PlanHistory fix={fix} />
+
+      {/* THE PUSH BAR, pinned at the foot while the result is on screen. Its right padding keeps Push clear
+          of the toast cluster, FIXED at the bottom right (HeaderToasts). Below md it is NOT pinned: there it
+          would cover half the screen; it closes the result instead. */}
+      <div
+        ref={pushRef}
+        data-testid="ai-fix-push-bar"
+        className={cx(
+          'mt-4 scroll-mb-4 rounded-ui bg-ui-raise py-2.5 pl-3 pr-20 shadow-sm ring-1 ring-ui-line max-md:-mx-4 max-md:rounded-none max-md:pl-4',
+          pinned && 'md:sticky md:bottom-0 md:z-20',
+        )}
+      >
+        {footer.kind === 'failed' && (
+          <p data-testid="ai-fix-push-line" className="mb-2 text-meta text-ui-warn">
+            {footer.line}
+          </p>
+        )}
+        {footer.kind === 'held' && (
+          <p data-testid="ai-fix-push-line" className="mb-2 text-meta text-ui-mute">
+            {footer.line}
+          </p>
+        )}
+        {pushable ? (
+          <PushControls
+            pr={pr}
+            fix={fix}
+            headInfo={headInfo}
+            viewerCanPush={viewerCanPush}
+          />
+        ) : (
+          <p className="text-meta text-ui-mute">
+            {merge != null && merge.status !== 'valid' ? 'Nothing will be pushed: the merge did not pass the check.' : 'Nothing to push.'}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A fix with NO item list (your instruction, an older row) still has the agent's report: what it changed in
+ * each file and why. Its refs are plain tags (there are no review items to open).
+ */
+function NoItemsReport({ fix }: { fix: AiFix }): JSX.Element | null {
+  if (fix.changeReport == null) return null;
+  return (
+    <div data-testid="ai-fix-report" className="mt-2 text-meta">
+      <ChangeReportSections
+        report={fix.changeReport}
+        filesChanged={fix.filesChanged}
+        by={aiRunProviderName(fix)}
+        renderRef={(r) => (
+          <span key={r} className={CHANGE_REPORT_CHIP}>
+            {r}
+          </span>
+        )}
+      />
     </div>
   );
 }
@@ -856,6 +1340,7 @@ function MergeResult({ merge, headSha }: { merge: AiFixMerge; headSha: string | 
     </div>
   );
 }
+
 
 function PushedCard({ fix, footer }: { fix: AiFix; footer: Extract<FixPushFooter, { kind: 'pushed' }> }): JSX.Element {
   return (
@@ -951,6 +1436,10 @@ function FixHistory({
 // with the trunk pushes as-is and the PR shows as conflicted on GitHub, unless the fix had the
 // "Resolve merge conflicts" item: then it pushes only to the PR's own branch, and only a valid merge. The server never force-pushes this and refuses a push to the
 // PR's own branch if that branch moved since the fix was generated.
+//
+// THE PUSH BAR's controls: the commit message under its label, "Send to" with the reason a choice is
+// off WRITTEN OUT (`pushTargetOffReason`, never only a hover title), the new branch's name filled in
+// (`defaultBranchName`, editable), and Push — a Push that cannot run says why beside it.
 function PushControls({
   pr,
   fix,
@@ -963,6 +1452,7 @@ function PushControls({
   viewerCanPush: boolean;
 }): JSX.Element | null {
   const push = usePushFix(pr.id);
+  const ids = useId();
 
   const canPushSameBranch = headInfo?.canPushSameBranch ?? false;
   // A fix with the merge pushes ONLY to the PR's own branch (GitHub sees the conflict resolved there).
@@ -970,7 +1460,7 @@ function PushControls({
   const [target, setTarget] = useState<'existing' | 'new'>(
     canPushSameBranch ? 'existing' : 'new',
   );
-  const [branch, setBranch] = useState(headInfo?.suggestedBranch ?? '');
+  const [branch, setBranch] = useState(() => defaultBranchName(headInfo, pr.headRefName ?? null, pr.number));
   const branchRef = useRef(false);
 
   useEffect(() => {
@@ -990,7 +1480,7 @@ function PushControls({
   if (footer.kind === 'reviewing') return null;
   if (footer.kind === 'pushing') {
     return (
-      <p data-testid="ai-fix-pushing" className="mt-3 text-meta text-ui-mute">
+      <p data-testid="ai-fix-pushing" className="text-meta text-ui-mute">
         Pushing to {footer.branch != null ? <span className="font-mono">{footer.branch}</span> : 'the PR branch'}…
       </p>
     );
@@ -998,15 +1488,16 @@ function PushControls({
 
   if (!viewerCanPush) {
     return (
-      <p className="mt-2 text-meta text-ui-mute">
+      <p className="text-meta text-ui-mute">
         You need write access to push this fix.
       </p>
     );
   }
   if (mergeOnly && !canPushSameBranch) {
     return (
-      <p className="mt-2 text-meta text-ui-mute">
-        A fix with a merge pushes only to the PR's own branch, and you can't push to it.
+      <p className="text-meta text-ui-mute">
+        A fix with a merge pushes only to the PR's own branch, and you can't push to it.{' '}
+        {pushTargetOffReason(headInfo, viewerCanPush)}
       </p>
     );
   }
@@ -1014,6 +1505,7 @@ function PushControls({
   const effectiveTarget = mergeOnly ? 'existing' : target;
   const branchInvalid = effectiveTarget === 'new' && branch.trim().length === 0;
   const busy = push.isPending;
+  const offReason = pushTargetOffReason(headInfo, viewerCanPush);
 
   const doPush = (): void => {
     push.mutate({
@@ -1026,75 +1518,75 @@ function PushControls({
   };
 
   return (
-    <div className="mt-3 rounded-ui bg-ui-surface p-2">
+    <div className="grid gap-x-4 gap-y-2 text-meta md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
       {/* The failed / held line sits above this box (FixResult), so it shows when Push is not offered too. */}
-      {fix.commitMessage && (
-        <div
-          className="mb-2 rounded-ui bg-ui-surface px-2 py-1 font-mono text-meta text-ui-ink"
-          title="Commit message"
-        >
-          {fix.commitMessage}
+      <div className="min-w-0">
+        <div id={`${ids}-msg`} className="mb-0.5 font-medium text-ui-mute">
+          Commit message
         </div>
-      )}
+        <div aria-labelledby={`${ids}-msg`} className="break-words rounded-ui bg-ui-surface px-2 py-1 font-mono text-ui-ink">
+          {fix.commitMessage ?? <span className="font-sans text-ui-mute">Written at push.</span>}
+        </div>
+      </div>
 
-      <label
-        className={`flex items-center gap-2 text-meta ${
-          canPushSameBranch ? '' : 'opacity-40'
-        }`}
-        title={
-          canPushSameBranch
-            ? undefined
-            : 'The PR head is a fork you cannot push to — use a new branch'
-        }
-      >
-        <RadioBox
-          className="mt-0"
-          checked={effectiveTarget === 'existing'}
-          disabled={!canPushSameBranch || busy}
-          onChange={() => setTarget('existing')}
-        />
-        Push to the PR branch
-        {headInfo?.headRef && (
-          <span className="font-mono text-ui-faint">({headInfo.headRef})</span>
-        )}
-      </label>
-      {!mergeOnly && (
-        <label className="mt-1 flex items-center gap-2 text-meta">
+      <fieldset className="min-w-0">
+        <legend className="mb-0.5 font-medium text-ui-mute">Send to</legend>
+        <label className={cx('flex items-center gap-2 touch:min-h-10', canPushSameBranch ? 'text-ui-ink' : 'text-ui-mute')}>
           <RadioBox
             className="mt-0"
-            checked={target === 'new'}
-            disabled={busy}
-            onChange={() => setTarget('new')}
+            checked={effectiveTarget === 'existing'}
+            disabled={!canPushSameBranch || busy}
+            onChange={() => setTarget('existing')}
+            aria-describedby={offReason != null ? `${ids}-off` : undefined}
           />
-          New branch + open a PR
+          <span className="min-w-0">
+            The PR’s branch
+            {headInfo?.headRef && <span className="font-mono text-ui-mute"> ({headInfo.headRef})</span>}
+          </span>
         </label>
-      )}
-      {target === 'new' && !mergeOnly && (
-        <input
-          type="text"
-          className="mt-1 w-full rounded-ui bg-ui-raise px-2 py-1 font-mono text-meta ring-1 ring-inset ring-ui-line focus:outline-none focus:ring-2 focus:ring-ui-accent touch:min-h-10"
-          value={branch}
-          disabled={busy}
-          onChange={(e) => setBranch(e.target.value)}
-          placeholder="branch-name"
-        />
-      )}
+        {offReason != null && (
+          <p id={`${ids}-off`} className="ml-6 text-ui-mute">
+            {offReason}
+          </p>
+        )}
+        {!mergeOnly && (
+          <label className="mt-0.5 flex items-center gap-2 text-ui-ink touch:min-h-10">
+            <RadioBox
+              className="mt-0"
+              checked={target === 'new'}
+              disabled={busy}
+              onChange={() => setTarget('new')}
+            />
+            New branch + pull request
+          </label>
+        )}
+        {target === 'new' && !mergeOnly && (
+          <label className="mt-1 block">
+            <span className="sr-only">New branch</span>
+            <input
+              type="text"
+              aria-label="New branch"
+              className="w-full rounded-ui bg-ui-surface px-2 py-1 font-mono text-meta text-ui-ink ring-1 ring-inset ring-ui-line focus:outline-none focus:ring-2 focus:ring-ui-accent touch:min-h-10"
+              value={branch}
+              disabled={busy}
+              onChange={(e) => setBranch(e.target.value)}
+              placeholder="branch-name"
+            />
+          </label>
+        )}
+      </fieldset>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={BTN_PRIMARY}
-          disabled={busy || branchInvalid}
-          onClick={doPush}
-        >
-          {busy ? 'Pushing…' : effectiveTarget === 'new' ? 'Push + open PR' : 'Push'}
-        </button>
+      <div className="flex flex-wrap items-center gap-2 md:justify-end">
         {/* "Run tests": the results' one line. Push works whatever they say. */}
         <ChecksStatus checks={fix.checks} />
+        {branchInvalid && <span className="text-ui-warn">Name the new branch.</span>}
+        <Button variant="primary" size="sm" data-ai-fix-action="push" disabled={busy || branchInvalid} onClick={doPush}>
+          {busy ? 'Pushing…' : effectiveTarget === 'new' ? 'Push + open PR' : 'Push'}
+        </Button>
       </div>
 
       {push.isError && (
-        <div className="mt-2 text-meta text-ui-danger">{errText(push.error)}</div>
+        <div className="text-meta text-ui-danger md:col-span-3">{errText(push.error)}</div>
       )}
     </div>
   );

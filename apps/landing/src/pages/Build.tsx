@@ -239,8 +239,9 @@ export default function Build(): JSX.Element {
             ))}
           </div>
           <p>
-            Two more lists: <b>Asked for outside the criteria</b>, what the title or description asks for that no
-            criterion names; and <b>Not asked for</b>, work in the pull requests the ticket does not ask for.
+            Two more lists: <b>Also asked for</b>, what the title or description asks for that no criterion names,
+            and each ticket comment written since the check, as <b>Not checked</b>; and <b>Not asked for</b>, work in
+            the pull requests the ticket does not ask for.
           </p>
         </div>
         <div className="tile bd-shot bd-left rise">
@@ -249,13 +250,15 @@ export default function Build(): JSX.Element {
         <div className="tile bd-txt bd-right rise">
           <h3>How the code meets each criterion</h3>
           <p>
-            The story view lists the pull requests that move each criterion forward, merged or open, with one line
-            on how. Open a line for the whole of it and the files. No new model run: it uses the story check&rsquo;s
-            status and each pull request&rsquo;s description.
+            Open a criterion in the story view to see the pull requests that move it forward, merged or open, how
+            each one does it, and the files. A criterion that is not met starts open, with the reason. No new model
+            run: it uses the story check&rsquo;s status and each pull request&rsquo;s description.
           </p>
           <p>
-            A criterion no pull request claims says so. A pull request pushed since its description is listed apart
-            until the next check.
+            A criterion that only <b>Can&rsquo;t tell</b> offers <b>Ask how to test</b>, which puts the question to
+            the story&rsquo;s chat, and <b>Confirm by hand</b> once you have checked it yourself. A criterion
+            confirmed by hand has its own mark and its own count: no count of met criteria includes it, and a later
+            check that proves it met replaces it.
           </p>
         </div>
         <div className="tile lapis bd-txt bd-full rise">
@@ -275,8 +278,9 @@ export default function Build(): JSX.Element {
         <div className="tile bd-txt bd-full rise">
           <h2 id="bd-ex-h">One ticket, drawn.</h2>
           <p>
-            For a ticket with two or more pull requests, the story view draws a <b>Ticket design</b>: who touches the
-            data across the top, each step down the page in the order it happens. Each box and each step names the
+            The story view&rsquo;s <b>Design</b> tab lists the design as numbered steps: the verb, what passes, from
+            where to where, and which steps the change touches. <b>Open as lanes</b> draws it full width: who touches
+            the data across the top, each step down the page in the order it happens, each box and step naming the
             pull request that does it. The model works the flow out from the code. A ticket with one pull request
             shows that pull request&rsquo;s own design.
           </p>

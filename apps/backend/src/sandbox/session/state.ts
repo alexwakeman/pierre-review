@@ -22,6 +22,7 @@ import {
   type BuildPlanStage,
   type BuildPlanView,
   type StoryBuildSession,
+  type AiFixLiveProgress,
 } from '@pierre-review/shared';
 import type { ServiceRunRecord } from '../services/run-log.js';
 
@@ -65,6 +66,9 @@ export interface SessionStateJson {
   docs?: { source: 'check' | 'whole' | 'search'; libraryHash: string; sections: string[] } | null;
   /** Limn's own log of `limn-svc run` (services/run-log.ts), the output clipped. */
   serviceRuns?: ServiceRunRecord[];
+  /** AI Fix: what the agent said per item during the run (workspace/fix-progress.ts). Cleared when a valid report
+   *  is stored; absent on older rows and on a fix whose agent said nothing. */
+  fixProgress?: AiFixLiveProgress | null;
   /** The plan stage's word (null once approved, or on a session without a plan). */
   planStage?: BuildPlanStage | null;
   /** Why there is no usable plan, in one line. */
@@ -92,6 +96,21 @@ export function emptySessionState(action: SessionStateJson['action']): SessionSt
 }
 
 /** A stored value → the state (an unreadable or missing value is a fresh one, never a throw). */
+/** A stored `fixProgress`, its shape checked (a malformed one reads as none). Pure. */
+export function storedFixProgress(v: unknown): AiFixLiveProgress | null {
+  if (v == null || typeof v !== 'object' || !Array.isArray((v as AiFixLiveProgress).items)) return null;
+  const p = v as AiFixLiveProgress;
+  const items = p.items.filter(
+    (x) =>
+      x != null &&
+      typeof x.ref === 'string' &&
+      (x.state === 'working' || x.state === 'fixed' || x.state === 'left') &&
+      (x.reason === null || typeof x.reason === 'string') &&
+      typeof x.at === 'string',
+  );
+  return { items, updates: typeof p.updates === 'number' ? p.updates : 0, dropped: typeof p.dropped === 'number' ? p.dropped : 0 };
+}
+
 export function readSessionState(raw: unknown, action: SessionStateJson['action'] = 'implement'): SessionStateJson {
   if (raw == null || typeof raw !== 'object' || (raw as { version?: unknown }).version !== 1) return emptySessionState(action);
   const s = raw as Partial<SessionStateJson>;
@@ -108,6 +127,7 @@ export function readSessionState(raw: unknown, action: SessionStateJson['action'
     openPoints: Array.isArray(s.openPoints) ? s.openPoints : [],
     network: Array.isArray(s.network) ? s.network : [],
     ...(Array.isArray(s.liveShots) ? { liveShots: s.liveShots } : {}),
+    ...(s.fixProgress !== undefined ? { fixProgress: storedFixProgress(s.fixProgress) } : {}),
     ...(s.leftOut !== undefined ? { leftOut: Array.isArray(s.leftOut) ? s.leftOut : [] } : {}),
     // Plan first: only on the rows that have it (an older row reads exactly as before).
     ...(s.planFirst === true
@@ -272,6 +292,7 @@ export function toStoryBuildSession(
     services: state.services,
     network: state.network,
     ...(state.liveShots != null && state.liveShots.length > 0 ? { liveShots: state.liveShots } : {}),
+    ...(state.fixProgress != null ? { fixProgress: state.fixProgress } : {}),
     spend: {
       costUsd: cost.length === 0 ? null : cost.reduce((a, b) => a + b, 0),
       inputTokens: row.inputTokens ?? 0,

@@ -9,14 +9,14 @@ export const meta: DocMeta = {
 function PushPicture(): JSX.Element {
   return (
     <Illustration
-      label="The push controls of a finished fix: the commit message, a choice between Push to the PR branch, dana/partial-refunds, and New branch + open a PR, then a Push button."
-      caption="Push: to the pull request's own branch, or to a new branch with a new pull request."
+      label="The push bar at the foot of a finished fix: the commit message, Send to with a choice between The PR's branch and New branch + pull request, then a Push button."
+      caption="The push bar: to the pull request's own branch, or to a new branch with a new pull request."
       title="AI Fix"
       meta="#612 Partial refunds"
     >
       <SettingsRow label="Commit message" control={<TextBox value="Reject refunds after the 30-day window" />} />
-      <SettingsRow label="◉ Push to the PR branch" hint="dana/partial-refunds" control={<span />} />
-      <SettingsRow label="○ New branch + open a PR" control={<span />} />
+      <SettingsRow label="◉ The PR’s branch" hint="Send to" control={<span />} />
+      <SettingsRow label="○ New branch + pull request" control={<TextBox value="PAY-142-partial-refunds-ai-fix" />} />
       <p>
         <Btn tone="go">Push</Btn> <Btn>Discard</Btn>
       </p>
@@ -91,16 +91,17 @@ export default function Page(): JSX.Element {
       <H2 id="push">Push a fix</H2>
       <PushPicture />
       <Steps>
-        <li>Read the report and the diff.</li>
+        <li>Read what was fixed and the diff.</li>
         <li>
-          Choose where it goes:
+          In the push bar at the foot of the tab, under <Ui>Send to</Ui>, choose where it goes:
           <ul>
             <li>
-              <Ui>Push to the PR branch</Ui> (the default) adds one commit to the pull request.
+              <Ui>The PR’s branch</Ui> (the default) adds one commit to the pull request.
             </li>
             <li>
-              <Ui>New branch + open a PR</Ui> pushes to a branch you name and opens a new pull request. Use it when the
-              pull request comes from a fork you cannot push to.
+              <Ui>New branch + pull request</Ui> pushes to a new branch and opens a new pull request. The name is filled
+              in; change it if you want. Use it when the pull request comes from a fork you cannot push to: the bar
+              then says <Ui>The PR head is a fork you cannot push to.</Ui>
             </li>
           </ul>
         </li>
@@ -111,8 +112,8 @@ export default function Page(): JSX.Element {
       </Steps>
       <Warning>
         Push writes to GitHub under your name. It is never forced, and it is refused if the branch moved since the fix
-        started. Only the pull request's repository is pushed; edits the agent made in other repositories are shown
-        under <Ui>Left out</Ui> and dropped. Ensemble does not build or test the fix again before the push.
+        started. Only the pull request's repository is pushed; edits the agent made in other repositories are listed
+        as left out and dropped. Ensemble does not build or test the fix again before the push.
       </Warning>
       <p>
         After the push, Ensemble syncs the pull request, so the new commit shows at once. Its last review round becomes the
@@ -135,7 +136,8 @@ export default function Page(): JSX.Element {
           not remember the conversation.
         </li>
         <li>
-          <Ui>New fix</Ui> opens <Ui>What to fix</Ui> again for another run. One fix runs per pull request at a time.
+          <Ui>New fix</Ui> opens <Ui>Choose what to fix</Ui> again for another run. <Ui>Resume</Ui>,{' '}
+          <Ui>Discard</Ui> and <Ui>New fix</Ui> sit beside the steps at the top of the tab. One fix runs per pull request at a time.
         </li>
       </ul>
 

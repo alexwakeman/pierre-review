@@ -192,6 +192,44 @@ export interface SandboxLiveShot {
   at: string;
 }
 
+// ---- AI Fix: live item progress ------------------------------------------------------------------------
+
+/**
+ * AI FIX'S LIVE ITEM PROGRESS (docs/SANDBOX.md § AI Fix sessions → Live item progress). While a fix runs, the
+ * agent says per item what it is doing by running `node ~/.limn/fix-progress.cjs <ref> working|fixed|left
+ * "<reason>"`; the host reads the line out of that command's output (the channel the session already has) and
+ * keeps the LATEST state per item. What the agent SAYS, never a proven fact: the final report (`AiFix.changeReport`)
+ * stays the record and, once a valid one is stored, these are cleared.
+ *   working  the agent says it is working on the item now
+ *   fixed    the agent says it fixed it
+ *   left     the agent says it leaves it on purpose (`reason` says why)
+ */
+export type AiFixItemLiveState = 'working' | 'fixed' | 'left';
+
+export interface AiFixItemLive {
+  /** A ref of this fix's frozen item list (`AiFix.reviewItems[].ref`); any other is dropped by the server. */
+  ref: string;
+  state: AiFixItemLiveState;
+  /** `left`: the agent's reason, ≤ AI_FIX_PROGRESS_REASON_MAX characters. null otherwise. */
+  reason: string | null;
+  /** ISO: when the agent said it. */
+  at: string;
+}
+
+export interface AiFixLiveProgress {
+  /** One per item the agent spoke about, its latest state, in the order first said. */
+  items: AiFixItemLive[];
+  /** Updates taken in the current build turn (≤ AI_FIX_PROGRESS_MAX_UPDATES; the rest are dropped). */
+  updates: number;
+  /** Updates refused in the current build turn (an unknown ref, a bad state, over the cap). */
+  dropped: number;
+}
+
+/** An item's reason is clipped to this many characters. */
+export const AI_FIX_PROGRESS_REASON_MAX = 300;
+/** At most this many item updates are taken per build turn. */
+export const AI_FIX_PROGRESS_MAX_UPDATES = 200;
+
 export interface StoryBuildSession {
   phase: SandboxSessionPhase;
   /** The runtime that ran it ('docker' today), null before detection. */
@@ -220,6 +258,9 @@ export interface StoryBuildSession {
   /** Screenshots the agent took in the build's browser, newest first, checked and copied out as it took them
    *  (docs/SANDBOX.md § The browser → Live screenshots). Each is `GET /api/story-builds/:id/shots/:sha`. */
   liveShots?: SandboxLiveShot[];
+  /** AI Fix only: what the agent said per item during the run (cleared when a valid report is stored). Absent on
+   *  a story session, an older row and a fix whose agent said nothing yet. */
+  fixProgress?: AiFixLiveProgress | null;
   spend: SandboxSessionSpend;
   /** The ticket as the agent was last told it (TICKET.md): `AC<n>: text` lines and the open points. */
   ticket: SandboxSessionTicket;
@@ -246,6 +287,8 @@ export type SandboxSessionStreamEvent =
   | { type: 'services'; status: SandboxServicesStatus }
   /** A screenshot the agent took was copied out (newest first). */
   | { type: 'shots'; shots: SandboxLiveShot[] }
+  /** AI Fix: the agent's item progress changed (a new state, or cleared because a valid report was stored). */
+  | { type: 'fix_progress'; progress: AiFixLiveProgress }
   /** Plan first: the plan stage changed (a new revision, a decision, a reply, approval). */
   | { type: 'plan'; plan: BuildPlanView }
   /** Plan first: the planned pull requests after a build turn's extraction. */

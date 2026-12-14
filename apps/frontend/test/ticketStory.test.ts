@@ -87,11 +87,13 @@ describe('storySourceOf', () => {
 describe('the wiring', () => {
   const src = (p: string) => readFileSync(join(__dirname, '..', 'src', p), 'utf8');
 
-  it('the stored row is read only when the disclosure opens; a card key opens the story tab, no modal', () => {
+  it('the stored row is read only in the story view; a card key opens the story tab, no modal', () => {
     const story = src('components/TicketStory.tsx');
-    // The disclosure renders the reader only inside `open &&`.
-    expect(story).toMatch(/\{open && \(/);
     expect(story).toMatch(/useStoredJiraTicket\(prId, jiraRef\.key, true\)/);
+    // Its one mount is the story view's "As written in …" (never a board or a card).
+    expect(story).toMatch(/export function StoryAsWritten/);
+    expect(story).not.toMatch(/export function StoryDisclosure/);
+    expect(src('components/Ticket/StoryViewBody.tsx')).toMatch(/<StoryAsWritten\s/);
     expect(story).not.toMatch(/TicketStoryModal/);
     const cards = src('components/Activity/OpenPrsCards.tsx');
     expect(cards).toMatch(/openStory\(\{ ident: ticket\.ident/);

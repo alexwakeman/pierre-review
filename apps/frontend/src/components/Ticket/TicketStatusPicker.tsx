@@ -11,8 +11,8 @@ import { CaretIcon } from '../Icons.js';
 // changes the ticket AT ONCE (`POST /api/ticket-status`) — no confirm step, the reader chose the
 // status by name. A refusal stays as one line beside the chip until the next pick.
 //
-// Mounted by the story view's ONE stack header (OpenPrsCards `TicketStack`, `single`), so the story
-// tab and This Sprint's story tray get the same picker.
+// Mounted by the story view's header (Ticket/StoryHeader.tsx, through OpenPrsCards `TicketStatusChip`
+// with `single`), so the story tab and This Sprint's story tray get the same picker.
 
 export function TicketStatusPicker({
   ident,

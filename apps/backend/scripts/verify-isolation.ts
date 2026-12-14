@@ -5306,6 +5306,44 @@ check(
   check('humanApprovedPrIds(B, [A’s, B’s]) finds B’s approval only (mutation check)', approvedB.has(rB.prId) && !approvedB.has(rA.prId));
 }
 
+// ---- "Confirmed by hand" on a story check's criterion (db/criterion-confirmations.ts) ----
+{
+  const cc = await import('../src/db/criterion-confirmations.js');
+  const runOf = async (accountId: number, ws: number) => {
+    const [r] = await db
+      .insert(schema.ticketReviews)
+      .values({
+        accountId,
+        workspaceId: ws,
+        ticketIdent: 'jira:iso#ISO-1',
+        status: 'succeeded',
+        model: 'iso',
+        assessment: {
+          alignment: 'partial' as never,
+          summary: null,
+          criteria: [{ ref: 'AC1', index: 0, text: 'Loads fast', status: 'unclear', explanation: null, deliveredBy: [], evidence: [], expectedIn: null }],
+          missing: [],
+          notRequested: [],
+        },
+      })
+      .returning({ id: schema.ticketReviews.id })
+      .execute();
+    return r!.id;
+  };
+  const runA = await runOf(1, defaultA);
+  const runB = await runOf(2, defaultB);
+  const confB = await cc.confirmCriterion(2, runB, 'AC1');
+  const bId = confB.kind === 'ok' ? confB.body.confirmations[0]!.id : -1;
+  check('confirmCriterion(B, B’s run) stores B’s confirmation', bId > 0);
+  check('confirmCriterion(A, B’s run) is not found (IDOR blocked)', (await cc.confirmCriterion(1, runB, 'AC1')).kind === 'not_found');
+  check('listCriterionConfirmations(A, B’s run) is null (IDOR blocked)', (await cc.listCriterionConfirmations(1, runB)) === null);
+  const listA = await cc.listCriterionConfirmations(1, runA);
+  check('listCriterionConfirmations(A, A’s run) lists none of B’s', listA != null && listA.confirmations.every((c) => c.id !== bId));
+  check('withdrawCriterionConfirmation(A, A’s run, B’s row) is null (IDOR blocked)', (await cc.withdrawCriterionConfirmation(1, runA, bId)) === null);
+  check('withdrawCriterionConfirmation(A, B’s run, B’s row) is null (IDOR blocked)', (await cc.withdrawCriterionConfirmation(1, runB, bId)) === null);
+  check('B’s confirmation survives A’s withdraw attempts', ((await cc.listCriterionConfirmations(2, runB))?.confirmations.length ?? 0) === 1);
+}
+
 console.log(`\nISOLATION: ${pass} passed, ${fail} failed`);
 await closeDb();
 process.exit(fail === 0 ? 0 : 1);

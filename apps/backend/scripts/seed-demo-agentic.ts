@@ -187,6 +187,8 @@ interface Judgement {
   addressed: 'addressed' | 'partly_addressed' | 'not_addressed' | 'unclear';
   explanation: string;
   reason: string;
+  /** SAME ISSUE: the `match` of another thread here the reviewer names as the same defect (its R ref is read off the prompt). */
+  sameAs?: string;
 }
 
 /** How Claude judged each OTHER reviewer's thread, keyed by the start of its first comment. */
@@ -202,7 +204,7 @@ const THREAD_JUDGEMENTS: Judgement[] = [
   { match: '_⚠️ Potential issue_ — a renamed file', validity: 'valid', addressed: 'addressed', explanation: '`deriveThreadState` now matches commits against the thread path and its `previousPaths`.', reason: 'Renamed files now count through previousPaths.' },
   { match: '_🛠️ Refactor suggestion_ — prefer `onConflictDoUpdate`', validity: 'valid', addressed: 'addressed', explanation: 'The read-modify-write is gone; the upsert uses `onConflictDoUpdate` on the account and node id.', reason: 'The upsert now uses onConflictDoUpdate.' },
   { match: '_🧹 Nitpick_ — `is_bot_overridden`', validity: 'not_valid', addressed: 'unclear', explanation: 'The upsert filters on the primary key; `is_bot_overridden` is only read, never filtered on.', reason: 'The column is read, never filtered on.' },
-  { match: '**Potential issue** — `botUserIds()`', validity: 'valid', addressed: 'partly_addressed', explanation: 'Same point as the CodeRabbit thread: one scan per page now, not per item.', reason: 'Same as CodeRabbit’s thread: once per page now.' },
+  { match: '**Potential issue** — `botUserIds()`', validity: 'valid', addressed: 'partly_addressed', explanation: 'Same point as the CodeRabbit thread: one scan per page now, not per item.', reason: 'Same as CodeRabbit’s thread: once per page now.', sameAs: '_⚠️ Potential issue_ — `botUserIds()`' },
   { match: '🧹 Nitpick — this cast is redundant', validity: 'not_valid', addressed: 'unclear', explanation: 'The value is typed `unknown` at that point; without the cast the next line does not compile.', reason: 'The value is unknown there; the cast is needed.' },
   { match: '**Suggestion** — the `from`/`to` bounds', validity: 'valid', addressed: 'partly_addressed', explanation: 'The bounds are parsed once for the query but parsed again for the response.', reason: 'Hoisted for the query, still parsed again below.' },
   { match: '🛠️ Refactor — this import block', validity: 'valid', addressed: 'addressed', explanation: 'The import now brings in `runTransaction` and the `Tx` type, and `sql` is used again.', reason: 'The import block was rewritten.' },
@@ -217,20 +219,41 @@ const THREAD_JUDGEMENTS: Judgement[] = [
   { match: '🧹 Nitpick — align the alarm-threshold', validity: 'valid', addressed: 'unclear', explanation: 'Cosmetic; the values are correct either way.', reason: 'Cosmetic only.' },
 ];
 
-function judgeThreadsFromPrompt(prompt: string): Array<Record<string, unknown>> {
-  const out: Array<Record<string, unknown>> = [];
+/** Each thread block of the prompt: its R ref and its text. */
+function threadBlocks(prompt: string): Array<{ ref: string; block: string }> {
+  const out: Array<{ ref: string; block: string }> = [];
   const re = /---BEGIN REVIEW THREAD (R\d+) \S+---\n([\s\S]*?)\n---END REVIEW THREAD \1 /g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(prompt)) != null) {
-    const block = m[2]!;
-    const j = THREAD_JUDGEMENTS.find((x) => block.includes(x.match));
-    out.push(
-      j
-        ? { ref: m[1], validity: j.validity, addressed: j.addressed, explanation: j.explanation, reason: j.reason }
-        : { ref: m[1], validity: 'valid', addressed: 'unclear', explanation: 'The comment is reasonable; the change does not touch the code it is about.', reason: 'Reasonable; the code it is about did not change.' },
-    );
-  }
+  while ((m = re.exec(prompt)) != null) out.push({ ref: m[1]!, block: m[2]! });
   return out;
+}
+
+/** SAME ISSUE: the R refs of the prompt's threads whose text holds one of `matches` (none sent ⇒ []). */
+function threadRefsFor(prompt: string, matches: readonly string[]): string[] {
+  return threadBlocks(prompt)
+    .filter((t) => matches.some((m) => t.block.includes(m)))
+    .map((t) => t.ref);
+}
+
+function judgeThreadsFromPrompt(prompt: string): Array<Record<string, unknown>> {
+  return threadBlocks(prompt).map(({ ref, block }) => {
+    const j = THREAD_JUDGEMENTS.find((x) => block.includes(x.match));
+    const sameAs = j?.sameAs != null ? threadRefsFor(prompt, [j.sameAs]) : [];
+    return j
+      ? { ref, validity: j.validity, addressed: j.addressed, explanation: j.explanation, reason: j.reason, ...(sameAs.length > 0 ? { sameAs } : {}) }
+      : { ref, validity: 'valid', addressed: 'unclear', explanation: 'The comment is reasonable; the change does not touch the code it is about.', reason: 'Reasonable; the code it is about did not change.' };
+  });
+}
+
+/**
+ * A scripted finding as the model would submit it: `sameAsThreads` (the start of the threads the
+ * reviewer names as the same defect) becomes `sameAs`, the R refs the prompt gave those threads.
+ */
+function submittedFinding(f: Record<string, unknown>, prompt: string): Record<string, unknown> {
+  const { sameAsThreads, ...rest } = f as { sameAsThreads?: string[] } & Record<string, unknown>;
+  if (sameAsThreads == null) return rest;
+  const refs = threadRefsFor(prompt, sameAsThreads);
+  return refs.length > 0 ? { ...rest, sameAs: refs } : rest;
 }
 
 interface ReviewScript {
@@ -278,7 +301,7 @@ async function runClaudeReview(
             scopeUsed: args.mode === 'worktree' ? 'worktree' : 'diff_only',
             summary: s.summary,
             verdict: s.verdict,
-            findings: s.findings,
+            findings: s.findings.map((f) => submittedFinding(f, args.prompt)),
             ...(s.followUp ? { followUp: s.followUp } : {}),
             threads: judgeThreadsFromPrompt(args.prompt),
             ...(s.docReferences ? { docReferences: s.docReferences } : {}),
@@ -402,7 +425,8 @@ export async function seedDemoAgentic(c: AgenticSeedCtx): Promise<Record<string,
     ],
     findings: [
       { path: 'src/db/schema.sqlite.ts', line: 125, side: 'RIGHT', severity: 'blocker', lens: 'impact', title: 'New columns have no migration', body: '`is_bot` and `is_bot_overridden` are added to `review_threads` in the schema, but no migration in this change creates them. The boot-time migrator will not add them, and the first write to `isBot` fails with "no such column".', docRefs: [{ path: 'sync-runbook/sections/03-schema-changes.md', quote: 'Every column added to the schema needs a migration in the same pull request' }] },
-      { path: 'src/sync/upsert.ts', line: 93, side: 'RIGHT', severity: 'warning', priorRef: 'P2', title: 'One INSERT per comment', body: 'Still one statement per comment. Inside the transaction this also holds the SQLite write lock for the whole loop; batching per thread shortens that window.' },
+      // SAME ISSUE: the reader's own thread asking to batch the inserts is this defect.
+      { path: 'src/sync/upsert.ts', line: 93, side: 'RIGHT', severity: 'warning', priorRef: 'P2', title: 'One INSERT per comment', body: 'Still one statement per comment. Inside the transaction this also holds the SQLite write lock for the whole loop; batching per thread shortens that window.', sameAsThreads: ['Can we batch these inserts'] },
       { path: 'src/sync/derive-thread-state.ts', line: 49, side: 'RIGHT', severity: 'warning', lens: 'tests', title: 'previousPaths is never filled in', body: '`deriveThreadState` reads `thread.previousPaths`, but nothing in the sync sets it, so renamed files still read as untouched. Either populate it from the files listing or add a fixture that shows it working.' },
       { path: 'src/sync/upsert.ts', line: 138, side: 'RIGHT', severity: 'nit', title: 'Say that derived state runs after commit', body: 'The function comment says everything is one transaction, but `deriveThreadStates` runs after it commits. Worth one line so nobody moves it inside by accident.' },
       { path: 'src/db/queries.ts', line: 215, side: 'RIGHT', severity: 'question', title: 'Is this filter meant to hide draft-only PRs?', body: 'The EXISTS keeps only pull requests with a pushed commit event. Is that to hide PRs opened with no commits, or a leftover from debugging?' },
@@ -1188,6 +1212,31 @@ async function seedTicketReviews(base: any, c: AgenticSeedCtx): Promise<number> 
       .set({ createdAt: new Date(now.getTime() - s.hoursAgo * HOUR), startedAt: new Date(now.getTime() - s.hoursAgo * HOUR), completedAt: new Date(now.getTime() - (s.hoursAgo - 0.1) * HOUR) })
       .where(eq(schema.ticketReviews.id, id))
       .execute();
+    // "CONFIRMED BY HAND" (docs/FRONTEND.md § The story view → Confirmed by hand): on PLAT-292 (#113) the reader
+    // timed the 400-PR sync themselves — the "no slower" criterion the check can't tell from the code. Stored the
+    // way the route stores it (the run's words, folded), never counted as met.
+    if (s.key === 'PLAT-292') {
+      const { criterionConfirmationKey } = await import('@pierre-review/shared');
+      const unclear = assessment.criteria.find((cr) => cr.status === 'unclear');
+      const [acct] = await db.select({ login: schema.accounts.githubLogin }).from(schema.accounts).where(eq(schema.accounts.id, 1)).execute();
+      if (unclear != null) {
+        await db
+          .insert(schema.criterionConfirmations)
+          .values({
+            accountId: 1,
+            workspaceId: c.platformWs,
+            ticketIdent: ident,
+            criterionKey: criterionConfirmationKey(unclear.text),
+            ref: unclear.ref,
+            criterionText: unclear.text,
+            login: acct?.login != null && acct.login !== '' ? acct.login : null,
+            ticketReviewId: id,
+            confirmedAt: new Date(now.getTime() - (s.hoursAgo - 0.6) * HOUR),
+          })
+          .onConflictDoNothing()
+          .execute();
+      }
+    }
     n++;
   }
   return n;

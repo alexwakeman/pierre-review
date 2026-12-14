@@ -1,6 +1,6 @@
 // ONE PR'S SHARE OF A TICKET REVIEW — the pure half of the PR pane's slim Story check
 // (TicketCoverage.tsx), whose "See the whole ticket" opens the ticket's STORY VIEW tab
-// (Activity/TicketStorySection.tsx holds the whole story there).
+// (Ticket/StoryViewBody.tsx holds the whole story there).
 //
 // A ticket review judges the ticket across EVERY PR that names it. The PR pane shows only the part
 // that is this PR's: the criteria it delivers, and the unmet criteria / missing items that belong in

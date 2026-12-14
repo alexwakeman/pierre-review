@@ -103,9 +103,11 @@ export default function Page(): JSX.Element {
           finding only where it agrees, and does not copy the list.
         </li>
         <li>
-          <strong>The AI Review tab:</strong> a <Ui>SonarCloud</Ui> section for the pull request’s latest commit, with the
-          gate, each item with its place (a link into Changes), its lines and <Ui>How to fix</Ui>. When the review above
-          it is of an older commit, the section says so.
+          <strong>The AI Review tab:</strong> each failed gate condition and issue for the pull request’s latest commit is
+          a row in the tab’s list (failed conditions and blocker, critical and major issues under <Ui>To fix</Ui>, minor
+          and info ones under <Ui>Your call</Ui>); open one for its place (a link into Changes), its lines and <Ui>How to fix</Ui>. Under the
+          list, a <Ui>SonarCloud</Ui> section holds the gate, <Ui>Refresh</Ui> and <Ui>Post SonarCloud findings</Ui>.
+          When the review is of an older commit, the section says so.
         </li>
         <li>
           <strong>AI Fix:</strong> the failing gate conditions and the issues appear under <Ui>SonarCloud issues</Ui> in

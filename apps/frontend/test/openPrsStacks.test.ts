@@ -12,7 +12,6 @@ import {
   initialsOf,
   mergedByStack,
   mergedPanelKeys,
-  prCountLabel,
   stackDomId,
   stackOpenPrs,
   stackRollup,
@@ -284,11 +283,6 @@ describe('within a stack — the Sort menu’s order, untouched', () => {
 });
 
 describe('the header bits', () => {
-  it('counts', () => {
-    expect(prCountLabel(1)).toBe('1 PR');
-    expect(prCountLabel(3)).toBe('3 PRs');
-  });
-
   it('roll-up says only what is non-zero, most pressing first', () => {
     const rows = [
       pr({ id: 1, ciStatus: 'failure' }),

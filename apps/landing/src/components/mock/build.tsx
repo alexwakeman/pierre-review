@@ -1,32 +1,39 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { BUILD } from '../../mock/acme';
 import { SITE_NAME } from '../../lib/site';
-import { Chip, FindingRow, Group, MockFrame } from './kit';
+import { Act, Btn, FindingRow, Group, MockFrame } from './kit';
 
 // ---------------------------------------------------------------------------
 // The /build page's mocks (pages/Build.tsx). Layout lives in pages/build.css, under `.lb.build`.
 //
 //  - TicketDesignMock mirrors apps/frontend/src/components/FlowDiagram.tsx as the story view's
-//    "Ticket design" section draws it (Activity/StoryDesignSection.tsx): lane cards across the top
+//    "Open as lanes" draws it at full width (the Design side tab lists the same steps): lane cards across the top
 //    (what kind of thing, its name, New / Changed, its pull request), a dashed line down from each,
 //    and one numbered step box per row, centred between its two lanes, with the step's word, its pull
 //    request and what passes. Check = dotted line, Write = heavy line, Return = dashed line; the two
 //    keys under it are the app's own words (LINE_KEY, lib/designGrid.ts CHANGE_KEY_LABEL). Under
 //    961px the steps restack to one list and each says "from → to".
-//  - TicketCheckMock mirrors the story check (TicketReviewParts.tsx): the criterion statuses, "Asked
-//    for outside the criteria", "Not asked for", and a docs check point with its quote.
-//  - CriteriaMapMock mirrors the story view's "How the code meets each criterion"
-//    (Activity/CriteriaMap.tsx): ONE list, no lines. Each criterion with its story-check status, and
-//    under it each pull request marked Merged or Open with the description's "how" on one line
-//    (truncated at every width); a click opens the full "how" (the row drops its one-line copy) and the files. An unclaimed criterion
-//    says so; a criterion only code outside the ticket does says where ("Already in acme/statements (no PR
-//    on this ticket)"), as TicketCheckMock does. LIVE.
+//  - TicketCheckMock mirrors the story view's ledger (Ticket/StoryStateLine.tsx, Ticket/StoryLedger.tsx):
+//    the state line (one mark per criterion, "3 of 6 criteria met · 1 confirmed by hand"), "Acceptance criteria" (mark, id,
+//    text, state word; a row that is not Met shows its reason), "Also asked for" ("Not done"), "Not asked
+//    for", and a docs check point with its quote. `short` (the home hero): the state line, the criteria
+//    and the docs check only.
+//  - CriteriaMapMock mirrors the ledger's "Acceptance criteria" rows as they open (Ticket/StoryLedger.tsx):
+//    a row that is not Met starts open; opening a row shows how the code meets it, per pull request
+//    (Merged or Open, the description's "how", the files) and, for one not met, the reason. A criterion
+//    with no evidence shows no empty block. One met only by code outside the ticket says where on the row
+//    itself ("Already in acme/statements (no PR on this ticket)"). LIVE.
+//  - Both draw criterion 6 CONFIRMED BY HAND (BUILD.handCriterion; Ticket/StoryLedger.tsx, Ticket/CriterionMark.tsx
+//    HandMark): a person mark, never a tick, the word "Confirmed by hand", and the hand count said APART after the
+//    check's ("3 of 6 criteria met · 1 confirmed by hand"); no met count includes it. In CriteriaMapMock its row
+//    opens to the hand line with Withdraw and Ask how to test; Withdraw takes it back to Can't tell, which offers
+//    Ask how to test and Confirm by hand.
 //  - LoopBodyMock mirrors the section the review loop adds to the pull request's description
 //    (apps/backend/src/coding/story-build/loop/pr-body.ts loopBodySection).
 // Every word comes from src/mock/acme.ts BUILD.
 // ---------------------------------------------------------------------------
 
-const { flow, ticket, check, loopBody, outsideCriterion: OUT } = BUILD;
+const { flow, ticket, check, loopBody, outsideCriterion: OUT, handCriterion: HAND } = BUILD;
 const N = flow.lanes.length;
 const centre = (id: string): number => {
   const i = flow.lanes.findIndex((l) => l.id === id);
@@ -119,39 +126,109 @@ export function TicketDesignMock(): JSX.Element {
   );
 }
 
-const TONE = { Met: 'green', 'Partly met': 'amber', 'Not met': 'red' } as const;
+type Status = 'Met' | 'Partly met' | 'Not met' | "Can't tell";
+/** A criterion's mark: shape AND colour (Ticket/CriterionMark.tsx). */
+const MARK: Record<Status, string> = { Met: '✓', 'Partly met': '◐', 'Not met': '✕', "Can't tell": '?' };
+const TONE: Record<Status, string> = { Met: 'green', 'Partly met': 'amber', 'Not met': 'red', "Can't tell": 'amber' };
 
-/** `short` (the home hero): the acceptance criteria and the docs check only. The two groups
- *  between them are left out, never reworded, and the label says what is on show. */
+/** "Confirmed by hand": a person on the accent ground (CriterionMark.tsx HandMark). */
+function HandMark(): JSX.Element {
+  return (
+    <span className="mk-cmark t-hand" aria-hidden="true">
+      <svg viewBox="0 0 12 12" fill="currentColor">
+        <circle cx="6" cy="3.6" r="2.3" />
+        <path d="M1.6 11.2c0-2.6 2-4.3 4.4-4.3s4.4 1.7 4.4 4.3z" />
+      </svg>
+    </span>
+  );
+}
+
+function Mark({ status }: { status: string }): JSX.Element {
+  const st = status as Status;
+  return (
+    <span className={`mk-cmark t-${TONE[st] ?? 'grey'}`} aria-hidden="true">
+      {MARK[st] ?? '○'}
+    </span>
+  );
+}
+
+const ALL = [...ticket.criteria, { n: OUT.n, text: OUT.text, status: OUT.status }, { n: HAND.n, text: HAND.text, status: HAND.status }];
+const MET = ALL.filter((c) => c.status === 'Met').length;
+
+/** Criterion 6's head, confirmed by hand: the hand mark and word in place of the check's "Can't tell". */
+function HandHead(): JSX.Element {
+  return (
+    <>
+      <HandMark />
+      <span className="mk-crit-ref">AC{HAND.n}</span>
+      <span className="mk-crit-text">{HAND.text}</span>
+      <span className="mk-crit-word t-hand">{HAND.word}</span>
+    </>
+  );
+}
+
+/** The row's head: mark, id, text, state word. */
+function CritHead({ c, after }: { c: { n: number; text: string; status: string }; after?: ReactNode }): JSX.Element {
+  return (
+    <>
+      <Mark status={c.status} />
+      <span className="mk-crit-ref">AC{c.n}</span>
+      <span className="mk-crit-text">
+        {c.text}
+        {after}
+      </span>
+      <span className={`mk-crit-word t-${TONE[c.status as Status] ?? 'grey'}`}>{c.status}</span>
+    </>
+  );
+}
+
+/** `short` (the home hero): the state line, the acceptance criteria and the docs check only. The two
+ *  lists between them are left out, never reworded, and the label says what is on show. */
 export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JSX.Element {
-  const met = ticket.criteria.filter((c) => c.status === 'Met').length + 1;
-  const criteria = `The story check for ${ticket.key}: criteria 1 and 4 met in pull request 612, criterion 2 partly met because the retry path still sends two emails, criterion 3 not met and belongs in 612, criterion 5 met already in acme/statements, with no pull request on this ticket.`;
+  const criteria = `The story check for ${ticket.key}: ${MET} of ${ALL.length} criteria met, and 1 confirmed by hand. Criteria 1 and 4 met in pull request 612; criterion 2 partly met, the retry path still sends two emails; criterion 3 not met, it belongs in 612; criterion 5 met already in acme/statements, with no pull request on this ticket; criterion 6, which the code cannot show, confirmed by hand by dana.`;
   const docs = 'The docs check finds criterion 3 matches the refund policy, and quotes it.';
   return (
     <MockFrame
-      title={`Story check · ${ticket.key}`}
-      right={<Chip tone="amber">{`${met} of ${ticket.criteria.length + 1} met, 1 already outside the ticket`}</Chip>}
+      title={`${ticket.key} ${ticket.title}`}
       label={
         short
           ? `${criteria} ${docs}`
-          : `${criteria} One thing asked for outside the criteria: an audit log entry. One thing not asked for. ${docs}`
+          : `${criteria} Also asked for: an audit log entry, not done. Not asked for: one thing. ${docs}`
       }
     >
+      <p className="mk-crit-state">
+        <span className="mk-crit-marks">
+          {ALL.map((c) => (c.n === HAND.n ? <HandMark key={c.n} /> : <Mark key={c.n} status={c.status} />))}
+        </span>
+        <b>
+          {MET} of {ALL.length} criteria met <span className="mk-crit-clause">· {HAND.clause}</span>
+        </b>
+      </p>
       <Group first>Acceptance criteria</Group>
-      {ticket.criteria.map((c, i) => (
-        <FindingRow key={c.n} chip={c.status} tone={TONE[c.status as keyof typeof TONE] ?? 'grey'}>
-          AC{c.n} {c.text} — {check.why[i]}
-        </FindingRow>
-      ))}
-      <FindingRow chip={OUT.status} tone="green">
-        AC{OUT.n} {OUT.text} — {OUT.words}
-      </FindingRow>
+      <ul className="mk-crit">
+        {ticket.criteria.map((c, i) => (
+          <li key={c.n}>
+            <CritHead c={c} />
+            {c.status === 'Met' ? null : <span className="mk-crit-why">{check.why[i]}</span>}
+          </li>
+        ))}
+        <li>
+          <CritHead c={{ n: OUT.n, text: OUT.text, status: OUT.status }} after={<small className="mk-crit-out">{OUT.words}</small>} />
+        </li>
+        <li>
+          <HandHead />
+        </li>
+      </ul>
       {short ? null : (
         <>
-          <Group>Asked for outside the criteria (1)</Group>
-          <FindingRow chip="Missing" tone="amber">
-            {check.missing}
-          </FindingRow>
+          <Group>Also asked for</Group>
+          <ul className="mk-crit">
+            <li>
+              <Mark status="Not met" />
+              <span className="mk-crit-text">{check.missing}</span>
+              <span className="mk-crit-word t-red">Not done</span>
+            </li>
+          </ul>
           <Group>Not asked for (1)</Group>
           <FindingRow chip={check.notAsked.pr}>{check.notAsked.text}</FindingRow>
         </>
@@ -166,68 +243,108 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
 
 const MAP = BUILD.criteriaMap;
 const prOf = (id: string) => MAP.prs.find((p) => p.id === id);
+/** Rows that are not Met start open, as in the app. */
+const FIRST_OPEN = new Set(ticket.criteria.filter((c) => c.status !== 'Met').map((c) => c.n));
 
 export function CriteriaMapMock(): JSX.Element {
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Set<number>>(() => new Set(FIRST_OPEN));
+  // Criterion 6: confirmed by hand at first; Withdraw takes it back to Can't tell, Confirm by hand again.
+  const [hand, setHand] = useState(true);
+  const [handOpen, setHandOpen] = useState(true);
+  const same = hand && handOpen && open.size === FIRST_OPEN.size && [...open].every((n) => FIRST_OPEN.has(n));
   return (
     <MockFrame
       live
-      title="How the code meets each criterion"
+      title="Acceptance criteria"
       meta={`${ticket.key} ${ticket.title}`}
-      onReset={open != null ? () => setOpen(null) : null}
-      label={`How the code in ${ticket.key} meets each criterion. Criterion 1, met: web 1196, open, the form asks for an amount below the order total; payments 612, merged, RefundPolicy leaves the order open. Criterion 2, partly met: payments 612 sends the refund email, and the retry path sends it again. Criterion 3, not met: no pull request claims it. Criterion 4, met: payments 612 emits a refund event for the daily ledger. Criterion 5, met: already in acme/statements, with no pull request on this ticket. Click a line to read it in full and see its files.`}
+      onReset={
+        same
+          ? null
+          : () => {
+              setOpen(new Set(FIRST_OPEN));
+              setHand(true);
+              setHandOpen(true);
+            }
+      }
+      label={`The acceptance criteria of ${ticket.key}, each opening to how the code meets it. Criterion 1, met: web 1196, open, the form asks for an amount below the order total; payments 612, merged, RefundPolicy leaves the order open. Criterion 2, partly met, open: payments 612 sends the refund email, and the retry path sends it again. Criterion 3, not met, open: it belongs in 612. Criterion 4, met: payments 612 emits a refund event for the daily ledger. Criterion 5, met: already in acme/statements, with no pull request on this ticket. Criterion 6, open: the code cannot show it, and dana confirmed it by hand an hour ago; Withdraw takes it back to Can't tell, which offers Ask how to test and Confirm by hand. Press a row to open or close it.`}
     >
-      <ol className="bd-cm-crit">
-        {ticket.criteria.map((c) => {
+      <ul className="mk-crit live">
+        {ticket.criteria.map((c, i) => {
           const links = MAP.links.filter((l) => l.n === c.n);
+          const isOpen = open.has(c.n);
+          const why = c.status === 'Met' ? null : check.why[i];
           return (
-            <li key={c.n} className={links.length === 0 ? 'bd-cm-none' : undefined}>
-              <span className="bd-cm-head">
-                <Chip tone={TONE[c.status as keyof typeof TONE] ?? 'grey'}>{c.status}</Chip>
-                <span className="bd-cm-ref">AC{c.n}</span>
-                <span>{c.text}</span>
-              </span>
-              {links.length === 0 ? (
-                <span className="bd-cm-empty">No pull request claims this.</span>
-              ) : (
-                links.map((l) => {
-                  const key = `${c.n}:${l.pr}`;
-                  const isOpen = open === key;
-                  const pr = prOf(l.pr);
-                  const merged = pr?.state === 'merged';
-                  return (
-                    <span key={key} className="bd-cm-link">
-                      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)}>
-                        <span className={`bd-cm-state${merged ? ' merged' : ''}`}>{merged ? 'Merged' : 'Open'}</span>
-                        <span className="bd-cm-pr">{pr?.label ?? l.pr}</span>
-                        <span className="bd-cm-how">{isOpen ? null : l.how}</span>
-                        <span className="bd-cm-n">{l.files.length === 1 ? '1 file' : `${l.files.length} files`}</span>
-                      </button>
-                      {isOpen ? (
-                        <span className="bd-cm-files">
-                          <span>{l.how}</span>
-                          {l.files.map((f) => (
-                            <code key={f}>{f}</code>
-                          ))}
-                        </span>
-                      ) : null}
-                    </span>
-                  );
-                })
-              )}
+            <li key={c.n}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() =>
+                  setOpen((o) => {
+                    const next = new Set(o);
+                    if (isOpen) next.delete(c.n);
+                    else next.add(c.n);
+                    return next;
+                  })
+                }
+              >
+                <CritHead c={c} />
+              </button>
+              {isOpen ? (
+                <div className="mk-crit-body">
+                  {links.map((l) => {
+                    const pr = prOf(l.pr);
+                    return (
+                      <p key={l.pr}>
+                        <span className="mk-crit-pr">
+                          {pr?.state === 'merged' ? 'Merged' : 'Open'} {pr?.label ?? l.pr}
+                        </span>{' '}
+                        {l.how}
+                        {l.files.map((f) => (
+                          <code key={f}>{f}</code>
+                        ))}
+                      </p>
+                    );
+                  })}
+                  {why != null ? <p className="mk-crit-why">{why}</p> : null}
+                </div>
+              ) : null}
             </li>
           );
         })}
         {/* Met by code outside the ticket: no pull request claims it, and the row says where it is. */}
-        <li className="bd-cm-none">
-          <span className="bd-cm-head">
-            <Chip tone="green">{OUT.status}</Chip>
-            <span className="bd-cm-ref">AC{OUT.n}</span>
-            <span>{OUT.text}</span>
+        <li>
+          <span className="mk-crit-row">
+            <CritHead c={{ n: OUT.n, text: OUT.text, status: OUT.status }} after={<small className="mk-crit-out">{OUT.words}</small>} />
           </span>
-          <span className="bd-cm-empty">{OUT.words}</span>
         </li>
-      </ol>
+        {/* The code cannot show it ("Can't tell"): confirmed by hand, the reader's own statement. */}
+        <li>
+          <button type="button" aria-expanded={handOpen} onClick={() => setHandOpen((o) => !o)}>
+            {hand ? <HandHead /> : <CritHead c={{ n: HAND.n, text: HAND.text, status: HAND.status }} />}
+          </button>
+          {handOpen ? (
+            <div className="mk-crit-body">
+              <p className="mk-crit-why">{HAND.why}</p>
+              {hand ? (
+                <p className="mk-crit-why">
+                  {HAND.line}{' '}
+                  <span className="mk-info" title={HAND.info} aria-hidden="true">
+                    ⓘ
+                  </span>
+                </p>
+              ) : null}
+              <p className="mk-crit-acts">
+                <Btn>{HAND.ask}</Btn>
+                {hand ? (
+                  <Act onClick={() => setHand(false)}>{HAND.withdraw}</Act>
+                ) : (
+                  <Act onClick={() => setHand(true)}>{HAND.confirm}</Act>
+                )}
+              </p>
+            </div>
+          ) : null}
+        </li>
+      </ul>
     </MockFrame>
   );
 }

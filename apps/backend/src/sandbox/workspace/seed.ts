@@ -27,6 +27,7 @@ import {
 import { WRITING_RULES } from '../../ai/writing-rules.js';
 import type { FileToCopy } from '../runtime/types.js';
 import { FIX_REFS_FILE, FIX_REPORT_CHECKER, FIX_REPORT_FILE, fixReportCheckerSource } from './fix-report.js';
+import { FIX_PROGRESS_SCRIPT, fixProgressScriptSource } from './fix-progress.js';
 import { PLAN_CHECKER, PLAN_CONTEXT_FILE, planCheckerSource, type PlanContextFile } from './plan-check.js';
 import { PORT_REPORT_CHECKER, PORT_REPORT_FILE, portReportFiles } from './port-report.js';
 import type { WorkspaceLayout } from './layout.js';
@@ -821,6 +822,7 @@ export function fixMarkdown(i: FixSeedBuildInput): string {
     '',
     f.task.kind === 'review' ? f.task.text.trim() : ['From the person who asked for this fix:', '', fence('TASK', f.nonce, f.task.text.trim())].join('\n'),
     '',
+    ...progressSection(f.shownRefs),
     '## The report',
     '',
     `At the end of every build turn, write \`${posix.join(root, FIX_REPORT_FILE)}\`: one JSON object, in this shape.`,
@@ -848,6 +850,27 @@ export function fixMarkdown(i: FixSeedBuildInput): string {
     '',
   );
   return out.join('\n');
+}
+
+/**
+ * FIX.md's "Say how each item goes" (docs/SANDBOX.md § AI Fix sessions → Live item progress): the reader sees each
+ * item move while the fix runs. Only when there are numbered items (a plain instruction has none).
+ */
+function progressSection(shownRefs: readonly string[]): string[] {
+  if (shownRefs.length === 0) return [];
+  const ex = shownRefs.find((r) => r !== 'MERGE') ?? shownRefs[0]!;
+  return [
+    '## Say how each item goes',
+    '',
+    'The reader watches each item while you work. Run these as their own commands, not inside another command:',
+    '',
+    `- \`node ${FIX_PROGRESS_SCRIPT} ${ex} working\` when you start on an item.`,
+    `- \`node ${FIX_PROGRESS_SCRIPT} ${ex} fixed\` when you fixed it.`,
+    `- \`node ${FIX_PROGRESS_SCRIPT} ${ex} left "<why>"\` when you leave it on purpose.`,
+    '',
+    'Use the item\'s own ref. This is not the report: still write the report at the end of the turn.',
+    '',
+  ];
 }
 
 /**
@@ -932,6 +955,8 @@ function buildFixSeed(i: FixSeedBuildInput): Seed {
       content: fixReportCheckerSource({ reportFile: posix.join(root, FIX_REPORT_FILE), refsFile, repoPath: f.pr.repoPath }),
       mode: 0o755,
     },
+    // LIVE ITEM PROGRESS (fix-progress.ts): only with numbered items.
+    ...(f.shownRefs.length > 0 ? [{ path: FIX_PROGRESS_SCRIPT, content: fixProgressScriptSource({ refsFile, nonce: f.nonce }), mode: 0o755 }] : []),
   ];
   return { files, claudeMd, agentsMd, ticketMd, fixMd, systemPrompts: { claude: fixSystemPrompt(i, 'claude'), codex: fixSystemPrompt(i, 'codex') } };
 }

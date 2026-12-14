@@ -79,6 +79,8 @@ export interface SessionWords {
   resumeNote: string;
   /** The gate kinds: a chat turn, and a build turn. */
   gate: { chat: AiRunKind; build: AiRunKind };
+  /** The closed composer's first words. Absent ⇒ "The sandbox is closed."; null ⇒ none (the caller says it once elsewhere). */
+  closedLine?: string | null;
 }
 
 /** A repository row's right-hand word and an optional line under it. */
@@ -104,6 +106,10 @@ export interface SharedSessionViewProps {
   repoStatus: (r: SandboxSessionRepo) => SessionRepoStatus;
   /** More buttons on the composer's row (Discard), live or closed. */
   composerExtra?: ReactNode;
+  /** Draw the conversation (default true). AI Fix hides it behind "Show terminal". */
+  terminal?: boolean;
+  /** Draw the rail beside the conversation (default true). AI Fix draws `SessionRail` behind its run-details control. */
+  rail?: boolean;
 }
 
 type Ctx = Pick<SharedSessionViewProps, 'actions' | 'words' | 'provider' | 'testPrefix' | 'actionAttr'>;
@@ -112,22 +118,50 @@ const act = (attr: Ctx['actionAttr'], name: string): Record<string, string> => (
 
 export function SharedSessionView(props: SharedSessionViewProps): JSX.Element {
   const { session, partials, testPrefix } = props;
+  const terminal = props.terminal !== false;
+  const rail = props.rail !== false;
   if (session.phase === 'booting') return <SessionBoot session={session} testPrefix={testPrefix} />;
   return (
-    <div data-testid={testPrefix} data-phase={session.phase} data-live={session.live} className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+    <div
+      data-testid={testPrefix}
+      data-phase={session.phase}
+      data-live={session.live}
+      className={cx(rail ? 'mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]' : terminal ? 'mt-3' : undefined)}
+    >
       <div className="min-w-0">
-        <Conversation session={session} partials={partials} c={props} />
+        {terminal && <Conversation session={session} partials={partials} c={props} />}
         <Composer session={session} c={props} extra={props.composerExtra} />
       </div>
-      <aside aria-label="Session" className="min-w-0 space-y-3">
-        {props.railTop}
-        <ReposPanel session={session} testPrefix={testPrefix} repoStatus={props.repoStatus} />
-        <ServicesPanel session={session} testPrefix={testPrefix} />
-        <NetworkPanel session={session} c={props} />
-        <SpendPanel session={session} c={props} />
-      </aside>
+      {rail && (
+        <aside aria-label="Session" className="min-w-0 space-y-3">
+          <SessionRail {...props} />
+        </aside>
+      )}
     </div>
   );
+}
+
+/** The rail's panels: the caller's own first, then Repositories, Services, Network (Allow), Spend. */
+export function SessionRail(
+  props: Pick<SharedSessionViewProps, 'session' | 'actions' | 'words' | 'provider' | 'testPrefix' | 'actionAttr' | 'repoStatus' | 'railTop'>,
+): JSX.Element {
+  const { session, testPrefix } = props;
+  return (
+    <>
+      {props.railTop}
+      <ReposPanel session={session} testPrefix={testPrefix} repoStatus={props.repoStatus} />
+      <ServicesPanel session={session} testPrefix={testPrefix} />
+      <NetworkPanel session={session} c={props} />
+      <SpendPanel session={session} c={props} />
+    </>
+  );
+}
+
+/** The conversation alone (the terminal), read-only: AI Fix's "Open the log" on a session that is not shown. */
+export function SessionLog(
+  props: Pick<SharedSessionViewProps, 'session' | 'partials' | 'actions' | 'words' | 'provider' | 'testPrefix' | 'actionAttr'>,
+): JSX.Element {
+  return <Conversation session={props.session} partials={props.partials} c={props} />;
 }
 
 // ── the boot ────────────────────────────────────────────────────────────────────────────────────
@@ -472,7 +506,7 @@ function Composer({ session, c, extra }: { session: StoryBuildSession; c: Ctx; e
   if (!session.live) {
     return (
       <div data-testid={`${c.testPrefix}-closed`} className="mt-3 flex flex-wrap items-center gap-2 text-meta text-ui-mute">
-        <span>The sandbox is closed.</span>
+        {c.words.closedLine !== null && <span>{c.words.closedLine ?? 'The sandbox is closed.'}</span>}
         {session.resumable && (
           <AiRunGate kind={c.words.gate.build} followUp provider={provider}>
             <Button size="sm" data-ai-run {...a('resume')} disabled={busy} onClick={() => resume.run()}>

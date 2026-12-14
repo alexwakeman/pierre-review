@@ -21,7 +21,7 @@ function ReviewPicture(): JSX.Element {
   return (
     <Illustration
       label="The AI Review tab of pull request 612, Partial refunds. The verdict is Request changes. A review by Claude + Codex found one blocker, one warning and one nit."
-      caption="The AI Review tab after a review: the verdict, then the findings."
+      caption="The AI Review tab after a review: the verdict, then everything to deal with, in groups."
       title="#612 Partial refunds"
       meta="acme/payments"
     >
@@ -36,18 +36,18 @@ function ReviewPicture(): JSX.Element {
         ]}
       />
       <p>
-        <Chip tone="red">Request changes</Chip> <Chip>Claude + Codex</Chip>
+        <Chip tone="red">Request changes</Chip> <b>1 blocker, 1 to fix, 1 for you to decide</b>{' '}
+        <Btn>Re-review only</Btn> <Btn>Post…</Btn> <Btn tone="go">Fix from this review</Btn>
       </p>
       <FindingRow chip="Blocker" tone="red">
         RefundPolicy.allows() never reads paid_at, so refunds older than 30 days still go through.
       </FindingRow>
-      <FindingRow chip="Warning" tone="amber">
+      <FindingRow chip="To fix" tone="amber">
         A retried refund sends the customer a second email.
       </FindingRow>
-      <FindingRow chip="Nit">Unused import in refunds/policy.py.</FindingRow>
-      <p>
-        <Btn>Re-review only</Btn> <Btn tone="go">Post to GitHub</Btn>
-      </p>
+      <FindingRow chip="Your call" tone="blue">
+        Unused import in refunds/policy.py.
+      </FindingRow>
     </Illustration>
   );
 }
@@ -65,8 +65,10 @@ export default function Page(): JSX.Element {
       <H2 id="where-it-lives">Where it lives</H2>
       <p>
         Open any pull request and choose the <Ui>AI Review</Ui> tab. Everything about AI review for that pull request
-        is on this one tab: the run controls, the latest review, earlier reviews, the review threads, the{' '}
-        <Ui>CI check</Ui>, the <Ui>Story check</Ui>, the design diagram and the <Ui>Review chat</Ui>. The{' '}
+        is on this one tab: the run controls, the verdict, one list of everything to deal with (findings, review
+        threads, SonarCloud issues and failing checks), earlier reviews, the <Ui>CI check</Ui>, the design diagram
+        and the <Ui>Review chat</Ui>. The story check is on the pull request's{' '}
+        <DocLink to="pull-request/ticket">Ticket tab</DocLink>. The{' '}
         <DocLink to="open-pull-requests/ai-review-column">AI review column on Open pull requests</DocLink> and the{' '}
         <DocLink to="pending/ai-reviews">AI reviews tab on Pending</DocLink> show the same reviews across the
         workspace.

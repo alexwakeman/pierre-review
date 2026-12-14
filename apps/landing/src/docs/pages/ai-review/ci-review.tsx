@@ -37,8 +37,9 @@ export default function Page(): JSX.Element {
 
       <H2 id="where-to-find-it">Where to find it</H2>
       <p>
-        On the pull request's <Ui>AI Review</Ui> tab, in the <Ui>CI check</Ui> section. It shows a result only for the
-        pull request's latest commit; an earlier commit's diagnosis is hidden.
+        On the pull request's <Ui>AI Review</Ui> tab, in the <Ui>CI check</Ui> section under the list. Each failing
+        check is also a row in the list, under <Ui>To fix</Ui>; open it to read the diagnosis. It shows a result only
+        for the pull request's latest commit; an earlier commit's diagnosis is hidden.
       </p>
       <CiPicture />
 

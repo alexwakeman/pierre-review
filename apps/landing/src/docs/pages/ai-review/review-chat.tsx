@@ -9,8 +9,8 @@ export const meta: DocMeta = {
 function ChatPicture(): JSX.Element {
   return (
     <Illustration
-      label="The Review chat of pull request 612. One finding is pinned. The answer card for it has three parts: What it means, Why it matters, What would fix it."
-      caption="Review chat: a finding sent to chat, and the card that explains it."
+      label="The Review chat of pull request 612, under the open finding. The finding goes with the question. The answer card for it has three parts: What it means, Why it matters, What would fix it."
+      caption="Review chat: the open finding goes with the question, and the card explains it."
       title="Review chat"
       meta="#612 Partial refunds"
     >
@@ -40,8 +40,9 @@ export default function Page(): JSX.Element {
       <H2 id="ask-a-question">Ask a question</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>AI Review</Ui> tab. The <Ui>Review chat</Ui> section is under <Ui>Story check</Ui>{' '}
-          and open by default. <Ui>Hide</Ui> closes it; when it is closed, the button to open it reads, for example, <Ui>Ask Claude about this review</Ui>.
+          Open the pull request's <Ui>AI Review</Ui> tab and pick a row. The <Ui>Review chat</Ui> is under the open
+          item, and open by default. <Ui>Hide</Ui> closes it; when it is closed, the button to open it reads, for
+          example, <Ui>Ask Claude about this review</Ui>.
         </li>
         <li>Type your question.</li>
         <li>
@@ -50,7 +51,9 @@ export default function Page(): JSX.Element {
         </li>
       </Steps>
       <p>
-        There is one chat per review, and it covers every finding. A new review of the same pull request starts with an
+        With a thread, a SonarCloud issue or a CI failure open, the box reads, for example,{' '}
+        <Ui>Ask about this thread</Ui>; say in your question which part you mean. There is one chat per review, and it
+        covers every finding. A new review of the same pull request starts with an
         empty chat. One answer runs at a time.
       </p>
 
@@ -58,14 +61,14 @@ export default function Page(): JSX.Element {
       <ChatPicture />
       <Steps>
         <li>
-          On a finding, press <Ui>Send to chat</Ui>. It is pinned to the chat as a pill. You can pin up to ten,
-          including a story check's unmet items.
+          Pick the finding in the list. The chat under it now reads <Ui>Ask about this finding</Ui>, and the finding
+          goes with your question as a pill. Remove the pill to ask about the whole review instead.
         </li>
         <li>
-          Add a question if you want, or just press <Ui>Ask</Ui> to explain them.
+          Add a question if you want, or just press <Ui>Ask</Ui> to explain it.
         </li>
         <li>
-          Read one card per pinned item: <Ui>What it means</Ui>, <Ui>Why it matters</Ui>, where it is, and{' '}
+          Read the card: <Ui>What it means</Ui>, <Ui>Why it matters</Ui>, where it is, and{' '}
           <Ui>What would fix it</Ui>.
         </li>
       </Steps>

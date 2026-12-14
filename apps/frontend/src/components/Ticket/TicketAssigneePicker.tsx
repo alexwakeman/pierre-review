@@ -12,8 +12,8 @@ import { CaretIcon, CheckIcon } from '../Icons.js';
 // mount); picking one assigns the ticket AT ONCE (`POST /api/ticket-assignee`) — the header shows the
 // pick straight away and goes back if the tracker refuses. A refusal stays as one line beside it.
 //
-// Mounted by the story view's ONE stack header (OpenPrsCards `TicketPeopleAndStatus`, `single`), so the
-// story tab and This Sprint's story tray share it.
+// Mounted by the story view's header (Ticket/StoryHeader.tsx), so the story tab and This Sprint's story
+// tray share it.
 
 export function TicketAssigneePicker({
   ident,

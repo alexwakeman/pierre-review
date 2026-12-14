@@ -56,6 +56,8 @@ export function mapSubmittedReview(payload: SubmitReviewPayload, strippedDiff: s
       lens: f.lens ?? null,
       // Only a docs run's shape has it; carried raw, checked by the manager.
       ...(f.docRefs !== undefined ? { docRefs: f.docRefs } : {}),
+      // Raw; the manager keeps only refs the run was shown (claude-review/same-issue.ts).
+      ...(f.sameAs != null ? { sameAs: f.sameAs } : {}),
     };
   });
   return {

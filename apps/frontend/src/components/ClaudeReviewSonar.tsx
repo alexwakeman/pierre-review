@@ -59,21 +59,29 @@ export function SonarIssueRow({
   changedPaths,
   onOpenInChanges,
   selection = null,
+  variant = 'card',
 }: {
   issue: SonarIssue;
   changedPaths?: ReadonlySet<string>;
   onOpenInChanges?: OpenInChanges;
   // A leading control in the card's header (the AI Fix picker's tick box).
   selection?: ReactNode;
+  // 'pane': the AI Review tab's open item, whose header already says the kind, severity and message:
+  // no card border, no chip row, the message only when it runs past its first line, "How to fix" open.
+  variant?: 'card' | 'pane';
 }): JSX.Element {
-  const [open, setOpen] = useState(false);
+  const pane = variant === 'pane';
+  const [open, setOpen] = useState(pane);
   const fixId = useId();
   const href = safeExternalUrl(it.url);
   const loc = where(it);
   const type = it.type ? TYPE_LABEL[it.type] ?? it.type : null;
   const guidance = it.howToFix ?? it.whyIsThisAnIssue;
+  const Root = pane ? 'div' : 'li';
+  const messageRest = it.message.trim().split('\n').length > 1;
   return (
-    <li className="rounded-ui border border-ui-line px-3 py-2 text-body">
+    <Root className={pane ? 'text-body' : 'rounded-ui border border-ui-line px-3 py-2 text-body'}>
+      {!pane && (
       <div className="flex flex-wrap items-center gap-2">
         {selection}
         <span className={`${REVIEW_CHIP} ${SEVERITY_TONE[it.severity]}`}>{SONAR_SEVERITY_LABEL[it.severity]}</span>
@@ -92,7 +100,9 @@ export function SonarIssueRow({
           </a>
         )}
       </div>
-      <p className={`mt-1 ${REVIEW_ITEM_TITLE} ${REVIEW_PROSE}`}>{it.message}</p>
+      )}
+      {(!pane || messageRest) && <p className={`mt-1 ${pane ? '' : REVIEW_ITEM_TITLE} ${REVIEW_PROSE} whitespace-pre-wrap`}>{it.message}</p>}
+      {pane && <p className={`break-all text-meta ${MUTED}`}>Rule: {it.ruleName ?? it.rule}</p>}
       {loc != null &&
         (onOpenInChanges != null && it.path != null && changedPaths?.has(it.path) ? (
           <button
@@ -137,7 +147,15 @@ export function SonarIssueRow({
           )}
         </div>
       )}
-    </li>
+      {pane && href != null && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href={href} target="_blank" rel="noreferrer noopener" className={BTN}>
+            Open in SonarCloud
+            <ExternalLinkIcon size={11} className="ml-1" />
+          </a>
+        </div>
+      )}
+    </Root>
   );
 }
 
@@ -194,7 +212,11 @@ export function ClaudeReviewSonarSection({
   canPost,
   changedPaths,
   onOpenInChanges,
+  listIssues = true,
 }: {
+  // false: the AI Review tab lists each issue as a row of its queue; the section keeps the gate, the
+  // measures, Refresh, "Post SonarCloud findings" and the post line, and draws no cards.
+  listIssues?: boolean;
   prId: number;
   headSha: string | null;
   // The commit the review above is of; a line says so when it is not `headSha`.
@@ -299,7 +321,7 @@ export function ClaudeReviewSonarSection({
           {measuresText(snap) != null && <p className={REVIEW_META}>{measuresText(snap)}</p>}
           {gateItems.length + snap.issues.length === 0 ? (
             <p className={REVIEW_META}>No open issues on this commit.</p>
-          ) : (
+          ) : !listIssues ? null : (
             <ul className="space-y-2">
               {[...gateItems, ...snap.issues].map((it) => (
                 <SonarIssueRow key={it.key} issue={it} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} />

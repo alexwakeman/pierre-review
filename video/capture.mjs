@@ -76,56 +76,68 @@ await still('open', 720, async (p) => {
   };
 });
 
-// 2 · The AI review of PR #113, top to bottom.
+// 2 · The AI review of PR #113: the verdict band, then the queue beside the open item.
 await still(
   'review',
-  2800,
+  1200,
   async (p) => {
     const pane = await prTab(p, 113, /^AI Review/);
+    const queue = pane.getByTestId('review-queue').first();
+    await queue.waitFor({ timeout: 15_000 });
     return {
       tab: pane.getByRole('tab', { name: /^AI Review/ }).first(),
-      summary: pane.getByRole('heading', { name: 'Summary', exact: true }).first(),
-      verdict: pane.getByText('One blocker remains').first(),
-      threads: pane.getByRole('heading', { name: 'Review threads' }).first(),
-      thread: pane.getByText('Can we batch these inserts?').first(),
-      findings: pane.getByRole('heading', { name: /^Findings/ }).first(),
-      blocker: pane.getByText('New columns have no migration').first(),
+      band: pane.getByTestId('review-verdict-band').first(),
+      verdict: pane.getByText(/^\d+ blockers?, /).first(),
+      queue,
+      blocker: queue.getByRole('button', { name: /New columns have no migration/ }).first(),
+      same: queue.getByRole('button', { name: /One INSERT per comment/ }).first(),
+      item: pane.getByTestId('review-open-item').first(),
     };
   },
   { main: true },
 );
 
-// 3 · The ticket check: each acceptance criterion against the code.
+// 3 · The ticket check: the state line, then each acceptance criterion against the code.
 await still(
   'ticket',
-  1500,
+  1000,
   async (p) => {
     const pane = await prTab(p, 113, /^Ticket/);
+    const criteria = pane.getByTestId('story-criteria').first();
+    await criteria.waitFor({ timeout: 15_000 });
+    const row = (text) => criteria.locator('li[data-ledger-criterion]', { hasText: text }).first();
     return {
       tab: pane.getByRole('tab', { name: /^Ticket/ }).first(),
-      ac1: pane.getByText('A pull request, its review threads and its events').first(),
-      ac2: pane.getByText('A failure part-way through leaves').first(),
-      ac3: pane.getByText('The sync of a repository with 400 open pull requests').first(),
-      met: pane.getByText('2 of 3 met').first(),
+      state: pane.getByTestId('story-state-line').first(),
+      criteria,
+      ac1: row('A pull request, its review threads and its events'),
+      ac2: row('A failure part-way through leaves'),
+      ac3: row('The sync of a repository with 400 open pull requests'),
+      hand: pane.getByTestId('criterion-hand-line').first(),
     };
   },
   { main: true },
 );
 
-// 4 · AI Fix on PR #114: the sandbox session and what it fixed.
+// 4 · AI Fix on PR #114: the step bar, the headline, and the receipt (what it did, and the diff).
 await still(
   'fix',
-  1500,
+  1000,
   async (p) => {
     const pane = await prTab(p, 114, /^AI Fix/);
+    const ledger = pane.getByTestId('ai-fix-ledger').first();
+    await ledger.waitFor({ timeout: 15_000 });
     return {
       tab: pane.getByRole('tab', { name: /^AI Fix/ }).first(),
-      lint: pane.getByText('0 issue(s) found').first(),
-      valid: pane.getByText('Success! The configuration is valid.').first(),
-      what: pane.getByText('What to fix').first(),
-      edit: pane.getByText('Edit(terraform/eks/node-groups.tf)').first(),
-      done: pane.getByText(/Build turn 1: Done/).first(),
-      result: pane.getByText('The node group now scales between').first(),
+      steps: pane.getByRole('list', { name: 'Fix steps' }).first(),
+      headline: pane.getByTestId('ai-fix-headline').first(),
+      ledger,
+      fixed: ledger.locator('[data-ledger-group="fixed"]').first(),
+      left: ledger.locator('[data-ledger-group="left_on_purpose"]').first(),
+      changes: pane.getByTestId('ai-fix-changes').first(),
+      // The diff's own receipt line: which items this change fixes.
+      note: pane.getByTestId('ai-fix-changes').getByText(/^Fixes F\d/).first(),
+      push: pane.getByTestId('ai-fix-push-bar').first(),
     };
   },
   { main: true },

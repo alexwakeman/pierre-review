@@ -165,11 +165,13 @@ stored; the ladder is read at call time, so an env change takes effect on the ne
     (`post-review-skips-posted.test.ts`). There is NO per-finding "Ask Claude" — the review's one
     chat thread covers every finding. A finding from a deep-review specialist wears a small lens chip
     (`CLAUDE_FINDING_LENS_LABELS`).
-  - **The pane OPENS on "Reviews and actions"**: the Overview's Reviews and Actions rows (the SAME
-    components, `components/pr/ReviewsRow.tsx` + `PrActionsRow.tsx`) and, once a review has
-    succeeded, "Generate fix from this review" — LEFT-aligned and at the top, because at the foot of
-    the pane it sat under the fixed bottom-right toast column. A reader's own Approve / Request
-    changes there simply replaces Claude's earlier auto verdict on GitHub; nothing else is dismissed.
+  - **"Fix from this review"** (`FixFromReviewButton`, once a review has succeeded) sits in the
+    tab's VERDICT BAND (`components/ClaudeReviewBand.tsx`), right of the verdict beside Re-review and
+    Post…, so it is at the top, never under the fixed bottom-right toast column. **"Reviews and
+    actions"** — the Overview's Reviews and Actions rows (the SAME components,
+    `components/pr/ReviewsRow.tsx` + `PrActionsRow.tsx`) — sits at the foot of the tab. A reader's own
+    Approve / Request changes there simply replaces Claude's earlier auto verdict on GitHub; nothing
+    else is dismissed.
   - **A posted inline finding links to its thread**: `ClaudeFinding.threadId` is computed on read
     (`github_comment_id = review_comments.database_id`, scoped to the review's PR; null until the
     comment syncs), and the jump opens and flashes that thread's pill in Changes. Others keep the
@@ -185,17 +187,20 @@ stored; the ladder is read at call time, so an env change takes effect on the ne
     Adding a ticket by link or key). The criteria field is the workspace's choice (Settings →
     tracker). A stored `manual:` run is dormant: never listed, chipped or re-checked.
   - **In `ClaudesReview`** (latest AND historic runs): the templated `followUpSentence` sits above
-    Claude's summary. There is NO "Previous review" section (removed 2026-11-10): ONE **Findings**
-    section holds every finding — **"Open"** (the run's own and every still-open earlier one, by
-    severity), then a collapsed **"Resolved or addressed (n)"**. What this run said about an EARLIER
-    finding rides on that finding's own row (`EarlierFindingNote`, matched by its id, its re-raise's id
+    Claude's summary. There is NO "Previous review" section (removed 2026-11-10): every finding is ONE
+    QUEUE ROW (`components/ClaudeReviewQueue.tsx`; the groups are `lib/reviewQueue.ts`, the tab's own
+    mapping `lib/reviewTabQueue.ts`) in one of four groups — **Blocker**, **To fix** and **Your call**
+    (the run's own and every still-open earlier one, by severity), then **Done** (found addressed or
+    resolved; the group starts closed), whose open item says why it closed. Picking a row opens its
+    card in the open item beside the list. What this run said about an EARLIER finding rides on that
+    finding's own card (`EarlierFindingNote`, matched by its id, its re-raise's id
     or anyone who raised it too — `earlierNoteFor`): a status chip unless the row already says it
     (`earlierNoteChip`; Not checked is GREY, never amber), the ONE-LINE HOW (`followUpOneLine`: the
     item's `how`, else the explanation's first sentence, else the not-checked reason), the reply it
     judged with Post reply / Resolve, and "Post still open". An item no row shows (an older server, a
     finding the team fold leaves out) gets a `FollowUpRow` of its own in the same group (`oneLine`,
     `unplacedEarlier`); a finding settled earlier by an accepted reply shows who replied. The
-    previous review's findings this run did not check say so under Open (`followUpLeftOutSentence`).
+    previous review's findings this run did not check say so in one line above the queue (`followUpLeftOutSentence`).
     A `FollowUpRow` anchor prefers the re-raising finding's (current) path and line, else the earlier
     path with its line DROPPED once the code moved since THAT comment was raised (`itemHeadMoved`). Then
     the **User stories** section
@@ -1928,7 +1933,7 @@ Every run that reads code (diff-only or deep) also judges **every review thread 
 RESOLVED ones too (2026-10-18) — that is not rooted on one of Ensemble's own posted findings** — comments from people and from other
 review bots (CodeRabbit, Copilot, …). Ensemble's own posted findings stay in the follow-up above. After
 a run the reader has the PR against the user stories, Claude's findings, the follow-up AND every
-other open comment, so "Generate fix from this review" can produce one fix for all of it.
+other open comment, so "Fix from this review" can produce one fix for all of it.
 
 - **Loader (CORE, DB-only):** `db/review-threads-for-review.ts` `loadReviewThreadsForReview`,
   reached as `ctx.queries.loadReviewThreads` (absent ⇒ no thread block). Resolved threads are
@@ -1982,7 +1987,7 @@ other open comment, so "Generate fix from this review" can produce one fix for a
 - **The old plugin's Haiku per-thread annotations are REMOVED (2026-10-18)** (validity / addressed / simplify,
   the "Check review" button). This review's thread judgements are the ONE AI judgement of a thread;
   the BotTriageCard's "real issues" count reads them too.
-- **AI Fix.** "Generate fix from this review" sends ONLY the review id
+- **AI Fix.** "Fix from this review" (the AI Review tab's verdict band) sends ONLY the review id
   (`GenerateFixBody.sourceReviewId`); the server builds the seed from the stored run, and the
   threads `isThreadToFix` keeps are its `T` items (see § AI Fix). One fix covers the findings and
   the other reviewers' comments.
@@ -2009,8 +2014,8 @@ the same point twice (PR 591: two of Robin's Ensemble warnings in both lists).
   `thread_assessments` keep them.
 - **Where the judgement shows instead**: the teammate finding's state in Findings
   (`foldAllTeamFindings` `stateOf`, fed `teamThreadJudgements(current)` — EVERY judgement, Ensemble
-  threads included): `not_addressed` / `partly_addressed` keep it **Open**; `addressed` moves it to
-  **"Resolved or addressed"** with "Your review found it addressed · <day>". ⚠ Each judgement is
+  threads included): `not_addressed` / `partly_addressed` keep it open (its severity's queue group);
+  `addressed` moves it to the **Done** group, its open item saying "Your review found it addressed · <day>". ⚠ Each judgement is
   dated by the run that MADE it (`CurrentThreadAssessments.judgedAtByThread`: a later Check threads
   run's completion, else the review's finish) and names the review it stands on — so a Check
   threads run newer than the reader's review settles a teammate finding posted after that review
@@ -2166,6 +2171,45 @@ thing still needed; reply accepted → the accepted reason (reply disputed → w
   (manual-reply.ts `postStillOpenByHand`): ONE "Still open: \<how\>" reply with no footer, claimed in
   `claude_still_open_posts` (`reply:<thread>:<head>`, shared with the automatic still-open post) BEFORE
   the write, never retried, never a reopen. A second press is a 409.
+
+## Same issue (2026-12-13)
+
+One defect can reach the reader as several items: a finding and a teammate's raise of it, an earlier
+finding still open, two bots' threads making one point. Items are LINKED as "the same issue" only when:
+
+- **(a) the code already holds their identity** — shared `same-issue.ts` `reviewSameIssueEdges` /
+  `pointSameIssueEdges`: a finding and the thread it was posted as (`threadId`), a finding and the earlier
+  finding it raises again (`priorFindingId`), an earlier finding and the thread its comment started, the
+  finding that owns that thread and this run's re-raise (`followUp.items[].threadId` / `threadFindingId` /
+  `reraisedFindingId`), and every finding a team point merged (`alsoRaisedBy`, its `threadId`). The CI
+  review and the ticket review store NO finding or thread they name, so a CI failure or a ticket gap is
+  never linked (an honest gap, not a guess);
+- **(b) the reviewer said so in a stored run** — `submit_review`'s `findings[].sameAs` (R and P refs) and
+  every thread report's `sameAs` (R refs; `buildThreadReportItem`, so Check threads has it too). Optional,
+  nullable, no `.max()` (a stray entry never rejects the call); ONE zod shape, so Codex's strict schema
+  derives it. Asked in the system prompt's Findings bullets (`'sameAs'`, the ONE deliberate
+  `prompt-golden.json` change: `systemWorktreeLookups` / `systemDiffOnlyLookups`) and in the "Review
+  threads" section (not in the golden). The line names no Claude-only word, so `codex-wording.ts` needs no swap.
+
+**The server checks every ref** (`claude-review/same-issue.ts`): only a ref THIS run sent survives —
+`R<n>` → `thread:<review_threads.id>` (the thread plan's sent threads), `P<n>` → `finding:<earlier id>` (the
+follow-up items shown) — resolved to a stable KEY; unknown, malformed, over-long, repeated and self refs are
+dropped and the list is capped at `SAME_ISSUE_MAX` (8). Stored as keys: a finding's in
+`claude_review_findings.same_issue` (JSON, migration 0224; NULL = none named), a thread judgement's in its
+`thread_assessments` JSON (`sameIssue`; a carried or kept judgement keeps its own). The wire carries the key
+only when there is one (`ClaudeFinding.sameIssue`, `ClaudeThreadAssessment.sameIssue`): **a run stored
+before this shows no link it did not already hold by identity** — never a false "none".
+
+**ONE closure** — shared `sameIssueSets` (union-find; a key no listed item carries still joins the items on
+both sides). The SPA's queue folds sets from it (docs/FRONTEND.md § The AI Review tab → Same issue); the
+fix's picker preview carries the server's sets (`AiFixPickerPreview.sameIssueSets`, review-seed.ts
+`seedSameIssueSets`); and the fix seed tells the agent (§ AI Fix → Same issue). Nothing compares text.
+
+**The picker and the seed read the SOURCE review's links plus the team points'** (ai-fix/manager.ts
+`loadTeamPointEdges`: `loadTeamReviewView` → `allFindings` → `pointSameIssueEdges`, DB only, fails soft to no
+extra link), so a point the reader and a teammate both raised folds there as it does in the tab. ⚠ ONE
+difference stays: the tab reads the CURRENT thread judgements (a later Check threads run's `sameIssue`), the
+picker and the seed the source review's own — the same judgements their thread items are built from.
 
 ## CI review (why checks failed — its own process)
 
@@ -2364,10 +2408,10 @@ table, the routes' paths, the queue and the `SEQUENCE_DIAGRAM_*` env names keep 
 - ⚠ **A ONE-PR TICKET SHOWS THAT PR'S OWN DESIGN** (2026-11-15). A story design still needs 2+ members
   (`too_few_prs`, unchanged; the fingerprint and the caps are untouched), so no second model run: the
   story read (`GET /api/sequence-diagrams/story`, `storySlot`) adds `soloPr` — the one live member —
-  while `memberCount` is 1, and the story view's design slot (`StoryDesignSection` → `SoloDesignSection`)
-  reads THAT PR's slot (`GET /api/prs/:id/sequence-diagrams`: its newest succeeded 'pr' row, "Drawn for
+  while `memberCount` is 1, and the story view's design (`useStoryDesign`'s `solo`, drawn by the side
+  column's Design tab, `Ticket/StorySidePanel.tsx`) reads THAT PR's slot (`GET /api/prs/:id/sequence-diagrams`: its newest succeeded 'pr' row, "Drawn for
   an earlier commit" when its head moved), headed "Pull request design" with the PR's ref, and the
-  Story heading's Draw / Redraw design queues THAT PR's redraw (`POST /api/prs/:id/sequence-diagrams/redraw`).
+  Design tab's Draw / Redraw design queues THAT PR's redraw (`POST /api/prs/:id/sequence-diagrams/redraw`).
   A story design stored back when the ticket had two PRs is not shown while it has one. A second PR
   joining switches the slot back to the story's.
 - **The trigger** (`trigger.ts` `maybeDrawDiagramsAfterReview`): `claude-review/manager.ts` calls it
@@ -2776,8 +2820,9 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
     named in the prompt, never silently dropped.
   - Diffs and the pre-pass reuse `fetchPrDiff` (with its `localPrDiff` fallback), the noise strip and
     `capDiff`; the 120k shared diff budget now covers at most 4 (+2) members.
-- **THE CRITERIA MAP** (2026-11-15; the story view's "How the code meets each criterion", docs/FRONTEND.md
-  § The story view → The criteria map). NO model call and NO route: shared `criteria-map.ts` `criteriaMap`
+- **THE CRITERIA MAP** (2026-11-15; no longer a section of its own since 2026-12: each criterion row of
+  the story view's Acceptance criteria ledger, `Ticket/StoryLedger.tsx`, opens to show it; docs/FRONTEND.md
+  § The story view). NO model call and NO route: shared `criteria-map.ts` `criteriaMap`
   folds the latest succeeded run's criteria (ref, text, the STORY CHECK's status, `criterionDone`) with
   each member's `card` as the wire already carries it — only the card at the PR's CURRENT synced head
   (`readCardsAt`), so a PR pushed since is `hasCard: false` and links to no criterion, never an old card shown as
@@ -2924,8 +2969,8 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   This Sprint's Refresh skips it (§ Started by a sprint refresh). A hold is said before a time that would not be kept (`ai_not_ready`,
   `over_budget`, `daily_limit` come before `settling`).
 - **The wait is said, in one line, in both places** — the PR pane's AI Review tab (`TicketCoverage.tsx`)
-  and the Ticket / story view (`OpenPrsCards.tsx` `StoryCurrencyLine`), through ONE component,
-  `TicketAutoCheckLine` (formatter `lib/ticketReview.ts` `ticketAutoCheckWords`): "Story check starts
+  and the Ticket / story view's state line (`Ticket/StoryStateLine.tsx`, a shorter form), through ONE
+  formatter, `lib/ticketReview.ts` `ticketAutoCheckWords` (the pane's component is `TicketAutoCheckLine`): "Story check starts
   in 1m 40s — waiting 2 quiet minutes after the last push to backend#615", "No automatic story check — auto review
   is off in this workspace" (the detail is the title). Nothing while up to date or running. The
   countdown ticks locally (never a fetch). Re-check (a click) is never held by any of it.
@@ -4361,10 +4406,11 @@ GitHub** (summary + finding comments) joins the reader's AI Review tab as part o
     2105faf"); an earlier withdrawn verdict is not shown there. It replaces the single verdict: the summary shows none while it is on
     screen.
   - **Findings by their state now, across every review** (`teamFindingRows` over
-    `teamView.allFindings`): "Open" and a collapsed "Resolved or addressed (n)" whose rows say why
+    `teamView.allFindings`): an open point is a queue row in its severity's group (Blocker, To fix,
+    Your call); a closed one is in **Done** (closed by default), its open item saying why
     (`closedReason`: "Resolved on GitHub", "Robin’s review found it addressed · 4 Nov"). ⚠ "Resolved
     on GitHub" counts only when the resolved thread is the point's NEWEST raise: a later re-raise
-    (the latest run's, unposted) keeps the point Open with its actions ("Post reminder"). EVERY row names
+    (the latest run's, unposted) keeps the point open with its actions ("Post reminder"). EVERY row names
     who raised it (`raisedByLabel`): "You", "Robin", "You and Robin", plus the model only when the
     raising review was a Claude + Codex pair ("You · Codex", "You · Claude + Codex"). EVERY ROW IS THE
     READER'S OWN FINDING CARD (docs/FRONTEND.md § Team layout). Only the reader's own findings of the
@@ -4991,6 +5037,11 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   order and `cutByBudget` names what the default selection loses; the SPA re-folds the same rule
   for the reader's ticks ("Won't fit"). An unknown key selects nothing; an empty list ⇒ `409
   NothingToFix` ("Nothing is ticked.").
+  **SAME ISSUE** (§ Same issue): the preview's `sameIssueSets` — every set of two or more of its keys the
+  source review links as one defect (`seedSameIssueSets`: shared `reviewSameIssueEdges` + the team points'
+  `pointSameIssueEdges` + `sameIssueSets` over the items' keys; [] for the CI-only preview). The picker draws a set as ONE row in its lead's
+  section and its tick box ticks every member; `include` still names EVERY member's key, so each item keeps
+  its own ref and its own line in the report, and the ticked count stays a count of items.
 - **THE REVIEW SEED IS THE WHOLE REVIEW EXCEPT PRAISE AND QUESTIONS, BUILT SERVER-SIDE** from the STORED run
   (`review-seed.ts`; the body carries only `sourceReviewId`, so the auto agent can use it with no
   browser). Items and their refs, numbered in the review's own order so one stored review always
@@ -5018,6 +5069,11 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   blockers first, nits last; the first item always); the rest are NAMED in the prompt as left out
   and stored `included: false` — never silently dropped. A review with nothing to fix is refused
   (`409 NothingToFix`) before GitHub is asked anything.
+  **Same issue** (§ Same issue): after the item blocks, ONE outside-the-fence block names the SHOWN items
+  the stored review links as one defect — "Same issue: the review says these items describe one defect.
+  Fix each defect once, and still cite every ref in your report." then one "- F1, T2 and C1" line per set
+  (`sameIssueSeedText`; refs only, our own words; a set with fewer than two shown members says nothing). The
+  report contract is unchanged: every shown ref is still cited in `changes` or `unaddressed`.
 - **THE PER-CHANGE REPORT** (`sandbox/workspace/fix-report.ts`). The agent writes ONE JSON FILE,
   `<root>/.limn/fix-report.json`, in the `submit_fix` shape (`coding/schema.ts`): `summary`,
   `commitMessage`, `changes: [{path, summary, refs}]` (one per changed file, 1–3 sentences) and
@@ -5029,11 +5085,21 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   diff is authoritative), entries for one file merge, text is clipped, and `notReported` lists the
   shown refs it never mentioned. Stored on `ai_fixes.change_report`, the items on
   `ai_fixes.review_items`, both on the wire (`AiFix.changeReport` / `.reviewItems`). The SPA
-  (`components/AiFix/FixReport.tsx`) prints, per changed file, the summary and ref chips labelled
-  with the section they came from (a Finding chip jumps to `claude-finding-<id>` in the Claude
-  Review tab), then Not addressed with reasons, No report, and Left out — above the diff. A missing or
+  (`components/AiFix/FixLedger.tsx`, folded by `lib/aiFixView.ts` `fixLedger`) puts every asked item in
+  ONE group — Fixed (a change cites it), Left on purpose (with the reason), Nothing reported, Left out
+  (over the budget) — beside the diff, with "1 of N fixed" as the headline; picking a fixed item shows
+  its files with the per-file summary (docs/FRONTEND.md § The AI Fix tab). A missing or
   malformed report never blocks a push: every shown ref reads "not reported" and the patch, taken from
   git by the host, stays what counts.
+- **LIVE ITEM PROGRESS** (2026-12-13; mechanics: [SANDBOX.md](SANDBOX.md) § AI Fix sessions → Live item
+  progress). While a build turn runs the agent says per item "working", "fixed" or "left" (with a reason) through
+  `node ~/.limn/fix-progress.cjs`, a marker line in that command's output, on Claude and Codex alike (FIX.md's "Say
+  how each item goes", seeded only with numbered items; goldens `seed-fix.md`, `seed-fix-merge.md`). No extra model
+  run, no new channel. The server keeps the latest state per item of the fix's FROZEN list
+  (`session_json.fixProgress`, `StoryBuildSession.fixProgress`, the `fix_progress` stream frame). It is the agent's
+  word, never a checked fact: a valid report clears it, and without one the tab shows it marked "Said during the
+  run" (docs/FRONTEND.md § The AI Fix tab). The fix loop, the merge item, Plan first (no updates in a chat turn),
+  auto fix and dependency fixes are unchanged.
 - **`startReviewFix(ctx, { accountId, prId, reviewId, model, trigger, include? })`** (`manager.ts`) is THE
   entry the auto-review agent calls (`trigger: 'auto'`, `include` = the workspace's sections); the
   manual route goes through the same `startFix` → `startRun` — the same one-fix-per-PR claim, the same

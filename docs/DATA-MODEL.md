@@ -1042,6 +1042,17 @@ values; ONE reader/writer `db/release-settings.ts`, validated by shared `validat
   whose switch-offs were applied once). Changes are listed against `applied_text`, never against the current
   settings. Composite FK to `workspaces` (cascade). Written only by `team-config/service.ts`. Erased and exported.
   Never a token: the file is read with the reader's `gh` login.
+- **`criterion_confirmations`** (migration `0223`; docs/FRONTEND.md § The story view → Confirmed by hand;
+  docs/API.md § Criterion confirmations) — "Confirmed by hand": the reader's own statement that they checked one
+  acceptance criterion. ONE row per `(account_id, workspace_id, ticket_ident, criterion_key)` (unique index
+  `criterion_confirmations_account_ws_ticket_key`): `criterion_key` is the criterion's FOLDED WORDS (shared
+  `criterionConfirmationKey`) — never the ref, which renumbers between checks; a reworded criterion no longer
+  matches (shows nothing), the same words coming back match again. `ref` + `criterion_text` are as confirmed
+  (display only), `login` the local account's GitHub login then (NULL if unknown), `ticket_review_id` the check
+  it was confirmed on (PROVENANCE ONLY, no FK: a pruned run leaves the statement), `confirmed_at`. Withdrawing
+  DELETES the row; confirming twice keeps the first. ⚠ **NEVER A CHECK RESULT**: no "met" count, verdict, gate,
+  auto-post, `all_met` or Slack/Reports figure reads it; nothing is written to the tracker or GitHub. Composite FK
+  to `workspaces` (cascade). ONE reader/writer `db/criterion-confirmations.ts`. Erased and exported.
 - **`workspaces.review_effort`** (migration `0222`) — the workspace's review effort (`AiEffort`; NULL = each
   reader's Settings → AI level; `REVIEW_EFFORT` still wins). ONE writer `setWorkspaceAutoReview`; ONE reader
   `db/workspace-effort.ts`. Never which agent runs.
@@ -1338,6 +1349,12 @@ ends (`savePairConsolidation`, one transaction with the marks below) — `Claude
 on every other row, on a running pair and on a pair from before the column (read as the code fold).
 `claude_review_findings.merged_into` = the kept finding's id on a merged-away duplicate (a soft
 reference within the pair, no FK, like `prior_finding_id`; only an UNPOSTED finding is ever marked).
+`claude_review_findings.same_issue` (migration `0224`): SAME ISSUE — JSON keys (`thread:<id>`,
+`finding:<earlier finding id>`) of the run's other items the reviewer named as the same defect, resolved
+and checked by the server against the refs the run was shown (`review/claude-review/same-issue.ts`;
+unknown refs dropped, ≤ 8). NULL = none named (every row before the column). A thread judgement keeps its
+own in the `thread_assessments` JSON (`sameIssue`). No accountId of its own: the row is reached through its
+run, as every finding column. docs/CLAUDE-REVIEW.md § Same issue.
 ⚠ Every read of a run's findings leaves a marked one out (`isMergedAway`): the run read, the history
 count, the Open PRs fold, My Turn's card; the follow-up follows up the kept one instead.
 

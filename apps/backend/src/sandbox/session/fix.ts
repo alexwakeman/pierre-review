@@ -61,6 +61,7 @@ import { fixSessionBranch, readSessionTicket, type FixSeedInput, type RepoBaseRe
 import { diffPaths, type DocsPick, type FixDocsSubject } from '../workspace/docs-choose.js';
 import { SANDBOX_DOCS_DIR } from '../workspace/docs.js';
 import { readFixReport, removeFixReport } from '../workspace/fix-report.js';
+import { applyFixProgress, emptyFixProgress, fixProgressForNewTurn, parseFixProgressLines } from '../workspace/fix-progress.js';
 import {
   afterFixLoopTurn,
   clearFixLoopPending,
@@ -73,7 +74,7 @@ import {
   startFixLoop,
   stopFixLoop,
 } from '../../coding/ai-fix/loop.js';
-import { AI_FIX_REPOS_MAX, type AiFixLoopStop } from '@pierre-review/shared';
+import { AI_FIX_PROGRESS_MAX_UPDATES, AI_FIX_REPOS_MAX, type AiFixLoopStop } from '@pierre-review/shared';
 import { defaultMirrorSeams } from '../workspace/mirror.js';
 import {
   extractMergeTurn,
@@ -110,6 +111,7 @@ import {
   scrub,
   sessionDeps,
   sessionSlotFree,
+  setFixProgress,
   NO_RUNTIME_LINE,
   SessionFail,
   subscribeLive,
@@ -769,6 +771,9 @@ function fixSubject(
   let pushedAt: Date | number | null = null;
   // The turn that just ended will be followed by the review loop (`afterBuildTurn` → `afterBuildTurnEnded`).
   let loopNext = false;
+  // LIVE ITEM PROGRESS (workspace/fix-progress.ts) is taken only while a build turn runs and before its report is
+  // read: set in `beforeBuildTurn`, cleared first thing in `afterBuildTurn`.
+  let progressOpen = false;
   // The merge (fix-merge.ts), once `bases` resolved it; written to `ai_fixes.merge_json` as it changes.
   let merge: FixMergeState | null = null;
   // THE SIBLINGS this boot reads (repoId → what `bases` chose), stored on the row after the mirror (`afterMirror`).
@@ -1017,11 +1022,29 @@ function fixSubject(
     busyReason: () => (isFixPushing(fixId) ? 'Wait for the push to finish.' : fixLoopBusyReason(fixId)),
     async beforeBuildTurn(l) {
       if (l.container && l.layoutRoot) await removeFixReport((l as Live).runtime, l.container, l.layoutRoot);
+      // The per-turn update count starts again; the states the agent gave stay (a follow-up, a Resume).
+      const st = stateOf(l);
+      st.fixProgress = fixProgressForNewTurn(st.fixProgress) ?? st.fixProgress;
+      progressOpen = true;
+    },
+    onToolOutput(l0, output) {
+      // ⚠ UNTRUSTED: the marker's ref must be in this fix's frozen list, the reason is clipped, the count capped,
+      // and nothing is taken outside a running build turn (applyFixProgress). No item list ⇒ nothing to say.
+      if (!progressOpen || facts.shownRefs.length === 0) return;
+      const raw = parseFixProgressLines(output, facts.nonce);
+      if (raw.length === 0) return;
+      const l = l0 as Live;
+      const got = applyFixProgress(stateOf(l).fixProgress, raw, { open: true, refs: facts.shownRefs, at: new Date(sessionDeps().now()).toISOString() });
+      setFixProgress(l, got.progress);
+      if (got.capReached) notice(l, `The agent sent ${AI_FIX_PROGRESS_MAX_UPDATES} item updates in this turn. Ensemble takes no more until the next turn.`);
     },
     async afterBuildTurn(l0) {
       const l = l0 as Live;
-      if (merge) await storeMergeTurn(l);
-      else await storeFixTurn(ctx, l, { fixId, accountId, facts, prRepoPath, siblings: bootSiblings });
+      progressOpen = false;
+      const reported = merge ? await storeMergeTurn(l) : await storeFixTurn(ctx, l, { fixId, accountId, facts, prRepoPath, siblings: bootSiblings });
+      // THE REPORT IS THE RECORD: a valid one replaces what the agent said during the run. Without one, what it said
+      // stays (the tab labels it as said during the run).
+      if (reported && (stateOf(l).fixProgress?.items.length ?? 0) > 0) setFixProgress(l, emptyFixProgress());
       // A LOOP FIX TURN: the loop goes on in `afterBuildTurnEnded` (the answers, the next review).
       if (l.loopTurn === true) return 'keep';
       // THE REVIEW LOOP comes next when the turn ended well with work to push: the session stays, the row keeps
@@ -1223,9 +1246,9 @@ function fixSubject(
   }
 
   /** After a build turn of a fix with the merge: the commits out, the host's check, the fix on top, the report. */
-  async function storeMergeTurn(l: Live): Promise<void> {
+  async function storeMergeTurn(l: Live): Promise<boolean> {
     const m = merge!;
-    if (!l.container || !prRepoPath || !l.layoutRoot) return;
+    if (!l.container || !prRepoPath || !l.layoutRoot) return false;
     let patch = '';
     let files: string[] = [];
     let gitMessage: string | null = null;
@@ -1281,7 +1304,7 @@ function fixSubject(
         ? `Ensemble checked the merge commit: ${m.baseRef} is merged${m.conflictedFiles.length > 0 ? ` and ${m.conflictedFiles.length === 1 ? 'the conflict is' : `the ${m.conflictedFiles.length} conflicts are`} resolved` : ''}.`
         : `Nothing will be pushed: ${m.reason}`,
     );
-    await storeFixTurn(ctx, l, { fixId, accountId, facts, prRepoPath, siblings: bootSiblings }, { patch, files, gitMessage, error, merge: m });
+    return storeFixTurn(ctx, l, { fixId, accountId, facts, prRepoPath, siblings: bootSiblings }, { patch, files, gitMessage, error, merge: m });
   }
 
   return subject;
@@ -1299,7 +1322,6 @@ function progressOf(l: Live, phase: SandboxSessionPhase): AiFixProgress {
   return { phase: phase === 'chatting' ? 'planning' : 'fixing', ...(recent.length > 0 ? { recentActivity: recent } : {}) };
 }
 
-/** After a build turn: the PR repository's patch + the report, normalised; every other edit left out. */
 /** What a boot read of the ticket's other PRs (`afterMirror`); the PRs whose repository failed to mirror apart. */
 interface BootSiblings {
   read: FixSiblingState[];
@@ -1318,14 +1340,16 @@ export function siblingStateToStore(boot: BootSiblings | null, stored: readonly 
   return out.length > 0 ? out : null;
 }
 
+/** After a build turn: the PR repository's patch + the report, normalised; every other edit left out. true ⇒ a
+ *  valid report was read. */
 async function storeFixTurn(
   ctx: AgentContext,
   l: Live,
   o: { fixId: number; accountId: number; facts: FixFacts; prRepoPath: string | null; siblings: BootSiblings | null },
   // A fix with the merge: the fix ON TOP of the merge, already read out (storeMergeTurn).
   pre?: { patch: string; files: string[]; gitMessage: string | null; error: string | null; merge: FixMergeState },
-): Promise<void> {
-  if (!l.container || !o.prRepoPath || !l.layoutRoot) return;
+): Promise<boolean> {
+  if (!l.container || !o.prRepoPath || !l.layoutRoot) return false;
   const state = l.state as FixState;
   let patch = pre?.patch ?? '';
   let files: string[] = pre?.files ?? [];
@@ -1404,6 +1428,8 @@ async function storeFixTurn(
     const onTop = pre ? ' on top of the merge' : '';
     notice(l, files.length > 0 ? `Changes stored${onTop}: ${o.facts.fullName} (${files.length} ${files.length === 1 ? 'file' : 'files'}).` : `The fix changed no files${onTop} in ${o.facts.fullName}.`);
   }
+  // A valid report was read (its shape right): the caller clears the live item progress.
+  return report != null;
 }
 
 // ---- actions (the routes call these; each reads the row, account-scoped, FIRST) ---------------------------

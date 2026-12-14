@@ -9,23 +9,23 @@ export const meta: DocMeta = {
 function EarlierFindings(): JSX.Element {
   return (
     <Illustration
-      label="The Findings section of a re-review of pull request 612. Under Open, the warning about a second email is Not addressed, with the one thing still needed. Under Resolved or addressed, the blocker on paid_at is Addressed, with a line saying how."
-      caption="Findings: each earlier finding on its own row, with its outcome and one line on how it was dealt with, or what is still needed."
-      title="Findings"
+      label="The list of a re-review of pull request 612. Under To fix, the warning about a second email is marked Still open, with the one thing still needed. Under Done, the blocker on paid_at is addressed, with a line saying how."
+      caption="Each earlier finding is a row in its group, with one line on how it was dealt with, or what is still needed."
+      title="AI Review"
       meta="#612 · 2 newer commits"
     >
       <p style={{ margin: '0 0 4px' }} className="muted">
-        Open
+        To fix
       </p>
-      <FindingRow chip="Not addressed" tone="red">
-        <b>Warning</b> A retried refund sends a second email. <br />
+      <FindingRow chip="Still open" tone="amber">
+        A retried refund sends a second email. <br />
         <b>The retry path still calls send_receipt() a second time.</b>
       </FindingRow>
       <p style={{ margin: '8px 0 4px' }} className="muted">
-        Resolved or addressed
+        Done
       </p>
       <FindingRow chip="Addressed" tone="green">
-        <b>Blocker</b> RefundPolicy.allows() never reads paid_at. <br />
+        RefundPolicy.allows() never reads paid_at. <br />
         <b>allows() now rejects orders paid more than 30 days ago.</b>
       </FindingRow>
     </Illustration>
@@ -41,9 +41,10 @@ export default function Page(): JSX.Element {
         is still open and why. Nothing is raised twice as if it were new.
       </p>
       <p>
-        The earlier findings are in the tab's one <Ui>Findings</Ui> list. Still-open ones are under <Ui>Open</Ui>,
-        with the new findings, because they count towards the verdict. The rest are under{' '}
-        <Ui>Resolved or addressed</Ui>. Each row says who raised it and, under it, what this review found.
+        The earlier findings are rows in the tab's one list. Still-open ones sit in their group (<Ui>Blocker</Ui>,{' '}
+        <Ui>To fix</Ui> or <Ui>Your call</Ui>) with the new findings, because they count towards the verdict, marked{' '}
+        <Ui>Still open</Ui> or <Ui>Partly done</Ui>. The rest are under <Ui>Done</Ui>. Each row says who raised it;
+        open it to read what this review found.
       </p>
 
       <H2 id="what-is-followed-up">What is followed up</H2>
@@ -54,7 +55,7 @@ export default function Page(): JSX.Element {
       </ul>
       <p>
         A finding you ignored, one already settled by an accepted reply, and a repeat of a comment already on GitHub
-        are left out. The Findings list says so in one line under <Ui>Open</Ui>, for example "Left out: 1 ignored, 4
+        are left out. A line under the list says so, for example "Left out: 1 ignored, 4
         repeated posted comments."
       </p>
       <p>
@@ -89,7 +90,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="the-one-line-how">The one-line how</H2>
       <p>
-        Every outcome carries one short line in bold on the finding's row. For an addressed finding it says how it was
+        Every outcome carries one short line in bold on the open finding. For an addressed finding it says how it was
         dealt with. For a finding that is not, or only partly, addressed, it names the one thing still needed. For an
         accepted reply, it says why the reply settles it. The same line appears on the thread's card elsewhere in
         Ensemble, and in the reply Ensemble posts when it resolves a thread for you.

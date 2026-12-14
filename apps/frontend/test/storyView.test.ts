@@ -1,26 +1,22 @@
 // THE STORY VIEW (docs/FRONTEND.md § The story view) — the ticket tab drawn Open PRs style.
 //
 // Pins:
-//   1. THE STORY SECTION'S FOLD (`storySummaryOf`): the ticket review leads when one exists; else the
+//   1. THE SUMMARY FOLD (`storySummaryOf`): the ticket review leads when one exists; else the
 //      CURRENT brief; else "reading" while the brief pass will still read it; else nothing.
 //   2. The ticket as written for a ticket with no PR (`storyFallbackTicket`), and the design offer.
 //   3. The header ticket (`storyViewTicket`): the sprint row leads for a sprint ticket, the PR row
 //      otherwise, gaps filled from the other, then the tab's own meta.
-//   4. THE ONE STACK (`storyStack`): every PR handed in is a row, the stack exists with none, `alsoIn`
-//      is each row's OTHER tickets, header gaps filled from the PRs' links.
-//   5. The tab's words: "KEY · Ticket", "KEY: ticket and pull requests", "Close ticket tab".
-//   6. NOTHING imports what was removed: the sprint drawer, "Check against code", the old Story check
-//      panel and the PR-sections fold.
+//   4. The tab's words: "KEY · Ticket", "KEY: ticket and pull requests", "Close ticket tab".
+//   5. NOTHING imports what was removed: the sprint drawer, "Check against code", the old Story check
+//      panel, the PR-sections fold, and the old story path through the Open PRs stack (2026-12).
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/storyView.test.ts
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { SprintBrief, TicketPrsTicket, TicketStoryResponse, TicketStoryTicket, TimelinePr } from '@pierre-review/shared';
+import type { SprintBrief, TicketPrsTicket, TicketStoryResponse, TicketStoryTicket } from '@pierre-review/shared';
 import { storyDesignOffered, storyFallbackTicket, storySummaryOf, storyViewTicket } from '../src/lib/ticketStory.js';
-import { storyStack, storyStackId } from '../src/lib/openPrsStacks.js';
 import { storyTabLabels } from '../src/lib/ticketTab.js';
-import type { CardTicket } from '../src/lib/cardTickets.js';
 
 const IDENT = 'jira:https://acme.atlassian.net#FIN-7';
 const BRIEF: SprintBrief = {
@@ -141,33 +137,6 @@ describe('the header ticket', () => {
   });
 });
 
-describe('the story view’s one stack', () => {
-  const pr = (id: number, updatedAt: string): TimelinePr => ({ id, updatedAt }) as TimelinePr;
-  const ticket: CardTicket & { ident: string } = { ident: IDENT, key: 'fin-7', title: 'Saved basket', url: null };
-
-  it('exists with no PR at all', () => {
-    const s = storyStack({ ticket, merged: [] }, [], () => []);
-    expect(s.stacks).toHaveLength(1);
-    expect(s.stacks[0]).toMatchObject({ id: storyStackId(IDENT), rows: [], ticket: { key: 'FIN-7' } });
-  });
-
-  it('lists every PR handed in (once), with its OTHER tickets, and fills header gaps from the links', () => {
-    const links: Record<number, CardTicket[]> = {
-      1: [{ key: 'FIN-7', title: null, url: 'https://acme.atlassian.net/browse/FIN-7', status: 'In Review' }],
-      // Detection never named FIN-7 on this one: it is still a row (membership is the read's).
-      2: [{ key: 'FIN-9', title: 'Other', url: null }],
-    };
-    const s = storyStack({ ticket, merged: [] }, [pr(1, '2026-10-02'), pr(2, '2026-10-03'), pr(1, '2026-10-02')], (p) => links[p.id] ?? []);
-    const st = s.stacks[0]!;
-    expect(st.rows.map((r) => [r.pr.id, r.alsoIn.map((t) => t.key)])).toEqual([
-      [1, []],
-      [2, ['FIN-9']],
-    ]);
-    expect(st.ticket).toMatchObject({ key: 'FIN-7', title: 'Saved basket', url: 'https://acme.atlassian.net/browse/FIN-7', status: 'In Review' });
-    expect(st.latestActivity).toBe('2026-10-03');
-  });
-});
-
 describe('the story tab’s words', () => {
   it('names the story, not only its pull requests', () => {
     expect(storyTabLabels('FIN-7')).toEqual({ chip: 'FIN-7 · Ticket', title: 'FIN-7: ticket and pull requests', closeAria: 'Close ticket tab' });
@@ -195,6 +164,14 @@ describe('what was removed stays removed', () => {
     expect(hits).toEqual([]);
   });
 
+  it('the old story path through the Open PRs stack is gone (2026-12): StoryViewBody draws the story', () => {
+    const gone = /\/(TicketStorySection|CriteriaMap)\.js'|\bStorySectionNav\b|\bInRail\b|\bstoryStack\b/;
+    const hits = files.filter((f) => gone.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length + 1));
+    expect(hits).toEqual([]);
+    const cards = readFileSync(join(root, 'components/Activity/OpenPrsCards.tsx'), 'utf8');
+    expect(cards).not.toMatch(/\bstory\?: |StoryViewHeader|StoryRailCheck|StoryCurrencyLine/);
+  });
+
   it('the force graph is gone: no module imports it, its model, its strip or its CSS', () => {
     const gone = /\/(SprintGraph|sprintGraphModel|SprintPathsStrip|SprintStoryStrip|sprintReferences)\.js'|sprint-canvas/;
     const hits = files.filter((f) => gone.test(readFileSync(f, 'utf8'))).map((f) => f.slice(root.length + 1));
@@ -212,9 +189,13 @@ describe('what was removed stays removed', () => {
     expect(grid).toMatch(/<ArrowLayer\b/);
   });
 
-  it('the story view draws the Open PRs stack, never a copy', () => {
+  it('the story view is ONE body: header, state line, ledger and the Ticket / Design column', () => {
     const body = readFileSync(join(root, 'components/Ticket/StoryViewBody.tsx'), 'utf8');
-    expect(body).toMatch(/<OpenPrsCards[^>]*story=\{story\}/);
+    // The 2026-12 redesign: criteria first, one line per PR — no longer the Open PRs stack.
+    expect(body).not.toMatch(/<OpenPrsCards\b/);
+    for (const part of ['<StoryHeader', '<StoryStateLine', '<CriteriaLedger', '<AlsoAskedFor', '<StoryPrList', '<StorySidePanel']) {
+      expect(body).toContain(part);
+    }
     // TWO hosts — the story tab and This Sprint's tray — mount the ONE body, never a copy.
     const tab = readFileSync(join(root, 'components/Ticket/TicketTabView.tsx'), 'utf8');
     const tray = readFileSync(join(root, 'components/Sprint/SprintStoryTray.tsx'), 'utf8');
@@ -228,6 +209,23 @@ describe('what was removed stays removed', () => {
     const sprint = readFileSync(join(root, 'components/Activity/SprintView.tsx'), 'utf8');
     expect(sprint).toMatch(/useOpenStory\(\)/);
     expect(tray).toMatch(/useOpenStory\(\)/);
+  });
+
+  it('keeps what the audit restored: the actions anchor, one tree for both widths, the gate, "outside" on the row', () => {
+    const body = readFileSync(join(root, 'components/Ticket/StoryViewBody.tsx'), 'utf8');
+    // The e2e suites anchor the story's build entry on `story-actions`.
+    expect(body).toContain('data-testid="story-actions"');
+    // Crossing the two-column width must not remount the ledger, the side tab or the chat.
+    expect(body).not.toMatch(/\{two \? \(\s*<div/);
+    // The refs provider is always mounted (a new run loading must not remount the body).
+    expect(body).not.toMatch(/if \(known == null\) return/);
+    // Check / Re-check sits behind the ONE run gate.
+    const state = readFileSync(join(root, 'components/Ticket/StoryStateLine.tsx'), 'utf8');
+    expect(state).toMatch(/<AiRunGate kind="ticket_review"[^>]*>\s*<button/);
+    // A criterion met only by code outside the ticket says so on the row, not behind the opener.
+    const ledger = readFileSync(join(root, 'components/Ticket/StoryLedger.tsx'), 'utf8');
+    const line = ledger.slice(ledger.indexOf('const line = ('), ledger.indexOf('return (', ledger.indexOf('const line = (')));
+    expect(line).toContain('data-testid="criterion-outside"');
   });
 
   it('StoryPeek is gone: a card click opens the tray, never a popover copy of the story', () => {

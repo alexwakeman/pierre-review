@@ -167,6 +167,8 @@ export interface AccountExport {
   /** Local branch reviews (migration 0209): the runs `ensemble mcp` / `ensemble review` asked for, and their findings. */
   localReviews: Record<string, unknown>[];
   localReviewFindings: Record<string, unknown>[];
+  /** "Confirmed by hand" (migration 0223): the reader's own statements that they checked a criterion. */
+  criterionConfirmations: Record<string, unknown>[];
 }
 
 /** A stored story-build patch is exported up to this many characters. */
@@ -663,6 +665,12 @@ export async function exportAccountData(accountId: number): Promise<AccountExpor
     .where(eq(schema.localReviewFindings.accountId, accountId))
     .limit(EXPORT_ROW_CAP + 1)
     .execute();
+  const criterionConfirmationRows = await db
+    .select()
+    .from(schema.criterionConfirmations)
+    .where(eq(schema.criterionConfirmations.accountId, accountId))
+    .limit(EXPORT_ROW_CAP + 1)
+    .execute();
   const extraExternalRows = await db
     .select({ workspaceId: workspaceExternalRepos.workspaceId, repoId: workspaceExternalRepos.repoId })
     .from(workspaceExternalRepos)
@@ -745,5 +753,6 @@ export async function exportAccountData(accountId: number): Promise<AccountExpor
     storyChatTurns: capped('storyChatTurns', storyChatTurnRows),
     localReviews: capped('localReviews', localReviewRows),
     localReviewFindings: capped('localReviewFindings', localReviewFindingRows),
+    criterionConfirmations: capped('criterionConfirmations', criterionConfirmationRows),
   };
 }

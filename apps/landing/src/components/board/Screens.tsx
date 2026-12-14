@@ -63,15 +63,15 @@ const SCREENS: Screen[] = [
     id: 'ticket',
     tab: 'The ticket check',
     caption:
-      'Each of the ticket’s acceptance criteria, marked met, partly met, not met, or can’t tell from the code, with the reason.',
-    alt: `A pull request’s Ticket tab in ${SITE_NAME}: the Jira story PLAT-292 with two acceptance criteria marked met and a third marked “Can’t tell from the code”, with the reason.`,
+      'How many of the ticket’s acceptance criteria are met, then each one marked met, partly met, not met, or can’t tell, with the reason.',
+    alt: `A pull request’s Ticket tab in ${SITE_NAME}: the Jira story PLAT-292, 2 of 3 criteria met, with two acceptance criteria marked met and a third marked “Can’t tell”, with the reason and Ask how to test.`,
   },
   {
     id: 'review',
     tab: 'The review',
     caption:
-      'One pull request’s review: a summary, then every review thread judged as still to fix, addressed, or not holding up.',
-    alt: `A pull request’s AI Review tab in ${SITE_NAME}: a summary of what the last push fixed, then the review threads, counted as 6 still to fix, 6 addressed and 3 that don’t hold up.`,
+      'One pull request’s review: the verdict and what is left, then every finding and thread in one list, as blocker, to fix, your call or done.',
+    alt: `A pull request’s AI Review tab in ${SITE_NAME}: Request changes, with 1 blocker, 11 to fix and 6 for you to decide, the review’s summary, and the list of findings, reviewer threads and SonarCloud issues in groups.`,
   },
 ];
 

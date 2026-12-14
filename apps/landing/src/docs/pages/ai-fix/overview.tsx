@@ -1,5 +1,5 @@
 import type { DocMeta } from '../../types';
-import { Btn, Chip, Diff, DocLink, FindingRow, H2, H3, Illustration, Log, Note, Steps, Ui, Warning } from '../../kit';
+import { Btn, Chip, Diff, DocLink, FindingRow, H2, H3, Illustration, Note, Steps, Ui, Warning } from '../../kit';
 
 export const meta: DocMeta = {
   title: 'Fix a pull request with AI Fix',
@@ -9,14 +9,20 @@ export const meta: DocMeta = {
 function FixPicture(): JSX.Element {
   return (
     <Illustration
-      label="The AI Fix tab of pull request 612 after a fix. The agent read and edited refunds/policy.py and ran the refund tests, which passed. The report says the blocker on paid_at is fixed. Below is the diff and a Push button."
-      caption="A finished fix: what the agent did in the sandbox, its report per file, the diff, and Push."
+      label="The AI Fix tab of pull request 612 after a fix. The steps Choose, Plan (skipped), Fix and Check are done; Push is ready. The headline says 1 of 1 fixed. The blocker on paid_at is under Fixed, beside the diff of refunds/policy.py. The push bar at the foot has the commit message, Send to the PR's branch, and Push."
+      caption="A finished fix: the steps, what was fixed beside the diff, and the push bar."
       title="#612 Partial refunds"
       meta="AI Fix"
     >
-      <Log lines={['⏺ Read(refunds/policy.py)', '⏺ Edit(refunds/policy.py)', '⏺ Bash(pytest tests/refunds)', '  ⎿  42 passed']} />
-      <FindingRow chip="F1" tone="red">
-        refunds/policy.py: allows() now rejects orders paid more than 30 days ago.
+      <p>
+        <Chip tone="green">✓ Choose · 1 item</Chip> <Chip>Plan · skipped</Chip> <Chip tone="green">✓ Fix · 1 turn</Chip>{' '}
+        <Chip tone="green">✓ Check · 42 pass</Chip> <Chip tone="blue">Push · ready</Chip>
+      </p>
+      <p>
+        <b>1 of 1 fixed</b>
+      </p>
+      <FindingRow chip="Fixed" tone="green">
+        F1 RefundPolicy.allows() never reads paid_at
       </FindingRow>
       <Diff
         file="refunds/policy.py"
@@ -28,7 +34,8 @@ function FixPicture(): JSX.Element {
         ]}
       />
       <p>
-        <Chip>Push to the PR branch</Chip> <Btn tone="go">Push</Btn> <Btn>Discard</Btn>
+        <Chip>Commit message: fix(refunds): refuse refunds after 30 days</Chip> <Chip>Send to: The PR’s branch</Chip>{' '}
+        <Btn tone="go">Push</Btn>
       </p>
     </Illustration>
   );
@@ -64,11 +71,11 @@ export default function Page(): JSX.Element {
       <Steps>
         <li>
           Open the pull request and choose the <Ui>AI Fix</Ui> tab. You can also press{' '}
-          <Ui>Generate fix from this review</Ui> on the <Ui>AI Review</Ui> tab, or <Ui>Fix with AI</Ui> beside a CI
-          check.
+          <Ui>Fix from this review</Ui> on the <Ui>AI Review</Ui> tab, or <Ui>Fix with AI</Ui> beside a CI check.
         </li>
         <li>
-          Under <Ui>What to fix</Ui>, tick the items the agent should work on.
+          Under <Ui>Choose what to fix</Ui>, tick the items the agent should work on, or press a preset:{' '}
+          <Ui>All</Ui>, <Ui>Blocker and To fix</Ui> or <Ui>None</Ui>. Pick a row to read it on the right.
         </li>
         <li>
           The <Ui>Model</Ui> menu opens on <DocLink to="settings/ai#ai-fix">Settings → AI → AI Fix</DocLink>. Pick
@@ -79,51 +86,105 @@ export default function Page(): JSX.Element {
           <DocLink to="ai-fix/plan-first">Plan first</DocLink>.
         </li>
         <li>
-          Press <Ui>Start fix</Ui>. It starts at once.
+          Press <Ui>Start fix</Ui>, in the bar under the list. It starts at once.
         </li>
       </Steps>
 
-      <H2 id="watch-it-work">Watch it work</H2>
-      <FixPicture />
+      <H2 id="the-steps">The steps</H2>
       <p>
-        The tab first says <Ui>Setting up the sandbox.</Ui>, then <Ui>The agent is fixing and testing.</Ui> The
-        conversation shows each step: the files it reads and edits and the commands it runs. While it works you can:
+        A bar of five steps heads the tab: <Ui>Choose</Ui>, <Ui>Plan</Ui>, <Ui>Fix</Ui>, <Ui>Check</Ui> and{' '}
+        <Ui>Push</Ui>. Each says whether it is done, under way or waiting, with one short fact, for example{' '}
+        <Ui>16 items</Ui> or <Ui>1 turn</Ui>. <Ui>Plan</Ui> reads <Ui>skipped</Ui> when <Ui>Plan first</Ui> was off.
+        Beside the bar, one control holds the run's details: the model, the effort, what it used, and the{' '}
+        <Ui>Repositories</Ui>, <Ui>Services</Ui>, <Ui>Network</Ui> and <Ui>Spend</Ui> panels. <Ui>Resume</Ui>,{' '}
+        <Ui>Discard</Ui> and <Ui>New fix</Ui> sit there too, when they apply.
       </p>
+
+      <H2 id="watch-it-work">Watch it work</H2>
+      <p>
+        The tab first says <Ui>Setting up the sandbox.</Ui>, then <Ui>The agent is fixing and testing.</Ui> A headline
+        says what runs, for example <Ui>Fixing 16 items · turn 2</Ui>. Under it, <Ui>Now</Ui> lists the last few things
+        the agent did.
+      </p>
+      <p>
+        Below that, every item you asked for sits in one group, and moves as the agent says how it goes:{' '}
+        <Ui>Working on</Ui>, <Ui>Fixed</Ui>, <Ui>Left on purpose</Ui> (with the agent&rsquo;s reason) or{' '}
+        <Ui>Waiting</Ui> (nothing said yet). <Ui>Left out</Ui> holds items that did not fit. Once the agent has said
+        something, the headline counts it, for example <Ui>Fixing 16 items · 3 fixed, 1 left on purpose</Ui>. The
+        list updates by itself, and a reload or a second window shows the same.
+      </p>
+      <Illustration
+        label="A fix of three items while it runs: one under Working on, one under Fixed, one under Waiting. The headline says Fixing 3 items, 1 fixed."
+        caption="While it runs: each item where the agent says it is."
+      >
+        <p>
+          <b>Fixing 3 items · 1 fixed</b>
+        </p>
+        <FindingRow chip="Working on" tone="blue">
+          T1 Old orders can still be refunded
+        </FindingRow>
+        <FindingRow chip="Fixed" tone="green">
+          F1 RefundPolicy.allows() never reads paid_at
+        </FindingRow>
+        <FindingRow chip="Waiting">S1-AC3 No refunds after 30 days</FindingRow>
+      </Illustration>
+      <Note>
+        This is what the agent says while it works, not a checked result. Its report at the end is the record and
+        replaces it. The ⓘ beside the first group says so.
+      </Note>
+      <p>While it works you can:</p>
       <ul>
         <li>
           Press <Ui>Stop</Ui> to stop the current turn. The sandbox stays, with the work so far.
         </li>
         <li>
-          Ask for more in the message box. Each message is another build turn in the same session; the agent may edit
-          and test again, and rewrites its report for the whole change.
+          Press <Ui>Show terminal</Ui> for every step: the files it reads and edits and the commands it runs.
         </li>
         <li>
-          Open the <Ui>Network</Ui>, <Ui>Services</Ui> and <Ui>Spend</Ui> panels to see what the sandbox reached, which
-          services it started and what the session has used.
+          Ask for more in the message box. Each message is another build turn in the same session; the agent may edit
+          and test again, and rewrites its report for the whole change.
         </li>
       </ul>
 
       <H2 id="read-the-result">Read the result</H2>
+      <FixPicture />
       <p>
-        When it is done, the tab says <Ui>Fixed. Review the changes and push them, or ask for more.</Ui> Above the diff,
-        the agent's report lists, for each changed file, what it changed and which items it covers (each item is a chip,
-        such as a finding). Then:
+        When it is done, the headline says how many items were fixed, for example{' '}
+        <Ui>1 of 16 fixed · 1 left on purpose, 14 with nothing reported</Ui>. Under it, every item you asked for is in
+        one group:
       </p>
       <ul>
         <li>
-          <Ui>Not addressed</Ui>: items the agent left alone, each with its reason.
+          <Ui>Fixed</Ui>: a change the agent made covers it.
         </li>
         <li>
-          <Ui>Left out</Ui>: edits it made in other repositories of the workspace. Only the pull request's repository is
-          ever pushed.
+          <Ui>Left on purpose</Ui>: the agent left it alone, and says why.
         </li>
         <li>
-          <Ui>No report</Ui>, when the agent did not write one. The diff still counts.
+          <Ui>Nothing reported</Ui>: the agent said nothing about it. The diff may still touch it.
+        </li>
+        <li>
+          <Ui>Left out</Ui>: it did not fit in one fix, so the agent was not given it.
         </li>
       </ul>
+      <p>
+        When a fix ends with no report for an item (you pressed <Ui>Stop</Ui>, the run failed, or the report does not
+        name it), what the agent said during the run fills that item in: it shows under <Ui>Fixed</Ui> or{' '}
+        <Ui>Left on purpose</Ui> with <Ui>Said during the run</Ui> under it, and one line under the list, for
+        example <Ui>No report for 2 items: shown as said during the run.</Ui> The headline does not count these as
+        fixed: it names them apart, for example <Ui>1 of 16 fixed · 2 as said during the run</Ui>. An item the agent
+        was still working on, with no later word, reads <Ui>Nothing reported</Ui>. A stopped or failed fix keeps
+        this list, without the diff.
+      </p>
+      <p>
+        The diff is beside the list. Pick a fixed item to see only its files; an item with no change says so. Under
+        them, the test results and <Ui>The work</Ui>: a short entry per turn, with <Ui>Open the log</Ui> for the full
+        terminal. Edits the agent made in other repositories of the workspace are listed as left out: only the pull
+        request's repository is ever pushed. <Ui>Fix the 14 next</Ui> opens the list again with only the items that
+        have no outcome ticked.
+      </p>
       <Note>
-        The report is the agent's own account. <Ui>The diff below is what actually changed.</Ui> Read the diff before you
-        push.
+        The groups are the agent's own account. The diff is what actually changed. Read the diff before you push.
       </Note>
 
       <H2 id="push-or-discard">Push or discard</H2>
@@ -132,8 +193,11 @@ export default function Page(): JSX.Element {
         <DocLink to="ai-fix/push-and-auto-fix#review-rounds">Review rounds before the push</DocLink>.
       </p>
       <p>
-        <Ui>Push</Ui> sends the change, as one commit with the agent's commit message, to the pull request's branch, or
-        to a new branch with a new pull request. <Ui>Discard</Ui> removes the sandbox and pushes nothing. See{' '}
+        The push bar at the foot of the tab shows the commit message, and under <Ui>Send to</Ui> where it goes:{' '}
+        <Ui>The PR’s branch</Ui>, or <Ui>New branch + pull request</Ui> with a branch name filled in that you can
+        change. When the pull request's branch cannot take it, the bar says why, for example{' '}
+        <Ui>The PR head is a fork you cannot push to.</Ui> <Ui>Push</Ui> sends the change as one commit.{' '}
+        <Ui>Discard</Ui>, beside the steps, removes the sandbox and pushes nothing. See{' '}
         <DocLink to="ai-fix/push-and-auto-fix">Push the fix, and auto fix</DocLink>.
       </p>
       <Warning>

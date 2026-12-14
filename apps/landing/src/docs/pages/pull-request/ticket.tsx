@@ -3,7 +3,7 @@ import { DocLink, FindingRow, H2, Illustration, Note, Ui } from '../../kit';
 
 export const meta: DocMeta = {
   title: 'Ticket tab',
-  summary: 'The linked ticket\'s story inside the pull request: criteria, comments and the story check.',
+  summary: 'The linked ticket\'s story inside the pull request: the story check, the criteria, the pull requests, the ticket\'s text and its design.',
 };
 
 export default function Page(): JSX.Element {
@@ -19,41 +19,66 @@ export default function Page(): JSX.Element {
 
       <H2 id="what-you-see">What you see</H2>
       <ul>
-        <li>The ticket's title, status and assignee, with a link to it in the tracker.</li>
+        <li>
+          One row with the ticket's key, type, a link to it in the tracker, <Ui>Open ticket tab</Ui>, its status and
+          assignee; then its title.
+        </li>
+        <li>
+          The state of the story check: a mark per criterion, how many are met (for example{' '}
+          <Ui>2 of 4 criteria met</Ui>, then <Ui>· 1 confirmed by hand</Ui> when you confirmed one), the check's
+          summary, when it ran, and <Ui>Re-check</Ui>.
+        </li>
         <li>
           The acceptance criteria, each with what the story check found: <Ui>Met</Ui>, <Ui>Partly met</Ui>,{' '}
-          <Ui>Not met</Ui>, <Ui>Met outside code changes</Ui> or <Ui>Not checked</Ui>.
+          <Ui>Not met</Ui>, <Ui>Can&rsquo;t tell</Ui> or <Ui>Not checked</Ui>. Open a criterion to see how the code
+          meets it; one that is not met starts open, with the reason.
         </li>
-        <li>The ticket's comments, newest first, with the ones new since the last check marked.</li>
-        <li>Every pull request for the ticket, open and merged.</li>
+        <li>
+          <Ui>Also asked for</Ui>, <Ui>Not asked for</Ui>, the docs check, and every pull request for the ticket, open
+          and merged, one line each.
+        </li>
+        <li>
+          Beside them, the <Ui>Ticket</Ui> tab (the ticket's own text and its comments, with the ones new since the
+          last check marked) and the <Ui>Design</Ui> tab.
+        </li>
       </ul>
 
       <Illustration
-        label="The Ticket PAY-142 tab with four acceptance criteria: two met, one partly met, one not met."
+        label="The Ticket PAY-142 tab with four acceptance criteria: two met, one partly met, one not met, which is open with its reason."
         caption="The criteria of PAY-142, as the story check sees them."
       >
+        <p>
+          <b>2 of 4 criteria met</b>
+        </p>
         <FindingRow chip="Met" tone="green">
-          Partial refund keeps the order open
+          AC1 Partial refund keeps the order open
         </FindingRow>
         <FindingRow chip="Partly met" tone="amber">
-          Customer gets one email
+          AC2 Customer gets one email — the retry path still sends two
         </FindingRow>
         <FindingRow chip="Not met" tone="red">
-          No refunds after 30 days
+          AC3 No refunds after 30 days — Belongs in #612
         </FindingRow>
         <FindingRow chip="Met" tone="green">
-          Refund reaches the daily ledger
+          AC4 Refund reaches the daily ledger
         </FindingRow>
       </Illustration>
 
       <H2 id="what-you-can-do">What you can do</H2>
       <ul>
         <li>
-          Run or re-run the story check, where the AI features are on. See{' '}
+          Run or re-run the story check, where the AI features are on. On a criterion marked{' '}
+          <Ui>Can&rsquo;t tell</Ui>, <Ui>Ask how to test</Ui> puts that question to the story&rsquo;s chat. See{' '}
           <DocLink to="story-checks/overview">Story checks</DocLink>.
         </li>
         <li>
-          Open the full story view in its own tab with <Ui>Open ticket</Ui> in the pull request's <Ui>…</Ui> menu.
+          Once you have checked a <Ui>Can&rsquo;t tell</Ui> criterion yourself, press <Ui>Confirm by hand</Ui>. It gets
+          its own mark and its own count, and no count of met criteria includes it. See{' '}
+          <DocLink to="story-checks/acceptance-criteria#confirm-by-hand">Confirm a criterion by hand</DocLink>.
+        </li>
+        <li>
+          Open the full story view in its own tab with <Ui>Open ticket tab</Ui>, in the row under the tab's title, or{' '}
+          <Ui>Open story</Ui> in the pull request's <Ui>…</Ui> menu.
           See <DocLink to="this-sprint/story-view">The story view</DocLink>.
         </li>
       </ul>

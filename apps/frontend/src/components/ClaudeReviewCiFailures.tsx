@@ -56,7 +56,11 @@ export function CiFailureRow({
   onOpenInChanges,
   selection = null,
   by,
+  variant = 'card',
 }: {
+  // 'pane': the AI Review tab's open item, whose header already names the check and the cause: no
+  // card border, no check name, no cause line, "Why" open.
+  variant?: 'card' | 'pane';
   f: ClaudeCiFailure;
   // A CI review item's short description of the fix (null on history rows and when Claude has none).
   suggestion?: string | null;
@@ -67,14 +71,16 @@ export function CiFailureRow({
   // The provider that ran the CI review (absent ⇒ Claude).
   by?: AiProviderName;
 }): JSX.Element {
-  const [open, setOpen] = useState(false);
+  const pane = variant === 'pane';
+  const [open, setOpen] = useState(pane);
   const explanationId = useId();
   const href = safeExternalUrl(f.url);
   const diagnosed = f.status === 'diagnosed';
   const fixable = diagnosed && f.fixableInPr === true;
+  const Root = pane ? 'div' : 'li';
   return (
-    <li
-      className={`rounded-ui border px-3 py-2 text-body ${
+    <Root
+      className={pane ? 'text-body' : `rounded-ui border px-3 py-2 text-body ${
         fixable ? 'border-ui-line' : 'border-ui-line'
       }`}
     >
@@ -87,7 +93,7 @@ export function CiFailureRow({
         ) : (
           <span className={`${CHIP} ${CI_CATEGORY_CLASS.unclear}`}>Not checked</span>
         )}
-        <span className={`break-all ${REVIEW_ITEM_TITLE}`}>{f.checkName}</span>
+        {!pane && <span className={`break-all ${REVIEW_ITEM_TITLE}`}>{f.checkName}</span>}
         {diagnosed && typeof f.confidence === 'number' && (
           <span className={`text-meta ${MUTED}`}>Confidence {f.confidence}%</span>
         )}
@@ -95,7 +101,7 @@ export function CiFailureRow({
         {diagnosed && f.fixableInPr === false && (
           <span className={`text-meta ${MUTED}`}>Not from this change</span>
         )}
-        {f.carried && (
+        {f.carried && !pane && (
           <span className={`text-meta ${MUTED}`}>
             Unchanged since <span className="font-mono">{f.assessedAtHead.slice(0, 7)}</span>
           </span>
@@ -114,7 +120,7 @@ export function CiFailureRow({
       </div>
       {diagnosed ? (
         <>
-          {f.cause != null && (
+          {f.cause != null && (!pane || f.cause.trim().includes('\n')) && (
             <p className={`mt-1 ${REVIEW_PROSE}`}>
               <PrRefText text={f.cause} />
             </p>
@@ -161,6 +167,6 @@ export function CiFailureRow({
       ) : (
         <p className={`mt-1 text-meta ${MUTED}`}>{ciNotCheckedSentence(f.notCheckedReason, by)}</p>
       )}
-    </li>
+    </Root>
   );
 }
