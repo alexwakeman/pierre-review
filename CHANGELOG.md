@@ -36,8 +36,8 @@ no internals.
   your question by itself. A ticket gap's Send to chat is now Add to chat.
 - Pull request, AI Review: Add tickets shows only when the pull request has no ticket. What auto-posting did
   ("Approved automatically.", "Withdrew Ensemble's earlier approval." and the like) shows under the verdict.
-- Pull request: the header shows the head commit (7 characters, linked to the commit on GitHub) after the
-  Low / Medium / High chip, and no longer shows the Criteria chip. A checked ticket's tab shows how many criteria
+- Pull request: the header shows the head commit (7 characters, linked to the commit on GitHub) before the
+  number of files changed, and no longer shows the Criteria chip. A checked ticket's tab shows how many criteria
   are met and one mark for the check ("Ticket PAY-142 2/4"), counting only what the check found.
 - Pull request: the tabs run Overview, Activity, Changes, Threads, AI Review, AI Fix, Ticket, Bot activity. The
   number keys follow: 3 is Changes and 4 is Threads.

@@ -977,8 +977,8 @@ their colours because they mean something. Pinned in `test/prDetailPlacement.tes
 words for open and merged; a draft or closed PR keeps the faint words; colour only by rule), the CI
 readout, the REPO, the author's avatar + name, "opened …". **Line 3**
 (`data-testid="pr-header-review-line"`, rendered only when it has something on it — `headerLine3`):
-first the **review pill** (`pr/ReviewDecisionPill.tsx`), then the file delta, the large-PR flag, the
-blast chip, the **head commit** (`pr/PrHeadCommit.tsx`: `headSha` cut to 7, mono, a dotted underline
+first the **review pill** (`pr/ReviewDecisionPill.tsx`), then the **head commit** right before the file
+delta, then the large-PR flag and the blast chip (the commit: `pr/PrHeadCommit.tsx`: `headSha` cut to 7, mono, a dotted underline
 as the review history's "Latest commit", linked through `safeExternalUrl(pushedCommitHref(…))`, the full
 sha in its title; nothing until the head syncs), `PrChips` (the STACK chip only — the header carries no
 criteria chip since 2026-12-14: each Ticket tab carries the count, § THE STORY TAB), Stalled, Auto-merge

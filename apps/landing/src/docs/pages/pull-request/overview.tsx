@@ -41,10 +41,10 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           <b>The review</b>: GitHub's review decision (for example <Ui>Review required</Ui>, <Ui>No reviews yet</Ui>,
-          approved or changes requested), with the newest reviewer beside it. Then the size in lines, the
-          large pull request flag, the <DocLink to="pull-request/blast-radius">blast radius</DocLink> chip, the
-          head commit (its first 7 characters, linked to the commit on GitHub; point at it for the full commit),
-          a chip for a stack, and <Ui>Stalled</Ui>, auto-merge or "N new" when they apply. How many of the
+          approved or changes requested), with the newest reviewer beside it and "+3" for the other reviewers
+          (press it to see them all). Then the head commit (its first 7 characters, linked to the commit on
+          GitHub; point at it for the full commit), the files and lines changed, the large pull request flag,
+          the <DocLink to="pull-request/blast-radius">blast radius</DocLink> chip, a chip for a stack, and <Ui>Stalled</Ui>, auto-merge or "N new" when they apply. How many of the
           ticket's criteria are met is on the ticket's tab, not in the header.
         </li>
       </ol>
@@ -63,7 +63,7 @@ export default function Page(): JSX.Element {
           <Pill>Open</Pill> CI passing · acme/payments · priya · opened 2d ago
         </p>
         <p style={{ margin: '0 0 8px' }}>
-          <Pill tone="amber">Review required</Pill> +214 −38 <Pill>Medium</Pill> <code>a41c9e2</code>
+          <Pill tone="amber">Review required</Pill> <code>a41c9e2</code> +214 −38 <Pill>Medium</Pill>
         </p>
         <Tabs
           tabs={[

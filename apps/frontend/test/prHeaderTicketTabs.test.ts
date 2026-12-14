@@ -98,13 +98,15 @@ describe('the PR header', () => {
   const s = src('components/PrDetail.tsx');
   const line = s.slice(s.indexOf('data-testid="pr-header-review-line"'));
 
-  it('draws the head commit right after the reach chip', () => {
-    const chip = line.indexOf('<BlastRadiusChip');
+  it('draws the head commit right before the file summary (the review pill, then the commit, then the files)', () => {
+    const pill = line.indexOf('<ReviewDecisionPill');
     const head = line.indexOf('<PrHeadCommit sha={pr.headSha} prUrl={pr.githubUrl} />');
-    expect(chip).toBeGreaterThan(0);
-    expect(head).toBeGreaterThan(chip);
-    // Nothing between them but the comment naming it.
-    expect(line.slice(chip, head).match(/<[A-Z]/g)).toEqual(['<B']);
+    const files = line.indexOf('{pr.changedFilesCount > 0 && (');
+    expect(pill).toBeGreaterThan(0);
+    expect(head).toBeGreaterThan(pill);
+    expect(files).toBeGreaterThan(head);
+    // Nothing drawn between the commit and the file summary.
+    expect(line.slice(head + 1, files).match(/<[A-Z]/g)).toBeNull();
   });
 
   it('carries the stack chip only, never the criteria chip', () => {

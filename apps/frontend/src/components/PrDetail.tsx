@@ -1221,6 +1221,9 @@ export function PrDetail({
               headerDetailsOpen ? 'max-md:flex' : 'max-md:hidden',
             )}
           >
+          {/* THE HEAD COMMIT, short and linked (pr/PrHeadCommit.tsx), before the change it carries; nothing
+              until synced. */}
+          <PrHeadCommit sha={pr.headSha} prUrl={pr.githubUrl} />
           {pr.changedFilesCount > 0 && (
             <span className="inline-flex shrink-0 items-center gap-2">
                 <button
@@ -1250,8 +1253,6 @@ export function PrDetail({
               ⚠ It reads the SAME `codeLoc` the flag beside it reads, so the two can never quote
               different line counts for one pull request. */}
           <BlastRadiusChip pr={{ ...blastFields, ...codeLocFields }} />
-          {/* THE HEAD COMMIT, short and linked (pr/PrHeadCommit.tsx); nothing until synced. */}
-          <PrHeadCommit sha={pr.headSha} prUrl={pr.githubUrl} />
           {/* PR CHIPS — the stack only (PrChips.tsx). The criteria ride the Ticket tabs instead
               (lib/ticketTabCoverage.ts), so the header carries no "Criteria 2/3" chip. */}
           <PrChips pr={{ branchStack: pr.branchStack }} />
