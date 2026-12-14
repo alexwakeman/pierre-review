@@ -170,12 +170,35 @@ describe('reviews on this PR', () => {
     const html = render(items, now, true);
     expect(html).toContain('data-open="true"');
     expect(html).toContain('Hide the review history');
+    // Nothing known of where the PR stands (no standings, no head): the list heads the rail.
+    expect(html).not.toContain('Latest review by each person');
     const list = html.slice(html.indexOf('data-testid="reviews-on-pr"'));
     expect(list.match(/aria-current="true"/g)?.length).toBe(1);
     const rows = list.split('<li').slice(1);
     expect(rows.length).toBe(items.length);
     expect(rows[0]).not.toContain('aria-current');
     expect(rows[1]).toContain('aria-current="true"');
+    // ⚠ THE LATEST OUTCOMES COME FIRST: "Latest review by each person" heads the open rail, the list follows.
+    const withHead = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client: qc },
+        createElement(ReviewHistoryRail, {
+          items,
+          nowKey: now,
+          shown: null,
+          countLine: null,
+          onShow: () => {},
+          open: true,
+          onToggle: () => {},
+          standings: null,
+          headSha: 'a'.repeat(40),
+          prUrl: null,
+        }),
+      ),
+    );
+    expect(withHead.indexOf('Latest review by each person')).toBeGreaterThan(-1);
+    expect(withHead.indexOf('Latest review by each person')).toBeLessThan(withHead.indexOf('Reviews on this PR'));
     // CLOSED (the start): the button that opens it, and one dot per review — the same one current.
     const closed = render(items, now, false);
     expect(closed).toContain('data-open="false"');

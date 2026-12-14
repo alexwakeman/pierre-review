@@ -163,9 +163,10 @@ export default function Page(): JSX.Element {
       <p>
         Down the left of the tab runs the review history: a thin line with one dot for each review, the newest at
         the top and the one on screen filled in. Press a dot to open that review. Press the arrow above the dots (or{' '}
-        <Ui>Review 2 of 2</Ui> in the line of facts) to open the history: <Ui>Reviews on this PR</Ui> lists every
-        review, yours and your teammates', with who, the outcome, the date and time, the commit it reviewed and what
-        ran it; <Ui>Latest review by each person</Ui> follows.
+        <Ui>Review 2 of 2</Ui> in the line of facts) to open the history. <Ui>Latest review by each person</Ui> comes
+        first: the pull request&rsquo;s latest commit and each person&rsquo;s newest outcome. Under it,{' '}
+        <Ui>Reviews on this PR</Ui> lists every review, yours and your teammates', with who, the outcome, the date
+        and time, the commit it reviewed and what ran it.
       </p>
       <ul>
         <li>

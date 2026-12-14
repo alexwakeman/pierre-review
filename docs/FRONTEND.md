@@ -2209,8 +2209,9 @@ reappears.
     panel the review switcher opened under the band). ONE vertical line down the LEFT of the tab, a point
     per review, newest at the top. **CLOSED from the start**: a narrow strip — the button that opens it,
     then one dot per review (the review on screen filled; a dot opens its review; "+n" past
-    `REVIEWS_LIST_MAX`). **OPEN**: "Reviews on this PR" (each point: avatar · who · outcome, then day and
-    time · commit · what ran it), then "Latest review by each person". ⚠ **IT STAYS OPEN UNTIL THE READER
+    `REVIEWS_LIST_MAX`). **OPEN**: FIRST "Latest review by each person" (where the PR stands now; it reads
+    the same whichever review is on screen), THEN "Reviews on this PR" (each point: avatar · who ·
+    outcome, then day and time · commit · what ran it). ⚠ **IT STAYS OPEN UNTIL THE READER
     CLOSES IT**: picking a review only shows it (`onShow={showPick}`), and the choice is remembered in
     this browser (localStorage `ensemble.reviewHistoryRail`, `parseReviewRailOpen`; lib/reviewTabQueue.ts).
     The band's "Review 2 of 2" toggles the same rail. The tab measures the REVIEW's own box
@@ -2218,7 +2219,7 @@ reappears.
     `md` nothing fits beside the tab: closed draws nothing and open draws the same list as a block above
     the review. Drawn only where there is a second review to go to, or a second person's verdict. e2e:
     `ai-review-history-rail.spec.ts`.
-  - **Latest review by each person** (the rail's second block; `standingRows`; "Where this PR stands"
+  - **Latest review by each person** (the rail's FIRST block; `standingRows`; "Where this PR stands"
     until 2026-11-17): one entry per Ensemble reviewer, newest first: avatar · who · outcome, then day and
     time · commit.
     ⚠ THE ROW IS THEIR NEWEST REVIEW, NOT WHAT GITHUB HOLDS (2026-11-17: PR 223735 showed the reader's
@@ -2270,7 +2271,7 @@ reappears.
     group (`moreOpen` / `moreClosed`); a past run's plain list uses the same `ResolvedGroup`. Pure
     half: `earlierNotes` / `earlierNoteFor` / `unplacedEarlier` / `earlierNoteChip` /
     `followUpOneLine` (`lib/claudeReviewFollowUp.ts`).
-  - **Reviews on this PR** (the rail's first block; `reviewsOnPr`): every review, the reader's (a pair
+  - **Reviews on this PR** (the rail's second block; `reviewsOnPr`): every review, the reader's (a pair
     once) and teammates', newest first, each a POINT ON THE LINE in two lines: avatar · who · outcome
     (verdict, or the status; failed in the danger ink; the reader's POSTED run on their OWN PR reads
     "Approve (posted as Comment)" — `postedAsComment`, from `postedAt` or a decision, since GitHub takes

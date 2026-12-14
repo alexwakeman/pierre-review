@@ -4,7 +4,7 @@ import { fixtures, installMockApi } from './mock-api.js';
 
 // THE AI REVIEW TAB'S REVIEW HISTORY RAIL (docs/FRONTEND.md § The AI Review tab → The review history rail):
 // every review on the PR as points on one line down the left of the tab. Closed from the start (a strip of
-// dots); open it and it lists each review. ⚠ It stays open until the reader closes it: picking a review does
+// dots); open it and it leads with the latest outcomes ("Latest review by each person"), then lists each review. ⚠ It stays open until the reader closes it: picking a review does
 // not close it, and the choice is remembered in this browser.
 
 const PR_ID = fixtures.PRS[0]!.id;
@@ -105,17 +105,23 @@ test('⚠ open, it lists every review and stays open while the reader moves betw
   const rail = page.getByTestId('review-history-rail');
   await page.getByTestId('review-history-toggle').click();
   await expect(rail).toHaveAttribute('data-open', 'true');
-  await expect(rail.getByRole('heading', { name: 'Reviews on this PR' })).toBeVisible();
+  // The latest outcomes head the rail; every review follows.
+  const headings = rail.getByRole('heading');
+  await expect(headings.nth(0)).toHaveText('Latest review by each person');
+  await expect(headings.nth(1)).toHaveText('Reviews on this PR');
+  const latestBox = (await rail.getByTestId('review-latest-block').boundingBox())!;
+  const listBox = (await rail.getByTestId('review-list-block').boundingBox())!;
+  expect(latestBox.y + latestBox.height).toBeLessThanOrEqual(listBox.y);
   const rows = rail.getByTestId('reviews-on-pr').getByRole('button');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Comment');
   await expect(rows.nth(1)).toContainText('Request changes');
   await expect(rows.nth(0)).toHaveAttribute('aria-current', 'true');
-  await expect(rail.getByRole('heading', { name: 'Latest review by each person' })).toBeVisible();
 
-  // To the earlier review: the band changes, the rail stays.
+  // To the earlier review: the band changes, the rail stays — and still leads with the latest outcomes.
   await rows.nth(1).click();
   await expect(page.getByTestId('past-review-bar')).toBeVisible();
+  await expect(rail.getByTestId('review-latest-block')).toBeVisible();
   await expect(page.getByTestId('review-verdict-band')).toContainText('An empty report writes no header row.');
   await expect(rail).toHaveAttribute('data-open', 'true');
   await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true');
@@ -124,8 +130,12 @@ test('⚠ open, it lists every review and stays open while the reader moves betw
   await expect(page.getByTestId('past-review-bar')).toHaveCount(0);
   await expect(page.getByTestId('review-verdict-band')).toContainText('The header row is written now.');
   await expect(rail).toHaveAttribute('data-open', 'true');
+});
 
-  // Remembered in this browser, until the reader closes it.
+test('open or closed is remembered in this browser, until the reader changes it', async ({ page }) => {
+  await openReview(page);
+  await page.getByTestId('review-history-toggle').click();
+  await expect(page.getByTestId('review-history-rail')).toHaveAttribute('data-open', 'true');
   await page.reload();
   await expect(page.getByTestId('review-history-rail')).toHaveAttribute('data-open', 'true');
   await page.getByTestId('review-history-toggle').click();

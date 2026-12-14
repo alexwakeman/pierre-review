@@ -97,6 +97,8 @@ describe('the AI Review tab: verdict band, one queue, one open item', () => {
     // ⚠ It stays open until the reader closes it: picking a review only shows it (`onShow={showPick}`),
     // and the choice is remembered in this browser.
     expect(tab).toMatch(/onShow=\{showPick\}/);
+    // The latest outcomes head the rail and do not change with the review on screen.
+    expect(tab).toMatch(/standings=\{data\?\.teamView\?\.standings\}/);
     expect(tab).toMatch(/parseReviewRailOpen\(window\.localStorage\.getItem\(REVIEW_HISTORY_KEY\)\)/);
     // The band's "Review 2 of 2" opens and closes the same rail.
     expect(tab).toMatch(/<MetaButton onClick=\{toggleRail\} expanded=\{railOpen\}/);

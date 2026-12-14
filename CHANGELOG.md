@@ -16,8 +16,8 @@ no internals.
 ### Changed
 
 - Pull request, AI Review: the review history is a line down the left of the tab, one dot for each review. Press a
-  dot to open that review, or open the history to see who, the outcome, the date and the commit of each. It
-  stays open while you move between reviews and closes only when you close it. It replaces the list that opened
+  dot to open that review, or open the history: each person's latest outcome first, then every review with who,
+  the outcome, the date and the commit. It stays open while you move between reviews and closes only when you close it. It replaces the list that opened
   under the verdict.
 - Story view and the pull request's Ticket tab: Ticket and Design are two buttons under the state of the check.
   Each shows or hides its panel, and both start hidden. Design opens in full at the width of the page, the same

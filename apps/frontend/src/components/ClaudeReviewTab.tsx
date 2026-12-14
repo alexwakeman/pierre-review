@@ -2789,9 +2789,9 @@ export function ClaudeReviewTab({
   );
 
   // ---- THE REVIEW HISTORY RAIL, down the left of the tab ----
-  // EVERY REVIEW ON THE PR, newest first, with THE REVIEW COUNT — full Ensemble reviews so far, teammates'
-  // included (`teamView.reviewCount`) — and, on now, each Ensemble reviewer's newest verdict. Picking a
-  // review never closes it. Drawn where there is a second review to go to, or a second person's verdict.
+  // FIRST each Ensemble reviewer's newest verdict (where the PR stands now), THEN every review on the PR,
+  // newest first, with THE REVIEW COUNT — full Ensemble reviews so far, teammates' included
+  // (`teamView.reviewCount`). Picking a review never closes it. Drawn where there is a second review to go to, or a second person's verdict.
   const historyRail =
     data != null && switcher != null ? (
       <ReviewHistoryRail
@@ -2802,7 +2802,8 @@ export function ClaudeReviewTab({
         onShow={showPick}
         open={railOpen}
         onToggle={toggleRail}
-        standings={viewingLatest ? data?.teamView?.standings : null}
+        // Where the PR stands NOW heads the rail and does not change with the review on screen.
+        standings={data?.teamView?.standings}
         headSha={pr.headSha ?? null}
         prUrl={pr.githubUrl}
       />

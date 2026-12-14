@@ -210,9 +210,10 @@ export function TeamFindingsSection({
  *
  *   closed (the start)  a narrow strip: the button that opens it, then one dot per review on the line. The
  *                       dot of the review on screen is filled. A dot opens its review.
- *   open                each point with who, the outcome, when, the commit and what ran it; then "Latest review
- *                       by each person" (the PR's latest commit, each Ensemble reviewer's newest verdict, an
- *                       earlier Request changes still in force flagged under its row).
+ *   open                FIRST "Latest review by each person" — where the PR stands now: the PR's latest
+ *                       commit, each Ensemble reviewer's newest verdict, an earlier Request changes still in
+ *                       force flagged under its row. It reads the same whichever review is on screen. THEN
+ *                       "Reviews on this PR": each point with who, the outcome, when, the commit and what ran it.
  *
  * ⚠ IT STAYS OPEN UNTIL THE READER CLOSES IT: picking a review never closes it, and the choice is remembered
  * in this browser (the tab owns that; lib/reviewTabQueue.ts `REVIEW_HISTORY_KEY`). The newest REVIEWS_LIST_MAX
@@ -242,7 +243,7 @@ export function ReviewHistoryRail({
   onShow: (target: ShownReview | null) => void;
   open: boolean;
   onToggle: () => void;
-  // Each reviewer's newest verdict (now only; null on a past review).
+  // Each reviewer's newest verdict: where the PR stands NOW, whichever review is on screen.
   standings: ClaudeReviewStandings | null | undefined;
   // The PR's synced head (full sha); null when not synced.
   headSha: string | null;
@@ -324,6 +325,21 @@ export function ReviewHistoryRail({
   }
 
   const rows = standingRows(standings);
+  const closeButton = (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded
+      aria-label="Hide the review history"
+      title="Hide the review history"
+      className={cx('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink', FOCUS_RING)}
+      data-testid="review-history-toggle"
+    >
+      <ChevronIcon dir="left" size={12} />
+    </button>
+  );
+  // FIRST: where the PR stands now. It heads the rail, so its row carries the button that closes it.
+  const hasLatest = rows.length > 0 || headSha != null;
   return (
     <nav
       aria-label="Review history"
@@ -331,20 +347,51 @@ export function ReviewHistoryRail({
       data-testid="review-history-rail"
       data-open="true"
     >
-      <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 text-body font-semibold text-ui-ink">Reviews on this PR</h3>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded
-          aria-label="Hide the review history"
-          title="Hide the review history"
-          className={cx('inline-flex h-7 w-7 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink', FOCUS_RING)}
-          data-testid="review-history-toggle"
-        >
-          <ChevronIcon dir="left" size={12} />
-        </button>
-      </div>
+      {hasLatest && (
+        <div className="space-y-1.5" data-testid="review-latest-block">
+          <div className="flex items-center gap-1.5">
+            <h3 className="whitespace-nowrap text-meta font-semibold text-ui-ink">Latest review by each person</h3>
+            <InfoButton title="Latest review by each person">
+              <p>The PR’s latest commit, and each person’s newest Ensemble review: when, on which commit, and what it said.</p>
+              <p>
+                GitHub keeps a Request changes in force until it is dismissed, or the same person approves or
+                requests changes again. A Comment does not replace it. If an earlier Request changes still blocks
+                the merge, it shows under that person’s row.
+              </p>
+            </InfoButton>
+            <span className="ml-auto">{closeButton}</span>
+          </div>
+          {headSha != null && <HeadCommitLine sha={headSha} prUrl={prUrl} />}
+          {rows.length > 0 && (
+            <ul className="space-y-1.5" data-testid="review-standings" aria-label="Latest review by each person">
+              {rows.map((r) => (
+                <li key={r.key} title={`${standingLine(r)}${r.at != null ? ` · ${dateTime(r.at)}` : ''}`} className="text-meta" data-blocking={r.blocking || undefined}>
+                  <span className="flex items-center gap-1.5">
+                    <PersonAvatar you={r.you} poster={r.poster} size={14} />
+                    <span className="truncate font-medium text-ui-ink">{r.name}</span>
+                    <span className={cx('min-w-0 flex-1 truncate', r.blocking && r.earlierBlock == null ? 'text-ui-danger' : 'text-ui-ink')}>{r.verdict}</span>
+                  </span>
+                  <span className="block truncate pl-[20px] text-ui-mute">
+                    <span className="tabular-nums">{r.day}</span>
+                    {r.sha != null && r.sha !== '' && <span className="font-mono tabular-nums">{` · ${r.sha}`}</span>}
+                  </span>
+                  {r.earlierBlock != null && (
+                    <span className="block pl-[20px] text-ui-danger" data-testid="review-standing-block">
+                      {earlierBlockLine(r.earlierBlock)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {/* THEN every review, newest first. */}
+      <div className={cx('space-y-3', hasLatest && 'border-t border-ui-line pt-3')} data-testid="review-list-block">
+        <div className="flex items-center gap-2">
+          <h3 className="min-w-0 flex-1 text-meta font-semibold text-ui-ink">Reviews on this PR</h3>
+          {!hasLatest && closeButton}
+        </div>
       {countLine != null && (
         <div className="text-meta text-ui-mute" data-testid="review-count">
           {countLine}
@@ -450,44 +497,7 @@ export function ReviewHistoryRail({
           {expanded ? 'Show fewer' : `Show all ${items.length}`}
         </button>
       )}
-      {(rows.length > 0 || headSha != null) && (
-        <div className="space-y-1.5 border-t border-ui-line pt-3">
-          <div className="flex items-center gap-1.5">
-            <h3 className="text-meta font-semibold text-ui-ink">Latest review by each person</h3>
-            <InfoButton title="Latest review by each person">
-              <p>The PR’s latest commit, and each person’s newest Ensemble review: when, on which commit, and what it said.</p>
-              <p>
-                GitHub keeps a Request changes in force until it is dismissed, or the same person approves or
-                requests changes again. A Comment does not replace it. If an earlier Request changes still blocks
-                the merge, it shows under that person’s row.
-              </p>
-            </InfoButton>
-          </div>
-          {headSha != null && <HeadCommitLine sha={headSha} prUrl={prUrl} />}
-          {rows.length > 0 && (
-            <ul className="space-y-1.5" data-testid="review-standings" aria-label="Latest review by each person">
-              {rows.map((r) => (
-                <li key={r.key} title={`${standingLine(r)}${r.at != null ? ` · ${dateTime(r.at)}` : ''}`} className="text-meta" data-blocking={r.blocking || undefined}>
-                  <span className="flex items-center gap-1.5">
-                    <PersonAvatar you={r.you} poster={r.poster} size={14} />
-                    <span className="truncate font-medium text-ui-ink">{r.name}</span>
-                    <span className={cx('min-w-0 flex-1 truncate', r.blocking && r.earlierBlock == null ? 'text-ui-danger' : 'text-ui-ink')}>{r.verdict}</span>
-                  </span>
-                  <span className="block truncate pl-[20px] text-ui-mute">
-                    <span className="tabular-nums">{r.day}</span>
-                    {r.sha != null && r.sha !== '' && <span className="font-mono tabular-nums">{` · ${r.sha}`}</span>}
-                  </span>
-                  {r.earlierBlock != null && (
-                    <span className="block pl-[20px] text-ui-danger" data-testid="review-standing-block">
-                      {earlierBlockLine(r.earlierBlock)}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      </div>
     </nav>
   );
 }
