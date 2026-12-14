@@ -133,6 +133,8 @@ export function ReviewDecisionPill({
             >
               {decisionMeta.icon && <decisionMeta.icon size={12} />}
               {face.label}
+              {/* No reviewer to lead: the count sits inside the decision's chip. */}
+              {lead == null && face.more > 0 && <span className="tabular-nums opacity-75" data-review-more>+{face.more}</span>}
             </span>
           )}
           {face.label == null && lead == null && face.more > 0 && (
@@ -145,10 +147,9 @@ export function ReviewDecisionPill({
               {leadMeta.icon && <leadMeta.icon size={12} />}
               <Avatar user={leadUser} size={14} />
               <span className="max-w-[10rem] truncate">{userLabel(leadUser, lead.userId)}</span>
+              {/* THE OTHER REVIEWERS, inside the same chip as the one shown: one chip, one press. */}
+              {face.more > 0 && <span className="tabular-nums opacity-75" data-review-more>+{face.more}</span>}
             </span>
-          )}
-          {face.more > 0 && (lead != null || face.label != null) && (
-            <span className="tabular-nums text-ui-mute">+{face.more}</span>
           )}
         </>
       }
