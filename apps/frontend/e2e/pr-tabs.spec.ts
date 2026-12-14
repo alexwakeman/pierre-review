@@ -6,7 +6,7 @@ import { fixtures, installMockApi, prDetailFor } from './mock-api.js';
 // · Changes · Threads · AI Review; the retired `?prTab=comments` opens Activity and is rewritten; the AI Review
 // tab is `?prTab=ai_review` (the old `?prTab=claude_review` still opens it and is rewritten), and the
 // Story tab (`?prTab=story`) is listed only while the PR names a story, rendering the story view
-// inside the PR. Each Ticket tab carries the check's "2/3" and the verdict mark; the header carries the
+// inside the PR. Each Ticket tab is the ticket's key alone ("ACME-7"), and carries the check's "2/3" and the verdict mark; the header carries the
 // head commit, never a criteria chip.
 
 const PR_ID = 101;
@@ -127,21 +127,21 @@ test.describe('the Story tab', () => {
   test('is listed when the PR names a story, last, and renders the story view', async ({ page }) => {
     await setup(page, { story: true });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=story`);
-    const story = tabs(page).getByRole('tab', { name: 'Ticket' });
+    const story = tabs(page).getByRole('tab', { name: /^ACME-/ });
     await expect(story).toHaveAttribute('aria-selected', 'true');
-    await expect(tabs(page).getByRole('tab').last()).toHaveText('Ticket ACME-7');
+    await expect(tabs(page).getByRole('tab').last()).toHaveText('ACME-7');
     const pane = page.getByTestId('pr-story-tab');
     await expect(pane.getByTestId('story-view-body')).toBeVisible();
     await expect(pane.getByRole('button', { name: 'Open ticket tab' })).toBeVisible();
     // One story: one Ticket tab.
-    await expect(tabs(page).getByRole('tab', { name: /^Ticket/ })).toHaveCount(1);
+    await expect(tabs(page).getByRole('tab', { name: /^ACME-/ })).toHaveCount(1);
   });
 
   test('several stories: one tab each, the first picked', async ({ page }) => {
     await setup(page, { story: true, two: true });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=story`);
-    const first = tabs(page).getByRole('tab', { name: 'Ticket ACME-7' });
-    const second = tabs(page).getByRole('tab', { name: 'Ticket ACME-8' });
+    const first = tabs(page).getByRole('tab', { name: 'ACME-7' });
+    const second = tabs(page).getByRole('tab', { name: 'ACME-8' });
     await expect(first).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('pr-story-tab')).toHaveAttribute('data-story', 'ACME-7');
     await second.click();
@@ -154,7 +154,7 @@ test.describe('the Story tab', () => {
   test('picking it writes ?prTab=story', async ({ page }) => {
     await setup(page, { story: true });
     await page.goto(`/app/?view=pr-detail:${PR_ID}`);
-    await tabs(page).getByRole('tab', { name: 'Ticket' }).click();
+    await tabs(page).getByRole('tab', { name: /^ACME-/ }).click();
     await expect(page).toHaveURL(/prTab=story/);
     await expect(page.getByTestId('pr-story-tab')).toBeVisible();
   });
@@ -163,7 +163,7 @@ test.describe('the Story tab', () => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=story`);
     await expect(tabs(page).getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
-    await expect(tabs(page).getByRole('tab', { name: 'Ticket' })).toHaveCount(0);
+    await expect(tabs(page).getByRole('tab', { name: /^ACME-/ })).toHaveCount(0);
     await expect(page.getByTestId('pr-story-tab')).toHaveCount(0);
   });
 });
@@ -199,8 +199,8 @@ test.describe('the Ticket tab coverage', () => {
   test('carries the count and the verdict mark after the key', async ({ page }) => {
     await setup(page, { story: true, criteria: [CHECK] });
     await page.goto(`/app/?view=pr-detail:${PR_ID}`);
-    const tab = tabs(page).getByRole('tab', { name: /^Ticket ACME-7/ });
-    await expect(tab).toHaveText('Ticket ACME-72/3');
+    const tab = tabs(page).getByRole('tab', { name: /^ACME-7/ });
+    await expect(tab).toHaveText('ACME-72/3');
     await expect(tab.getByTestId('ticket-tab-count')).toHaveText('2/3');
     await expect(tab.getByTestId('ticket-tab-verdict')).toHaveAttribute('data-verdict', 'partial');
     await expect(tab.getByRole('img', { name: 'Partial coverage' })).toBeVisible();
@@ -209,7 +209,7 @@ test.describe('the Ticket tab coverage', () => {
   test('every criterion done: all pass', async ({ page }) => {
     await setup(page, { story: true, criteria: [{ ...CHECK, met: 3, notMet: 0 }] });
     await page.goto(`/app/?view=pr-detail:${PR_ID}`);
-    const tab = tabs(page).getByRole('tab', { name: /^Ticket ACME-7/ });
+    const tab = tabs(page).getByRole('tab', { name: /^ACME-7/ });
     await expect(tab.getByTestId('ticket-tab-count')).toHaveText('3/3');
     await expect(tab.getByTestId('ticket-tab-verdict')).toHaveAttribute('data-verdict', 'all');
   });
@@ -217,8 +217,8 @@ test.describe('the Ticket tab coverage', () => {
   test('no check: the plain key, no count', async ({ page }) => {
     await setup(page, { story: true });
     await page.goto(`/app/?view=pr-detail:${PR_ID}`);
-    const tab = tabs(page).getByRole('tab', { name: /^Ticket ACME-7/ });
-    await expect(tab).toHaveText('Ticket ACME-7');
+    const tab = tabs(page).getByRole('tab', { name: /^ACME-7/ });
+    await expect(tab).toHaveText('ACME-7');
     await expect(tab.getByTestId('ticket-tab-verdict')).toHaveCount(0);
   });
 });

@@ -1123,7 +1123,7 @@ OPENED, never on mount of the PR. Listed only while the PR names a ticket Ensemb
 (`TicketRef.ident` — the SAME `storyTickets` the header's "Open story" menu item and ⌘K's "Open the KEY
 story" read; no ident, no tab, no fetch), and LAST in the strip so the 1–9 keys of the tabs before it
 never move. A stale `?prTab=story` on a PR naming none renders Overview, DERIVED (`effectiveTab`). Each tab
-names its ticket ("Ticket FIN-1182") and, when the ticket was checked, its COVERAGE after the key: the
+is named by its ticket's KEY alone after the ticket icon ("FIN-1182"; ⚠ never "Ticket FIN-1182") and, when the ticket was checked, its COVERAGE after the key: the
 done count ("2/3") and the ONE verdict mark (`StoryVerdictMark compact`: all pass / partial / not
 covered / not checked), folded by `lib/ticketTabCoverage.ts` from the payload's `criteria` (the counts
 the header's removed "Criteria 2/3" chip read — NO fetch). ⚠ It is the CHECK's verdict only: the
@@ -4744,7 +4744,7 @@ phrase it two ways.
 
 ## The story view (the ticket tab, `kind: 'ticket'`, CORE)
 
-**User-facing word is "Ticket"**: the PR tab "Ticket KEY", "Open ticket tab", "Ticket design". Internal
+**User-facing word is "Ticket"**: the PR tab is the KEY alone (its icon says ticket; ⌘K says "Ticket KEY"), "Open ticket tab", "Ticket design". Internal
 names stay story (`prTab=story`, `view=ticket:…`, test ids); Jira's own "Story" type and the "Story
 check" feature keep their names.
 

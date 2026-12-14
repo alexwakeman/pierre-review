@@ -369,7 +369,7 @@ async function homeShots() {
   // acceptance criterion marked met, not met, or can't tell. It leads the tab at both sizes.
   // On a phone the PR's header fills the first screen, so scroll to the state line.
   await pair('ticket', async (p, phone) => {
-    await prTab(p, /^Ticket/);
+    await prTab(p, /^PLAT-292/);
     await p.getByTestId('pinned-pr-overlay').getByRole('heading', { name: 'Acceptance criteria', exact: true }).first().waitFor({ timeout: 15_000 });
     // The state line's box, not its headline: at this width its marks sit on their own row above.
     if (phone) await scrollTo(p, { testId: 'story-state-line' });

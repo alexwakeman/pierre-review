@@ -13,7 +13,7 @@ function StoryCheckSection(): JSX.Element {
       label="The Ticket PAY-142 tab on pull request 612: a partial coverage mark, 2 of 4 criteria met, the check's summary, checked 1 hour ago, Story check starts in 1m 40s, and Re-check; then the acceptance criteria, each with its state"
       caption="The story check at the top of a pull request's Ticket tab, then the criteria."
       title="#612 Partial refunds"
-      meta="Ticket PAY-142"
+      meta="PAY-142"
     >
       <Card title="2 of 4 criteria met" chip={<Btn>Re-check</Btn>}>
         <p>The two pull requests deliver partial refunds. The 30-day limit is still missing.</p>
@@ -69,7 +69,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           On the pull request&rsquo;s Ticket tab label: how many criteria are met and one mark for the check, for
-          example <Ui>Ticket PAY-142</Ui> <Ui>2/4</Ui>. See <DocLink to="pull-request/ticket">Ticket tab</DocLink>.
+          example <Ui>PAY-142</Ui> <Ui>2/4</Ui>. See <DocLink to="pull-request/ticket">Ticket tab</DocLink>.
         </li>
         <li>
           In a pull request&rsquo;s <Ui>AI Review</Ui> tab, the line under the verdict shows <Ui>Add tickets</Ui> when

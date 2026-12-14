@@ -102,12 +102,12 @@ await still(
   'ticket',
   1000,
   async (p) => {
-    const pane = await prTab(p, 113, /^Ticket/);
+    const pane = await prTab(p, 113, /^PLAT-292/);
     const criteria = pane.getByTestId('story-criteria').first();
     await criteria.waitFor({ timeout: 15_000 });
     const row = (text) => criteria.locator('li[data-ledger-criterion]', { hasText: text }).first();
     return {
-      tab: pane.getByRole('tab', { name: /^Ticket/ }).first(),
+      tab: pane.getByRole('tab', { name: /^PLAT-292/ }).first(),
       state: pane.getByTestId('story-state-line').first(),
       criteria,
       ac1: row('A pull request, its review threads and its events'),

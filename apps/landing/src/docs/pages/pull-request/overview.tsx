@@ -73,7 +73,7 @@ export default function Page(): JSX.Element {
             { label: 'Threads', count: 2 },
             { label: 'AI Review', count: 3 },
             { label: 'AI Fix' },
-            { label: 'Ticket PAY-142 2/4 ◐' },
+            { label: 'PAY-142 2/4 ◐' },
           ]}
         />
       </Illustration>

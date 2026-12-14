@@ -952,7 +952,8 @@ export function PrDetail({
       goToTab('story');
     } else goToTab(id as Tab);
   };
-  // Each Ticket tab carries its criteria count and the ONE verdict mark after it ("Ticket PLAT-292 2/3 ✓"),
+  // Each Ticket tab is the ticket's KEY alone (the ticket icon says what it is), then its criteria count and
+  // the ONE verdict mark ("PLAT-292 2/3 ✓"),
   // from the check's counts on this PR's own payload — no fetch (lib/ticketTabCoverage.ts).
   const storyItems: TabItem<StripId>[] = storyTickets.map((st, k) => {
     const coverage = ticketTabCoverage(pr.criteria?.find((c) => c.ident === st.ident));
@@ -960,10 +961,10 @@ export function PrDetail({
       id: `story:${k}`,
       label:
         coverage == null ? (
-          `Ticket ${st.key}`
+          st.key
         ) : (
           <span className="inline-flex items-center gap-1.5">
-            Ticket {st.key}
+            {st.key}
             <span className="text-meta tabular-nums text-ui-mute" data-testid="ticket-tab-count">
               {coverage.count}
             </span>
