@@ -1,13 +1,14 @@
-// SONARCLOUD in the Claude Review tab (docs/SONARCLOUD.md § The review tab): the head's quality gate
-// and issue cards, a Refresh and the one "Post SonarCloud findings" review. The CARD
+// SONARCLOUD in the Review tab (docs/SONARCLOUD.md § The review tab): each issue is a row of the
+// review list (`SonarIssueRow variant="pane"` is its open item); the gate, measures, Refresh and the one
+// "Post SonarCloud findings" review sit in the list's tools (`ClaudeReviewSonarTools`). The CARD
 // (`SonarIssueRow`) is also what the AI Fix picker draws for a SonarCloud item, with a tick box in
 // `selection` and no buttons (it has none of its own).
 //
 // Rules:
 //  - Every string from SonarCloud renders as PLAIN TEXT. The one href is SonarCloud's own page for
 //    the issue, through `safeExternalUrl`.
-//  - The section reads the STORED snapshot (no SonarCloud call on mount); Refresh is a button.
-//  - The section is absent when the workspace has no SonarCloud set up and nothing was ever stored.
+//  - The tools read the STORED snapshot (no SonarCloud call on mount); Refresh is a button.
+//  - They are absent when the workspace has no SonarCloud set up and nothing was ever stored.
 import { useId, useState, type ReactNode } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import {
@@ -25,7 +26,6 @@ import { REVIEW_CHIP, REVIEW_ITEM_TITLE, REVIEW_META, REVIEW_PROSE } from '../li
 import { usePostPrSonar, usePrSonar, useRefreshPrSonar } from '../hooks/useSonar.js';
 import { ChevronIcon, ExternalLinkIcon } from './Icons.js';
 import { InfoButton } from './InfoModal.js';
-import { ReviewSection, SectionCount } from './ReviewSection.js';
 
 const MUTED = 'text-ui-mute';
 const SEVERITY_TONE: Record<SonarSeverity, string> = {
@@ -159,25 +159,19 @@ export function SonarIssueRow({
   );
 }
 
-function gatePill(s: SonarSnapshot): JSX.Element | null {
+function gateWord(s: SonarSnapshot): { word: string; tone: string } | null {
   const g = s.qualityGate;
   if (!g || g.status === 'NONE') return null;
-  const tone = g.status === 'OK' ? 'bg-ui-raise text-ui-success' : g.status === 'WARN' ? SEVERITY_TONE.major : SEVERITY_TONE.blocker;
-  const word = g.status === 'OK' ? 'Quality gate passed' : g.status === 'WARN' ? 'Quality gate warning' : 'Quality gate failed';
-  return <span className={`${REVIEW_CHIP} ${tone}`}>{word}</span>;
+  if (g.status === 'OK') return { word: 'Quality gate passed', tone: 'text-ui-success' };
+  if (g.status === 'WARN') return { word: 'Quality gate warning', tone: 'text-ui-warn' };
+  return { word: 'Quality gate failed', tone: 'text-ui-danger' };
 }
 
-/** "New code: Coverage 42.1% · New lines 120" — SonarCloud's measures, when read. */
-function measuresText(s: SonarSnapshot): string | null {
-  const ms = s.qualityGate?.measures ?? [];
-  if (ms.length === 0) return null;
-  return `New code: ${ms.map((m) => `${sonarMetricLabel(m.metric).replace(/ on new code$/, '')} ${sonarMetricValue(m.metric, m.value)}`).join(' · ')}`;
-}
-
-function countLabel(s: SonarSnapshot): string {
-  const total = s.totalIssues + s.totalHotspots;
-  if (s.issues.length < total) return `${s.issues.length} of ${total} issues`;
-  return `${total} ${total === 1 ? 'issue' : 'issues'}`;
+/** ["Coverage 42.1%", "New lines 120"] — SonarCloud's new-code measures, when read. */
+function measureParts(s: SonarSnapshot): string[] {
+  return (s.qualityGate?.measures ?? []).map(
+    (m) => `${sonarMetricLabel(m.metric).replace(/ on new code$/, '')} ${sonarMetricValue(m.metric, m.value)}`,
+  );
 }
 
 function postLine(s: SonarSnapshot, visible: boolean | null): string | null {
@@ -199,140 +193,122 @@ function postLine(s: SonarSnapshot, visible: boolean | null): string | null {
   return `${who} to GitHub${cut}.${later}`;
 }
 
+function SonarInfo(): JSX.Element {
+  return (
+    <InfoButton title="SonarCloud">
+      <div className="space-y-2">
+        <p>
+          Ensemble reads the latest commit’s SonarCloud analysis: open issues, security hotspots to review, the
+          quality gate with the files behind a coverage or duplication shortfall, and each rule’s advice on how
+          to fix it. Each one is a row of the list.
+        </p>
+        <p>Only an analysis of this exact commit is used. Until SonarCloud has analysed it, nothing shows.</p>
+        <p>The 50 most severe are kept. Review sees them as evidence and Fix can take them on.</p>
+        <p>
+          “Post SonarCloud findings” adds one review to the PR, once per commit: a comment on each issue that
+          sits on a changed line, and a summary with everything else. An issue already commented on for an
+          earlier commit is only named in the summary.
+        </p>
+      </div>
+    </InfoButton>
+  );
+}
+
+interface SonarToolsProps {
+  prId: number;
+  // The PR's LATEST commit (2026-11-11): a post can only land there, and SonarCloud analyses only it.
+  headSha: string | null;
+  // The commit the review is of; the line says so when it is not `headSha`.
+  reviewedHeadSha?: string | null;
+  // Posting rides the local `gh` session.
+  canPost: boolean;
+}
+
 /**
- * The review tab's SonarCloud section, for the PR's LATEST commit (2026-11-11). It was the reviewed
- * commit: once the PR moved on, its Refresh asked SonarCloud about a commit it no longer analyses ("Its
- * latest analysis is of 069889c" — the latest commit) and the section stayed empty while AI Fix, which
- * reads the latest commit, listed the issues. A post can only land on the latest commit anyway.
+ * SONARCLOUD IN THE REVIEW LIST'S TOOLS (2026-12-14; it was a section under the list). Its issues are
+ * rows of the queue; this draws the rest, in two parts of the tools area:
+ *  - `part="actions"`: Refresh, "Post SonarCloud findings" and "Open in SonarCloud", beside Check
+ *    threads and Copy all.
+ *  - `part="line"`: one quiet line — the gate, the new-code measures, the post state, and the commit
+ *    when the review is of an older one.
+ * Both read the STORED snapshot (no SonarCloud call on mount) and draw nothing when the workspace has no
+ * SonarCloud set up and nothing was ever stored.
  */
-export function ClaudeReviewSonarSection({
+export function ClaudeReviewSonarTools({
+  part,
   prId,
   headSha,
   reviewedHeadSha = null,
   canPost,
-  changedPaths,
-  onOpenInChanges,
-  listIssues = true,
-}: {
-  // false: the AI Review tab lists each issue as a row of its queue; the section keeps the gate, the
-  // measures, Refresh, "Post SonarCloud findings" and the post line, and draws no cards.
-  listIssues?: boolean;
-  prId: number;
-  headSha: string | null;
-  // The commit the review above is of; a line says so when it is not `headSha`.
-  reviewedHeadSha?: string | null;
-  // Posting rides the local `gh` session.
-  canPost: boolean;
-  changedPaths: ReadonlySet<string>;
-  onOpenInChanges?: OpenInChanges;
-}): JSX.Element | null {
+}: SonarToolsProps & { part: 'actions' | 'line' }): JSX.Element | null {
   const q = usePrSonar(prId, headSha);
   const refresh = useRefreshPrSonar(prId, headSha);
   const post = usePostPrSonar(prId, headSha);
-  // Shared across mounts: a second copy of this section shows the same "Posting…".
+  // Shared across mounts: both parts (and AI Fix) show the same "Posting…".
   const posting = useIsMutating({ mutationKey: ['pr-sonar-post', prId, headSha ?? 'head'] }) > 0;
   const refreshing = useIsMutating({ mutationKey: ['pr-sonar-refresh', prId, headSha ?? 'head'] }) > 0;
   const data = q.data;
   const snap = data?.snapshot ?? null;
   if (!data || (!data.configured && snap == null)) return null;
 
-  const canPostNow =
-    canPost && snap != null && snap.state === 'ok' && snap.post == null && (snap.issues.length > 0 || snap.qualityGate?.status === 'ERROR');
-  const visible = post.data?.visible ?? null;
-  const line = snap ? postLine(snap, visible) : null;
-  // A failing coverage / duplication gate condition draws as a card of its own (the same card AI
-  // Fix's picker draws for it).
-  const gateItems = snap?.state === 'ok' ? sonarGateItems(snap.qualityGate, snap.dashboardUrl) : [];
+  if (part === 'actions') {
+    const canPostNow =
+      canPost && snap != null && snap.state === 'ok' && snap.post == null && (snap.issues.length > 0 || snap.qualityGate?.status === 'ERROR');
+    const dash = snap?.dashboardUrl != null ? safeExternalUrl(snap.dashboardUrl) : null;
+    return (
+      <>
+        {data.configured && (
+          <button type="button" className={BTN} disabled={refreshing} onClick={() => refresh.mutate()} data-sonar-refresh>
+            {refreshing ? 'Reading SonarCloud…' : 'Refresh SonarCloud'}
+          </button>
+        )}
+        {canPostNow && (
+          <button type="button" className={BTN} disabled={posting} onClick={() => post.mutate()} data-sonar-post>
+            {posting ? 'Posting…' : 'Post SonarCloud findings'}
+          </button>
+        )}
+        {dash != null && (
+          <a href={dash} target="_blank" rel="noreferrer noopener" className={BTN}>
+            Open in SonarCloud
+            <ExternalLinkIcon size={11} className="ml-1" />
+          </a>
+        )}
+      </>
+    );
+  }
 
+  const parts: ReactNode[] = [];
+  if (snap == null) parts.push('not read for this commit yet');
+  else if (snap.state !== 'ok') parts.push(snap.message ?? 'could not be read');
+  else {
+    const gate = gateWord(snap);
+    if (gate != null) parts.push(<span key="gate" className={gate.tone}>{gate.word}</span>);
+    parts.push(...measureParts(snap));
+    const all = sonarGateItems(snap.qualityGate, snap.dashboardUrl).length + snap.issues.length;
+    if (all === 0) parts.push('no open issues');
+  }
+  const posted = snap ? postLine(snap, post.data?.visible ?? null) : null;
+  const older = headSha != null && reviewedHeadSha != null && headSha !== reviewedHeadSha;
   return (
-    <ReviewSection
-      title="SonarCloud"
-      section="sonar"
-      pills={
-        snap?.state === 'ok' ? (
-          <>
-            {gatePill(snap)}
-            <SectionCount>{countLabel(snap)}</SectionCount>
-          </>
-        ) : undefined
-      }
-      info={
-        <InfoButton title="SonarCloud">
-          <div className="space-y-2">
-            <p>
-              Ensemble reads this commit’s SonarCloud analysis: open issues, security hotspots to review, the
-              quality gate with the files behind a coverage or duplication shortfall, and each rule’s advice
-              on how to fix it.
-            </p>
-            <p>Only an analysis of this exact commit is used. Until SonarCloud has analysed it, nothing shows.</p>
-            <p>
-              The 50 most severe are kept. AI Review sees them as evidence and AI Fix can take them on.
-            </p>
-            <p>
-              “Post SonarCloud findings” adds one review to the PR, once per commit: a comment on each issue
-              that sits on a changed line, and a summary with everything else. An issue already commented on
-              for an earlier commit is only named in the summary.
-            </p>
-          </div>
-        </InfoButton>
-      }
-      actions={
-        <>
-          {snap?.dashboardUrl != null && safeExternalUrl(snap.dashboardUrl) != null && (
-            <a
-              href={safeExternalUrl(snap.dashboardUrl)!}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="hit inline-flex items-center gap-1 text-meta text-ui-ink hover:underline"
-            >
-              Open in SonarCloud
-              <ExternalLinkIcon size={11} />
-            </a>
-          )}
-          {data.configured && (
-            <button type="button" className={BTN} disabled={refreshing} onClick={() => refresh.mutate()}>
-              {refreshing ? 'Reading…' : 'Refresh'}
-            </button>
-          )}
-          {canPostNow && (
-            <button
-              type="button"
-              className="hit rounded-ui bg-ui-accent-fill disabled:bg-ui-raise disabled:text-ui-ink px-2 py-0.5 text-meta font-medium text-ui-on-accent hover:bg-ui-accent-fill disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={posting}
-              onClick={() => post.mutate()}
-            >
-              {posting ? 'Posting…' : 'Post SonarCloud findings'}
-            </button>
-          )}
-        </>
-      }
-    >
-      {headSha != null && reviewedHeadSha != null && headSha !== reviewedHeadSha && (
-        <p className={REVIEW_META}>
-          For the latest commit, {headSha.slice(0, 7)}. The review above is of {reviewedHeadSha.slice(0, 7)}.
-        </p>
-      )}
-      {snap == null ? (
-        <p className={REVIEW_META}>Not read for this commit yet.</p>
-      ) : snap.state !== 'ok' ? (
-        <p className={REVIEW_META}>{snap.message ?? 'SonarCloud could not be read.'}</p>
-      ) : (
-        <>
-          {measuresText(snap) != null && <p className={REVIEW_META}>{measuresText(snap)}</p>}
-          {gateItems.length + snap.issues.length === 0 ? (
-            <p className={REVIEW_META}>No open issues on this commit.</p>
-          ) : !listIssues ? null : (
-            <ul className="space-y-2">
-              {[...gateItems, ...snap.issues].map((it) => (
-                <SonarIssueRow key={it.key} issue={it} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-      {line != null && <p className={REVIEW_META}>{line}</p>}
+    <div className="space-y-0.5" data-sonar-line>
+      <p className={`flex flex-wrap items-center gap-x-1 ${REVIEW_META}`}>
+        {/* The separator TRAILS its item, so a wrapped line never starts with one. */}
+        <span>
+          <span className="font-medium text-ui-ink">SonarCloud</span>
+          {older ? ` (latest commit, ${headSha!.slice(0, 7)})` : ''}
+          {parts.length > 0 ? ' ·' : ''}
+        </span>
+        {parts.map((p, i) => (
+          <span key={i} className="whitespace-nowrap">
+            {p}
+            {i < parts.length - 1 ? ' ·' : ''}
+          </span>
+        ))}
+        <SonarInfo />
+      </p>
+      {posted != null && <p className={REVIEW_META}>{posted}</p>}
       {refresh.isError && <p className="text-meta text-ui-danger">{refresh.error.message}</p>}
       {post.isError && <p className="text-meta text-ui-danger">{post.error.message}</p>}
-    </ReviewSection>
+    </div>
   );
 }

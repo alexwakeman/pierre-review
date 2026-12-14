@@ -143,19 +143,30 @@ describe('the Review tab wiring', () => {
     expect(tab).toContain('<Markdown prRefs>{finding.body}</Markdown>');
   });
 
-  it('puts the review chat under the queue block, full width, above the CI check and SonarCloud', () => {
+  it('puts the review chat under the queue block, full width, above the CI check', () => {
     const queue = tab.indexOf('<ReviewQueueView');
     const chat = tab.indexOf('<ReviewChatSection');
     const checks = tab.indexOf('{slots.checks}');
-    const sonar = tab.indexOf('<ClaudeReviewSonarSection');
     expect(queue).toBeGreaterThan(0);
     expect(chat).toBeGreaterThan(queue);
     expect(checks).toBeGreaterThan(chat);
-    expect(sonar).toBeGreaterThan(chat);
     // Not inside the queue view any more: the open item only carries "Add to chat".
     const view = src('components/ClaudeReviewQueue.tsx');
     expect(view).not.toMatch(/chatEl|col-start-2/);
     expect(view).toMatch(/<SendToChatButton\s+prId=\{chatPrId\}/);
+  });
+
+  it('folds SonarCloud into the list tools: no section, its actions beside Copy all, one quiet line', () => {
+    expect(tab).not.toContain('ClaudeReviewSonarSection');
+    const copy = tab.indexOf('<CopyAllFindingsButton');
+    const actions = tab.indexOf('<ClaudeReviewSonarTools part="actions"');
+    const line = tab.indexOf('<ClaudeReviewSonarTools part="line"');
+    expect(copy).toBeGreaterThan(0);
+    expect(actions).toBeGreaterThan(copy);
+    expect(line).toBeGreaterThan(actions);
+    expect(line).toBeLessThan(tab.indexOf('<ReviewChatSection'));
+    const sonar = src('components/ClaudeReviewSonar.tsx');
+    expect(sonar).not.toMatch(/<ReviewSection/);
   });
 
   it('starts the review chat collapsed, its heading the show/hide button, and reads only once expanded', () => {

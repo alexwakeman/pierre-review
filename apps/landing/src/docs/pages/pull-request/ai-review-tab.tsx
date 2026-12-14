@@ -113,8 +113,9 @@ export default function Page(): JSX.Element {
       <p>
         An open AI finding has <Ui>Add to chat</Ui> under its title: it pins the finding to the review chat and opens
         the chat. Under the list, at the full width of the tab, is <Ui>Chat about this review</Ui>, closed until you
-        open it. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>. Under the chat are the CI check and
-        SonarCloud sections, with their own buttons, and the pull request's reviews and actions.
+        open it. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>. Under the chat are the CI check, with
+        its own buttons, and the pull request's reviews and actions. SonarCloud has no section of its own: its issues
+        are rows of the list, and its buttons and one line with the quality gate sit under the list.
       </p>
 
       <H3 id="same-issue">Same issue</H3>

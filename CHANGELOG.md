@@ -15,6 +15,10 @@ no internals.
 
 ### Changed
 
+- Pull request, Review: the SonarCloud section under the list is gone. Its issues were already rows of the list;
+  Refresh SonarCloud, Post SonarCloud findings and Open in SonarCloud now sit beside Check threads and Copy all,
+  and one line under them gives the quality gate and the new-code figures (for example "SonarCloud · Quality
+  gate failed · Coverage 61.4% · Duplicated lines 1.2% · New lines 214").
 - Pull request, AI Review: Your call is two groups, Question (findings that ask you something, a blue ring) and
   Minor (nits, findings with no severity, threads that do not hold up or are not judged yet, minor SonarCloud
   issues, a short grey bar). The groups run Blocker, To fix, Question, Minor, Done, and the verdict reads, for

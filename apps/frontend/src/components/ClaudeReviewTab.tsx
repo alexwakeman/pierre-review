@@ -145,7 +145,7 @@ import { useRunAutoReviewSweep, useWorkspaceAutoReview } from '../hooks/useWorks
 import { CiCheckSection, useCiCheckRows } from './CiCheckSection.js';
 import { CiFailureRow } from './ClaudeReviewCiFailures.js';
 import { QuietReviewSections, ReviewSection } from './ReviewSection.js';
-import { ClaudeReviewSonarSection, SonarIssueRow } from './ClaudeReviewSonar.js';
+import { ClaudeReviewSonarTools, SonarIssueRow } from './ClaudeReviewSonar.js';
 import { ClaudeReviewOpenPointsSection } from './ClaudeReviewOpenPoints.js';
 import { ClaudeReviewDiagramsSection } from './ClaudeReviewDiagrams.js';
 import { DocCitationLinks, DocReferencesSection } from './DocReferences.js';
@@ -1751,9 +1751,10 @@ export function ClaudesReview({
   }
   // SonarCloud's analysis of the PR's LATEST commit (docs/SONARCLOUD.md § Claude Review) — the commit
   // AI Fix reads and the only one a post can land on; the reviewed commit only when the latest is not
-  // known. The same cached read the SonarCloud section makes.
+  // known. The same cached read the list's SonarCloud tools make.
   const sonarHead = review.head?.currentHeadSha ?? prHeadSha ?? headSha;
   const sonar = usePrSonar(review.prId, sonarHead);
+  const sonarTools = { prId: review.prId, headSha: sonarHead, reviewedHeadSha: headSha, canPost: ai.enabled };
   const snap = sonar.data?.snapshot ?? null;
   if (snap?.state === 'ok') {
     for (const issue of [...sonarGateItems(snap.qualityGate, snap.dashboardUrl), ...snap.issues]) {
@@ -1868,7 +1869,11 @@ export function ClaudesReview({
               <QueueInfo by={by} />
               {checkThreadsPrId != null && threadItems.length > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
               <CopyAllFindingsButton findings={findings} editable={editable} />
+              <ClaudeReviewSonarTools part="actions" {...sonarTools} />
             </div>
+            {/* SonarCloud's gate, measures and post state, one quiet line (its issues are rows above).
+                Absent when the workspace has no SonarCloud set up and nothing was stored. */}
+            <ClaudeReviewSonarTools part="line" {...sonarTools} />
             {leftOutLine != null && (
               <p className="text-meta text-ui-mute" title={(review.followUp?.leftOut ?? []).map((l) => l.title).join('\n')}>
                 {leftOutLine}
@@ -1882,17 +1887,6 @@ export function ClaudesReview({
             checks; collapsed until opened or until an item is added to it. */}
         {chatReviewId != null && <ReviewChatSection reviewId={chatReviewId} prId={review.prId} reviewProvider={chatProvider} />}
         {slots.checks}
-        {/* SonarCloud's gate, measures, Refresh and "Post SonarCloud findings"; its issues are rows of the
-            queue above. Absent when the workspace has no SonarCloud set up and nothing was stored. */}
-        <ClaudeReviewSonarSection
-          prId={review.prId}
-          headSha={sonarHead}
-          reviewedHeadSha={headSha}
-          canPost={ai.enabled}
-          changedPaths={changedPaths}
-          onOpenInChanges={onOpenInChanges}
-          listIssues={false}
-        />
         {/* The tickets' open points and the code that depends on each — never blocking
             (docs/CLAUDE-REVIEW.md § Open points). Absent when the run was given none. */}
         <ClaudeReviewOpenPointsSection

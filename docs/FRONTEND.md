@@ -1247,7 +1247,7 @@ Top to bottom:
     (`queueSetSourceCounts`) and keeps a set with such a member (`filterQueueSets`); "All" counts rows. A
     run stored before the field links only by identity — never a false "none".
   - **THE REVIEW CHAT** (2026-12-14; `ReviewChatSection`, rendered by the TAB, not the queue view): ONE
-    full-width section under the queue block and ABOVE CI check / SonarCloud, about the WHOLE review
+    full-width section under the queue block and ABOVE CI check, about the WHOLE review
     (heading "Chat about this review", placeholder "Ask about this review"; nothing names the open item).
     ⚠ **COLLAPSED by default**: the title IS the show/hide button (`ReviewSection toggle`, the shared
     `ChevronIcon`, `aria-expanded`), with a muted count beside it (`chatHeadingCount`: "2 pinned · 4
@@ -6755,13 +6755,18 @@ any story of 2+ pull requests (the server queues them a moment AFTER the review 
 PR's `no_code` row is current at once, so the PR slot alone would stop the wait before the story's row
 exists). The Redraw buttons share one mutation key per subject (`useIsMutating`).
 
-## SonarCloud (review tab section, picker card, Settings)
+## SonarCloud (review list tools, picker card, Settings)
 
-`components/ClaudeReviewSonar.tsx` holds `SonarIssueRow` (the ONE SonarCloud card — the review tab's
-section and the AI Fix picker both draw it; the picker passes its tick box as `selection`) and
-`ClaudeReviewSonarSection` (mounted in `ClaudesReview` after CI check, reading the STORED snapshot —
-`usePrSonar`, never SonarCloud on mount; Refresh and "Post SonarCloud findings" are buttons, the post's
-"Posting…" read off the shared mutation key with `useIsMutating`). Settings → Workspace → SonarCloud is
+`components/ClaudeReviewSonar.tsx` holds `SonarIssueRow` (the ONE SonarCloud card — the review queue's
+open item (`variant="pane"`) and the AI Fix picker both draw it; the picker passes its tick box as
+`selection`) and `ClaudeReviewSonarTools` (2026-12-14; it replaced the tab's SonarCloud SECTION, whose
+issues were already queue rows). It mounts twice in the queue's `tools`: `part="actions"` (Refresh
+SonarCloud, "Post SonarCloud findings", "Open in SonarCloud") beside Check threads / Copy all, and
+`part="line"` — ONE quiet line: the gate word, the new-code measures (each separator TRAILS its item, so
+a wrapped line never starts with "·"), the post state, the ⓘ, and "(latest commit, abc1234)" when the
+review is of an older head. Both read the STORED snapshot (`usePrSonar`, never SonarCloud on mount) and
+draw nothing when SonarCloud is not set up and nothing was stored; "Posting…" is read off the shared
+mutation key with `useIsMutating`. Settings → Workspace → SonarCloud is
 `settings/SonarSection.tsx`: draft + Save, a write-only token ("Saved" with Replace / Remove), per-repo
 project keys with SonarCloud's `<owner>_<repo>` as the placeholder, and a click-gated "Test connection"
 that asks for a save first. Contract: [SONARCLOUD.md](SONARCLOUD.md).

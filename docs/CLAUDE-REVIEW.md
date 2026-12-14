@@ -1213,8 +1213,9 @@ byte-for-byte unchanged. Full contract: [REFERENCE-DOCS.md](REFERENCE-DOCS.md) �
 
 When the PR's workspace has SonarCloud set up, a run takes (or reuses) the head's stored snapshot before
 it builds the prompt and adds a fenced "SonarCloud analysis of this commit" block (the 25 most severe of
-up to 50 items, as evidence, never to be copied). The tab shows a **SonarCloud** section after CI check
-with a "Post SonarCloud findings" button: ONE separate GitHub review per (PR, head) — inline threads on
+up to 50 items, as evidence, never to be copied). The tab lists each item as a row of its queue, and the
+list's tools hold Refresh, Open in SonarCloud and a "Post SonarCloud findings" button (no section of
+its own since 2026-12-14): ONE separate GitHub review per (PR, head) — inline threads on
 changed lines, everything else in its summary body (docs/SONARCLOUD.md § Posting) — claimed before the write, never
 retried; an auto review posts it under auto-posting's `sonar` kind. AI Fix seeds the same items as
 `Q<n>`. Contract: [SONARCLOUD.md](SONARCLOUD.md).
