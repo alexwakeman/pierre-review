@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.101] - 2026-12-14
+
 ### Changed
 
 - Story view and the pull request's Ticket tab: the state line shows one mark for the criteria as a whole (all
