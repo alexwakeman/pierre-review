@@ -44,75 +44,6 @@ function PersonAvatar({ you, poster, size = 16 }: { you: boolean; poster: Claude
   return you || poster == null ? <YouAvatar size={size} /> : <TeammateAvatar poster={poster} size={size} />;
 }
 
-/**
- * LATEST REVIEW BY EACH PERSON: the PR's latest commit (the cross-reference for every review's commit
- * below, in the same 7-character form), then one row per Limn reviewer, newest first, IN THE SAME
- * COLUMNS AS "Reviews on this PR" (`ReviewGridCells`): avatar · who · day and time · commit · their
- * newest review's outcome (2026-11-17; it was what GitHub holds). An EARLIER Request changes still in
- * force gets one flagged line under the row. The latest commit shows whenever it is known; the reviewer
- * rows only on now.
- */
-export function StandingsSection({
-  standings,
-  headSha,
-  prUrl,
-}: {
-  standings: ClaudeReviewStandings | null | undefined;
-  // The PR's synced head (full sha); null when not synced.
-  headSha: string | null;
-  prUrl: string | null;
-}): JSX.Element | null {
-  const rows = standingRows(standings);
-  if (rows.length === 0 && headSha == null) return null;
-  return (
-    <ReviewSection
-      title="Latest review by each person"
-      info={
-        <InfoButton title="Latest review by each person">
-          <p>The PR’s latest commit, and each person’s newest Ensemble review: when, on which commit, and what it said.</p>
-          <p>
-            GitHub keeps a Request changes in force until it is dismissed, or the same person approves or
-            requests changes again. A Comment does not replace it. If an earlier Request changes still blocks
-            the merge, it shows under that person’s row.
-          </p>
-        </InfoButton>
-      }
-    >
-      <div className="space-y-2">
-        {headSha != null && <HeadCommitLine sha={headSha} prUrl={prUrl} />}
-        {rows.length > 0 && (
-          <ul className="space-y-0.5" data-testid="review-standings" aria-label="Latest review by each person">
-            {rows.map((r) => (
-              <li
-                key={r.key}
-                title={`${standingLine(r)}${r.at != null ? ` · ${dateTime(r.at)}` : ''}`}
-                className={cx('-mx-1.5 w-[calc(100%+0.75rem)] px-1.5 py-1 text-meta text-ui-ink', REVIEW_ROW_GRID)}
-                data-blocking={r.blocking || undefined}
-              >
-                <ReviewGridCells
-                  you={r.you}
-                  poster={r.poster}
-                  who={r.name}
-                  day={r.day}
-                  sha={r.sha ?? ''}
-                  outcome={r.verdict}
-                  tone={r.blocking && r.earlierBlock == null ? 'danger' : 'ink'}
-                  what={null}
-                />
-                {r.earlierBlock != null && (
-                  <span className="col-[2/-1] truncate text-ui-danger" data-testid="review-standing-block">
-                    {earlierBlockLine(r.earlierBlock)}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </ReviewSection>
-  );
-}
-
 /** "Latest commit 8a8ec14" — linked to the commit on GitHub (under the PR), and copyable. */
 function HeadCommitLine({ sha, prUrl }: { sha: string; prUrl: string | null }): JSX.Element {
   const short = sha.slice(0, 7);
@@ -274,176 +205,290 @@ export function TeamFindingsSection({
 }
 
 /**
- * REVIEWS ON THIS PR: every review, newest first, IN COLUMNS — who, when, commit (the same 7-character
- * form as "Latest commit" above), outcome, and what ran it. The newest REVIEWS_LIST_MAX show; "Show all
- * n" opens the rest (local to the tab). The now row is the reader's latest review; any other opens that
- * review read-only.
+ * THE REVIEW HISTORY RAIL (docs/FRONTEND.md § The AI Review tab → The review history rail): every review on
+ * the PR as points on ONE vertical line down the left of the tab, newest at the top.
+ *
+ *   closed (the start)  a narrow strip: the button that opens it, then one dot per review on the line. The
+ *                       dot of the review on screen is filled. A dot opens its review.
+ *   open                each point with who, the outcome, when, the commit and what ran it; then "Latest review
+ *                       by each person" (the PR's latest commit, each Ensemble reviewer's newest verdict, an
+ *                       earlier Request changes still in force flagged under its row).
+ *
+ * ⚠ IT STAYS OPEN UNTIL THE READER CLOSES IT: picking a review never closes it, and the choice is remembered
+ * in this browser (the tab owns that; lib/reviewTabQueue.ts `REVIEW_HISTORY_KEY`). The newest REVIEWS_LIST_MAX
+ * show; "Show all n" opens the rest. The now row is the reader's latest review (`nowKey`, by identity — a
+ * newer replies pass sits above it and opens as a past run); any other opens that review read-only. A
+ * DECISION-ONLY row (a teammate's replies pass) opens nothing here: it links to GitHub.
+ * Under `md` there is no room beside the tab: closed draws nothing (the band's "Review 2 of 2" opens it) and
+ * open draws the same list as a block above the review.
  */
-// Fixed column widths, so every row's cells line up — in "Reviews on this PR" AND "Where this PR
-// stands", the same grid: avatar · who · day and time ("10 Nov 14:04") · commit · outcome · what ran
-// (the standings have no "what ran": their outcome spans that column too).
-const REVIEW_ROW_GRID =
-  'grid grid-cols-[14px_minmax(0,4rem)_6rem_4.5rem_minmax(4rem,1fr)_minmax(0,5.5rem)] items-center gap-x-1.5';
-
-/** One row's cells in the shared grid (both lists). `tone: 'danger'` flags the outcome. */
-function ReviewGridCells({
-  you,
-  poster,
-  who,
-  day,
-  sha,
-  outcome,
-  tone,
-  what,
-  trailing,
-}: {
-  you: boolean;
-  poster: ClaudeTeammatePoster | null;
-  who: string;
-  day: string;
-  sha: string;
-  outcome: string;
-  tone: 'ink' | 'danger';
-  // null: no "what ran it" cell — the outcome spans its column too (the standings).
-  what: string | null;
-  trailing?: ReactNode;
-}): JSX.Element {
-  return (
-    <>
-      <PersonAvatar you={you} poster={poster} size={14} />
-      <span className="truncate font-medium" title={who}>
-        {who}
-      </span>
-      <span className="truncate tabular-nums text-ui-mute">{day}</span>
-      <span className="truncate font-mono tabular-nums text-ui-mute">{sha}</span>
-      <span className={cx('truncate', what == null && 'col-span-2', tone === 'danger' ? 'text-ui-danger' : 'text-ui-ink')} title={outcome}>
-        {outcome}
-      </span>
-      {what != null && (
-        <span className="flex min-w-0 items-center justify-end gap-1 text-ui-mute">
-          <span className="truncate" title={what}>
-            {what}
-          </span>
-          {trailing}
-        </span>
-      )}
-    </>
-  );
-}
-
-function ReviewRowCells({ item, failed, trailing }: { item: ReviewListItem; failed: boolean; trailing?: ReactNode }): JSX.Element {
-  const c = reviewListCells(item);
-  return (
-    <ReviewGridCells
-      you={item.you}
-      poster={item.poster}
-      who={item.who}
-      day={c.day}
-      sha={c.sha}
-      outcome={c.outcome}
-      tone={failed ? 'danger' : 'ink'}
-      what={c.what}
-      trailing={trailing}
-    />
-  );
-}
-
-export function ReviewsOnPrSection({
+export function ReviewHistoryRail({
   items,
   nowKey,
   shown,
   countLine,
   onShow,
+  open,
+  onToggle,
+  standings,
+  headSha,
+  prUrl,
 }: {
   items: readonly ReviewListItem[];
-  // The row that IS now (`nowReviewKey`), by identity — never by position: a newer replies pass sits
-  // above the latest full review in the list, and opens as a past run like any other.
   nowKey: string | null;
   // null = now.
   shown: ShownReview | null;
   countLine: string | null;
   onShow: (target: ShownReview | null) => void;
-}): JSX.Element | null {
+  open: boolean;
+  onToggle: () => void;
+  // Each reviewer's newest verdict (now only; null on a past review).
+  standings: ClaudeReviewStandings | null | undefined;
+  // The PR's synced head (full sha); null when not synced.
+  headSha: string | null;
+  prUrl: string | null;
+}): JSX.Element {
   const [expanded, setExpanded] = useState(false);
-  if (items.length < 2) return countLine != null ? <div className="text-meta text-ui-mute" data-testid="review-count">{countLine}</div> : null;
   const visible = visibleReviewItems(items, expanded);
+  const isCurrent = (item: ReviewListItem): boolean => (shown == null ? item.key === nowKey : itemShows(item, shown));
+  const lineOf = (item: ReviewListItem): string => `${item.who} · ${reviewListLine(item)}`;
+
+  if (!open) {
+    const more = items.length - visible.length;
+    return (
+      <nav
+        aria-label="Review history"
+        className="flex w-7 shrink-0 flex-col items-center gap-1 self-start max-md:hidden md:sticky md:top-2"
+        data-testid="review-history-rail"
+        data-open="false"
+      >
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={false}
+          aria-label="Show the review history"
+          title="Show the review history"
+          className={cx('inline-flex h-7 w-7 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink', FOCUS_RING)}
+          data-testid="review-history-toggle"
+        >
+          <ChevronIcon dir="right" size={12} />
+        </button>
+        <ol className="relative flex flex-col items-center" data-testid="review-history-dots">
+          <span aria-hidden className="absolute inset-y-3 left-1/2 w-px -translate-x-1/2 bg-ui-mute/50" />
+          {visible.map((item) => {
+            const current = isCurrent(item);
+            const target = item.target;
+            const dot = (
+              <span
+                aria-hidden
+                className={cx(
+                  'relative block rounded-full',
+                  target == null ? 'h-1.5 w-1.5 bg-ui-mute' : current ? 'h-2.5 w-2.5 bg-ui-accent' : 'h-2 w-2 border border-ui-mute bg-ui-bg',
+                )}
+              />
+            );
+            return (
+              <li key={item.key} className="relative">
+                {target == null ? (
+                  <span title={lineOf(item)} className="flex h-4 w-6 items-center justify-center">
+                    {dot}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onShow(item.key === nowKey ? null : target)}
+                    aria-current={current ? 'true' : undefined}
+                    aria-label={lineOf(item)}
+                    title={lineOf(item)}
+                    className={cx('flex h-6 w-6 items-center justify-center rounded-ui hover:bg-ui-hover', FOCUS_RING)}
+                  >
+                    {dot}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {more > 0 && (
+          <button
+            type="button"
+            onClick={onToggle}
+            title={`Show all ${items.length} reviews`}
+            className={cx('rounded-ui px-1 text-meta tabular-nums text-ui-mute hover:text-ui-ink', FOCUS_RING)}
+          >
+            +{more}
+          </button>
+        )}
+      </nav>
+    );
+  }
+
+  const rows = standingRows(standings);
   return (
-    <ReviewSection title="Reviews on this PR">
+    <nav
+      aria-label="Review history"
+      className="shrink-0 space-y-3 self-start rounded-ui bg-ui-surface p-3 max-md:mb-4 md:sticky md:top-2 md:max-h-[calc(100vh-7rem)] md:w-72 md:overflow-y-auto"
+      data-testid="review-history-rail"
+      data-open="true"
+    >
+      <div className="flex items-center gap-2">
+        <h3 className="min-w-0 flex-1 text-body font-semibold text-ui-ink">Reviews on this PR</h3>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded
+          aria-label="Hide the review history"
+          title="Hide the review history"
+          className={cx('inline-flex h-7 w-7 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink', FOCUS_RING)}
+          data-testid="review-history-toggle"
+        >
+          <ChevronIcon dir="left" size={12} />
+        </button>
+      </div>
       {countLine != null && (
         <div className="text-meta text-ui-mute" data-testid="review-count">
           {countLine}
         </div>
       )}
-      <ul className="space-y-0.5" data-testid="reviews-on-pr">
-        {visible.map((item) => {
-          const isNow = item.key === nowKey;
-          const current = shown == null ? isNow : itemShows(item, shown);
-          const target = item.target;
-          const line = `${item.who} · ${reviewListLine(item)} · ${dateTime(item.at)}`;
-          if (target == null) {
-            // A DECISION-ONLY row (a teammate's replies pass): nothing to open in Limn.
-            const href = safeExternalUrl(item.githubUrl);
+      {items.length > 0 && (
+        <ol data-testid="reviews-on-pr">
+          {visible.map((item, i) => {
+            const current = isCurrent(item);
+            const target = item.target;
+            const c = reviewListCells(item);
+            const failed = item.status === 'failed';
+            const body = (
+              <>
+                <span className="flex h-[19px] w-[19px] shrink-0 items-center justify-center">
+                  <span
+                    aria-hidden
+                    className={cx(
+                      'relative z-10 block rounded-full',
+                      target == null ? 'h-1.5 w-1.5 bg-ui-mute' : current ? 'h-2.5 w-2.5 bg-ui-accent' : 'h-2 w-2 border border-ui-mute bg-ui-surface',
+                    )}
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <PersonAvatar you={item.you} poster={item.poster} size={14} />
+                    <span className="truncate font-medium text-ui-ink">{item.who}</span>
+                    <span className={cx('min-w-0 flex-1 truncate', failed ? 'text-ui-danger' : 'text-ui-ink')}>{c.outcome}</span>
+                  </span>
+                  <span className="block break-words text-ui-mute">
+                    <span className="tabular-nums">{c.day}</span>
+                    {c.sha !== '' && <span className="font-mono tabular-nums">{` · ${c.sha}`}</span>}
+                    {c.what !== '' && ` · ${c.what}`}
+                  </span>
+                </span>
+              </>
+            );
+            // THE LINE, one piece per row, over the row's ground and under its dot: from the first dot to the last.
+            const first = i === 0;
+            const last = i === visible.length - 1;
+            const line = visible.length > 1 && (
+              <span
+                aria-hidden
+                className={cx(
+                  'pointer-events-none absolute left-[9px] w-px bg-ui-mute/50',
+                  first ? 'bottom-0 top-[14px]' : last ? 'top-0 h-[14px]' : 'inset-y-0',
+                )}
+              />
+            );
+            const title = `${lineOf(item)} · ${dateTime(item.at)}`;
+            if (target == null) {
+              // A DECISION-ONLY row (a teammate's replies pass): nothing to open in Ensemble.
+              const href = safeExternalUrl(item.githubUrl);
+              return (
+                <li key={item.key} title={title} className="relative flex items-start gap-1.5 px-0 py-1 text-meta" data-testid="review-decision-row">
+                  {line}
+                  {body}
+                  {href != null && (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="Open this review on GitHub"
+                      title="Open on GitHub"
+                      className={cx('hit mt-1 inline-flex shrink-0 items-center rounded-ui p-0.5 text-ui-mute hover:text-ui-ink', FOCUS_RING)}
+                    >
+                      <ExternalLinkIcon size={12} />
+                    </a>
+                  )}
+                </li>
+              );
+            }
             return (
-              <li
-                key={item.key}
-                title={line}
-                className={cx('-mx-1.5 w-[calc(100%+0.75rem)] px-1.5 py-1 text-meta text-ui-ink', REVIEW_ROW_GRID)}
-                data-testid="review-decision-row"
-              >
-                <ReviewRowCells
-                  item={item}
-                  failed={false}
-                  trailing={
-                    href != null ? (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Open this review on GitHub"
-                        title="Open on GitHub"
-                        className={cx('hit inline-flex shrink-0 items-center rounded-ui p-0.5 text-ui-mute hover:text-ui-ink', FOCUS_RING)}
-                      >
-                        <ExternalLinkIcon size={12} />
-                      </a>
-                    ) : undefined
-                  }
-                />
+              <li key={item.key} className="relative">
+                <button
+                  type="button"
+                  aria-current={current ? 'true' : undefined}
+                  onClick={() => onShow(item.key === nowKey ? null : target)}
+                  title={title}
+                  className={cx(
+                    'flex w-full items-start gap-1.5 rounded-ui py-1 pr-1.5 text-left text-meta',
+                    current ? 'bg-ui-sel' : 'hover:bg-ui-hover',
+                    FOCUS_RING,
+                  )}
+                >
+                  {body}
+                </button>
+                {line}
               </li>
             );
-          }
-          return (
-            <li key={item.key}>
-              <button
-                type="button"
-                aria-current={current ? 'true' : undefined}
-                onClick={() => onShow(isNow ? null : target)}
-                title={line}
-                className={cx(
-                  'hit -mx-1.5 w-[calc(100%+0.75rem)] rounded-ui px-1.5 py-1 text-left text-meta',
-                  REVIEW_ROW_GRID,
-                  current ? 'bg-ui-sel text-ui-ink' : 'text-ui-ink hover:bg-ui-hover',
-                  FOCUS_RING,
-                )}
-              >
-                <ReviewRowCells item={item} failed={item.status === 'failed'} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+          })}
+        </ol>
+      )}
       {items.length > REVIEWS_LIST_MAX && (
         <button
           type="button"
           onClick={() => setExpanded((e) => !e)}
           aria-expanded={expanded}
-          className={cx('hit mt-1 inline-flex items-center gap-1 rounded-ui text-meta font-medium text-ui-ink', FOCUS_RING)}
+          className={cx('hit inline-flex items-center gap-1 rounded-ui text-meta font-medium text-ui-ink', FOCUS_RING)}
           data-testid="reviews-on-pr-toggle"
         >
           <ChevronIcon dir={expanded ? 'up' : 'down'} className="shrink-0" />
           {expanded ? 'Show fewer' : `Show all ${items.length}`}
         </button>
       )}
-    </ReviewSection>
+      {(rows.length > 0 || headSha != null) && (
+        <div className="space-y-1.5 border-t border-ui-line pt-3">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-meta font-semibold text-ui-ink">Latest review by each person</h3>
+            <InfoButton title="Latest review by each person">
+              <p>The PR’s latest commit, and each person’s newest Ensemble review: when, on which commit, and what it said.</p>
+              <p>
+                GitHub keeps a Request changes in force until it is dismissed, or the same person approves or
+                requests changes again. A Comment does not replace it. If an earlier Request changes still blocks
+                the merge, it shows under that person’s row.
+              </p>
+            </InfoButton>
+          </div>
+          {headSha != null && <HeadCommitLine sha={headSha} prUrl={prUrl} />}
+          {rows.length > 0 && (
+            <ul className="space-y-1.5" data-testid="review-standings" aria-label="Latest review by each person">
+              {rows.map((r) => (
+                <li key={r.key} title={`${standingLine(r)}${r.at != null ? ` · ${dateTime(r.at)}` : ''}`} className="text-meta" data-blocking={r.blocking || undefined}>
+                  <span className="flex items-center gap-1.5">
+                    <PersonAvatar you={r.you} poster={r.poster} size={14} />
+                    <span className="truncate font-medium text-ui-ink">{r.name}</span>
+                    <span className={cx('min-w-0 flex-1 truncate', r.blocking && r.earlierBlock == null ? 'text-ui-danger' : 'text-ui-ink')}>{r.verdict}</span>
+                  </span>
+                  <span className="block truncate pl-[20px] text-ui-mute">
+                    <span className="tabular-nums">{r.day}</span>
+                    {r.sha != null && r.sha !== '' && <span className="font-mono tabular-nums">{` · ${r.sha}`}</span>}
+                  </span>
+                  {r.earlierBlock != null && (
+                    <span className="block pl-[20px] text-ui-danger" data-testid="review-standing-block">
+                      {earlierBlockLine(r.earlierBlock)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </nav>
   );
 }
 

@@ -161,12 +161,28 @@ export default function Page(): JSX.Element {
 
       <H2 id="earlier-reviews">Earlier and teammates' reviews</H2>
       <p>
-        The review switcher (<Ui>Review 2 of 2</Ui>) opens <Ui>Latest review by each person</Ui> and{' '}
-        <Ui>Reviews on this PR</Ui>: every review, yours and your teammates', newest first, with who, the date and
-        time, the commit it reviewed, the outcome and what ran it. On your own pull request GitHub takes only a
-        Comment from you, so a review of yours that approved reads <Ui>Approve (posted as Comment)</Ui>. Pick a review
-        to open it read-only; <Ui>Back to now</Ui> returns to the newest. See{' '}
-        <DocLink to="ai-review/team-reviews">Reviewing as a team</DocLink>.
+        Down the left of the tab runs the review history: a thin line with one dot for each review, the newest at
+        the top and the one on screen filled in. Press a dot to open that review. Press the arrow above the dots (or{' '}
+        <Ui>Review 2 of 2</Ui> in the line of facts) to open the history: <Ui>Reviews on this PR</Ui> lists every
+        review, yours and your teammates', with who, the outcome, the date and time, the commit it reviewed and what
+        ran it; <Ui>Latest review by each person</Ui> follows.
+      </p>
+      <ul>
+        <li>
+          The history stays open while you move between reviews. It closes only when you close it, and Ensemble
+          remembers that.
+        </li>
+        <li>
+          Pick a review to open it read-only; <Ui>Back to now</Ui> returns to the newest.
+        </li>
+        <li>
+          On your own pull request GitHub takes only a Comment from you, so a review of yours that approved reads{' '}
+          <Ui>Approve (posted as Comment)</Ui>.
+        </li>
+        <li>On a phone there is no room beside the tab: <Ui>Review 2 of 2</Ui> opens the history above the review.</li>
+      </ul>
+      <p>
+        See <DocLink to="ai-review/team-reviews">Reviewing as a team</DocLink>.
       </p>
 
       <H2 id="post-to-github">Post to GitHub</H2>

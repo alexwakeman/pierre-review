@@ -66,9 +66,8 @@ export default function Page(): JSX.Element {
           Click a step to open its file in the <Ui>Changes</Ui> tab.
         </li>
         <li>
-          In a ticket's story view, the <Ui>Design</Ui> tab beside the criteria lists the steps as a numbered list (the
-          verb, what passes, from where to where, and a <Ui>changed</Ui> mark), so nothing scrolls sideways.{' '}
-          <Ui>Open as lanes</Ui> draws the full diagram. There it covers every pull request of the ticket, and each box
+          In a ticket's story view, <Ui>Design</Ui> under the state of the check shows the same diagram in full, at the
+          width of the page; press it again to hide it. There it covers every pull request of the ticket, and each box
           and step names the pull request that does it.
         </li>
       </ul>

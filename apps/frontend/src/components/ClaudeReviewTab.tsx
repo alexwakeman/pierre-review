@@ -81,7 +81,7 @@ import { unlockReviewSound } from '../lib/sound.js';
 import { useAiCapabilities, useAiProviderName } from '../hooks/useAiCapabilities.js';
 import { AiRunGate } from './AiSetup.js';
 import { ModelPicker } from './ModelPicker.js';
-import { cx, FOCUS_RING, Menu, Select } from './ui/index.js';
+import { cx, FOCUS_RING, Menu, MetaToggle, Select } from './ui/index.js';
 import {
   nextSummaryPrefill,
   pressedPostLine,
@@ -91,7 +91,7 @@ import {
   summaryPrefillOf,
   writeReviewPostMode,
 } from '../lib/reviewPostMode.js';
-import { PastReviewBar, ReviewsOnPrSection, StandingsSection, TeammateVersionNotes, pointIds } from './TeamReviewLayout.js';
+import { PastReviewBar, ReviewHistoryRail, TeammateVersionNotes, pointIds } from './TeamReviewLayout.js';
 import { useFilters } from '../store/filters.js';
 import { PrActionControls, usePrActionsVisible } from './pr/PrActionsRow.js';
 import { ReviewsChips, reviewsRowVisible } from './pr/ReviewsRow.js';
@@ -202,6 +202,9 @@ import {
   ownFindingQueueItem,
   reviewPostedLine,
   reviewSwitcherLabel,
+  REVIEW_HISTORY_KEY,
+  formatReviewRailOpen,
+  parseReviewRailOpen,
   sonarKindLine,
   threadKindLine,
 } from '../lib/reviewTabQueue.js';
@@ -1455,34 +1458,8 @@ function QueueInfo({ by }: { by: string }): JSX.Element {
   );
 }
 
-/** A quiet text button in the band's meta row. */
-function MetaButton({
-  onClick,
-  expanded,
-  children,
-  title,
-}: {
-  onClick: () => void;
-  expanded?: boolean;
-  children: ReactNode;
-  title?: string;
-}): JSX.Element {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={expanded}
-      title={title}
-      className={cx(
-        'hit inline-flex items-center gap-1 rounded-ui text-meta font-medium text-ui-ink hover:underline',
-        FOCUS_RING,
-      )}
-    >
-      {children}
-      {expanded != null && <ChevronIcon dir={expanded ? 'up' : 'down'} size={10} className="text-ui-mute" />}
-    </button>
-  );
-}
+// The band's meta row uses the shared quiet show/hide button (`ui/MetaToggle.tsx`).
+const MetaButton = MetaToggle;
 
 // Section A: Claude's review for the shown run — the verdict band and the queue. Used for both the latest
 // run and a selected past run; `editable` gates the per-finding actions — Reword / Ignore / post (only
@@ -2392,7 +2369,23 @@ export function ClaudeReviewTab({
 
   // THE BAND'S PANELS, each opened on demand and closed by default: the reviews list (the switcher),
   // the post composer (Post…), the design and the on-demand story check.
-  const [reviewsOpen, setReviewsOpen] = useState(false);
+  // THE REVIEW HISTORY RAIL: closed from the start; it stays as the reader left it (this browser).
+  const [railOpen, setRailOpenState] = useState<boolean>(() => {
+    try {
+      return parseReviewRailOpen(window.localStorage.getItem(REVIEW_HISTORY_KEY));
+    } catch {
+      return false;
+    }
+  });
+  const toggleRail = (): void =>
+    setRailOpenState((o) => {
+      try {
+        window.localStorage.setItem(REVIEW_HISTORY_KEY, formatReviewRailOpen(!o));
+      } catch {
+        // Private mode / quota: the choice lasts this mount.
+      }
+      return !o;
+    });
   const [postOpen, setPostOpen] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
@@ -2732,7 +2725,7 @@ export function ClaudeReviewTab({
   const versionNotes = viewingLatest ? teammateVersionLines(data?.teammateReviews) : [];
   const switcher =
     switcherLabel != null || standings.length > 1 ? (
-      <MetaButton onClick={() => setReviewsOpen((o) => !o)} expanded={reviewsOpen} title="Every review on this PR, and each person’s latest">
+      <MetaButton onClick={toggleRail} expanded={railOpen} title="Every review on this PR, and each person’s latest">
         {switcherLabel ?? 'Reviews'}
       </MetaButton>
     ) : null;
@@ -2795,28 +2788,25 @@ export function ClaudeReviewTab({
     </>
   );
 
-  // ---- THE PANELS UNDER THE BAND ----
-  const reviewsPanel = reviewsOpen && (
-    <div className="space-y-4 rounded-ui border border-ui-line p-3" data-testid="review-switcher-panel">
-      {/* EVERY REVIEW ON THE PR, newest first (the first row is now), with THE REVIEW COUNT — full
-          Ensemble reviews so far, teammates' included (`teamView.reviewCount`). Any other row opens that
-          review read-only. */}
-      {data != null && (
-        <ReviewsOnPrSection
-          items={reviewItems}
-          nowKey={nowKey}
-          shown={viewingLatest ? null : shown}
-          countLine={reviewCountLine(data?.teamView?.reviewCount)}
-          onShow={(t) => {
-            showPick(t);
-            setReviewsOpen(false);
-          }}
-        />
-      )}
-      {/* WHERE THIS PR STANDS: the PR's latest commit, then each Ensemble reviewer's newest verdict. */}
-      <StandingsSection standings={viewingLatest ? data?.teamView?.standings : null} headSha={pr.headSha ?? null} prUrl={pr.githubUrl} />
-    </div>
-  );
+  // ---- THE REVIEW HISTORY RAIL, down the left of the tab ----
+  // EVERY REVIEW ON THE PR, newest first, with THE REVIEW COUNT — full Ensemble reviews so far, teammates'
+  // included (`teamView.reviewCount`) — and, on now, each Ensemble reviewer's newest verdict. Picking a
+  // review never closes it. Drawn where there is a second review to go to, or a second person's verdict.
+  const historyRail =
+    data != null && switcher != null ? (
+      <ReviewHistoryRail
+        items={reviewItems}
+        nowKey={nowKey}
+        shown={viewingLatest ? null : shown}
+        countLine={reviewCountLine(data?.teamView?.reviewCount)}
+        onShow={showPick}
+        open={railOpen}
+        onToggle={toggleRail}
+        standings={viewingLatest ? data?.teamView?.standings : null}
+        headSha={pr.headSha ?? null}
+        prUrl={pr.githubUrl}
+      />
+    ) : null;
 
   const runStatus = (
     <div className="space-y-2 empty:hidden" data-testid="review-run-status">
@@ -3191,7 +3181,6 @@ export function ClaudeReviewTab({
     status: runStatus,
     below: (
       <>
-        {reviewsPanel}
         {composer}
         {designPanel}
         {storyPanel}
@@ -3222,7 +3211,10 @@ export function ClaudeReviewTab({
   return (
     <ReviewTabPrRefs pr={pr} review={shownReview}>
     <QuietReviewSections>
-    <div ref={setBoxEl} className="space-y-4 px-5 pb-10 pt-3 max-md:px-3">
+    <div className="px-5 pb-10 pt-3 max-md:px-3 md:flex md:items-start md:gap-4">
+      {historyRail}
+      {/* The review itself. Its own width decides the queue's two columns: the rail takes room when open. */}
+      <div ref={setBoxEl} className="min-w-0 flex-1 space-y-4">
       {/* A past review: who and when, read-only, and the way back to now. */}
       {!viewingLatest && (
         <PastReviewBar
@@ -3237,7 +3229,7 @@ export function ClaudeReviewTab({
 
       {/* A teammate's posted review, opened from the switcher: read-only. */}
       {pastTeammate != null && (
-        <PastTeammateReview review={pastTeammate} env={teamCardEnv} wide={wide} slots={{ switcher, below: reviewsPanel, actions: bandActions, status: runStatus }} />
+        <PastTeammateReview review={pastTeammate} env={teamCardEnv} wide={wide} slots={{ switcher, actions: bandActions, status: runStatus }} />
       )}
 
       {/* Section A — the shown run's band and queue. */}
@@ -3285,6 +3277,7 @@ export function ClaudeReviewTab({
       {!(shownReview != null && shownReview.status === 'succeeded') && viewingLatest && (
         <NoRunReview team={team} env={teamCardEnv} heading={noRunHeading} wide={wide} slots={slots} />
       )}
+      </div>
     </div>
     </QuietReviewSections>
     </ReviewTabPrRefs>

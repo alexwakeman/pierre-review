@@ -16,7 +16,7 @@ stay in the container sandbox ([SANDBOX.md](SANDBOX.md)).
 ## The flow
 
 ```
-story view mounts ─► POST /prepare (keep-alive every 3 min while the panel is open + visible)
+the reader opens the chat section ─► POST /prepare (keep-alive every 3 min while the section is open + visible)
                        │ stored ticket (readSessionTicket, NO tracker read) · PR heads from the DB
                        │ worktrees of the PR heads (clone-manager, ledgered as kind 'chat')
                        │ every workspace repo at its default branch: the SHARED trees (trees.ts;

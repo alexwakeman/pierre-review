@@ -2934,8 +2934,8 @@ export async function installMockApi(
           confirmations: [],
         } satisfies CriterionConfirmationsResponse);
       if (path.endsWith(`/api/ticket-reviews/${ACME_2_CHECK.id}`)) return json(route, ACME_2_CHECK);
-      // The STORED tracker row behind the story view's "As written in Jira" (Ticket side tab, open from
-      // the start): a plain ticket with no criteria field and no comments.
+      // The STORED tracker row behind the story view's "As written in Jira" (the Ticket panel, open on demand):
+      // a plain ticket with no criteria field and no comments.
       const trackerTicketMatch = path.match(/\/api\/prs\/(\d+)\/tracker-ticket$/);
       if (trackerTicketMatch) {
         const key = new URL(route.request().url()).searchParams.get('key') ?? '';

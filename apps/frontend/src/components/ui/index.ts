@@ -4,6 +4,7 @@ export { Kbd, KbdGroup } from './Kbd.js';
 export { Button, IconButton, type ButtonProps, type ButtonVariant, type ButtonSize, type IconButtonProps } from './Button.js';
 export { StatusIcon, STATUS_TONE_CLASS, type StatusTone } from './StatusIcon.js';
 export { Tabs, tabId, panelId, type TabItem } from './Tabs.js';
+export { MetaToggle } from './MetaToggle.js';
 export { List, ListGroup, Row, RowLead, RowTitle, RowMeta, rowDomId, useListKeyboard, type ListKeyboardOptions } from './List.js';
 export { nextIndex, resolveListKey, indexAfterRemoval, type ListMove, type ListKeyResult } from './listNav.js';
 export { HEADER_ACTION_CLASS, SidePanel } from './SidePanel.js';

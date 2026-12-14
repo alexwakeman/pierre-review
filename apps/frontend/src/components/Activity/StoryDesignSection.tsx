@@ -2,8 +2,8 @@
 // § Design diagrams): one data-flow sequence across every open and merged pull request on the ticket, in
 // every repository involved. Only where agentic AI runs and the ticket has a PR. Drawn after a review of
 // any of its pull requests. The read is the STORED row (no model, no tracker call) and polls only while a
-// run is queued or running. The design itself is drawn by the story view's side column (Design tab,
-// Ticket/StorySidePanel.tsx), which also carries the button.
+// run is queued or running. The design itself is drawn by the story view's Design panel
+// (Ticket/StoryDetails.tsx), which also carries the button.
 //
 // ONE PULL REQUEST (2026-11-15): a story design needs two (`too_few_prs`), so a ticket with exactly one
 // open or merged PR shows THAT PR's own design instead (the story read's `soloPr`; its newest succeeded
@@ -11,7 +11,7 @@
 // redraws THAT PR's design. No second model run, no change to the story fingerprint or the caps.
 //
 // The story view owns ONE `useStoryDesign` (the read + the redraw mutation) and hands it to the button and
-// the Design tab, so a refusal or error from the button shows there.
+// the Design panel, so a refusal or error from the button shows there.
 import type { SequenceDiagramMember } from '@pierre-review/shared';
 import { useAiCapabilities } from '../../hooks/useAiCapabilities.js';
 import {
@@ -29,7 +29,7 @@ const BTN =
   'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2 text-meta text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-40 touch:h-10 touch:px-3';
 
 /** The story design's read and its redraw mutation — ONE per story view, shared by the button and
- *  the Design tab. `enabled` = `storyDesignOffered(ai.enabled, prCount)`. */
+ *  the Design panel. `enabled` = `storyDesignOffered(ai.enabled, prCount)`. */
 export interface StoryDesign {
   enabled: boolean;
   q: ReturnType<typeof useStorySequenceDiagram>;
@@ -61,7 +61,7 @@ export function useStoryDesign(ident: string, enabled: boolean): StoryDesign {
   return { enabled, q, redraw, redrawing, solo };
 }
 
-/** "Draw design" / "Redraw design" / "Drawing design…" — the design's run button (the Design tab's). With one
+/** "Draw design" / "Redraw design" / "Drawing design…" — the design's run button (the Design panel's). With one
  *  pull request it draws THAT pull request's design. */
 export function StoryDesignButton({ design }: { design: StoryDesign }): JSX.Element | null {
   const ai = useAiCapabilities();

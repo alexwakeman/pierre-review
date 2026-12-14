@@ -55,8 +55,8 @@ describe('"New since the check"', () => {
 
 describe('shown once, from the story read', () => {
   const body = src('components/Ticket/StoryViewBody.tsx');
-  it('the side column mounts StoryComments from useTicketStory', () => {
-    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/<StoryComments comments=\{comments\} newIds=\{newIds\} \/>/);
+  it('the Ticket panel mounts StoryComments from useTicketStory', () => {
+    expect(src('components/Ticket/StoryDetails.tsx')).toMatch(/<StoryComments comments=\{comments\} newIds=\{newIds\} \/>/);
     expect(body).toMatch(/const comments = storyQ\.data\?\.comments;/);
     // The read is the story view's own key, with no "reviewed → null" gate that would drop the comments.
     expect(body).toMatch(/useTicketStory\(workspaceId, ident\)/);

@@ -47,17 +47,19 @@ describe('the wide block (the design)', () => {
     // A layer holding the block (the PR drawer, the story tray) lets the block take Escape first.
     expect(src('components/ui/keys.ts')).toMatch(/!expandedBlockTakesEscape\(\)/);
     expect(src('components/Sprint/SprintStoryTray.tsx')).toMatch(/expandedBlockTakesEscape\(\)\) return/);
-    // The PR's design header carries the button (the story's design is the side column's steps).
+    // The PR's design header carries the button (the story's design is its own full-width panel).
     expect(src('components/ClaudeReviewDiagrams.tsx')).toMatch(/<RailWideToggle/);
   });
 });
 
 describe('wiring', () => {
-  it('the body measures its own width and lays the ledger beside the Ticket / Design column', () => {
+  it('the body measures its own width and lays the open Ticket panel beside the ledger', () => {
     const body = src('components/Ticket/StoryViewBody.tsx');
     expect(body).toMatch(/ResizeObserver/);
     expect(body).not.toMatch(/window\.innerWidth|useIsDesktop|matchMedia/);
     expect(body).toMatch(/!oneColumn && storyTwoColumn\(width\)/);
+    // Two columns only while the Ticket panel is open: the ledger has the full width otherwise.
+    expect(body).toMatch(/const beside = two && details\.open\.ticket;/);
     // The PR view's Ticket tab: embedded, the chat warms only once used.
     expect(src('components/pr/PrStoryTab.tsx')).toMatch(/<StoryViewBody[^>]*\bembedded\b/);
     expect(src('components/Ticket/TicketTabView.tsx')).not.toMatch(/max-w-5xl/);
@@ -65,11 +67,24 @@ describe('wiring', () => {
   it('"On this page" is gone; each action sits beside what it acts on', () => {
     const body = src('components/Ticket/StoryViewBody.tsx');
     expect(body).not.toMatch(/StorySectionNav|<StoryLayout\b|InRail/);
-    // Check against docs: in the Docs check heading. Redraw: in the Design tab.
+    // Check against docs: in the Docs check heading. Redraw: in the Design panel's heading.
     expect(body).toMatch(/action=\{<StoryDocsButton/);
-    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/<StoryDesignButton design=\{design\} \/>/);
-    // The lanes open at the window's width; the column draws steps.
-    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/width="full"/);
+    const details = src('components/Ticket/StoryDetails.tsx');
+    expect(details).toMatch(/<StoryDesignButton design=\{design\} \/>/);
+    // The design IN FULL at the view's width (the lanes the AI Review tab's Design draws): no narrow
+    // steps list, no "Open as lanes" modal.
+    expect(details).toMatch(/<DiagramSlotView\b/);
+    expect(details).not.toMatch(/Open as lanes|<InfoModal\b|designSteps/);
+    // "Ticket" and "Design" are the AI Review band's own show/hide button, both closed from the start.
+    expect(details).toMatch(/<MetaToggle\b/);
+    expect(src('components/ClaudeReviewTab.tsx')).toMatch(/const MetaButton = MetaToggle;/);
+    // The chat is a section of the ledger, under Docs check, closed until opened; its picker is width-capped.
+    expect(body.indexOf('<StoryDocsAlignmentBlock')).toBeLessThan(body.indexOf('<StoryChat workspaceId'));
+    expect(body.indexOf('<StoryChat workspaceId')).toBeLessThan(body.indexOf('<StoryPrList'));
+    const chat = src('components/Ticket/StoryChat.tsx');
+    expect(chat).toMatch(/const \[open, setOpen\] = useState\(false\);/);
+    expect(chat).toMatch(/ai\.enabled && open && focused/);
+    expect(chat).toMatch(/className="max-w-\[min\(18rem,60vw\)\]"/);
   });
 });
 

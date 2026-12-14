@@ -1,7 +1,7 @@
 // A TICKET'S OWN STORY, read-only, as markdown — ONE mount:
 //
-//   StoryAsWritten  — the story view's "As written in Jira" (Ticket/StorySidePanel.tsx, the side
-//                     column's Ticket tab): the title, description and acceptance criteria, and for a
+//   StoryAsWritten  — the story view's "As written in Jira" (Ticket/StoryDetails.tsx, the Ticket panel):
+//                     the title, description and acceptance criteria, and for a
 //                     Jira ticket the field the criteria come from (chosen in Settings → Integrations).
 //                     The people's comments are the host's (`StoryComments`), never here.
 //   (The Open PRs ticket-key modal is GONE, 2026-10-18: the key opens the story view instead.)
@@ -127,11 +127,11 @@ function StorySourceBody({
 }
 
 /**
- * THE STORY VIEW'S "As written in Jira" (Ticket/StorySidePanel.tsx, the side column's Ticket tab): the
- * stored row (else a stored snapshot), OPEN from the start under a quiet label — the ticket's own words beside
+ * THE STORY VIEW'S "As written in Jira" (Ticket/StoryDetails.tsx, the Ticket panel): the
+ * stored row (else a stored snapshot), under a quiet label — the ticket's own words beside
  * the check. The comments are the host's (`StoryComments`), never here. Its tracker read is the stored
  * row (`GET /api/prs/:id/tracker-ticket`, DB only, written when the PR was received); it starts when
- * this mounts, i.e. when the story view is open on its Ticket tab — never on a board.
+ * this mounts, i.e. when the reader opens the story view's Ticket panel — never on a board.
  */
 export function StoryAsWritten({
   prId,

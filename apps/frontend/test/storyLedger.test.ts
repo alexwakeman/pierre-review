@@ -2,7 +2,7 @@
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/storyLedger.test.ts
 import { describe, expect, it } from 'vitest';
-import { criterionConfirmationKey, foldCriterionConfirmations, type FlowDiagram } from '@pierre-review/shared';
+import { criterionConfirmationKey, foldCriterionConfirmations } from '@pierre-review/shared';
 import {
   commentTitle,
   handMarkWords,
@@ -15,12 +15,11 @@ import {
   criterionStartsOpen,
   criterionStatesFromCounts,
   criterionStatesWords,
-  designStepPath,
-  designSteps,
   howToTestQuestion,
   orderPrFacts,
-  parseStorySideTab,
-  shownStorySideTab,
+  formatStoryDetails,
+  parseStoryDetails,
+  shownStoryDetails,
   splitAutoCheckWords,
   storyCheckHeadline,
 } from '../src/lib/storyLedger.js';
@@ -70,30 +69,6 @@ describe('the automatic check, short', () => {
   });
 });
 
-describe('the design as steps', () => {
-  const flow: FlowDiagram = {
-    participants: [
-      { id: 'a', kind: 'service' as never, label: 'Sync scheduler', change: 'changed', pr: null },
-      { id: 'b', kind: 'external' as never, label: 'GitHub GraphQL', change: 'unchanged', pr: null },
-      { id: 'c', kind: 'database' as never, label: 'pull_requests', change: 'new', pr: null },
-    ],
-    steps: [
-      { n: 2, from: 'a', to: 'c', kind: 'write', label: 'PR rows', pr: null, files: ['src/x.ts'] },
-      { n: 1, from: 'a', to: 'b', kind: 'read', label: 'changed PRs', pr: null, files: [] },
-      { n: 3, from: 'a', to: 'a', kind: 'validate', label: 'skip unchanged', pr: null, files: [] },
-    ],
-  };
-  it('numbered in order, verb word, from → to, the receiving side\'s change', () => {
-    const rows = designSteps(flow);
-    expect(rows.map((r) => r.n)).toEqual([1, 2, 3]);
-    expect(rows[0]).toMatchObject({ verb: 'Read', what: 'changed PRs', from: 'Sync scheduler', to: 'GitHub GraphQL', change: null });
-    expect(rows[1]).toMatchObject({ verb: 'Write', change: 'new', files: ['src/x.ts'] });
-    expect(rows[2]!.verb).toBe('Check');
-    expect(designStepPath(rows[0]!)).toBe('Sync scheduler → GitHub GraphQL');
-    expect(designStepPath(rows[2]!)).toBe('Sync scheduler');
-  });
-});
-
 describe('one pull request line', () => {
   it('the stricter fact leads; equal tones keep their order', () => {
     const out = orderPrFacts([
@@ -120,13 +95,16 @@ describe('ticket comments as rows', () => {
   });
 });
 
-describe('the side column tab', () => {
-  it('parses the stored choice; Design only while there is a design', () => {
-    expect(parseStorySideTab('design')).toBe('design');
-    expect(parseStorySideTab('junk')).toBe('ticket');
-    expect(parseStorySideTab(null)).toBe('ticket');
-    expect(shownStorySideTab('design', false)).toBe('ticket');
-    expect(shownStorySideTab('design', true)).toBe('design');
+describe('the Ticket and Design panels', () => {
+  it('both start closed; the stored choice round-trips; Design only while there is a design', () => {
+    expect(parseStoryDetails(null)).toEqual({ ticket: false, design: false });
+    expect(parseStoryDetails('junk')).toEqual({ ticket: false, design: false });
+    expect(parseStoryDetails('ticket')).toEqual({ ticket: true, design: false });
+    expect(parseStoryDetails(formatStoryDetails({ ticket: true, design: true }))).toEqual({ ticket: true, design: true });
+    expect(formatStoryDetails({ ticket: false, design: false })).toBe('');
+    // Derived, never written back: the choice is kept for the next story that has a design.
+    expect(shownStoryDetails({ ticket: true, design: true }, false)).toEqual({ ticket: true, design: false });
+    expect(shownStoryDetails({ ticket: false, design: true }, true)).toEqual({ ticket: false, design: true });
   });
 });
 

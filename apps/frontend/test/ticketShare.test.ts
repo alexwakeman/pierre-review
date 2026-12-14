@@ -142,7 +142,7 @@ describe('the wiring', () => {
     expect(body.match(/useTicketReviewById\(/g)).toHaveLength(1);
     expect(body).toMatch(/useTicketReviewById\(summary\.kind === 'review' \? summary\.runId : null\)/);
     // No Post anywhere in the story view, and no dependency or reference cards.
-    for (const f of ['StoryViewBody', 'StoryLedger', 'StoryPrList', 'StorySidePanel']) {
+    for (const f of ['StoryViewBody', 'StoryLedger', 'StoryPrList', 'StoryDetails']) {
       expect(src(`components/Ticket/${f}.tsx`)).not.toMatch(/usePostStoryGaps|StoryGapsPost|Other tickets/);
     }
     // The per-stack request never sits on the cards list, and the board never mounts the story (every
@@ -167,9 +167,9 @@ describe('the wiring', () => {
 
   it('each run button sits beside what it acts on; the view owns one mutation each', () => {
     const body = src('components/Ticket/StoryViewBody.tsx');
-    // Check against docs: the docs block's heading. Draw / Redraw design: the Design tab.
+    // Check against docs: the docs block's heading. Draw / Redraw design: the Design panel's heading.
     expect(body).toMatch(/action=\{<StoryDocsButton q=\{docsQ\} start=\{docsStart\} starting=\{docsStarting\} \/>\}/);
-    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/<StoryDesignButton design=\{design\} \/>/);
+    expect(src('components/Ticket/StoryDetails.tsx')).toMatch(/<StoryDesignButton design=\{design\} \/>/);
     // ONE start mutation each, owned by the view.
     expect(body.match(/useStartStoryDocsAlignment\(/g)).toHaveLength(1);
     expect(body.match(/useStoryDesign\(/g)).toHaveLength(1);

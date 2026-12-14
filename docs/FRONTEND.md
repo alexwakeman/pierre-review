@@ -1153,7 +1153,7 @@ Top to bottom:
     changes still in force — `earlierBlockLine`, a teammate on an old Ensemble, an auto-post failure),
     the review's own summary as written, clamped to three lines behind More (`ClampedSummary`). Then ONE
     quiet meta row: the review switcher ("Review 2 of 2", `reviewSwitcherLabel`; now = the newest review
-    on the PR) which opens "Reviews on this PR" + "Latest review by each person"; the commit (or the
+    on the PR) which opens and closes THE REVIEW HISTORY RAIL (below); the commit (or the
     stale-commit pill); the run label (`aiRunLabel` / `pairModelsLabel`) with the run's ⓘ (cost through
     `useRunCostText`, tokens, turns, what was cut); the posted state said ONCE (`reviewPostedLine`:
     "Posted automatically · 2 hours ago" / "Posted · …" / "Not posted"); "Reference docs (n)" only when
@@ -2051,9 +2051,9 @@ reappears.
     story view's "As written in Jira" keeps the link.
   - ⚠ **NO "Ticket" disclosure on the AI Review tab** (removed 2026-11-10: the PR's header links the
     ticket). Elsewhere (the story view) `StoryAsWritten` (`TicketStory.tsx`) is "As written in Jira",
-    OPEN on the side column's Ticket tab: title, description + criteria as markdown. Source in order: the
+    in the story view's Ticket panel: title, description + criteria as markdown. Source in order: the
     STORED Jira row (`GET /api/prs/:id/tracker-ticket?key=`, DB only — the worker read Jira on receipt;
-    read when the Ticket tab shows, never on a board) when `canFetchDetails`, else the latest ticket
+    read while the Ticket panel is open, never on a board) when `canFetchDetails`, else the latest ticket
     review's `ticket` snapshot, else the sprint text. A Jira story carries the criteria-field picker (`useSetJiraAcField`, no
     "None of these"); a change invalidates `['ticket-reviews']` + the states so the block shows
     "Story edited since".
@@ -2125,8 +2125,9 @@ reappears.
   right-aligned actions. Since 2026-12-13 the band (`ClaudeReviewBand.tsx`) and the queue
   (`ClaudeReviewQueue.tsx`) are the tab's own; the shells left are Post to GitHub (on demand), Review chat
   (docked under the open item, OPEN by default, so its one DB read runs on mount), CI check, SonarCloud,
-  Open points, Reviews and actions, and the on-demand panels (Reviews on this PR, Latest review by each
-  person, Design, Story check, Reference docs). The code review draws NO CI.
+  Open points, Reviews and actions, and the on-demand panels (Design, Story check, Reference docs).
+  "Reviews on this PR" and "Latest review by each person" are the review history rail's. The code review
+  draws NO CI.
 - **CI check is the CI REVIEW** (`CiCheckSection.tsx`, `hooks/useCiReview.ts`, pure half
   `lib/ciReview.ts`; docs/CLAUDE-REVIEW.md § CI review) — its own run, not part of Claude's review.
   `GET /api/prs/:id/ci-review` (polls only while `running`); it shows the latest SUCCEEDED run (read
@@ -2204,9 +2205,22 @@ reappears.
   pure rules in `lib/teamReview.ts`, teammate pieces in `components/TeammateReviews.tsx`;
   docs/CLAUDE-REVIEW.md § Teammates' reviews → The tab's team layout). State: `shown: ShownReview |
   null` (null = now). On NOW the tab reads the server's fold, `ClaudeReviewResponse.teamView`:
-  - **Latest review by each person** (`StandingsSection`, `standingRows`; "Where this PR stands" until
-    2026-11-17): one row per Ensemble reviewer, newest first, IN THE SAME GRID AS "Reviews on this PR"
-    (`REVIEW_ROW_GRID` + `ReviewGridCells`, 2026-11-10): avatar · who · day and time · commit · outcome.
+  - **THE REVIEW HISTORY RAIL** (`TeamReviewLayout.tsx` `ReviewHistoryRail`, 2026-12-14; it replaces the
+    panel the review switcher opened under the band). ONE vertical line down the LEFT of the tab, a point
+    per review, newest at the top. **CLOSED from the start**: a narrow strip — the button that opens it,
+    then one dot per review (the review on screen filled; a dot opens its review; "+n" past
+    `REVIEWS_LIST_MAX`). **OPEN**: "Reviews on this PR" (each point: avatar · who · outcome, then day and
+    time · commit · what ran it), then "Latest review by each person". ⚠ **IT STAYS OPEN UNTIL THE READER
+    CLOSES IT**: picking a review only shows it (`onShow={showPick}`), and the choice is remembered in
+    this browser (localStorage `ensemble.reviewHistoryRail`, `parseReviewRailOpen`; lib/reviewTabQueue.ts).
+    The band's "Review 2 of 2" toggles the same rail. The tab measures the REVIEW's own box
+    (`setBoxEl` on the column beside the rail), so the queue's two columns follow the room left. Under
+    `md` nothing fits beside the tab: closed draws nothing and open draws the same list as a block above
+    the review. Drawn only where there is a second review to go to, or a second person's verdict. e2e:
+    `ai-review-history-rail.spec.ts`.
+  - **Latest review by each person** (the rail's second block; `standingRows`; "Where this PR stands"
+    until 2026-11-17): one entry per Ensemble reviewer, newest first: avatar · who · outcome, then day and
+    time · commit.
     ⚠ THE ROW IS THEIR NEWEST REVIEW, NOT WHAT GITHUB HOLDS (2026-11-17: PR 223735 showed the reader's
     withdrawn Request changes of 10 Nov over their 17 Nov Comment on the head commit). Newest = `latest`,
     or `inForce` when that is newer — a teammate's replies-pass Approve, which no imported review row
@@ -2256,18 +2270,15 @@ reappears.
     group (`moreOpen` / `moreClosed`); a past run's plain list uses the same `ResolvedGroup`. Pure
     half: `earlierNotes` / `earlierNoteFor` / `unplacedEarlier` / `earlierNoteChip` /
     `followUpOneLine` (`lib/claudeReviewFollowUp.ts`).
-  - **Reviews on this PR** (`ReviewsOnPrSection`, `reviewsOnPr`): every review, the reader's (a pair
-    once) and teammates', newest first, IN COLUMNS (2026-11-10, one fixed grid template per row,
-    `REVIEW_ROW_GRID`, shared with Latest review by each person): avatar · who · day and time, 24-hour
-    ("10 Nov 14:04", `shortDayTime`, tabular) · commit (7-character mono, the same form as
-    "Latest commit") · outcome (verdict, or the status; failed in the danger ink; the reader's POSTED run
-    on their OWN PR reads "Approve (posted as Comment)" — `postedAsComment`, from `postedAt` or a
-    decision, since GitHub takes only a Comment from the author) · what ran it
-    (`reviewListCells`; each cell truncates with a title, the row's title is the whole line + time).
-    No trigger, depth or cost. Only the newest `REVIEWS_LIST_MAX` (10) show; a ChevronIcon button
-    "Show all n" / "Show fewer" below the list opens the rest (`visibleReviewItems`, state local to the
-    section). Since 2026-12-13 it opens on demand from the band's review switcher (the tab has no
-    rail). The NOW row is found by identity (`nowReviewKey`: the latest
+  - **Reviews on this PR** (the rail's first block; `reviewsOnPr`): every review, the reader's (a pair
+    once) and teammates', newest first, each a POINT ON THE LINE in two lines: avatar · who · outcome
+    (verdict, or the status; failed in the danger ink; the reader's POSTED run on their OWN PR reads
+    "Approve (posted as Comment)" — `postedAsComment`, from `postedAt` or a decision, since GitHub takes
+    only a Comment from the author), then day and time, 24-hour ("10 Nov 14:04", `shortDayTime`, tabular)
+    · commit (7-character mono, the same form as "Latest commit") · what ran it (`reviewListCells`; the
+    row's title is the whole line + time). No trigger, depth or cost. Only the newest `REVIEWS_LIST_MAX`
+    (10) show; a ChevronIcon button "Show all n" / "Show fewer" below the list opens the rest
+    (`visibleReviewItems`, state local to the rail). The NOW row is found by identity (`nowReviewKey`: the latest
     full review's row, never position — a newer replies pass is a past run), `aria-current` marks what
     shows. Any other row opens it READ-ONLY (no live Story / CI check under it) under `PastReviewBar` ("Your review · Comment · 4 Nov · 70cc9b5 ·
     read-only", "Back to now"): an own run through `useClaudeReviewById` (`ClaudesReview` without
@@ -4752,7 +4763,7 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      `story-confirm-by-hand.spec.ts`.
    - **Also asked for** (`data-story-section="missing"`): the check's "Asked for outside the criteria"
      items (title, where it belongs, the reason, "Not done") plus every ticket comment written after the
-     check (`newSinceCheckIds`) as a "Not checked" row; a click shows it in the side column's Ticket tab
+     check (`newSinceCheckIds`) as a "Not checked" row; a click opens the Ticket panel and shows it there
      (`showTicketComment`). ⓘ: `STORY_MISSING_EXPLAINER` + one sentence on the comments.
    - **Not asked for** (`NotRequestedList`) and what the check says about itself (`TicketCheckNotes`: the
      auto-post failure, the docs it read, PRs not checked out, code outside the ticket with its ⓘ).
@@ -4767,27 +4778,38 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      heading carries the story's build action (`StoryBuildEntry`); "What each PR adds" (`MemberCards`)
      sits under the list. The old card chips (threads, fix ready, earlier findings, posted counts, CI
      explained, Review/Re-review) are the PR's own tabs, one press away.
-4. **Side column** (`Ticket/StorySidePanel.tsx`): tabs **Ticket | Design** (`ui/Tabs`), the reader's last
-   choice in localStorage `ensemble.storySideTab` (try/catch); Design shows only while there is a design
-   (`shownStorySideTab`, derived, never written back). A comment citation switches to Ticket first and
-   re-sends itself once the list is drawn.
-   - **Ticket**: "As written in <tracker>" OPEN from the start (`StoryAsWritten` in `TicketStory.tsx`, the
-     source order: the stored tracker row through any PR — a DB-only read that
-     now starts when the Ticket tab shows — else the check's snapshot, else the sprint text), then
-     `StoryComments` ("New since the check" on the right ones).
-   - **Design**: the ticket's design, or its ONE PR's (`soloPr`), as NUMBERED STEPS (`designSteps`: verb
-     — `FLOW_STEP_WORD`, Write in the AI ink —, what, "from → to", "· changed"/"· new" when the receiving
-     side changes, the PR for a story design; a step with files opens the first in Changes) — nothing
-     scrolls sideways. **"Open as lanes"** opens today's lane diagram (`DiagramSlotView`) in an
-     `InfoModal width="full"`. Redraw (`StoryDesignButton`), the model label, "Drawn for an earlier
-     commit", progress, refusal and error sit here. This Sprint's tray has no design (as before).
-   - **"Ask about this story"** (`StoryChat`) docked under both, its four suggestion chips unchanged; it
-     warms at once on the tab and the tray, on first use in the PR's tab.
-5. **"On this page" is gone**, and so is the rail (both removed with the old Story section;
-   `Ticket/StoryLayout.tsx` keeps only `useStorySectionLook`). **Two columns from the body's OWN width** (a
-   ResizeObserver, never the window; `storyTwoColumn`, `STORY_TWO_COLUMN_MIN_PX` = 1000): ledger
-   `minmax(0,1fr)` beside the side column `minmax(20rem,26rem)`; below it (the tray, the PR drawer via
-   `oneColumn`, a phone) one column: header, state, ledger, then the side column and the chat.
+4. **Ticket and Design panels** (`Ticket/StoryDetails.tsx`, 2026-12-14; they replace the side column's
+   Ticket | Design tabs). Under the state line, ONE row of two quiet show/hide buttons — "Ticket" (with
+   the comment count: "Ticket · 2 comments") and "Design" — each with a chevron: THE SAME BUTTON the AI
+   Review band's "Design" uses (`ui/MetaToggle.tsx`; the band's `MetaButton` is it). **Both start CLOSED**;
+   what the reader leaves open is remembered in this browser (localStorage `ensemble.storyDetails`,
+   `parseStoryDetails` / `formatStoryDetails`); Design shows only while there is a design
+   (`shownStoryDetails`, derived, never written back). The state is ONE `useStoryDetails` owned by
+   `StoryViewBody` (the buttons and the two panels sit in different places). A comment citation opens the
+   Ticket panel first (not remembered) and re-sends itself once the list is drawn.
+   - **Ticket** (`StoryTicketPanel`): "As written in <tracker>" (`StoryAsWritten` in `TicketStory.tsx`, the
+     source order: the stored tracker row through any PR — a DB-only read that starts only while the
+     panel is open — else the check's snapshot, else the sprint text), then `StoryComments` ("New since
+     the check" on the right ones). BESIDE the ledger when there is room, under the buttons otherwise.
+   - **Design** (`StoryDesignPanel`): the ticket's design, or its ONE PR's (`soloPr`), IN FULL at the view's
+     width — the lane diagram the AI Review tab's Design draws (`DiagramSlotView`: title, caption, model,
+     "Drawn for an earlier commit", progress, the lanes, its status). Redraw (`StoryDesignButton`) and the
+     ⓘ sit in its heading; refusal and error under it. ⚠ The narrow numbered-steps list and its "Open as
+     lanes" modal are GONE (`designSteps` deleted). This Sprint's tray has no design (as before).
+5. **"Ask about this story"** (`StoryChat`) is a SECTION OF THE LEDGER, under Docs check and above Pull
+   requests, **CLOSED until opened**: its heading is the show/hide button (label, the count of saved
+   chats, then the chevron the AI Review list's group headings use — right while closed, down while
+   open). It opens by itself when "Ask how to test" hands it a question or a page sends the reader to a
+   saved chat. ⚠ The agent is prepared only while the section is OPEN (at once on the tab and the tray,
+   after the first focus in the PR's tab). ⚠ The chat picker is width-capped and truncates
+   (`max-w-[min(18rem,60vw)]`): a long chat title must never widen the page. Its four suggestion chips
+   are unchanged.
+6. **"On this page" is gone**, and so is the rail (both removed with the old Story section;
+   `Ticket/StoryLayout.tsx` keeps only `useStorySectionLook`). **Width from the body's OWN box** (a
+   ResizeObserver, never the window; `storyTwoColumn`, `STORY_TWO_COLUMN_MIN_PX` = 1000): the ledger has
+   the FULL width; only while the Ticket panel is open and there is room does it sit beside the ledger
+   (`minmax(0,1fr)` + `minmax(20rem,26rem)`, `data-columns="2"`). Below that width (the tray, the PR
+   drawer via `oneColumn`, a phone) the open Ticket panel sits under the buttons, above the ledger.
 
 **Reads — no new fetch**: the two DB reads below, the ticket check's batched state
 (`useTicketReviewStates`, on with AI and a tracker) and its latest run (`useTicketReviewById`), the docs
@@ -6576,8 +6598,8 @@ test/dataFlow.test.ts).
   `PaneWide` (components/RailLayout.tsx): past their capped reading column, to the scroll pane's right
   edge less 20px — only ever wider, never narrower. The AI Review tab has no rail since 2026-12-13: its
   Design opens on demand at the tab's full width (§ PR detail → THE AI REVIEW TAB: VERDICT BAND). The
-  story view draws its design as numbered steps in the side column's Design tab, and "Open as lanes"
-  shows the lane figure in a full-width modal (§ The story view → Side column).
+  story view's Design panel opens the same way, at the view's full width (§ The story view → Ticket and
+  Design panels).
 - **Kind is never colour alone**: every step prints its word (Read, Check, Transform, Write, Call,
   Emit, Return); a Check is a dotted line with ShieldIcon; a Write a heavy accent line with
   DatabaseIcon; a Return a dashed line. TWO visible keys under the figure (the shared `BorderKey`):
@@ -6664,8 +6686,8 @@ test/designGrid.test.ts).
 
 `components/ClaudeReviewDiagrams.tsx` — `ClaudeReviewDiagramsSection` ("Design", mounted in
 `ClaudesReview` after SonarCloud, absent without `me.ai`) shows the PR's slot and each multi-PR
-ticket's "Story design" slot through `DiagramSlotView`; the story view's side column (Design tab,
-`Ticket/StorySidePanel.tsx`, through `Activity/StoryDesignSection.tsx` `useStoryDesign`) shows the
+ticket's "Story design" slot through `DiagramSlotView`; the story view's Design panel
+(`Ticket/StoryDetails.tsx`, through `Activity/StoryDesignSection.tsx` `useStoryDesign`) shows the
 story slot (only with `me.ai` and a PR on the ticket, and only when the ticket has 2+ pull requests or a
 stored design — with exactly ONE pull request it shows THAT PR's own design instead, its Draw / Redraw
 the PR's; the Draw / Redraw button, `StoryDesignButton`, sits in that tab). The status folds live in `lib/sequenceDiagrams.ts` (test/sequenceDiagram.test.ts). ⚠
@@ -6973,8 +6995,9 @@ removed from the card; it moved one click (or Enter) away.
 
 ## The story view → Ask about this story
 
-`components/Ticket/StoryChat.tsx`, mounted at the end of `StoryViewBody` (all three hosts), gated on
+`components/Ticket/StoryChat.tsx`, a section of `StoryViewBody`'s ledger under Docs check (all three hosts),
+CLOSED until opened (§ The story view, item 5), gated on
 `me.ai.enabled` and its Ask on `AiRunGate kind="story_chat"`. Read-only answers. It keeps the story's agent ready with
-`POST /api/story-chats/prepare` at mount and every 3 minutes while visible (in the PR view's Story tab:
+`POST /api/story-chats/prepare` once the section is OPEN and every 3 minutes while visible (in the PR view's Story tab:
 only once the box is focused), and polls quickly only while preparing or answering
 (`hooks/useStoryChat.ts`). [STORY-CHAT.md](STORY-CHAT.md).

@@ -13,6 +13,23 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Pull request, AI Review: the review history is a line down the left of the tab, one dot for each review. Press a
+  dot to open that review, or open the history to see who, the outcome, the date and the commit of each. It
+  stays open while you move between reviews and closes only when you close it. It replaces the list that opened
+  under the verdict.
+- Story view and the pull request's Ticket tab: Ticket and Design are two buttons under the state of the check.
+  Each shows or hides its panel, and both start hidden. Design opens in full at the width of the page, the same
+  diagram the AI Review tab shows. The Ticket and Design tabs beside the criteria, the numbered list of steps and
+  "Open as lanes" are gone.
+- Story view and the pull request's Ticket tab: Ask about this story is a section under Docs check, closed until
+  you open it. The agent gets ready when you open it.
+
+### Fixed
+
+- Story view: a saved chat with a long name made the page wider than the window when you picked it.
+
 ## [1.0.101] - 2026-12-14
 
 ### Changed

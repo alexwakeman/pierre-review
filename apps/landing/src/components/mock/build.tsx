@@ -7,7 +7,7 @@ import { Act, Btn, FindingRow, Group, MockFrame } from './kit';
 // The /build page's mocks (pages/Build.tsx). Layout lives in pages/build.css, under `.lb.build`.
 //
 //  - TicketDesignMock mirrors apps/frontend/src/components/FlowDiagram.tsx as the story view's
-//    "Open as lanes" draws it at full width (the Design side tab lists the same steps): lane cards across the top
+//    Design panel draws it at full width (Ticket/StoryDetails.tsx): lane cards across the top
 //    (what kind of thing, its name, New / Changed, its pull request), a dashed line down from each,
 //    and one numbered step box per row, centred between its two lanes, with the step's word, its pull
 //    request and what passes. Check = dotted line, Write = heavy line, Return = dashed line; the two

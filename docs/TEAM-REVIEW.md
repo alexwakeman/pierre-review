@@ -529,8 +529,9 @@ sequenceDiagram
   a review: robin-dunn's Ensemble commented on PR 221269, then its replies check approved, so the row
   reads "Approve" with that check's time and commit. ONE exception: an earlier Request changes still
   in force shows under the row ("Request changes in force · 10 Nov 10:08 · 2105faf"), because it
-  still blocks the merge. An earlier withdrawn or dismissed verdict is not shown there. The rows use
-  the same columns as "Reviews on this PR", with the time on a 24-hour clock. The verdict is the one
+  still blocks the merge. An earlier withdrawn or dismissed verdict is not shown there. The rows sit
+  under "Reviews on this PR" in the review history down the left of the AI Review tab, with the time on
+  a 24-hour clock. The verdict is the one
   Ensemble's hidden marker says it posted. Your own row reads "Comment" when your newest run went to GitHub as a Comment (on
   your own pull request GitHub takes nothing else), whatever the run decided; "Reviews on this PR"
   keeps the decision and says so: "Approve (posted as Comment)". A pull request with more

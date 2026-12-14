@@ -89,11 +89,19 @@ describe('the AI Review tab: verdict band, one queue, one open item', () => {
     expect(tab).not.toMatch(/In this review/);
     expect(tab).not.toMatch(/ReviewRailStatus|ReviewedAgo|RailSectionNav/);
   });
-  it('the band: the review switcher holds every review and the standings; the composer and the design open on demand', () => {
+  it('the review history is a rail down the left, closed from the start; the composer and the design open on demand', () => {
     expect(tab).toMatch(/reviewSwitcherLabel\(/);
-    expect(tab).toMatch(/const reviewsPanel = reviewsOpen && \(/);
-    expect(tab).toMatch(/<ReviewsOnPrSection\b/);
-    expect(tab).toMatch(/<StandingsSection\b/);
+    // ONE rail holds every review and each person's latest; the old panel under the band is gone.
+    expect(tab).toMatch(/<ReviewHistoryRail\b/);
+    expect(tab).not.toMatch(/reviewsPanel|<ReviewsOnPrSection\b|<StandingsSection\b|review-switcher-panel/);
+    // ⚠ It stays open until the reader closes it: picking a review only shows it (`onShow={showPick}`),
+    // and the choice is remembered in this browser.
+    expect(tab).toMatch(/onShow=\{showPick\}/);
+    expect(tab).toMatch(/parseReviewRailOpen\(window\.localStorage\.getItem\(REVIEW_HISTORY_KEY\)\)/);
+    // The band's "Review 2 of 2" opens and closes the same rail.
+    expect(tab).toMatch(/<MetaButton onClick=\{toggleRail\} expanded=\{railOpen\}/);
+    // The review's own box is measured, not the rail beside it.
+    expect(tab).toMatch(/\{historyRail\}[\s\S]{0,200}<div ref=\{setBoxEl\} className="min-w-0 flex-1 space-y-4">/);
     expect(tab).toMatch(/reviewCountLine\(data\?\.teamView\?\.reviewCount\)/);
     expect(tab).toMatch(/const composer = postOpen && canPostReview/);
     expect(tab).toMatch(/const designPanel = designOpen && \(/);

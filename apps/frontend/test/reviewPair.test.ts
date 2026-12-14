@@ -20,7 +20,7 @@ import { PAIR_PICK_LABEL, PAIR_PICK_VALUE, pairRunningLabel, resolveReviewModelP
 import { itemShows, nowReviewKey, reviewListLine, reviewsOnPr } from '../src/lib/teamReview.js';
 import { shortDayTime } from '../src/lib/claudeReviewColumn.js';
 import { pairHalfFailedLine } from '@pierre-review/shared';
-import { ReviewsOnPrSection } from '../src/components/TeamReviewLayout.js';
+import { ReviewHistoryRail } from '../src/components/TeamReviewLayout.js';
 import { ClaudesReview } from '../src/components/ClaudeReviewTab.js';
 
 const KINDS: AiRunKind[] = ['review', 'review_chat', 'fix', 'plan', 'complete'];
@@ -141,24 +141,50 @@ describe('reviews on this PR', () => {
     expect(lone.map((i) => i.runIds)).toEqual([[30]]);
   });
 
-  it('renders one button per review, the latest FULL review current; nothing but the count for a single review', () => {
+  it('the history rail: one point per review, the latest FULL review current, open or closed', () => {
     const qc = new QueryClient();
-    const render = (items: ReturnType<typeof reviewsOnPr>, nowKey: string | null) =>
+    const render = (items: ReturnType<typeof reviewsOnPr>, nowKey: string | null, open: boolean) =>
       renderToStaticMarkup(
-        createElement(QueryClientProvider, { client: qc }, createElement(ReviewsOnPrSection, { items, nowKey, shown: null, countLine: null, onShow: () => {} })),
+        createElement(
+          QueryClientProvider,
+          { client: qc },
+          createElement(ReviewHistoryRail, {
+            items,
+            nowKey,
+            shown: null,
+            countLine: null,
+            onShow: () => {},
+            open,
+            onToggle: () => {},
+            standings: null,
+            headSha: null,
+            prUrl: null,
+          }),
+        ),
       );
     const items = reviewsOnPr(history, []);
     // The replies pass (13) is listed first, but now is the latest full review (12).
     const now = nowReviewKey(items, 12);
     expect(now).toBe('own-12');
-    const html = render(items, now);
-    expect(html).toContain('Reviews on this PR');
-    expect(html.match(/<button/g)?.length).toBeGreaterThanOrEqual(4);
-    expect(html.match(/aria-current="true"/g)?.length).toBe(1);
-    const buttons = html.split('<li>').slice(1);
-    expect(buttons[0]).not.toContain('aria-current');
-    expect(buttons[1]).toContain('aria-current="true"');
-    expect(render(reviewsOnPr([run(1)], []), 'own-1')).toBe('');
+    // OPEN: each review a row with who, outcome, when, commit.
+    const html = render(items, now, true);
+    expect(html).toContain('data-open="true"');
+    expect(html).toContain('Hide the review history');
+    const list = html.slice(html.indexOf('data-testid="reviews-on-pr"'));
+    expect(list.match(/aria-current="true"/g)?.length).toBe(1);
+    const rows = list.split('<li').slice(1);
+    expect(rows.length).toBe(items.length);
+    expect(rows[0]).not.toContain('aria-current');
+    expect(rows[1]).toContain('aria-current="true"');
+    // CLOSED (the start): the button that opens it, and one dot per review — the same one current.
+    const closed = render(items, now, false);
+    expect(closed).toContain('data-open="false"');
+    expect(closed).toContain('Show the review history');
+    expect(closed).not.toContain('data-testid="reviews-on-pr"');
+    const dots = closed.slice(closed.indexOf('data-testid="review-history-dots"')).split('<li').slice(1);
+    expect(dots.length).toBe(items.length);
+    expect(dots.filter((d) => d.includes('aria-current="true"')).length).toBe(1);
+    expect(dots[1]).toContain('aria-current="true"');
   });
 
   it('now is found by identity: a pair by either half; with no review of the reader’s, the newest teammate review', () => {

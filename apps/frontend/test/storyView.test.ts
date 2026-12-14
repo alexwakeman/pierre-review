@@ -189,11 +189,11 @@ describe('what was removed stays removed', () => {
     expect(grid).toMatch(/<ArrowLayer\b/);
   });
 
-  it('the story view is ONE body: header, state line, ledger and the Ticket / Design column', () => {
+  it('the story view is ONE body: header, state line, the Ticket / Design panels, the ledger and the chat', () => {
     const body = readFileSync(join(root, 'components/Ticket/StoryViewBody.tsx'), 'utf8');
     // The 2026-12 redesign: criteria first, one line per PR — no longer the Open PRs stack.
     expect(body).not.toMatch(/<OpenPrsCards\b/);
-    for (const part of ['<StoryHeader', '<StoryStateLine', '<CriteriaLedger', '<AlsoAskedFor', '<StoryPrList', '<StorySidePanel']) {
+    for (const part of ['<StoryHeader', '<StoryStateLine', '<CriteriaLedger', '<AlsoAskedFor', '<StoryPrList', '<StoryDetailToggles', '<StoryTicketPanel', '<StoryDesignPanel', '<StoryChat']) {
       expect(body).toContain(part);
     }
     // TWO hosts — the story tab and This Sprint's tray — mount the ONE body, never a copy.

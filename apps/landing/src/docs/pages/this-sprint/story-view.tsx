@@ -10,8 +10,8 @@ export const meta: DocMeta = {
 function StoryHeader(): JSX.Element {
   return (
     <Illustration
-      label="The story view of PAY-142 Partial refunds: status In Review; a partial coverage mark and 2 of 4 criteria met, with the check's summary and Re-check; then the acceptance criteria, Not met open with its reason; beside them the Ticket and Design tabs"
-      caption="The top of a story view: the ticket, the state of the story check, then the criteria. The Ticket and Design tabs sit beside them on a wide screen."
+      label="The story view of PAY-142 Partial refunds: status In Review; a partial coverage mark and 2 of 4 criteria met, with the check's summary and Re-check; then the acceptance criteria, Not met open with its reason; the Ticket and Design buttons under the check's state open the ticket's text and the design"
+      caption="The top of a story view: the ticket, the state of the story check, then the criteria. Ticket and Design, under the state, show the ticket's text and the design when you ask for them."
       title="PAY-142 · Ticket"
     >
       <Card title="PAY-142 Partial refunds" chip={<Pill tone="blue">In Review</Pill>}>
@@ -121,7 +121,7 @@ export default function Page(): JSX.Element {
 
       <H3 id="the-pull-requests">The pull requests</H3>
       <p>
-        Last in the main column, <Ui>Pull requests</Ui> lists each open pull request on one line: its number and
+        Last, <Ui>Pull requests</Ui> lists each open pull request on one line: its number and
         title, the author, its size, then its facts with the most serious first (the AI review&rsquo;s verdict and
         worst count, CI, whether it can merge), and <Ui>Open review</Ui>. Merged pull requests follow, then, closed,{' '}
         <Ui>Closed without merging</Ui>. A ticket with none says &ldquo;No pull requests for this ticket yet.&rdquo;
@@ -130,20 +130,21 @@ export default function Page(): JSX.Element {
 
       <H3 id="ticket-and-design">Ticket and Design</H3>
       <p>
-        Beside the main column on a wide screen (under it on a narrow one), two tabs. Ensemble remembers which one you
-        chose last.
+        Under the state of the check, two buttons, each with a small arrow: <Ui>Ticket</Ui> and <Ui>Design</Ui>. Press
+        one to show its panel and press it again to hide it. Both start hidden. Ensemble remembers what you left
+        showing.
       </p>
       <ul>
         <li>
-          <Ui>Ticket</Ui>: <Ui>As written in Jira</Ui> (or your tracker), open from the start, then the comments, with{' '}
-          &ldquo;New since the check&rdquo; on the ones written after it. See{' '}
+          <Ui>Ticket</Ui> (with the number of comments, for example <Ui>Ticket · 2 comments</Ui>):{' '}
+          <Ui>As written in Jira</Ui> (or your tracker), then the comments, with &ldquo;New since the check&rdquo; on
+          the ones written after it. On a wide screen it sits beside the criteria. See{' '}
           <DocLink to="story-checks/ticket-comments">Ticket comments</DocLink>.
         </li>
         <li>
           <Ui>Design</Ui>: with two or more pull requests, how the pieces fit; with one, that pull request&rsquo;s own
-          design. It is a numbered list of steps: the verb, what passes, from where to where, and{' '}
-          <Ui>changed</Ui> on a step the change touches. <Ui>Open as lanes</Ui> draws the full diagram.{' '}
-          <Ui>Draw design</Ui> or <Ui>Redraw design</Ui> is here too. See{' '}
+          design. It opens in full, at the width of the page, the same diagram the AI Review tab shows.{' '}
+          <Ui>Draw design</Ui> or <Ui>Redraw design</Ui> is in its heading. See{' '}
           <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>.
         </li>
       </ul>
@@ -205,8 +206,9 @@ export default function Page(): JSX.Element {
 
       <H2 id="ask-about-this-story">Ask about this story</H2>
       <p>
-        Under the Ticket and Design tabs, ask for advice about the ticket and its pull requests. Pick a ready-made
-        question or type your own, then press <Ui>Ask</Ui>:
+        Under <Ui>Docs check</Ui>, <Ui>Ask about this story</Ui> starts closed: press its heading to open it. Then
+        ask for advice about the ticket and its pull requests. Pick a ready-made question or type your own, then press{' '}
+        <Ui>Ask</Ui>:
       </p>
       <ul>
         <li>
