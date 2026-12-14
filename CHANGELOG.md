@@ -13,6 +13,12 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- AI Review: when a review would approve but the pull request's impact is above what the workspace lets Ensemble
+  approve, the "Not approved" line now says why it is High or Medium impact (for example "Touches a database
+  migration. 1,240 lines of code changed."), on GitHub and in Ensemble.
+
 ## [1.0.101] - 2026-12-14
 
 ### Changed

@@ -40,7 +40,7 @@ vi.mock('./auto-post.js', async (importOriginal) => {
         livePr: async () => ({ headSha: 'HEAD', state: 'open' as const, draft: false, merged: false }),
         liveReviews: async () => [],
         accountLogin: async () => 'me',
-        impactLevel: async () => 'low' as const,
+        prImpact: async () => ({ level: 'low' as const, reasons: [] as string[] }),
         settle: async () => ({ visible: true }),
       } as any);
     },

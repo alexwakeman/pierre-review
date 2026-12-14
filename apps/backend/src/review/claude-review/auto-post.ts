@@ -329,6 +329,34 @@ export type OwnLatestReview =
 /** A PR's impact level as the auto-approve gate reads it: null (the resolver drew nothing) → 'unknown'. */
 export type ImpactLevel = 'high' | 'medium' | 'low' | 'unknown';
 
+/** The impact gate's input: the level, what the workspace allows, and why the PR read at that level
+ *  (the resolver's reasons; empty when unknown). */
+export interface ImpactGate {
+  level: ImpactLevel;
+  allowed: AutoApproveImpact;
+  reasons?: readonly string[];
+}
+
+/**
+ * The impact the gate reads, from `deps.prImpact`. A failed read or a resolver that drew nothing is
+ * 'unknown' with no reasons — held as if high, never guessed down. Never throws.
+ */
+export async function readImpactGate(
+  read: AutoPostDeps['prImpact'],
+  accountId: number,
+  prId: number,
+  allowed: AutoApproveImpact,
+  warn: (msg: string) => void,
+): Promise<ImpactGate> {
+  try {
+    const got = (await read?.(accountId, prId)) ?? null;
+    if (got != null) return { level: got.level, allowed, reasons: got.reasons };
+  } catch (err) {
+    warn(`could not read the PR's impact: ${errText(err)}`);
+  }
+  return { level: 'unknown', allowed, reasons: [] };
+}
+
 /** May an automatic APPROVE go out at this impact level? ⚠ 'unknown' is judged as HIGH. */
 export function impactAllowsApprove(level: ImpactLevel, allowed: AutoApproveImpact): boolean {
   return allowed[level === 'unknown' ? 'high' : level];
@@ -357,14 +385,18 @@ export function verdictGate(
   g: {
     authorIsMe: boolean;
     ownLatest: OwnLatestReview;
-    impact?: { level: ImpactLevel; allowed: AutoApproveImpact };
+    impact?: ImpactGate;
   },
 ): ClaudeAutoVerdictRecord {
   if (wanted === 'COMMENT') return { wanted, submitted: 'COMMENT', heldReason: null };
   if (g.authorIsMe) return { wanted, submitted: 'COMMENT', heldReason: 'own_pr' };
   if (wanted === 'APPROVE' && g.impact != null) {
     const impact = g.impact.level;
-    if (!impactAllowsApprove(impact, g.impact.allowed)) return { wanted, submitted: 'COMMENT', heldReason: 'impact', impact };
+    if (!impactAllowsApprove(impact, g.impact.allowed)) {
+      // Why it read at that level travels with the hold, so the "Not approved" line can say it.
+      const reasons = impact === 'unknown' ? [] : [...(g.impact.reasons ?? [])];
+      return { wanted, submitted: 'COMMENT', heldReason: 'impact', impact, ...(reasons.length > 0 ? { impactReasons: reasons } : {}) };
+    }
     const v = verdictGate(wanted, { authorIsMe: g.authorIsMe, ownLatest: g.ownLatest });
     return { ...v, impact };
   }
@@ -532,7 +564,8 @@ export interface AutoPostDeps {
   ): Promise<{ ok: true } | { ok: false; message: string }>;
   // The PR's blast-radius level through the shared resolver + the account's config (null = none
   // drawn). Optional so a test fake without it reads as unknown.
-  impactLevel?(accountId: number, prId: number): Promise<'high' | 'medium' | 'low' | null>;
+  /** The PR's blast-radius level and the resolver's reasons for it; null = the resolver drew nothing. */
+  prImpact?(accountId: number, prId: number): Promise<{ level: 'high' | 'medium' | 'low'; reasons: string[] } | null>;
   // Every `limn/review-*` status line on `sha`, LIVE (the away path: does the teammate hold a line at
   // the head?). null = could not read; absent reads as null. Either way the away path holds.
   liveTeamLines?(accountId: number, owner: string, name: string, sha: string): Promise<AwayLiveLine[] | null>;
@@ -564,9 +597,9 @@ export const defaultAutoPostDeps: AutoPostDeps = {
     const { accountGithubLogin } = await import('../../db/review-threads-for-review.js');
     return accountGithubLogin(accountId);
   },
-  async impactLevel(accountId, prId) {
-    const { getPrImpactLevel } = await import('../../db/blast-radius-query.js');
-    return getPrImpactLevel(accountId, prId);
+  async prImpact(accountId, prId) {
+    const { getPrImpact } = await import('../../db/blast-radius-query.js');
+    return getPrImpact(accountId, prId);
   },
   async liveTeamLines(accountId, owner, name, sha) {
     // ⚠ UNDER TEST the real adapter never reaches GitHub (as team-claim.ts's `login`): unreadable, so
@@ -1201,15 +1234,11 @@ async function autoPostReview(
   const wantsVerdict = wanted != null && wanted !== 'COMMENT';
   // THE IMPACT GATE (APPROVE only): read before the live reviews, so a held approve costs no
   // GitHub call. A failed read is 'unknown', which is held as if high — never guessed down.
-  let impact: { level: ImpactLevel; allowed: AutoApproveImpact } | undefined;
+  let impact: ImpactGate | undefined;
   if (wanted === 'APPROVE' && !facts.authorIsMe) {
-    let level: ImpactLevel = 'unknown';
-    try {
-      level = (await deps.impactLevel?.(accountId, prId)) ?? 'unknown';
-    } catch (err) {
-      ctx.log.warn(`auto post review ${reviewId}: could not read the PR's impact: ${errText(err)}`);
-    }
-    impact = { level, allowed: ws.settings.approveImpact };
+    impact = await readImpactGate(deps.prImpact, accountId, prId, ws.settings.approveImpact, (m) =>
+      ctx.log.warn(`auto post review ${reviewId}: ${m}`),
+    );
   }
   const impactHeld = impact != null && !impactAllowsApprove(impact.level, impact.allowed);
   let standing: { state: OwnLatestReview; reviewId: string | null } = { state: 'unreadable', reviewId: null };
@@ -1402,15 +1431,11 @@ async function autoPostReview(
   // ON THE READER'S OWN PR the verdict can only be a comment (GitHub forbids self-approval). The verdict
   // Limn would have sent rides the marker (`ov=`) so a teammate's Limn knows to give one (docs/TEAM-REVIEW.md
   // § 4, "A teammate's verdict"). Under the same switch and impact gate as off the PR (`ownPrVerdictOf`).
-  let ownPrImpact: { level: ImpactLevel; allowed: AutoApproveImpact } | null = null;
+  let ownPrImpact: ImpactGate | null = null;
   if (facts.authorIsMe && wanted === 'APPROVE') {
-    let level: ImpactLevel = 'unknown';
-    try {
-      level = (await deps.impactLevel?.(accountId, prId)) ?? 'unknown';
-    } catch (err) {
-      ctx.log.warn(`auto post review ${reviewId}: could not read the PR's impact: ${errText(err)}`);
-    }
-    ownPrImpact = { level, allowed: ws.settings.approveImpact };
+    ownPrImpact = await readImpactGate(deps.prImpact, accountId, prId, ws.settings.approveImpact, (m) =>
+      ctx.log.warn(`auto post review ${reviewId}: ${m}`),
+    );
   }
   const ownPrVerdict = facts.authorIsMe ? ownPrVerdictOf(wanted, ownPrImpact) : null;
   const ownPrMeta = ownPrVerdict != null ? { ownPrVerdict } : {};

@@ -223,7 +223,7 @@ const deps = () => ({
   accountLogin: vi.fn(async () => 'me'),
   accountUserId: vi.fn(async () => users.me!),
   isAutomation: vi.fn(async () => false),
-  impactLevel: vi.fn(async () => 'low' as const),
+  prImpact: vi.fn(async () => ({ level: 'low' as const, reasons: [] as string[] })),
   settle,
 });
 
@@ -430,11 +430,16 @@ describe('a single run, and the leftovers rule', () => {
     const prId = await makePr();
     const id = await run(prId, 'claude', [], 'APPROVE', CLAUDE_SUMMARY);
     await setRules({ autoPost: { approveImpact: { high: false } } });
-    const d = { ...deps(), impactLevel: vi.fn(async () => 'high' as const) };
+    const reasons = ['Touches a database migration', '1,240 lines of code changed'];
+    const d = { ...deps(), prImpact: vi.fn(async () => ({ level: 'high' as const, reasons })) };
     await ap.maybeAutoPostReview(ctx, { accountId: 1, prId, reviewId: id }, d as any);
     expect(postReview).toHaveBeenCalledTimes(1);
-    expect(postReview.mock.calls[0]![0]).toMatchObject({ verdict: 'COMMENT', body: `Not approved: High impact.\n\n${autoPostFooter('Claude')}` });
-    expect(await recordOf(id)).toMatchObject({ verdict: { wanted: 'APPROVE', heldReason: 'impact', reasonText: 'Not approved: High impact.' } });
+    // WHY it is high is said too, size included.
+    const why = 'Not approved: High impact. Touches a database migration. 1,240 lines of code changed.';
+    expect(postReview.mock.calls[0]![0]).toMatchObject({ verdict: 'COMMENT', body: `${why}\n\n${autoPostFooter('Claude')}` });
+    expect(await recordOf(id)).toMatchObject({
+      verdict: { wanted: 'APPROVE', heldReason: 'impact', impactReasons: reasons, reasonText: why },
+    });
     await setRules({ autoPost: { approveImpact: { high: true } } });
   });
 

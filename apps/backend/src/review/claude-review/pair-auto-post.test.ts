@@ -42,7 +42,7 @@ const deps = () => ({
   livePr: vi.fn(async () => ({ headSha: 'HEAD', state: 'open' as const, draft: false, merged: false })),
   liveReviews: vi.fn(async () => []),
   accountLogin: vi.fn(async () => 'me'),
-  impactLevel: vi.fn(async () => 'low' as const),
+  prImpact: vi.fn(async () => ({ level: 'low' as const, reasons: [] as string[] })),
   settle,
 });
 

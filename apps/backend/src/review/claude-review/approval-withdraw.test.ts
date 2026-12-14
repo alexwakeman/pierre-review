@@ -56,7 +56,7 @@ const deps = () => ({
   liveReviews,
   settle,
   dismissReview,
-  impactLevel: vi.fn(async () => 'low' as const),
+  prImpact: vi.fn(async () => ({ level: 'low' as const, reasons: [] as string[] })),
 });
 
 async function makePr(author = 'alice'): Promise<number> {

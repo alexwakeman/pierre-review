@@ -124,7 +124,7 @@ const postDeps = () => ({
   accountLogin: async () => 'me',
   liveReviews: async () => [],
   dismissReview: async () => ({ ok: true as const }),
-  impactLevel: async () => 'low' as const,
+  prImpact: async () => ({ level: 'low' as const, reasons: [] as string[] }),
 });
 const resolveDeps = {
   reply: async () => ({ commentId: 'C1' }),

@@ -107,7 +107,7 @@ export const deps = () => ({
   livePr: vi.fn(async () => ({ headSha: live.head, state: 'open' as const, draft: false, merged: false })),
   liveReviews: vi.fn(async () => live.list),
   accountLogin: vi.fn(async () => 'alice-dev'),
-  impactLevel: vi.fn(async () => 'low' as const),
+  prImpact: vi.fn(async () => ({ level: 'low' as const, reasons: [] as string[] })),
   isAutomation: vi.fn(async () => false),
   dismissReview,
   settle,

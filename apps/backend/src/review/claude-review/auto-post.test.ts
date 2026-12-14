@@ -57,7 +57,7 @@ const liveReviews = vi.fn(async () => {
 const deps = () => ({
   ...ap.defaultAutoPostDeps,
   // Low impact: auto-approvable by default, so the other gates decide. The impact tests pass their own level.
-  impactLevel: vi.fn(async (): Promise<'high' | 'medium' | 'low' | null> => 'low'),
+  prImpact: vi.fn(async (): Promise<{ level: 'high' | 'medium' | 'low'; reasons: string[] } | null> => ({ level: 'low', reasons: [] })),
   livePr: vi.fn(async () => live ?? { headSha: 'HEAD', state: 'open' as const, draft: false, merged: false }),
   liveReviews,
   settle,
@@ -1001,6 +1001,10 @@ describe('auto verdict', () => {
     const g = (level: 'high' | 'medium' | 'low' | 'unknown') =>
       ap.verdictGate('APPROVE', { authorIsMe: false, ownLatest: 'none', impact: { level, allowed } });
     expect(g('high')).toEqual({ wanted: 'APPROVE', submitted: 'COMMENT', heldReason: 'impact', impact: 'high' });
+    // The reasons ride the hold (never for unknown: it has none to give).
+    expect(
+      ap.verdictGate('APPROVE', { authorIsMe: false, ownLatest: 'none', impact: { level: 'high', allowed, reasons: ['Touches CI workflows'] } }),
+    ).toEqual({ wanted: 'APPROVE', submitted: 'COMMENT', heldReason: 'impact', impact: 'high', impactReasons: ['Touches CI workflows'] });
     expect(g('unknown')).toEqual({ wanted: 'APPROVE', submitted: 'COMMENT', heldReason: 'impact', impact: 'unknown' });
     expect(g('medium')).toEqual({ wanted: 'APPROVE', submitted: 'APPROVE', heldReason: null, impact: 'medium' });
     expect(g('low')).toEqual({ wanted: 'APPROVE', submitted: 'APPROVE', heldReason: null, impact: 'low' });
@@ -1022,9 +1026,9 @@ describe('auto verdict', () => {
   it('the impact gate (end to end): per level, unknown as high, blockers still request changes', async () => {
     const impactDeps = (level: 'high' | 'medium' | 'low' | null | Error) => ({
       ...deps(),
-      impactLevel: vi.fn(async () => {
+      prImpact: vi.fn(async () => {
         if (level instanceof Error) throw level;
-        return level;
+        return level == null ? null : { level, reasons: level === 'low' ? [] : [`Spans 4 subsystems (${level})`] };
       }),
     });
     try {
@@ -1057,9 +1061,19 @@ describe('auto verdict', () => {
       const bareRun = await run(bare, [], 'auto', 'APPROVE');
       expect(await ap.maybeAutoPostReview(ctx, { accountId: 1, prId: bare, reviewId: bareRun }, impactDeps('high'))).toMatchObject({
         kind: 'done',
-        record: { reasonOnly: true, reasonPosted: 'Not approved: High impact.' },
+        record: { reasonOnly: true, reasonPosted: 'Not approved: High impact. Spans 4 subsystems (high).' },
       });
-      expect(postReview.mock.calls[0]![0]).toMatchObject({ verdict: 'COMMENT', body: `Not approved: High impact.\n\n${AUTO_POST_FOOTER}` });
+      expect(postReview.mock.calls[0]![0]).toMatchObject({
+        verdict: 'COMMENT',
+        body: `Not approved: High impact. Spans 4 subsystems (high).\n\n${AUTO_POST_FOOTER}`,
+      });
+      // Unknown impact has no reasons: its one line stands.
+      postReview.mockClear();
+      const unknown = await makePr({ author: 'alice' });
+      const unknownRun = await run(unknown, [], 'auto', 'APPROVE');
+      expect(await ap.maybeAutoPostReview(ctx, { accountId: 1, prId: unknown, reviewId: unknownRun }, impactDeps(null))).toMatchObject({
+        record: { reasonPosted: 'Not approved: impact unknown.' },
+      });
       // Every level off: a blocker still requests changes, and impact is never read for it.
       postReview.mockClear();
       await setPost(true, { approveImpact: { medium: false } });
@@ -1068,7 +1082,7 @@ describe('auto verdict', () => {
       const d = impactDeps('high');
       await ap.maybeAutoPostReview(ctx, { accountId: 1, prId: blocked, reviewId: blockedRun }, d);
       expect(postReview.mock.calls[0]![0].verdict).toBe('REQUEST_CHANGES');
-      expect(d.impactLevel).not.toHaveBeenCalled();
+      expect(d.prImpact).not.toHaveBeenCalled();
     } finally {
       await setPost(true, { approveImpact: { high: false, medium: false, low: true } });
     }
@@ -1084,7 +1098,11 @@ describe('auto verdict', () => {
 
 describe("lifting Limn's own automatic request for changes", () => {
   const dismissReview = vi.fn(async (..._a: unknown[]): Promise<{ ok: true } | { ok: false; message: string }> => ({ ok: true }));
-  const liftDeps = (impact: 'high' | 'medium' | 'low' | null = 'low') => ({ ...deps(), dismissReview, impactLevel: vi.fn(async () => impact) });
+  const liftDeps = (impact: 'high' | 'medium' | 'low' | null = 'low') => ({
+    ...deps(),
+    dismissReview,
+    prImpact: vi.fn(async () => (impact == null ? null : { level: impact, reasons: [] as string[] })),
+  });
 
   /** Run A: a blocker on alice's PR, auto-posted as REQUEST_CHANGES (GitHub review 'R1'). */
   async function blockedPr(): Promise<number> {
@@ -2011,7 +2029,7 @@ describe("a teammate's verdict owed: posting under 'mine' (docs/TEAM-REVIEW.md Â
 });
 
 describe("the author's own-PR verdict on the marker (ov=)", () => {
-  const withImpact = (level: 'high' | 'low') => ({ ...deps(), impactLevel: vi.fn(async () => level) });
+  const withImpact = (level: 'high' | 'low') => ({ ...deps(), prImpact: vi.fn(async () => ({ level, reasons: [] as string[] })) });
   const sentOv = () => postReview.mock.calls[0]![0].limnMeta?.ownPrVerdict;
 
   it('rides the post only under the auto-verdict switch and an impact level the workspace approves', async () => {

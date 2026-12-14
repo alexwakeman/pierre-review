@@ -3916,9 +3916,11 @@ auto-posting: claim before any GitHub write, never retried.
   read is `reviews_unreadable`, never a guess, and (c) for an APPROVE, when the workspace allows
   auto-approve at the PR's IMPACT level (`approveImpact: {high, medium, low}`, Low only by default since 2026-11-28,
   overrides-only inside `auto_post_settings`; the level is the blast-radius chip's, read by
-  `getPrImpactLevel` through the shared resolver + the account's config; UNKNOWN is held as HIGH; a
-  failed read is unknown) — else `heldReason: 'impact'` with `impact` recorded ("Not approved: High
-  impact."). The impact read comes FIRST, so a held approve costs no live review read;
+  `getPrImpact` through the shared resolver + the account's config; UNKNOWN is held as HIGH; a
+  failed read is unknown) — else `heldReason: 'impact'` with `impact` recorded, and the resolver's
+  reasons as `impactReasons` (the chip's words, `getPrImpact`; none for unknown): "Not approved: High
+  impact. Touches a database migration. 1,240 lines of code changed." ⚠ Size is said even when it is
+  the ONLY reason (the chip's `volumeOnly` rule is not applied): a GitHub reader sees no large-PR flag. The impact read comes FIRST, so a held approve costs no live review read;
   REQUEST_CHANGES is never held by it. Held ⇒ COMMENT. A sendable APPROVE / REQUEST_CHANGES
   goes out even with no new comment (body only); a held one with nothing to post sends only its
   REASON, once per (PR, head) (THE REASON, below), else is a skip. Recorded
@@ -3982,7 +3984,7 @@ auto-posting: claim before any GitHub write, never retried.
     FAILED HALF IS COVERED);
   - or the GATE'S, when a wanted APPROVE was held (`heldReasonText`): "your own pull request.",
     "your own review on GitHub still stands.", "the earlier request for changes still
-    stands.", "couldn’t read the earlier reviews on GitHub.", "High impact." / "impact unknown.",
+    stands.", "couldn’t read the earlier reviews on GitHub.", "High impact. <its reasons>" / "impact unknown.",
     "GitHub refused it.".
   Stored on the record (`ClaudeAutoVerdictRecord.reasonText`; `heldReason` gains `open_findings` /
   `model_comment` / `pair_strict` for a run that only wanted a COMMENT — a REQUEST_CHANGES keeps its

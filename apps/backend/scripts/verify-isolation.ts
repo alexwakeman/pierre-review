@@ -2844,7 +2844,7 @@ check(
 // Two id-addressed getters that live OUTSIDE db/queries.ts, so this script cannot see them
 // unless they are imported by name.
 //
-// `getPrImpactLevel` takes a PR ID (the auto-approve impact gate reads it per PR). A leak there would
+// `getPrImpact` takes a PR ID (the auto-approve impact gate reads it per PR). A leak there would
 // let one tenant's dial read another tenant's diff.
 //
 // `loadRepoCoupling` takes REPO ids and returns file PATHS. Its predicate must be on account_id,
@@ -2853,7 +2853,7 @@ check(
 // ⚠ BOTH CHECKS ARE WRITTEN NON-VACUOUSLY: the positive direction is asserted first, so a getter
 // that returned null for EVERYTHING would fail rather than pass the cross-tenant half by accident.
 {
-  const { getPrImpactLevel } = await import('../src/db/blast-radius-query.js');
+  const { getPrImpact } = await import('../src/db/blast-radius-query.js');
   const { loadRepoCoupling, rebuildRepoCoupling } = await import('../src/db/file-coupling.js');
 
   // The fixture PRs carry no `files`, so the level is null for both tenants — which would make a
@@ -2870,16 +2870,16 @@ check(
     .execute();
 
   check(
-    'getPrImpactLevel(A, A’s PR) MEASURES it — the positive direction, so the next check is not vacuous',
-    (await getPrImpactLevel(1, A.prId)) !== null,
+    'getPrImpact(A, A’s PR) MEASURES it — the positive direction, so the next check is not vacuous',
+    (await getPrImpact(1, A.prId)) !== null,
   );
   check(
-    'getPrImpactLevel(B, A’s PR) returns null (IDOR blocked)',
-    (await getPrImpactLevel(2, A.prId)) === null,
+    'getPrImpact(B, A’s PR) returns null (IDOR blocked)',
+    (await getPrImpact(2, A.prId)) === null,
   );
   check(
-    'getPrImpactLevel(A, B’s PR) returns null (IDOR blocked, both directions)',
-    (await getPrImpactLevel(1, B.prId)) === null,
+    'getPrImpact(A, B’s PR) returns null (IDOR blocked, both directions)',
+    (await getPrImpact(1, B.prId)) === null,
   );
 
   // The coupling index. The fixture is far below the coverage floor, so no row is written for

@@ -12,8 +12,14 @@ import { hubReadingFor, loadRepoCoupling } from './file-coupling.js';
 // ⚠ OWNERSHIP-SCOPED, and the scope is on the PR row itself (`pullRequests.accountId`), not a
 // join to repos. A foreign or unknown id resolves to null, the same rule every id-addressed getter
 // in this app follows.
+/** A PR's blast-radius level and the resolver's reasons for it (the chip's words). */
+export interface PrImpact {
+  level: 'high' | 'medium' | 'low';
+  reasons: string[];
+}
+
 /**
- * The PR's blast-radius LEVEL as the account would see it on its chips — for the auto-approve
+ * The PR's blast-radius LEVEL (and its reasons) as the account would see it on its chips — for the auto-approve
  * impact gate (review/claude-review/auto-post.ts). The SAME three inputs the SPA's chip reads
  * (`blastSignalsFor` + the hub reading, `codeLocFor`'s `codeLoc`/`codeLocIsLowerBound`, the change
  * shape) folded through the SAME shared `blastRadius()` + `resolveBlastConfig()` with the account's
@@ -22,10 +28,7 @@ import { hubReadingFor, loadRepoCoupling } from './file-coupling.js';
  * null = the resolver drew nothing (unmeasured, or a truncated list with no high arm) OR the PR is
  * not this account's. The caller decides what null means (auto-approve: held as if high).
  */
-export async function getPrImpactLevel(
-  accountId: number,
-  prId: number,
-): Promise<'high' | 'medium' | 'low' | null> {
+export async function getPrImpact(accountId: number, prId: number): Promise<PrImpact | null> {
   const { pullRequests, accounts } = schema;
   const rows = await db
     .select({
@@ -57,5 +60,5 @@ export async function getPrImpactLevel(
     { blast: blastSignalsFor(pr, hubReadingFor(pr.files, coupling.get(pr.repoId))), codeLoc, codeLocIsLowerBound },
     resolveBlastConfig(acct[0]?.config ?? null),
   );
-  return verdict?.level ?? null;
+  return verdict ? { level: verdict.level, reasons: verdict.reasons.map((r) => r.text) } : null;
 }

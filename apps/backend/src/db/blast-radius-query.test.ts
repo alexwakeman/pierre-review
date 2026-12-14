@@ -1,4 +1,4 @@
-// `getPrImpactLevel` — the auto-approve impact gate's server read of a PR's blast-radius LEVEL.
+// `getPrImpact` — the auto-approve impact gate's server read of a PR's blast-radius LEVEL and reasons.
 // What is pinned: it folds the PR's stored signals through the SHARED `blastRadius()` +
 // `resolveBlastConfig()` with the ACCOUNT's stored config (so the Settings dial moves the gate the
 // way it moves the chip), an unmeasured PR is null (never "low"), and another account's PR is null.
@@ -80,26 +80,32 @@ const setConfig = (config: unknown) =>
     .where(eq(client.schema.accounts.id, 1))
     .execute();
 
-describe('getPrImpactLevel', () => {
+describe('getPrImpact', () => {
   it('reads the level through the shared resolver, and follows the account dial', async () => {
     const small = await makePr(code(1, 20));
     const twelve = await makePr(code(12, 30));
     const migration = await makePr([{ path: 'db/migrations/0001_init.sql', additions: 3, deletions: 0 }]);
     await setConfig(null);
-    expect(await q.getPrImpactLevel(1, small)).toBe('low');
-    expect(await q.getPrImpactLevel(1, twelve)).toBe('medium');
-    expect(await q.getPrImpactLevel(1, migration)).toBe('high');
+    expect((await q.getPrImpact(1, small))?.level).toBe('low');
+    expect((await q.getPrImpact(1, twelve))?.level).toBe('medium');
+    expect((await q.getPrImpact(1, migration))?.level).toBe('high');
     // Cautious: 12 code files clears its 10-file high bar — the gate moves with the chip.
     await setConfig({ sensitivity: 'cautious', surfacesOff: [] });
-    expect(await q.getPrImpactLevel(1, twelve)).toBe('high');
+    expect((await q.getPrImpact(1, twelve))?.level).toBe('high');
     await setConfig(null);
+  });
+
+  it('carries the resolver’s reasons, in the chip’s words', async () => {
+    const migration = await makePr([{ path: 'db/migrations/0001_init.sql', additions: 3, deletions: 0 }]);
+    await setConfig(null);
+    expect(await q.getPrImpact(1, migration)).toEqual({ level: 'high', reasons: ['Touches a database migration and SQL'] });
   });
 
   it('is null for an unmeasured PR (never low) and for another account’s PR', async () => {
     const unmeasured = await makePr(null);
-    expect(await q.getPrImpactLevel(1, unmeasured)).toBeNull();
+    expect(await q.getPrImpact(1, unmeasured)).toBeNull();
     const mine = await makePr(code(1, 20));
-    expect(await q.getPrImpactLevel(2, mine)).toBeNull();
-    expect(await q.getPrImpactLevel(1, 999_999)).toBeNull();
+    expect(await q.getPrImpact(2, mine)).toBeNull();
+    expect(await q.getPrImpact(1, 999_999)).toBeNull();
   });
 });

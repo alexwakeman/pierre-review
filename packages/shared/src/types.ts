@@ -4715,6 +4715,10 @@ export interface ClaudeAutoVerdictRecord {
   submitted: AutoVerdictEvent;
   heldReason: AutoVerdictHeldReason | null;
   impact?: 'high' | 'medium' | 'low' | 'unknown' | null;
+  // With heldReason 'impact': why the PR read at that level — the blast-radius resolver's reasons, in
+  // the chip's words ("Touches a database migration", "1,240 lines of code changed"), most
+  // consequential first. Absent when the level is unknown and on older records.
+  impactReasons?: string[] | null;
   // GitHub's answer when heldReason is 'refused'.
   refusedError?: string | null;
   // "Not approved: …" (see above). Absent on an approval and on older records.

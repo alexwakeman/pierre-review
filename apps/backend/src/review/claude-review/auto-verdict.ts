@@ -386,8 +386,23 @@ export function findingsNotApproved(
   return null;
 }
 
+/**
+ * "High impact." then WHY, in the blast-radius chip's own words, one sentence each: "Not approved: High
+ * impact. Touches a database migration. 1,240 lines of code changed." ⚠ Size is said too, even when it is
+ * the only reason (the chip leaves it to the large-PR flag; a GitHub reader sees no flag). An unknown
+ * level has no reasons and keeps its one line.
+ */
+function impactText(level: ClaudeAutoVerdictRecord['impact'], reasons: readonly string[] | null | undefined): string {
+  if (level !== 'high' && level !== 'medium' && level !== 'low') return 'impact unknown.';
+  const why = (reasons ?? [])
+    .map((r) => r.trim().replace(/[.;:,\s]+$/, ''))
+    .filter((r) => r !== '')
+    .map((r) => `${r[0]!.toUpperCase()}${r.slice(1)}.`);
+  return [`${level[0]!.toUpperCase()}${level.slice(1)} impact.`, ...why].join(' ');
+}
+
 /** The reason a gate held a wanted APPROVE (or a refused verdict), in words. */
-export function heldReasonText(v: Pick<ClaudeAutoVerdictRecord, 'heldReason' | 'impact'>): string | null {
+export function heldReasonText(v: Pick<ClaudeAutoVerdictRecord, 'heldReason' | 'impact' | 'impactReasons'>): string | null {
   switch (v.heldReason) {
     case 'own_pr':
       return sentence('your own pull request.');
@@ -397,12 +412,8 @@ export function heldReasonText(v: Pick<ClaudeAutoVerdictRecord, 'heldReason' | '
       return sentence('the earlier request for changes still stands.');
     case 'reviews_unreadable':
       return sentence('couldn’t read the earlier reviews on GitHub.');
-    case 'impact': {
-      const lvl = v.impact;
-      return lvl === 'high' || lvl === 'medium' || lvl === 'low'
-        ? sentence(`${lvl[0]!.toUpperCase()}${lvl.slice(1)} impact.`)
-        : sentence('impact unknown.');
-    }
+    case 'impact':
+      return sentence(impactText(v.impact, v.impactReasons));
     case 'refused':
       return sentence('GitHub refused it.');
     // A stored record from the removed per-repo team policy (2026-11-24 → 2026-12-06; docs/TEAM-CONFIG.md replaced it).
@@ -434,7 +445,7 @@ export function reasonMayPost(v: Pick<ClaudeAutoVerdictRecord, 'wanted' | 'heldR
  * never wanted an approval (`findingsReason`), or the gate's when a wanted APPROVE was held.
  */
 export function notApprovedOf(
-  v: Pick<ClaudeAutoVerdictRecord, 'wanted' | 'submitted' | 'heldReason' | 'impact'>,
+  v: Pick<ClaudeAutoVerdictRecord, 'wanted' | 'submitted' | 'heldReason' | 'impact' | 'impactReasons'>,
   findingsReason: ClaudeNotApproved | null,
 ): ClaudeNotApproved | null {
   if (v.submitted === 'APPROVE') return null;

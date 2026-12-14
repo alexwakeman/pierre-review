@@ -140,7 +140,8 @@ export default function Page(): JSX.Element {
           { _key: '4', s: 'A model only commented, something still open', l: 'Not approved: Claude did not approve. A nit is still open.' },
           { _key: '5', s: 'Claude + Codex, neither approved', l: 'Not approved: neither Claude nor Codex approved. No findings are open.' },
           { _key: '6', s: 'Leftovers not allowed', l: 'Not approved: a question is still open.' },
-          { _key: '7', s: 'A gate', l: 'Not approved: High impact. (or: your own pull request.)' },
+          { _key: '7', s: 'Impact too high to approve', l: 'Not approved: High impact. Touches a database migration. 1,240 lines of code changed.' },
+          { _key: '8', s: 'Another gate', l: 'Not approved: your own pull request.' },
         ]}
       />
       <p>

@@ -27,7 +27,6 @@ import {
   aiRunProviderName,
   autoPostFooter,
   PAIR_AUTO_POST_FOOTER,
-  type AutoApproveImpact,
   type AutoVerdictEvent,
   type ClaudeAutoPostRecord,
   type ClaudeAutoVerdictRecord,
@@ -52,7 +51,8 @@ import {
   reasonPostedAtHead,
   withReasonLine,
   type AutoPostDeps,
-  type ImpactLevel,
+  readImpactGate,
+  type ImpactGate,
   type OwnLatestReview,
 } from './auto-post.js';
 import { readVerdictRulesForPr, readWorkspaceAutoPostForPr } from './auto-settings.js';
@@ -380,15 +380,11 @@ async function postOutcome(
   if (live.draft) return skip('draft');
 
   // THE IMPACT GATE (APPROVE only), before any live review read.
-  let impact: { level: ImpactLevel; allowed: AutoApproveImpact } | undefined;
+  let impact: ImpactGate | undefined;
   if (wanted === 'APPROVE' && !facts.authorIsMe) {
-    let level: ImpactLevel = 'unknown';
-    try {
-      level = (await deps.impactLevel?.(accountId, prId)) ?? 'unknown';
-    } catch (err) {
-      ctx.log.warn(`replies outcome review ${reviewId}: could not read the PR's impact: ${errText(err)}`);
-    }
-    impact = { level, allowed: ws.settings.approveImpact };
+    impact = await readImpactGate(deps.prImpact, accountId, prId, ws.settings.approveImpact, (m) =>
+      ctx.log.warn(`replies outcome review ${reviewId}: ${m}`),
+    );
   }
   const impactHeld = impact != null && !impactAllowsApprove(impact.level, impact.allowed);
   let standing: { state: OwnLatestReview; reviewId: string | null } = { state: 'unreadable', reviewId: null };

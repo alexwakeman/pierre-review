@@ -37,7 +37,7 @@ reasons rather than assert a bare verdict, and there is **exactly one place** a 
 
 **The one resolver lives in `packages/shared`** (real code, vendored at release — see PACKAGING),
 so the SERVER can apply it too: the auto-approve impact gate (`db/blast-radius-query.ts`
-`getPrImpactLevel`) folds the same signals (`blastSignalsFor` + the hub reading, `codeLocFor`)
+`getPrImpact`) folds the same signals (`blastSignalsFor` + the hub reading, `codeLocFor`)
 through the same `blastRadius()` + `resolveBlastConfig()` with the account's stored config, and gets
 the level the chip shows. A null level (the chip draws nothing) or a failed read is `'unknown'`,
 which the gate treats as HIGH ([CLAUDE-REVIEW.md](CLAUDE-REVIEW.md) § Auto-posting). ⚠ Never fork a server copy; its level never goes on the wire. Its tests
@@ -308,7 +308,8 @@ the Settings switch (`BlastRadiusConfig.showImpactNote`) and the demo's seeded n
   (`platform/retention.ts`) and erased with the account. Never drop it.
 - A stored blast config that still carries `showImpactNote` is read without it
   (`auth/account.ts` normalises the blob); the PUT schema no longer accepts the field.
-- `db/blast-radius-query.ts` keeps only `getPrImpactLevel` (the auto-approve impact gate).
+- `db/blast-radius-query.ts` keeps only `getPrImpact` (the auto-approve impact gate: the level AND the
+  reasons' texts, which the held approve's "Not approved" line quotes).
 
 ⚠ Do not bring a model back into the level: **the code decides the level**, and a model that can
 say "actually this is fine" can talk a maintainer out of reviewing a migration.
