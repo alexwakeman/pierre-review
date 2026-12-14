@@ -153,10 +153,12 @@ test('a "Can’t tell" criterion is confirmed by hand, counted apart, then withd
   await expect(ac2.getByRole('button', { name: 'Ask how to test' })).toBeVisible();
   await expect(ac2.getByTestId('criterion-confirm-by-hand')).toHaveCount(0);
 
-  // The state line: the check's count unchanged, the hand count apart, a hand mark among the marks.
+  // The state line: the check's count unchanged, the hand count apart, and ONE mark — the overall verdict, which
+  // counts the hand confirmation (AC3 is still not met, so the coverage is partial).
   await expect(line).toContainText('1 of 3 criteria met');
   await expect(page.getByTestId('story-hand-count')).toHaveText(' · 1 confirmed by hand');
-  await expect(line.getByRole('img', { name: 'Criteria: 1 met, 1 not met, 1 confirmed by hand' })).toBeVisible();
+  await expect(line.getByTestId('story-verdict-mark')).toHaveCount(1);
+  await expect(line.getByRole('img', { name: 'Partial coverage: 1 met, 1 not met, 1 confirmed by hand' })).toBeVisible();
 
   await ac2.getByTestId('criterion-withdraw-hand').click();
   await expect(ac2).toContainText('Can’t tell');

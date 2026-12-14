@@ -24,7 +24,8 @@ export default function Page(): JSX.Element {
           assignee; then its title.
         </li>
         <li>
-          The state of the story check: a mark per criterion, how many are met (for example{' '}
+          The state of the story check: one mark for the criteria as a whole (all pass, partial coverage or not
+          covered; a criterion you confirmed by hand passes), how many are met (for example{' '}
           <Ui>2 of 4 criteria met</Ui>, then <Ui>· 1 confirmed by hand</Ui> when you confirmed one), the check's
           summary, when it ran, and <Ui>Re-check</Ui>.
         </li>

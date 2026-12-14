@@ -1,9 +1,10 @@
 // ONE CRITERION'S MARK — shape AND colour, never colour alone (docs/FRONTEND.md § The story view):
 // met = tick, met outside code = comment, partly met = half circle, not met = cross, can't tell = question,
-// not checked = ring. On a tinted square, so a row of them reads as the criteria at a glance.
-// CONFIRMED BY HAND has its OWN mark (`HandMark`: a person, accent ink) — never a tick, never a check's colour.
+// not checked = ring. On a tinted square.
+// CONFIRMED BY HAND has its OWN mark on its row (`HandMark`: a person, accent ink) — never a tick, never a
+// check's colour. The state line's ONE mark (`StoryVerdictMark`, below) is the overall verdict.
 import type { ClaudeTicketCriterionStatus } from '@pierre-review/shared';
-import { CRITERION_STATE_WORD, HAND_CONFIRMED_WORD } from '../../lib/storyLedger.js';
+import { CRITERION_STATE_WORD, HAND_CONFIRMED_WORD, type StoryVerdict } from '../../lib/storyLedger.js';
 import { CheckIcon, CloseIcon, CommentIcon, PartialCircleIcon, PersonIcon, QuestionIcon, RingIcon } from '../Icons.js';
 
 const TONE: Record<ClaudeTicketCriterionStatus, string> = {
@@ -71,6 +72,31 @@ export function HandMark({ decorative = false, className = '' }: { decorative?: 
       data-hand-mark=""
     >
       <PersonIcon size={12} />
+    </span>
+  );
+}
+
+// THE STATE LINE'S ONE MARK (lib/storyLedger.ts `storyVerdict`): all pass = tick, partial coverage = half
+// circle, not covered = cross, not checked = ring. Shape and colour, as a criterion's own mark.
+const VERDICT_STATUS: Record<StoryVerdict, ClaudeTicketCriterionStatus> = {
+  all: 'met',
+  partial: 'partly_met',
+  none: 'not_met',
+  unknown: 'not_checked',
+};
+
+export function StoryVerdictMark({ verdict, label }: { verdict: StoryVerdict; label: string }): JSX.Element {
+  const status = VERDICT_STATUS[verdict];
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-ui ${TONE[status]}`}
+      data-testid="story-verdict-mark"
+      data-verdict={verdict}
+    >
+      <Glyph status={status} />
     </span>
   );
 }

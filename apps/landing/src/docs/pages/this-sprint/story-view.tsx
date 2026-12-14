@@ -10,7 +10,7 @@ export const meta: DocMeta = {
 function StoryHeader(): JSX.Element {
   return (
     <Illustration
-      label="The story view of PAY-142 Partial refunds: status In Review; a mark per criterion and 2 of 4 criteria met, with the check's summary and Re-check; then the acceptance criteria, Not met open with its reason; beside them the Ticket and Design tabs"
+      label="The story view of PAY-142 Partial refunds: status In Review; a partial coverage mark and 2 of 4 criteria met, with the check's summary and Re-check; then the acceptance criteria, Not met open with its reason; beside them the Ticket and Design tabs"
       caption="The top of a story view: the ticket, the state of the story check, then the criteria. The Ticket and Design tabs sit beside them on a wide screen."
       title="PAY-142 · Ticket"
     >
@@ -84,9 +84,10 @@ export default function Page(): JSX.Element {
 
       <H3 id="the-state-line">The state of the check</H3>
       <p>
-        One mark per criterion (its shape and colour say its state), how many are met (&ldquo;2 of 4 criteria
-        met&rdquo;), any you confirmed by hand, said apart (&ldquo;· 1 confirmed by hand&rdquo;), and the story
-        check&rsquo;s own summary. On the right: when it was checked, what changed since
+        One mark for the criteria as a whole: a tick when all pass, a half circle for partial coverage, a cross
+        when none is covered. A criterion you confirmed by hand passes. Then how many are met (&ldquo;2 of 4
+        criteria met&rdquo;), any you confirmed by hand, said apart (&ldquo;· 1 confirmed by hand&rdquo;), and the
+        story check&rsquo;s own summary. On the right: when it was checked, what changed since
         (&ldquo;1 new comment since this check&rdquo;, said once), when the next automatic check starts (its ⓘ says
         why), and <Ui>Re-check</Ui>. See <DocLink to="story-checks/overview">Story checks</DocLink>.
       </p>

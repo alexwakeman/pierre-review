@@ -14,7 +14,7 @@ import { Act, Btn, FindingRow, Group, MockFrame } from './kit';
 //    keys under it are the app's own words (LINE_KEY, lib/designGrid.ts CHANGE_KEY_LABEL). Under
 //    961px the steps restack to one list and each says "from → to".
 //  - TicketCheckMock mirrors the story view's ledger (Ticket/StoryStateLine.tsx, Ticket/StoryLedger.tsx):
-//    the state line (one mark per criterion, "3 of 6 criteria met · 1 confirmed by hand"), "Acceptance criteria" (mark, id,
+//    the state line (ONE mark, the overall verdict: partial coverage here; "3 of 6 criteria met · 1 confirmed by hand"), "Acceptance criteria" (mark, id,
 //    text, state word; a row that is not Met shows its reason), "Also asked for" ("Not done"), "Not asked
 //    for", and a docs check point with its quote. `short` (the home hero): the state line, the criteria
 //    and the docs check only.
@@ -154,6 +154,17 @@ function Mark({ status }: { status: string }): JSX.Element {
 
 const ALL = [...ticket.criteria, { n: OUT.n, text: OUT.text, status: OUT.status }, { n: HAND.n, text: HAND.text, status: HAND.status }];
 const MET = ALL.filter((c) => c.status === 'Met').length;
+// The state line's ONE mark (lib/storyLedger.ts storyVerdict): all pass, partial coverage or not covered. A
+// criterion confirmed by hand passes.
+const PASSED = ALL.filter((c) => c.status === 'Met' || c.n === HAND.n).length;
+const VERDICT: Status =
+  PASSED === ALL.length ? 'Met' : PASSED > 0 || ALL.some((c) => c.status === 'Partly met') ? 'Partly met' : 'Not met';
+const VERDICT_WORD: Record<Status, string> = {
+  Met: 'All criteria pass',
+  'Partly met': 'Partial coverage',
+  'Not met': 'Not covered',
+  "Can't tell": 'Not covered',
+};
 
 /** Criterion 6's head, confirmed by hand: the hand mark and word in place of the check's "Can't tell". */
 function HandHead(): JSX.Element {
@@ -185,7 +196,7 @@ function CritHead({ c, after }: { c: { n: number; text: string; status: string }
 /** `short` (the home hero): the state line, the acceptance criteria and the docs check only. The two
  *  lists between them are left out, never reworded, and the label says what is on show. */
 export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JSX.Element {
-  const criteria = `The story check for ${ticket.key}: ${MET} of ${ALL.length} criteria met, and 1 confirmed by hand. Criteria 1 and 4 met in pull request 612; criterion 2 partly met, the retry path still sends two emails; criterion 3 not met, it belongs in 612; criterion 5 met already in acme/statements, with no pull request on this ticket; criterion 6, which the code cannot show, confirmed by hand by dana.`;
+  const criteria = `The story check for ${ticket.key}: ${VERDICT_WORD[VERDICT].toLowerCase()}, ${MET} of ${ALL.length} criteria met, and 1 confirmed by hand. Criteria 1 and 4 met in pull request 612; criterion 2 partly met, the retry path still sends two emails; criterion 3 not met, it belongs in 612; criterion 5 met already in acme/statements, with no pull request on this ticket; criterion 6, which the code cannot show, confirmed by hand by dana.`;
   const docs = 'The docs check finds criterion 3 matches the refund policy, and quotes it.';
   return (
     <MockFrame
@@ -197,8 +208,8 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
       }
     >
       <p className="mk-crit-state">
-        <span className="mk-crit-marks">
-          {ALL.map((c) => (c.n === HAND.n ? <HandMark key={c.n} /> : <Mark key={c.n} status={c.status} />))}
+        <span className="mk-crit-marks" title={VERDICT_WORD[VERDICT]}>
+          <Mark status={VERDICT} />
         </span>
         <b>
           {MET} of {ALL.length} criteria met <span className="mk-crit-clause">· {HAND.clause}</span>

@@ -45,7 +45,7 @@ import { StoryStateLine } from './StoryStateLine.js';
 // THE STORY VIEW'S BODY (docs/FRONTEND.md § The story view) — one ticket, criteria first:
 //
 //   header       key · type · "Open in Jira" (· "Open ticket tab" in the PR's tab) · status · assignee; title
-//   state line   one mark per criterion, "2 of 3 criteria met", the check's sentence; its age, what changed
+//   state line   ONE mark (the overall verdict), "2 of 3 criteria met", the check's sentence; its age, what changed
 //                since, the automatic check and Re-check, together (StoryStateLine.tsx)
 //   main column  THE LEDGER: Acceptance criteria (how the code meets each, inside its row) · Also asked for
 //                (+ the comments new since the check) · Not asked for · the check's own notes · Docs check
