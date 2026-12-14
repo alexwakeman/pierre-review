@@ -1026,7 +1026,7 @@ pane already keeps alive (no new request). Hidden at 0.
 the row; a small `ExternalLinkIcon` link beside the name opens the run on GitHub. Siblings, never
 nested. A check with no log stays one whole link.
 
-**Tabs: Overview · Activity · Changes · Threads** (+ the gated ones below: AI Review · AI Fix · Ticket …
+**Tabs: Overview · Activity · Changes · Threads** (+ the gated ones below: Review · Fix · the ticket's KEY … — the labels "Review" and "Fix" since 2026-12-14; the features and these docs keep the names AI Review and AI Fix
 · Bot activity). Threads sits beside AI Review, the two lists of review findings together (swapped
 2026-12-14). `tabIds` (the strip and its 1–9 keys) and `cmdTabs` (⌘K's numbered "Go to" list) are ONE
 order; `PR_DETAIL_TABS` follows it.

@@ -37,7 +37,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="where-to-find-it">Where to find it</H2>
       <p>
-        On the pull request's <Ui>AI Review</Ui> tab, in the <Ui>CI check</Ui> section under the list. Each failing
+        On the pull request's <Ui>Review</Ui> tab, in the <Ui>CI check</Ui> section under the list. Each failing
         check is also a row in the list, under <Ui>To fix</Ui>; open it to read the diagnosis. It shows a result only
         for the pull request's latest commit; an earlier commit's diagnosis is hidden.
       </p>
@@ -46,7 +46,7 @@ export default function Page(): JSX.Element {
       <H2 id="run-a-check">Run a check</H2>
       <Steps>
         <li>
-          Open the pull request and choose the <Ui>AI Review</Ui> tab.
+          Open the pull request and choose the <Ui>Review</Ui> tab.
         </li>
         <li>
           In <Ui>CI check</Ui>, press <Ui>Check CI</Ui>. The status line says <Ui>Reading the logs</Ui>, then{' '}
@@ -104,7 +104,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="fix-it">Fix it</H2>
       <p>
-        When Ensemble explained at least one failure, <Ui>Fix with AI</Ui> opens the <Ui>AI Fix</Ui> tab with just those
+        When Ensemble explained at least one failure, <Ui>Fix with AI</Ui> opens the <Ui>Fix</Ui> tab with just those
         failures ticked. This includes a failure marked <Ui>Not from this change</Ui>, for example a security audit
         that also fails on the base branch: the agent is told so, and makes the smallest change in this pull request
         that makes the check pass, or says why it cannot. Nothing changes until you press <Ui>Start fix</Ui>, and

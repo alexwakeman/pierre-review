@@ -85,7 +85,7 @@ await still(
     const queue = pane.getByTestId('review-queue').first();
     await queue.waitFor({ timeout: 15_000 });
     return {
-      tab: pane.getByRole('tab', { name: /^AI Review/ }).first(),
+      tab: pane.getByRole('tab', { name: /^Review/ }).first(),
       band: pane.getByTestId('review-verdict-band').first(),
       verdict: pane.getByText(/^\d+ blockers?, /).first(),
       queue,
@@ -128,7 +128,7 @@ await still(
     const ledger = pane.getByTestId('ai-fix-ledger').first();
     await ledger.waitFor({ timeout: 15_000 });
     return {
-      tab: pane.getByRole('tab', { name: /^AI Fix/ }).first(),
+      tab: pane.getByRole('tab', { name: /^Fix/ }).first(),
       steps: pane.getByRole('list', { name: 'Fix steps' }).first(),
       headline: pane.getByTestId('ai-fix-headline').first(),
       ledger,

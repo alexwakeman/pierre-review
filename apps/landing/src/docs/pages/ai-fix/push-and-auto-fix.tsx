@@ -29,7 +29,7 @@ export default function Page(): JSX.Element {
     <>
       <p>
         A finished fix is reviewed by Ensemble first (see Review rounds), then pushed by itself when you left <Ui>Push when done</Ui>{' '}
-        ticked; otherwise it waits in the <Ui>AI Fix</Ui> tab until you decide. Push sends it to GitHub from your computer, with your own GitHub
+        ticked; otherwise it waits in the <Ui>Fix</Ui> tab until you decide. Push sends it to GitHub from your computer, with your own GitHub
         sign-in; the sandbox never holds your GitHub credentials. This page also covers auto fix, which prepares a fix
         by itself after an auto review of your own pull request.
       </p>
@@ -62,7 +62,7 @@ export default function Page(): JSX.Element {
           Each round also checks the points the pull request&rsquo;s earlier AI reviews posted: fixed or still open.
         </li>
         <li>
-          After the push, the last review shows in the <Ui>AI Review</Ui> tab as the review of the pushed commit. It is not
+          After the push, the last review shows in the <Ui>Review</Ui> tab as the review of the pushed commit. It is not
           posted, auto review does not review that commit again, and no auto fix starts from it. On your own pull
           request, Ensemble resolves the threads of the earlier points that review found fixed, with a short reply.
         </li>
@@ -178,7 +178,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           It runs one fix, then its <DocLink to="ai-fix/push-and-auto-fix#review-rounds">review rounds</DocLink>, then the
-          sandbox closes. The fix waits in the <Ui>AI Fix</Ui> tab, marked <Ui>Auto fix</Ui>.
+          sandbox closes. The fix waits in the <Ui>Fix</Ui> tab, marked <Ui>Auto fix</Ui>.
         </li>
         <li>
           Open pull requests shows <Ui>Fixing…</Ui> while it runs and <Ui>Fix ready</Ui> when it waits for you.
@@ -202,13 +202,13 @@ export default function Page(): JSX.Element {
         </li>
       </ul>
       <p>
-        The <Ui>AI Review</Ui> tab shows what the next auto fix waits for, such as{' '}
+        The <Ui>Review</Ui> tab shows what the next auto fix waits for, such as{' '}
         <Ui>Waiting for the CI jobs to finish (up to 12 min).</Ui>, and lists every auto fix of the pull request. A{' '}
         <Ui>Auto fixes</Ui> circle among the notifications shows the ones running and the ones that failed.
       </p>
       <H3>Why an auto fix did not start</H3>
       <p>
-        The <Ui>Auto fix</Ui> section of the <Ui>AI Review</Ui> tab says <Ui>Auto fix started. See the AI Fix tab.</Ui>{' '}
+        The <Ui>Auto fix</Ui> section of the <Ui>Review</Ui> tab says <Ui>Auto fix started. See the AI Fix tab.</Ui>{' '}
         when one starts. When one did not start, the same line says why, once the review has finished:
       </p>
       <MiniTable
@@ -239,12 +239,12 @@ export default function Page(): JSX.Element {
       <Warning>
         With Push automatically on, code an agent wrote reaches your branch with no person reading it first, and it is
         not built or tested by Ensemble before the push. Your CI and the next auto review are the checks. If the push fails,
-        the <Ui>AI Fix</Ui> tab says <Ui>Automatic push failed</Ui> and Ensemble does not try again; you can push by hand.
+        the <Ui>Fix</Ui> tab says <Ui>Automatic push failed</Ui> and Ensemble does not try again; you can push by hand.
         A fix that was pushed shows <Ui>Pushed automatically</Ui> and has no Push button.
       </Warning>
       <p>
         A finished auto fix is not pushed when another pull request of the same ticket changed after it was built, or
-        when it builds on a fix of that pull request that is not pushed yet. The <Ui>AI Fix</Ui> tab says why, for example{' '}
+        when it builds on a fix of that pull request that is not pushed yet. The <Ui>Fix</Ui> tab says why, for example{' '}
         <Ui>Not pushed: it builds on #12&rsquo;s AI Fix, which is not pushed yet.</Ui>
       </p>
       <Note>

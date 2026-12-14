@@ -50,7 +50,7 @@ export default function Page(): JSX.Element {
       <H2 id="what-you-see">What you see</H2>
       <FlowPicture />
       <p>
-        In the <Ui>AI Review</Ui> tab, press <Ui>Design</Ui> in the line of facts under the verdict: the diagram
+        In the <Ui>Review</Ui> tab, press <Ui>Design</Ui> in the line of facts under the verdict: the diagram
         opens at the tab's full width. It has two to seven lanes, left to right in
         the order the data first reaches them. Each lane is one kind of thing: <Ui>Screen</Ui>, <Ui>API route</Ui>,{' '}
         <Ui>Service</Ui>, <Ui>Queue / job</Ui>, <Ui>Database</Ui>, <Ui>File / cache</Ui> or <Ui>Outside API</Ui>. A
@@ -79,7 +79,7 @@ export default function Page(): JSX.Element {
       <H2 id="draw-or-redraw">Draw or redraw</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>AI Review</Ui> tab and press <Ui>Design</Ui>. In a story view, choose the{' '}
+          Open the pull request's <Ui>Review</Ui> tab and press <Ui>Design</Ui>. In a story view, choose the{' '}
           <Ui>Design</Ui> tab beside the criteria.
         </li>
         <li>

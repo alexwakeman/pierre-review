@@ -69,7 +69,7 @@ export default function Page(): JSX.Element {
       <Warning>
         With <Ui>Post to GitHub</Ui>, automatic reviews post under your GitHub account as soon as they finish. To
         read them first, choose <Ui>Keep it in Ensemble</Ui>; you can then post each one yourself from the{' '}
-        <Ui>AI Review</Ui> tab. What posts and which verdict is allowed are explained in{' '}
+        <Ui>Review</Ui> tab. What posts and which verdict is allowed are explained in{' '}
         <DocLink to="ai-review/verdicts-and-posting">Verdicts and posting to GitHub</DocLink>.
       </Warning>
       <p>
@@ -153,7 +153,7 @@ export default function Page(): JSX.Element {
       <H2 id="what-you-see">What you see</H2>
       <ul>
         <li>
-          In the <Ui>AI Review</Ui> tab: <Ui>Auto review queued</Ui> or <Ui>Auto review running</Ui> beside the Run
+          In the <Ui>Review</Ui> tab: <Ui>Auto review queued</Ui> or <Ui>Auto review running</Ui> beside the Run
           button, or <Ui>Auto review waiting for pushes to settle</Ui> while it waits. A review queued first says why:{' '}
           <Ui>Queued: needs a verdict (alex’s own review would approve)</Ui>.
         </li>

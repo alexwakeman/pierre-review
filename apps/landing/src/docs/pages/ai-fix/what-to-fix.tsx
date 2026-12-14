@@ -38,9 +38,9 @@ export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        Before a fix starts, the <Ui>AI Fix</Ui> tab shows <Ui>Choose what to fix</Ui>: every item the agent could work
+        Before a fix starts, the <Ui>Fix</Ui> tab shows <Ui>Choose what to fix</Ui>: every item the agent could work
         on, one row each, in sections, each with a tick box. The agent is given exactly the items you tick, and nothing
-        else. Each row carries the same group mark as on the <Ui>AI Review</Ui> tab (<Ui>Blocker</Ui>,{' '}
+        else. Each row carries the same group mark as on the <Ui>Review</Ui> tab (<Ui>Blocker</Ui>,{' '}
         <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui>). Pick a row to read it on the right, drawn as on the AI
         Review tab.
       </p>
@@ -121,7 +121,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="fix-ci-failures-only">Fix CI failures only</H2>
       <p>
-        <Ui>Fix with AI</Ui>, in the <Ui>CI check</Ui> section of the <Ui>AI Review</Ui> tab, opens <Ui>AI Fix</Ui> with
+        <Ui>Fix with AI</Ui>, in the <Ui>CI check</Ui> section of the <Ui>Review</Ui> tab, opens <Ui>AI Fix</Ui> with
         only the CI failures ticked. You can tick more before you press <Ui>Start fix</Ui>. With no AI review at all, the
         tab says <Ui>No AI review yet. This fix works on the CI check’s failures.</Ui> A failure marked{' '}
         <Ui>Not from this change</Ui> is listed too, but when you open the tab yourself it is not ticked. Automatic

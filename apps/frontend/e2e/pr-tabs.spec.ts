@@ -67,16 +67,16 @@ test.describe('PR tabs on the wire', () => {
   test('?prTab=ai_review opens AI Review', async ({ page }) => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=ai_review`);
-    await expect(tabs(page).getByRole('tab', { name: /^AI Review/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs(page).getByRole('tab', { name: /^Review/ })).toHaveAttribute('aria-selected', 'true');
     // The redesigned tab has no right rail: with no review yet it reads so, with its Run controls.
-    await expect(page.getByRole('tabpanel', { name: 'AI Review' })).toContainText('No AI review yet');
+    await expect(page.getByRole('tabpanel', { name: 'Review' })).toContainText('No AI review yet');
     await expect(page).toHaveURL(/prTab=ai_review/);
   });
 
   test('the old ?prTab=claude_review still opens AI Review, and the URL says ai_review', async ({ page }) => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=claude_review`);
-    await expect(tabs(page).getByRole('tab', { name: /^AI Review/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs(page).getByRole('tab', { name: /^Review/ })).toHaveAttribute('aria-selected', 'true');
     await expect(page).toHaveURL(/prTab=ai_review/);
     expect(page.url()).not.toContain('claude_review');
   });
@@ -91,7 +91,7 @@ test.describe('PR tabs on the wire', () => {
       'Activity',
       'Changes',
       'Threads',
-      'AI Review',
+      'Review',
     ]);
     await expect(tabs(page).getByRole('tab', { name: /^Comments/ })).toHaveCount(0);
     // The 1–9 keys follow the strip: Changes is 3, Threads 4.
@@ -118,7 +118,7 @@ test.describe('PR tabs on the wire', () => {
   test('picking AI Review writes ai_review', async ({ page }) => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}`);
-    await tabs(page).getByRole('tab', { name: /^AI Review/ }).click();
+    await tabs(page).getByRole('tab', { name: /^Review/ }).click();
     await expect(page).toHaveURL(/prTab=ai_review/);
   });
 });

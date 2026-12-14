@@ -64,7 +64,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="where-it-lives">Where it lives</H2>
       <p>
-        Open any pull request and choose the <Ui>AI Review</Ui> tab. Everything about AI review for that pull request
+        Open any pull request and choose the <Ui>Review</Ui> tab. Everything about AI review for that pull request
         is on this one tab: the run controls, the verdict, one list of everything to deal with (findings, review
         threads, SonarCloud issues and failing checks), earlier reviews, the <Ui>CI check</Ui>, the design diagram
         and <Ui>Chat about this review</Ui>. The story check is on the pull request's{' '}

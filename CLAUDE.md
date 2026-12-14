@@ -312,7 +312,7 @@ Read docs/FRONTEND.md before touching any of:
   docs/BLAST-RADIUS.md.
 - **Timeline vertical scroll is GATED** — every programmatic scroll goes through
   `setVisScrollTop` and claims the gate; copy `centerShowTarget`.
-- **PR tabs: Overview · Activity · Changes · Threads · AI Review …** Activity (`pr/PrActivityTab.tsx`) is the
+- **PR tabs: Overview · Activity · Changes · Threads · Review · Fix …** Activity (`pr/PrActivityTab.tsx`) is the
   conversation + events, newest first; `?prTab=comments` reads as `activity`. THREADS has no code
   ("Show in context" → Changes); every thread link lands through PrDetail `showThread`. The fold is
   RENAME-AWARE (`indexThreadsByPath`); `threadStateFilter` is global — applied only when

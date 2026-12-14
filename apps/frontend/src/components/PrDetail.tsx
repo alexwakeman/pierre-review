@@ -143,17 +143,18 @@ function pinnedMetaOf(pr: PrDetailT, usersById: Map<number, User>): PinnedPr {
   };
 }
 
-// The tab button uses `capitalize`, which can't produce "AI Review" from a
-// key, so labels are mapped explicitly. "AI Review" names the feature: one tab holds every run,
-// whichever provider made it (each run names its own).
+// The tab button uses `capitalize`, which can't produce these from a key, so labels are mapped
+// explicitly. "Review" holds every run, whichever provider made it (each run names its own).
 const TAB_LABELS: Record<Tab, string> = {
   overview: 'Overview',
   activity: 'Activity',
   threads: 'Threads',
   changes: 'Changes',
   bot_activity: 'Bot activity',
-  claude_review: 'AI Review',
-  ai_fix: 'AI Fix',
+  // Every review of the PR is on one tab (AI findings, people's and bots' threads, SonarCloud, CI), so it
+  // is "Review", not "AI Review"; and its fix tab is "Fix" (2026-12-14). The features keep their names.
+  claude_review: 'Review',
+  ai_fix: 'Fix',
   // The PR's linked story (the story view, inside the PR) — listed only while it names one.
   story: 'Ticket',
 };

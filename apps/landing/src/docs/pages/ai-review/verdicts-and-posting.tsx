@@ -171,7 +171,7 @@ export default function Page(): JSX.Element {
       <H2 id="failures">When a post fails</H2>
       <p>
         Every automatic post is recorded before Ensemble writes to GitHub, and it is never retried, so nothing is posted
-        twice. If a post fails, the <Ui>AI Review</Ui> tab says so under the verdict. You can still post the findings
+        twice. If a post fails, the <Ui>Review</Ui> tab says so under the verdict. You can still post the findings
         one at a time. What auto-posting did (for example <Ui>Approved automatically.</Ui>,{' '}
         <Ui>Lifted Claude&rsquo;s earlier request for changes.</Ui> or{' '}
         <Ui>Withdrew Ensemble&rsquo;s earlier approval.</Ui>) shows under the verdict too.

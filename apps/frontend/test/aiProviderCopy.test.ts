@@ -288,7 +288,8 @@ describe('the wiring', () => {
     expect(read('components', 'AiSetup.tsx')).toMatch(/aiSignInLine\(ai\.provider\)/);
   });
 
-  it('the tab is the feature: "AI Review"', () => {
-    expect(read('components', 'PrDetail.tsx')).toMatch(/claude_review: 'AI Review'/);
+  it('the tab holds every review, so it is "Review"; its fix tab is "Fix"', () => {
+    expect(read('components', 'PrDetail.tsx')).toMatch(/claude_review: 'Review'/);
+    expect(read('components', 'PrDetail.tsx')).toMatch(/ai_fix: 'Fix'/);
   });
 });

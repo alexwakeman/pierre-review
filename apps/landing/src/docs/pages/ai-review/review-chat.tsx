@@ -42,7 +42,7 @@ export default function Page(): JSX.Element {
       <H2 id="ask-a-question">Ask a question</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>AI Review</Ui> tab. <Ui>Chat about this review</Ui> is a section under the list,
+          Open the pull request's <Ui>Review</Ui> tab. <Ui>Chat about this review</Ui> is a section under the list,
           at the full width of the tab. It starts closed: press its title to open it, and again to close it. When it
           is closed, the title shows what it holds, for example <Ui>2 pinned · 4 messages</Ui>.
         </li>

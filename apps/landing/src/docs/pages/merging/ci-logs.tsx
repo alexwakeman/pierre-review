@@ -88,7 +88,7 @@ export default function Page(): JSX.Element {
 
       <H3>Ask AI what went wrong</H3>
       <p>
-        While AI is on, the <Ui>CI check</Ui> section of the <Ui>AI Review</Ui> tab reads the failing logs and explains
+        While AI is on, the <Ui>CI check</Ui> section of the <Ui>Review</Ui> tab reads the failing logs and explains
         the cause; AI Fix can then work on it. See <DocLink to="ai-review/ci-review">CI review</DocLink>.
       </p>
 

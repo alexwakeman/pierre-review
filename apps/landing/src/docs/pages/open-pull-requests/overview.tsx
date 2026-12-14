@@ -124,7 +124,7 @@ export default function Page(): JSX.Element {
       </p>
       <p>
         Where the AI features are on, the menu also has <Ui>Start review</Ui>. It starts an AI review with the
-        same choice the <Ui>AI Review</Ui> tab opens on: <Ui>Claude + Codex</Ui> when both are signed in, else your
+        same choice the <Ui>Review</Ui> tab opens on: <Ui>Claude + Codex</Ui> when both are signed in, else your
         default provider. It keeps the review in Ensemble and posts nothing. It is greyed out, with the reason beside
         it, while AI is not set up or signed in, while a review of that pull request is starting, queued or
         running, and when the last review is on the latest commit. See{' '}

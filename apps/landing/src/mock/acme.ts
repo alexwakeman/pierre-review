@@ -308,13 +308,13 @@ export const PR_VIEW = {
   pr: PRS.refunds,
   branch: 'dana/partial-refunds',
   /** The detail pane's tabs, in the app's order (store/filters.ts PR_DETAIL_TABS). A subset: the app's
-   *  Activity tab (between Overview and Changes) and Threads tab (between Changes and AI Review) are not drawn here. */
+   *  Activity tab (between Overview and Changes) and Threads tab (between Changes and Review) are not drawn here. */
   tabs: [
     { id: 'overview', label: 'Overview' },
     { id: 'changes', label: 'Changes' },
     // The count is every finding open now (PrDetail `useOpenAiReviewCount`): the major, minor and nit.
-    { id: 'claude_review', label: 'AI Review', count: 3 },
-    { id: 'ai_fix', label: 'AI Fix' },
+    { id: 'claude_review', label: 'Review', count: 3 },
+    { id: 'ai_fix', label: 'Fix' },
   ] as { id: PrTabId; label: string; count?: number }[],
   /** The Overview in the app's order (ChecksTab.tsx): the AI review card, Checks, People
    *  (GitHub's review decision words, as the header's review pill says them), About. */

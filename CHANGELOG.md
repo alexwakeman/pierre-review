@@ -39,7 +39,8 @@ no internals.
 - Pull request: the header shows the head commit (7 characters, linked to the commit on GitHub) before the
   number of files changed, and no longer shows the Criteria chip. A checked ticket's tab shows how many criteria
   are met and one mark for the check ("PAY-142 2/4"); the tab is named by the ticket's key alone, counting only what the check found.
-- Pull request: the tabs run Overview, Activity, Changes, Threads, AI Review, AI Fix, Ticket, Bot activity. The
+- Pull request: the tabs run Overview, Activity, Changes, Threads, Review, Fix, the ticket's key, Bot activity.
+  AI Review's tab is now Review, since it holds every reviewer's points, and AI Fix's is Fix. The
   number keys follow: 3 is Changes and 4 is Threads.
 
 ### Removed

@@ -57,7 +57,7 @@ export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        You start a review from the pull request's <Ui>AI Review</Ui> tab. You choose who reviews and whether the
+        You start a review from the pull request's <Ui>Review</Ui> tab. You choose who reviews and whether the
         result stays in Ensemble or goes to GitHub when it is done. This page walks through one review from start to
         post.
       </p>
@@ -66,7 +66,7 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           AI must be on for this machine and you must be signed in to Claude, Codex or both. If something is missing,
-          the <Ui>AI Review</Ui> tab shows one line in place of the Run button that says what to do. See{' '}
+          the <Ui>Review</Ui> tab shows one line in place of the Run button that says what to do. See{' '}
           <DocLink to="settings/ai">Settings → AI</DocLink>.
         </li>
         <li>
@@ -78,7 +78,7 @@ export default function Page(): JSX.Element {
       <RunControls />
       <Steps>
         <li>
-          Open the pull request and choose the <Ui>AI Review</Ui> tab.
+          Open the pull request and choose the <Ui>Review</Ui> tab.
         </li>
         <li>
           At the top right of the tab, open the <Ui>Model</Ui> menu and pick who reviews. The menu lists each signed-in

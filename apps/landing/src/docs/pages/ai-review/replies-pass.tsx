@@ -85,7 +85,7 @@ export default function Page(): JSX.Element {
         checks the replies itself. There is no button for it.
       </p>
       <p>
-        While it runs, the <Ui>AI Review</Ui> tab shows <Ui>Checking replies</Ui> with <Ui>Cancel</Ui>. If it fails,
+        While it runs, the <Ui>Review</Ui> tab shows <Ui>Checking replies</Ui> with <Ui>Cancel</Ui>. If it fails,
         the tab shows the error. Each pass is listed in <Ui>Reviews on this PR</Ui> as <Ui>Replies checked</Ui>; open
         it to see the judgements. It is not a review: the next full review still follows up the latest full review.
       </p>

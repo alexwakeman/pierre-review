@@ -45,7 +45,7 @@ export default function Page(): JSX.Element {
       <PlanPicture />
       <Steps>
         <li>
-          On the <Ui>AI Fix</Ui> tab, tick the items under <Ui>Choose what to fix</Ui>.
+          On the <Ui>Fix</Ui> tab, tick the items under <Ui>Choose what to fix</Ui>.
         </li>
         <li>
           Tick <Ui>Plan first</Ui> in the bar under the list. <Ui>Start fix</Ui> now reads <Ui>Make a plan</Ui>, and the{' '}

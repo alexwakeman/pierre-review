@@ -378,7 +378,7 @@ async function homeShots() {
   // The AI review: the verdict band, then the queue in its four groups beside the open item.
   // On a phone the PR's header fills the first screen, so scroll to the verdict.
   await pair('review', async (p, phone) => {
-    await prTab(p, /^AI Review/);
+    await prTab(p, /^Review/);
     await p.getByTestId('pinned-pr-overlay').getByText(/^\d+ blockers?,/).first().waitFor({ timeout: 15_000 });
     if (phone) await scrollTo(p, 'Request changes');
   });

@@ -10,7 +10,7 @@ export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        The <Ui>AI Review</Ui> tab is where you run an AI review of the pull request, read what it found, and
+        The <Ui>Review</Ui> tab is where you run an AI review of the pull request, read what it found, and
         choose what to post to GitHub. The review runs on your own Claude or Codex sign-in. The number on the tab
         counts the findings that are open now. This page describes the tab; the{' '}
         <DocLink to="ai-review/overview">AI review</DocLink> section explains the review itself.
