@@ -9,6 +9,8 @@ import {
   storyHandHeadline,
   storyStateMarks,
   storyStateMarksWords,
+  storyVerdict,
+  storyVerdictWords,
   criterionAsksHowToTest,
   criterionStartsOpen,
   criterionStatesFromCounts,
@@ -163,6 +165,28 @@ describe('confirmed by hand on the story view', () => {
     expect(storyHandHeadline(fold)).toBeNull();
     expect(storyHandHeadline(null)).toBeNull();
     expect(storyStateMarks(criteria, null).every((m) => m.kind === 'check')).toBe(true);
+  });
+
+  it('ONE verdict for the state line: all pass, partial coverage, not covered; a hand confirmation passes', () => {
+    const check = (...st: Array<'met' | 'met_outside_code' | 'partly_met' | 'not_met' | 'unclear' | 'not_checked'>) =>
+      st.map((status) => ({ kind: 'check' as const, status }));
+    expect(storyVerdict([])).toBeNull();
+    expect(storyVerdictWords([])).toBeNull();
+    expect(storyVerdict(check('met', 'met_outside_code'))).toBe('all');
+    expect(storyVerdict(check('met', 'unclear'))).toBe('partial');
+    expect(storyVerdict(check('partly_met', 'not_met'))).toBe('partial');
+    expect(storyVerdict(check('not_met', 'unclear'))).toBe('none');
+    // Nothing judged is not "not covered".
+    expect(storyVerdict(check('not_checked', 'not_checked'))).toBe('unknown');
+    // The reader confirmed the one "Can't tell": every criterion passes.
+    const all = storyStateMarks(criteria.slice(0, 2), foldCriterionConfirmations(criteria.slice(0, 2), [conf('Loads in under 2 s')]));
+    expect(storyVerdict(all)).toBe('all');
+    expect(storyVerdictWords(all)).toBe('All criteria pass: 1 met, 1 confirmed by hand');
+    // ⚠ A "Not met" the reader confirmed stays not met: the check's finding is never overridden.
+    const disputed = storyStateMarks(criteria, foldCriterionConfirmations(criteria, [conf('Loads in under 2 s'), conf('Logo matches the guide')]));
+    expect(storyVerdict(disputed)).toBe('partial');
+    expect(storyVerdictWords(disputed)).toBe('Partial coverage: 1 met, 1 not met, 1 confirmed by hand');
+    expect(storyVerdict([{ kind: 'hand' }, { kind: 'hand' }])).toBe('all');
   });
 
   it('the row line names who, and says the check beside it', () => {

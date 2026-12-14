@@ -112,6 +112,42 @@ export function storyStateMarksWords(marks: readonly StoryStateMark[]): string {
   return [criterionStatesWords(checked), hand > 0 ? `${hand} confirmed by hand` : ''].filter((w) => w !== '').join(', ');
 }
 
+/**
+ * THE STATE LINE'S ONE MARK — the criteria's overall verdict (docs/FRONTEND.md § The story view):
+ *   all       every criterion passes
+ *   partial   some pass, or some are partly met
+ *   none      none passes
+ *   unknown   the check judged none of them ("Not checked" on every one): unknown is never "not covered"
+ * A criterion PASSES when the check says it is done, or when the check cannot judge it and the reader confirmed
+ * it by hand (a `hand` mark). A criterion the check says is not met stays not met whatever the reader confirmed.
+ * null with no criteria. ⚠ DISPLAY ONLY: no count of met criteria, gate or automatic action reads it.
+ */
+export type StoryVerdict = 'all' | 'partial' | 'none' | 'unknown';
+
+export function storyVerdict(marks: readonly StoryStateMark[]): StoryVerdict | null {
+  if (marks.length === 0) return null;
+  const passes = (m: StoryStateMark): boolean => m.kind === 'hand' || criterionIsDone(m.status);
+  const passed = marks.filter(passes).length;
+  if (passed === marks.length) return 'all';
+  if (passed > 0 || marks.some((m) => m.kind === 'check' && m.status === 'partly_met')) return 'partial';
+  return marks.every((m) => m.kind === 'check' && m.status === 'not_checked') ? 'unknown' : 'none';
+}
+
+export const STORY_VERDICT_WORD: Record<StoryVerdict, string> = {
+  all: 'All criteria pass',
+  partial: 'Partial coverage',
+  none: 'Not covered',
+  unknown: 'Not checked',
+};
+
+/** The mark's accessible name: the verdict, then what it stands on ("Partial coverage: 2 met, 1 can’t tell"). */
+export function storyVerdictWords(marks: readonly StoryStateMark[]): string | null {
+  const v = storyVerdict(marks);
+  if (v == null) return null;
+  const detail = storyStateMarksWords(marks);
+  return detail !== '' ? `${STORY_VERDICT_WORD[v]}: ${detail}` : STORY_VERDICT_WORD[v];
+}
+
 /** The state line's second clause, after the check's own headline: "1 confirmed by hand". null when none (and
  *  while the confirmations are not loaded: unknown is never "none"). */
 export function storyHandHeadline(hand: Pick<CriterionHandFold, 'confirmed' | 'disputed'> | null): string | null {

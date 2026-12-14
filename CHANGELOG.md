@@ -13,6 +13,12 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Story view and the pull request's Ticket tab: the state line shows one mark for the criteria as a whole (all
+  pass, partial coverage or not covered) in place of one mark per criterion. A criterion you confirmed by hand
+  passes; the count of met criteria beside it does not change.
+
 ## [1.0.100] - 2026-12-14
 
 ### Added

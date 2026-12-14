@@ -10,7 +10,7 @@ export const meta: DocMeta = {
 function StoryCheckSection(): JSX.Element {
   return (
     <Illustration
-      label="The Ticket PAY-142 tab on pull request 612: a mark per criterion, 2 of 4 criteria met, the check's summary, checked 1 hour ago, Story check starts in 1m 40s, and Re-check; then the acceptance criteria, each with its state"
+      label="The Ticket PAY-142 tab on pull request 612: a partial coverage mark, 2 of 4 criteria met, the check's summary, checked 1 hour ago, Story check starts in 1m 40s, and Re-check; then the acceptance criteria, each with its state"
       caption="The story check at the top of a pull request's Ticket tab, then the criteria."
       title="#612 Partial refunds"
       meta="Ticket PAY-142"

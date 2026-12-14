@@ -151,6 +151,10 @@ export default function Page(): JSX.Element {
           hand</Ui>.
         </li>
         <li>
+          The state line&rsquo;s one mark counts it: when every other criterion is met, the mark is the tick for all
+          pass. The count of met criteria beside it does not change.
+        </li>
+        <li>
           <Ui>Withdraw</Ui>, on the same line, takes it back.
         </li>
       </ul>

@@ -4691,8 +4691,11 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
    pushed right the status (`TicketStatusChip` — the Jira picker) and the assignee (`TicketAssigneePicker`
    where Ensemble can assign, else the plain fact); then the title. On the story TAB the title is the
    page title (`PageHeader`, the pickers its actions, the key row under it).
-2. **State line** (`Ticket/StoryStateLine.tsx`): one mark per criterion (`CriterionMark` — SHAPE and
-   colour: tick, comment, half circle, cross, question, ring; from the run, else from the state's counts),
+2. **State line** (`Ticket/StoryStateLine.tsx`): ONE mark, the criteria's overall verdict (`StoryVerdictMark`
+   ← `storyVerdict`, SHAPE and colour: all pass = tick, partial coverage = half circle, not covered = cross,
+   and a ring when the check judged none; a criterion PASSES when the check says it is done, or when the check
+   cannot judge it and the reader confirmed it by hand; folded from the run, else from the state's counts;
+   ⚠ display only — no count, gate or automatic action reads it. Never one mark per criterion again),
    "2 of 3 criteria met" (`storyCheckHeadline`), the check's own summary (`storySummaryProse`, not
    rewritten; with no check, the brief's summary), and on the right TOGETHER: the check's age, what changed
    since — said ONCE (the new-comment count, else the one changed PR via `ticketCurrency(state, labelOf)`)
@@ -4737,8 +4740,9 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      one sentence: "It is saved on this computer only: nothing is written to the tracker or GitHub." The state
      line keeps the check's headline and says the hand APART (`storyHandHeadline`: "2 of 3 criteria met · 1
      confirmed by hand", "· the check disagrees with 1 hand confirmation", in MUTED ink — accent there reads
-     as a link); a `confirmed` criterion's mark is
-     a `HandMark` (`storyStateMarks`; accessible name "1 met, 1 confirmed by hand"). While the confirmations
+     as a link); a `confirmed` criterion's ROW mark is a `HandMark`, and it PASSES in the state line's one
+     verdict mark (`storyStateMarks` → `storyVerdict`; accessible name "All criteria pass: 2 met, 1 confirmed
+     by hand"). A `disputed` one keeps the check's "Not met" there. While the confirmations
      are not loaded the fold is null: nothing offered, nothing counted (unknown is never "none"). The ledger
      still READS nothing (`test/criteriaMap.test.ts`): `StoryViewBody` owns `useCriterionConfirmations` +
      `useCriterionConfirmationWrite` (key `['criterion-confirmations', runId]`) and passes `CriteriaHand`.

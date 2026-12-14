@@ -50,7 +50,7 @@ const BRISK: Scene[] = [
       { f: 38, cx: 506, cy: 380, z: FULL },
       { f: 80, cx: 506, cy: 560, z: 1.2 },
     ],
-    // The state line (a mark per criterion), then each criterion against the code.
+    // The state line (one mark, the overall verdict), then each criterion against the code.
     highlights: [
       { box: 'tab', from: 12, to: 40 },
       { box: 'state', from: 42, to: 78 },

@@ -365,7 +365,7 @@ async function homeShots() {
     });
   };
 
-  // The ticket check: the state line (a mark per criterion, "2 of 3 criteria met"), then each
+  // The ticket check: the state line (one mark, the overall verdict, "2 of 3 criteria met"), then each
   // acceptance criterion marked met, not met, or can't tell. It leads the tab at both sizes.
   // On a phone the PR's header fills the first screen, so scroll to the state line.
   await pair('ticket', async (p, phone) => {
