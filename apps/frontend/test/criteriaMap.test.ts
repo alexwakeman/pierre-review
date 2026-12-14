@@ -37,8 +37,8 @@ describe('soloDesignPr', () => {
     expect(soloDesignPr({ memberCount: 1 })).toBeNull();
     expect(soloDesignPr(undefined)).toBeNull();
   });
-  it('the Design tab draws it, with that PR\'s own redraw', () => {
-    expect(src('components/Ticket/StorySidePanel.tsx')).toMatch(/const solo = design\.solo;\s*if \(solo != null\) \{/);
+  it('the Design panel draws it, with that PR\'s own redraw', () => {
+    expect(src('components/Ticket/StoryDetails.tsx')).toMatch(/const solo = design\.solo;\s*if \(solo != null\) \{/);
     expect(src('components/Activity/StoryDesignSection.tsx')).toMatch(/useRedrawPrDiagram\(soloId\)/);
   });
 });

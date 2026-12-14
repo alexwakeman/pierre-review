@@ -76,7 +76,7 @@ export function Feature({ total, step, title, sub, run, shot, winHeight = 880, c
   return (
     <AbsoluteFill style={{ ...ground, opacity: sceneFade(frame, total, FADE_IN, FADE_OUT) }}>
       {/* the scene's quarter, in the corner under the words */}
-      <Quarter size={430} corner="bl" run={run} draw={ramp(frame, 0, 50, (t) => t)} breath={frame / 14} style={{ position: 'absolute', left: -6, bottom: -6 }} />
+      <Quarter size={430} corner="bl" run={run} draw={ramp(frame, 0, 50, (t) => t)} style={{ position: 'absolute', left: -6, bottom: -6 }} />
       <div style={{ position: 'absolute', left: 96, top: 150, width: 540 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, opacity: ramp(frame, 2, 14) }}>
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '0.08em', color: C.muted }}>{step}</span>
@@ -131,7 +131,7 @@ export function Facts({ total, hold = false }: { total: number; hold?: boolean }
             >
               <div style={{ fontSize: 56, fontWeight: 600, lineHeight: 1.08, letterSpacing: '-0.025em' }}>{f.head}</div>
               <div style={{ marginTop: 22, fontSize: 30, lineHeight: 1.35, color: C.muted }}>{f.text}</div>
-              <Quarter size={300} corner="br" run={f.run} draw={ramp(frame, 12 + i * 9, 40, (x) => x)} breath={frame / 12 - i} style={{ position: 'absolute', right: -4, bottom: -4 }} />
+              <Quarter size={300} corner="br" run={f.run} draw={ramp(frame, 12 + i * 9, 40, (x) => x)} style={{ position: 'absolute', right: -4, bottom: -4 }} />
             </div>
           );
         })}

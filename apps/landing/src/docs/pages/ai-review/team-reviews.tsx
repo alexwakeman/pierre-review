@@ -123,8 +123,8 @@ export default function Page(): JSX.Element {
         posts the point again as you, linked to the first comment. On your own pull request, no finding offers it.
       </p>
       <p>
-        <Ui>Latest review by each person</Ui>, opened from the review switcher under the verdict (for example{' '}
-        <Ui>Review 2 of 3</Ui>), lists each person's newest review, with the date, time and commit. An
+        <Ui>Latest review by each person</Ui>, at the top of the review history down the left of the tab (open it with the arrow
+        above its dots, or with <Ui>Review 2 of 3</Ui> under the verdict), lists each person's newest review, with the date, time and commit. An
         approval from a replies check counts. If an earlier Request changes of theirs still blocks the merge, it shows
         under their row. If a teammate runs a much older Ensemble, one line suggests they update.
       </p>

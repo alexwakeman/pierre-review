@@ -278,8 +278,7 @@ export default function Build(): JSX.Element {
         <div className="tile bd-txt bd-full rise">
           <h2 id="bd-ex-h">One ticket, drawn.</h2>
           <p>
-            The story view&rsquo;s <b>Design</b> tab lists the design as numbered steps: the verb, what passes, from
-            where to where, and which steps the change touches. <b>Open as lanes</b> draws it full width: who touches
+            In the story view, <b>Design</b> shows the design in full, at the width of the page: who touches
             the data across the top, each step down the page in the order it happens, each box and step naming the
             pull request that does it. The model works the flow out from the code. A ticket with one pull request
             shows that pull request&rsquo;s own design.

@@ -3,13 +3,10 @@
 // criterion states are the story check's, the design steps are the stored diagram's, the PR facts are
 // `mergeVerdict`'s, the CI reading's and the AI review's. This file only orders and words them.
 import {
-  FLOW_STEP_WORD,
   handConfirmedWords,
   type ClaudeTicketCriterionStatus,
   type CriterionHandFold,
   type CriterionHandMark,
-  type DesignChange,
-  type FlowDiagram,
   type TicketReviewState,
 } from '@pierre-review/shared';
 import { coverageLabel } from './ticketReview.js';
@@ -189,53 +186,6 @@ export function splitAutoCheckWords(words: { label: string; title: string } | nu
   return { short: words.label.slice(0, i), detail: rest === '' ? null : rest.charAt(0).toUpperCase() + rest.slice(1), title: words.title };
 }
 
-// ---- the design as steps ----
-
-export interface DesignStepRow {
-  n: number;
-  /** "Read", "Write", … (shared `FLOW_STEP_WORD`). */
-  verb: string;
-  kind: FlowDiagram['steps'][number]['kind'];
-  /** What passes or is checked. */
-  what: string;
-  from: string;
-  /** Equal to `from` for a step that stays on one participant. */
-  to: string;
-  /** The receiving participant's change: 'new' / 'changed', null when it is existing code. */
-  change: Exclude<DesignChange, 'unchanged'> | null;
-  /** 'PR1'… on a story design; null on a PR's. */
-  pr: string | null;
-  files: readonly string[];
-}
-
-/** The flow's steps as a numbered list a narrow column reads top to bottom (no sideways scroll). */
-export function designSteps(flow: FlowDiagram): DesignStepRow[] {
-  const byId = new Map(flow.participants.map((p) => [p.id, p]));
-  return [...flow.steps]
-    .sort((a, b) => a.n - b.n)
-    .map((s) => {
-      const from = byId.get(s.from);
-      const to = byId.get(s.to);
-      const change = to?.change ?? 'unchanged';
-      return {
-        n: s.n,
-        verb: FLOW_STEP_WORD[s.kind] ?? s.kind,
-        kind: s.kind,
-        what: s.label,
-        from: from?.label ?? s.from,
-        to: to?.label ?? s.to,
-        change: change === 'unchanged' ? null : change,
-        pr: s.pr,
-        files: s.files,
-      };
-    });
-}
-
-/** "Sync scheduler → GitHub GraphQL", or the one participant for a step that stays on it. */
-export function designStepPath(row: Pick<DesignStepRow, 'from' | 'to'>): string {
-  return row.from === row.to ? row.from : `${row.from} → ${row.to}`;
-}
-
 // ---- one pull request's line ----
 
 export type PrFactTone = 'bad' | 'warn' | 'ok' | 'neutral';
@@ -277,19 +227,28 @@ export function commentTitle(body: string): string {
     .trim();
 }
 
-// ---- the side column's tab ----
+// ---- the Ticket / Design panels ----
 
-export type StorySideTab = 'ticket' | 'design';
-
-/** The reader's last side tab in this browser (localStorage `ensemble.storySideTab`). */
-export const STORY_SIDE_TAB_KEY = 'ensemble.storySideTab';
-
-export function parseStorySideTab(v: string | null | undefined): StorySideTab {
-  return v === 'design' ? 'design' : 'ticket';
+/** The two panels the story view shows on demand: the tracker's text, and the design. */
+export interface StoryDetailsOpen {
+  ticket: boolean;
+  design: boolean;
 }
 
-/** The tab drawn: Design only while the story has a design to show, else Ticket — derived, never
- *  written back (the reader's choice is kept for the next story that has one). */
-export function shownStorySideTab(chosen: StorySideTab, designOffered: boolean): StorySideTab {
-  return chosen === 'design' && designOffered ? 'design' : 'ticket';
+/** Which panels the reader left open, in this browser (localStorage `ensemble.storyDetails`). Both start closed. */
+export const STORY_DETAILS_KEY = 'ensemble.storyDetails';
+
+export function parseStoryDetails(v: string | null | undefined): StoryDetailsOpen {
+  const set = new Set((v ?? '').split(',').map((x) => x.trim()));
+  return { ticket: set.has('ticket'), design: set.has('design') };
+}
+
+export function formatStoryDetails(o: StoryDetailsOpen): string {
+  return [o.ticket ? 'ticket' : '', o.design ? 'design' : ''].filter((x) => x !== '').join(',');
+}
+
+/** The Design panel is drawn only while the story has a design to show — derived, never written back (the
+ *  reader's choice is kept for the next story that has one). */
+export function shownStoryDetails(chosen: StoryDetailsOpen, designOffered: boolean): StoryDetailsOpen {
+  return { ticket: chosen.ticket, design: chosen.design && designOffered };
 }

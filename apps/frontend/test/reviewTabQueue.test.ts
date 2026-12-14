@@ -13,6 +13,9 @@ import {
   reraisedMark,
   reviewPostedLine,
   reviewSwitcherLabel,
+  REVIEW_HISTORY_KEY,
+  formatReviewRailOpen,
+  parseReviewRailOpen,
   sonarKindLine,
   threadKindLine,
 } from '../src/lib/reviewTabQueue.js';
@@ -105,6 +108,13 @@ describe('the review switcher', () => {
     expect(reviewSwitcherLabel(items, 'nope')).toBe('Reviews');
     expect(reviewSwitcherLabel([{ key: 'own-1', target: {} }], 'nope')).toBeNull();
     expect(reviewSwitcherLabel([], null)).toBeNull();
+  });
+  it('the history rail starts closed and remembers what the reader chose', () => {
+    expect(REVIEW_HISTORY_KEY).toBe('ensemble.reviewHistoryRail');
+    expect(parseReviewRailOpen(null)).toBe(false);
+    expect(parseReviewRailOpen('junk')).toBe(false);
+    expect(parseReviewRailOpen(formatReviewRailOpen(true))).toBe(true);
+    expect(parseReviewRailOpen(formatReviewRailOpen(false))).toBe(false);
   });
 });
 

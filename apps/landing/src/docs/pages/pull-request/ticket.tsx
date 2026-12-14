@@ -35,12 +35,12 @@ export default function Page(): JSX.Element {
           meets it; one that is not met starts open, with the reason.
         </li>
         <li>
-          <Ui>Also asked for</Ui>, <Ui>Not asked for</Ui>, the docs check, and every pull request for the ticket, open
-          and merged, one line each.
+          <Ui>Also asked for</Ui>, <Ui>Not asked for</Ui>, the docs check, <Ui>Ask about this story</Ui> (closed until
+          you open it), and every pull request for the ticket, open and merged, one line each.
         </li>
         <li>
-          Beside them, the <Ui>Ticket</Ui> tab (the ticket's own text and its comments, with the ones new since the
-          last check marked) and the <Ui>Design</Ui> tab.
+          Under the state of the check, <Ui>Ticket</Ui> and <Ui>Design</Ui>: press one to show the ticket's own text
+          and its comments (the ones new since the last check marked), or the design in full. Both start hidden.
         </li>
       </ul>
 

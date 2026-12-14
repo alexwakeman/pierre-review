@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext } from 'react';
 import { usePinnedTabs } from '../store/pinnedTabs.js';
 
 // THE ONE WAY TO OPEN A STORY (docs/FRONTEND.md § The story view). The story view is the ticket tab:
-// one ticket's header, its state line, the acceptance criteria ledger, its pull requests and a side column
+// one ticket's header, its state line, the acceptance criteria ledger, its pull requests, the Ticket and Design panels and the story chat
 // (Ticket/StoryViewBody.tsx). Every entry point — This Sprint's tickets, Reports → Stories' "Time and pull requests", a
 // ticket key in a Claude answer — calls the function this hook returns:
 //

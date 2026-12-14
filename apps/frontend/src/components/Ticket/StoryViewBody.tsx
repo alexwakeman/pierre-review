@@ -35,11 +35,11 @@ import { ReviewPrRefsProvider } from '../ReviewPrRefs.js';
 import { StoryBuildEntry, StoryBuildEntryProvider, type StoryBuildEntryFacts } from '../StoryBuild/StoryBuildEntry.js';
 import { MemberCards } from '../TicketReviewParts.js';
 import { StoryAsWritten } from '../TicketStory.js';
-import type { StoryChatPrefill } from './StoryChat.js';
 import { StoryHeader } from './StoryHeader.js';
 import { AlsoAskedFor, BriefCriteriaLedger, CheckTail, CriteriaLedger, type CriteriaHand } from './StoryLedger.js';
 import { StoryPrList } from './StoryPrList.js';
-import { StorySidePanel } from './StorySidePanel.js';
+import { StoryChat, type StoryChatPrefill } from './StoryChat.js';
+import { StoryDesignPanel, StoryDetailToggles, StoryTicketPanel, useStoryDetails } from './StoryDetails.js';
 import { StoryStateLine } from './StoryStateLine.js';
 
 // THE STORY VIEW'S BODY (docs/FRONTEND.md § The story view) — one ticket, criteria first:
@@ -49,21 +49,22 @@ import { StoryStateLine } from './StoryStateLine.js';
 //                since, the automatic check and Re-check, together (StoryStateLine.tsx)
 //   main column  THE LEDGER: Acceptance criteria (how the code meets each, inside its row) · Also asked for
 //                (+ the comments new since the check) · Not asked for · the check's own notes · Docs check
-//                (its button beside it) · Pull requests (one line each; the build entry in the heading;
-//                "What each PR adds" under it)
-//   side column  Ticket | Design tabs, "Ask about this story" docked under both (StorySidePanel.tsx)
+//                (its button beside it) · "Ask about this story" (CLOSED until opened; StoryChat.tsx) · Pull
+//                requests (one line each; the build entry in the heading; "What each PR adds" under it)
+//   panels       "Ticket" and "Design" show/hide buttons under the state line (StoryDetails.tsx), both
+//                closed from the start: the Design IN FULL at the view's width, the Ticket beside the ledger
 //
 // THREE HOSTS, ONE BODY: the story TAB (TicketTabView.tsx, `page`), This Sprint's story TRAY
 // (Sprint/SprintStoryTray.tsx, with the board's node for the build action, no design) and the PR view's
 // Ticket tab (pr/PrStoryTab.tsx, `embedded`). All mount THIS component, never a copy. Two columns from
 // THIS component's own width (`storyTwoColumn`, a ResizeObserver — never the window: the tray is narrow
-// on a wide screen); `oneColumn` forces one (the PR drawer). One column: header, state, ledger, then the
-// side column's tabs and the chat.
+// on a wide screen); `oneColumn` forces one (the PR drawer). Two columns only while the Ticket panel is
+// open (the ledger has the full width otherwise); in one column the open Ticket panel sits under the buttons.
 //
 // READS, every one of them the story view's before this redesign (no new fetch): GET /api/ticket-prs and
 // GET /api/ticket-story (DB only), the ticket check's batched state and its latest run, the docs check,
 // the design, the AI review states of the listed open PRs (one batched read), and the stored tracker row
-// behind "As written" (DB only; it opens from the start now). `workspaceId === null` renders nothing.
+// behind "As written" (DB only; read only while the Ticket panel is open). `workspaceId === null` renders nothing.
 
 const MUTED = 'text-ui-mute';
 const NO_DOCS_ITEMS: ReadonlyMap<number, StoryDocsCriterionItem> = new Map();
@@ -103,7 +104,7 @@ const NO_KNOWN: readonly KnownPr[] = [];
 
 /** PR references in model text become in-app buttons once a check is loaded. ALWAYS mounted (an empty
  *  index before then): swapping a wrapper in when a new run loads would remount the whole body and
- *  drop open rows, the side tab and the story chat. */
+ *  drop open rows and the story chat. */
 function RefsScope({ known, texts, repo, children }: { known: KnownPr[] | null; texts: string[]; repo: string; children: ReactNode }): JSX.Element {
   return (
     // No PR is "the one being viewed" here, so every ref is a link.
@@ -247,6 +248,8 @@ export function StoryViewBody({
 
   // THE DESIGN: the story tab and the PR's tab (This Sprint's tray leaves it out).
   const design = useStoryDesign(ident ?? '', (page || embedded) && storyDesignOffered(ai.enabled, prTotal - closed.length));
+  const shownDesign = page || embedded ? design : null;
+  const details = useStoryDetails(shownDesign);
 
   // THE AI REVIEW of each listed open PR: ONE batched read.
   const openIds = useMemo(() => open.map((p) => p.id), [open]);
@@ -311,6 +314,8 @@ export function StoryViewBody({
     />
   );
   const two = !oneColumn && storyTwoColumn(width);
+  const beside = two && details.open.ticket;
+  const ticketPanel = <StoryTicketPanel details={details} asWritten={asWritten} comments={comments} newIds={newIds} />;
   const askHowToTest = ai.enabled ? (question: string) => setPrefill((p) => ({ text: question, n: (p?.n ?? 0) + 1 })) : null;
   const docsOn = ai.enabled;
 
@@ -334,6 +339,8 @@ export function StoryViewBody({
           action={<StoryDocsButton q={docsQ} start={docsStart} starting={docsStarting} />}
         />
       )}
+      {/* "Ask about this story": closed until the reader opens it (or "Ask how to test" hands it a question). */}
+      <StoryChat workspaceId={workspaceId} ident={ident} warm={!embedded} prefill={prefill} />
       <StoryPrList
         open={open}
         merged={mergedRows}
@@ -357,22 +364,9 @@ export function StoryViewBody({
     </div>
   );
 
-  const side = (
-    <StorySidePanel
-      workspaceId={workspaceId}
-      ident={ident}
-      asWritten={asWritten}
-      comments={comments}
-      newIds={newIds}
-      design={page || embedded ? design : null}
-      warm={!embedded}
-      prefill={prefill}
-    />
-  );
-
   return (
     <StoryBuildEntryProvider facts={buildFacts}>
-      <section ref={measure} aria-labelledby={headingId} data-testid="story-view-body" data-columns={two ? 2 : 1} className="space-y-4">
+      <section ref={measure} aria-labelledby={headingId} data-testid="story-view-body" data-columns={beside ? 2 : 1} className="space-y-4">
         <StoryHeader t={ticket} headingId={headingId} page={page} openTab={headerLink} />
         {prsQ.isError ? (
           <p className="text-body text-ui-danger">Couldn’t load this ticket.</p>
@@ -393,10 +387,15 @@ export function StoryViewBody({
               canCheck={checkOn}
               hand={hand}
             />
-            {/* ONE tree for both layouts: crossing the width keeps open rows, the side tab and the chat's draft. */}
-            <div className={two ? 'grid grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] items-start gap-6' : 'space-y-7'}>
+            <StoryDetailToggles details={details} comments={(comments ?? []).length} />
+            {/* The design in full, at the view's width (as the AI Review tab's Design). */}
+            <StoryDesignPanel details={details} design={shownDesign} />
+            {/* ONE tree for both layouts: crossing the width, or opening the Ticket panel, keeps open rows and
+                the chat's draft. The Ticket panel sits beside the ledger when there is room, else above it. */}
+            <div className={beside ? 'grid grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] items-start gap-6' : 'space-y-7'}>
+              {!beside && ticketPanel}
               {main}
-              <aside aria-label="Ticket and design">{side}</aside>
+              {beside && <aside aria-label="The ticket as written">{ticketPanel}</aside>}
             </div>
           </RefsScope>
         )}

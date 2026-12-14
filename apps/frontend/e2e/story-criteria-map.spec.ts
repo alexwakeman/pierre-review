@@ -12,7 +12,7 @@ import type {
 // THE STORY VIEW'S LEDGER (docs/FRONTEND.md § The story view): one row per acceptance criterion; opening a
 // row shows how the code meets it (the criteria map's lines, per criterion: each PR's words at its current
 // commit and its files) and, for Not met / Partly met, the reason — and A ONE-PR TICKET'S DESIGN in the
-// side column's Design tab (§ Design diagrams). Both draw from stored reads only: the ticket review already
+// Design panel (§ Design diagrams). Both draw from stored reads only: the ticket review already
 // loaded (its criteria + each member's card at its current commit) and the PR's own design read.
 
 const MAP_IDENT = 'jira:https://acme.atlassian.net#ACME-4';
@@ -240,10 +240,15 @@ test.describe('the acceptance criteria ledger', () => {
 });
 
 test.describe("a one-PR ticket's design", () => {
-  test("the Design tab shows that pull request's own design as steps, with its Redraw", async ({ page }) => {
+  test("Design opens that pull request's own design in full, with its Redraw", async ({ page }) => {
     await withAi(page);
     await page.goto(storyUrl(SOLO_IDENT));
-    await page.getByRole('tablist', { name: 'Ticket or design' }).getByRole('tab', { name: 'Design' }).click();
+    // Closed from the start: the "Design" button under the state line shows it.
+    await expect(page.getByTestId('story-design')).toHaveCount(0);
+    const toggle = page.getByTestId('story-toggle-design');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const design = page.getByTestId('story-design');
     await expect(design).toHaveAttribute('data-story-design', 'pr');
     await expect(design).toContainText('Pull request design');
@@ -252,5 +257,8 @@ test.describe("a one-PR ticket's design", () => {
     const redraw = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/prs/${P1.id}/sequence-diagrams/redraw`));
     await design.getByRole('button', { name: 'Redraw design' }).click();
     await redraw;
+    // The same button hides it again.
+    await toggle.click();
+    await expect(page.getByTestId('story-design')).toHaveCount(0);
   });
 });

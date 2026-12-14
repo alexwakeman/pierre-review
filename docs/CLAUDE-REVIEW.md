@@ -984,7 +984,7 @@ Default, Low, Medium, High, Extra high, Max.
 
 ### The review tab's history
 
-"Reviews on this PR" (`components/TeamReviewLayout.tsx` `ReviewsOnPrSection`, rows from
+"Reviews on this PR" (the review history rail, `components/TeamReviewLayout.tsx` `ReviewHistoryRail`, rows from
 `lib/teamReview.ts reviewsOnPr`; replaced the "Showing …" drop-down on 2026-11-04) lists EVERY review:
 the reader's runs (all providers, all heads; `listClaudeReviewHistory` is uncapped) and every
 teammate's posted review, newest first. A row is "<avatar> You · 3 Nov · 8a8ec14 · Request changes ·
@@ -2408,10 +2408,10 @@ table, the routes' paths, the queue and the `SEQUENCE_DIAGRAM_*` env names keep 
 - ⚠ **A ONE-PR TICKET SHOWS THAT PR'S OWN DESIGN** (2026-11-15). A story design still needs 2+ members
   (`too_few_prs`, unchanged; the fingerprint and the caps are untouched), so no second model run: the
   story read (`GET /api/sequence-diagrams/story`, `storySlot`) adds `soloPr` — the one live member —
-  while `memberCount` is 1, and the story view's design (`useStoryDesign`'s `solo`, drawn by the side
-  column's Design tab, `Ticket/StorySidePanel.tsx`) reads THAT PR's slot (`GET /api/prs/:id/sequence-diagrams`: its newest succeeded 'pr' row, "Drawn for
+  while `memberCount` is 1, and the story view's design (`useStoryDesign`'s `solo`, drawn by the story
+  view's Design panel, `Ticket/StoryDetails.tsx`) reads THAT PR's slot (`GET /api/prs/:id/sequence-diagrams`: its newest succeeded 'pr' row, "Drawn for
   an earlier commit" when its head moved), headed "Pull request design" with the PR's ref, and the
-  Design tab's Draw / Redraw design queues THAT PR's redraw (`POST /api/prs/:id/sequence-diagrams/redraw`).
+  Design panel's Draw / Redraw design queues THAT PR's redraw (`POST /api/prs/:id/sequence-diagrams/redraw`).
   A story design stored back when the ticket had two PRs is not shown while it has one. A second PR
   joining switches the slot back to the story's.
 - **The trigger** (`trigger.ts` `maybeDrawDiagramsAfterReview`): `claude-review/manager.ts` calls it

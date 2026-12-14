@@ -76,7 +76,8 @@ export function ReviewVerdictBand({
   return (
     <div className="space-y-3 rounded-ui bg-ui-surface px-4 py-3.5 max-md:px-3" data-testid="review-verdict-band">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        {/* A floor on its width: in a narrow tab (the history rail open) the run buttons wrap under it. */}
+        <div className="flex min-w-[min(100%,20rem)] flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           {verdict != null ? (
             <span className={`${BAND_VERDICT} ${VERDICT_CLASS[verdict]}`} data-verdict={verdict}>
               <VerdictIcon verdict={verdict} size={14} />

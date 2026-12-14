@@ -10,15 +10,16 @@ import { EASE, lerp } from './motion';
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
 /**
- * One banded quarter of `size` px. `draw` (0 to 1) strokes the bands in from the pole, the
- * inner bands first; `breath` (any number, e.g. frame / 40) swells the bands gently in turn.
+ * One banded quarter of `size` px. `draw` (0 to 1) reveals it from the pole outwards: a circle
+ * centred on the pole grows, so each band appears WHOLE as the circle passes it, the inner bands
+ * first. ⚠ Never a stroke-dash draw: a band half drawn reads as a stray stub at the frame's edge.
+ * ⚠ No pulse once it is drawn: the bands hold still while the screen beside them plays.
  */
 export function Quarter({
   size,
   corner,
   run,
   draw = 1,
-  breath,
   bands = 16,
   style,
 }: {
@@ -26,15 +27,18 @@ export function Quarter({
   corner: Corner;
   run: RunName;
   draw?: number;
-  breath?: number;
   bands?: number;
   style?: React.CSSProperties;
-}): JSX.Element {
+}): JSX.Element | null {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const R = 100;
   const cx = corner === 'br' || corner === 'tr' ? R : 0;
   const cy = corner === 'br' || corner === 'bl' ? R : 0;
   const l = layoutQuarter({ cx, cy, R, corner, run, n: bands });
+  const t = EASE(clamp01(draw));
+  if (t <= 0) return null;
+  // Past the outer band's outer edge at t = 1 (the widest band is well under 0.15 R).
+  const reach = R * 1.15 * t;
   return (
     <svg viewBox={`0 0 ${R} ${R}`} width={size} height={size} style={{ overflow: 'visible', ...style }}>
       <defs>
@@ -43,24 +47,14 @@ export function Quarter({
             <stop key={j} offset={j / (l.stops.length - 1)} stopColor={c} />
           ))}
         </linearGradient>
+        <clipPath id={`${id}c`}>
+          <circle cx={l.ox} cy={l.oy} r={reach} />
+        </clipPath>
       </defs>
-      <g fill="none" stroke={`url(#${id})`}>
-        {l.paths.map((p, i) => {
-          // each band takes 55% of the draw, starting later the further out it is
-          const t = EASE(clamp01((draw - p.k * 0.45) / 0.55));
-          const swell = breath == null ? 1 : 1 + 0.22 * Math.max(0, Math.sin(breath - p.k * 3.2)) ** 6;
-          return (
-            <path
-              key={i}
-              d={p.d}
-              pathLength={1}
-              strokeWidth={p.w * swell}
-              strokeDasharray="1 1"
-              strokeDashoffset={1 - t}
-              opacity={t === 0 ? 0 : 1}
-            />
-          );
-        })}
+      <g fill="none" stroke={`url(#${id})`} clipPath={t < 1 ? `url(#${id}c)` : undefined}>
+        {l.paths.map((p, i) => (
+          <path key={i} d={p.d} strokeWidth={p.w} />
+        ))}
       </g>
     </svg>
   );

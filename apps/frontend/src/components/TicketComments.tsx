@@ -2,7 +2,7 @@
 // Two mounts of one row (`CommentRow`: author · date · markdown body), oldest first. Bots never reach
 // the wire. Nothing here fetches.
 //
-//   StoryComments   — the STORY VIEW's "Comments (n)" (Ticket/StorySidePanel.tsx, the Ticket tab), always open:
+//   StoryComments   — the STORY VIEW's "Comments (n)" (Ticket/StoryDetails.tsx, the Ticket panel), always open:
 //                     the newest STORY_COMMENTS_SHOWN, "Show all n", "New since the check". Its comments
 //                     ride the story view's own stored read (`GET /api/ticket-story` `comments`), so a
 //                     ticket with no PR has them too. The story view's "As written in …" leaves its

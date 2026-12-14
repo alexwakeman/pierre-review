@@ -200,9 +200,10 @@ export default function Page(): JSX.Element {
       </p>
       <H3>Earlier reviews</H3>
       <p>
-        The review switcher in the facts line (<Ui>Review 2 of 2</Ui>) opens <Ui>Reviews on this PR</Ui>: every
-        review, yours, automatic ones and your teammates' posted reviews, with the verdict, date and commit of each.
-        Pick one to read it. Only the latest review can be edited and posted; an earlier one is read-only, and{' '}
+        The review history runs down the left of the tab, one dot for each review. Open it with the arrow above the
+        dots, or with <Ui>Review 2 of 2</Ui> in the facts line: <Ui>Reviews on this PR</Ui> lists every review, yours,
+        automatic ones and your teammates' posted reviews, with the verdict, date and commit of each. Pick one to read
+        it; the history stays open until you close it. Only the latest review can be edited and posted; an earlier one is read-only, and{' '}
         <Ui>Back to now</Ui> returns to the latest.
       </p>
 
