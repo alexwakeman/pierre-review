@@ -15,16 +15,6 @@ no internals.
 
 ### Changed
 
-- Pull request, AI Review: the review history is a line down the left of the tab, one dot for each review. Press a
-  dot to open that review, or open the history: each person's latest outcome first, then every review with who,
-  the outcome, the date and the commit. It stays open while you move between reviews and closes only when you close it. It replaces the list that opened
-  under the verdict.
-- Story view and the pull request's Ticket tab: Ticket and Design are two buttons under the state of the check.
-  Each shows or hides its panel, and both start hidden. Design opens in full at the width of the page, the same
-  diagram the AI Review tab shows. The Ticket and Design tabs beside the criteria, the numbered list of steps and
-  "Open as lanes" are gone.
-- Story view and the pull request's Ticket tab: Ask about this story is a section under Docs check, closed until
-  you open it. The agent gets ready when you open it.
 - Pull request, AI Review: Your call is two groups, Question (findings that ask you something, a blue ring) and
   Minor (nits, findings with no severity, threads that do not hold up or are not judged yet, minor SonarCloud
   issues, a short grey bar). The groups run Blocker, To fix, Question, Minor, Done, and the verdict reads, for
@@ -57,6 +47,21 @@ no internals.
 - Pull request, AI Review: the ticket and its count of met criteria in the line under the verdict. The pull
   request's Ticket tab carries them.
 - Pull request, AI Fix: Open in AI Review, in Choose what to fix and on a finished fix.
+
+## [1.0.102] - 2026-12-14
+
+### Changed
+
+- Pull request, AI Review: the review history is a line down the left of the tab, one dot for each review. Press a
+  dot to open that review, or open the history: each person's latest outcome first, then every review with who,
+  the outcome, the date and the commit. It stays open while you move between reviews and closes only when you close it. It replaces the list that opened
+  under the verdict.
+- Story view and the pull request's Ticket tab: Ticket and Design are two buttons under the state of the check.
+  Each shows or hides its panel, and both start hidden. Design opens in full at the width of the page, the same
+  diagram the AI Review tab shows. The Ticket and Design tabs beside the criteria, the numbered list of steps and
+  "Open as lanes" are gone.
+- Story view and the pull request's Ticket tab: Ask about this story is a section under Docs check, closed until
+  you open it. The agent gets ready when you open it.
 
 ### Fixed
 
