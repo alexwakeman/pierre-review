@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type {
+  CriterionConfirmationsResponse,
   LicenceStatusResponse,
   TeamConfigExportResponse,
   TeamConfigLoadingResponse,
@@ -1688,6 +1689,85 @@ export function aiFixBuilt(prId: number): AiFix {
   };
 }
 
+/**
+ * A RUNNING fix (turn 1 building) whose agent said how items go (`session.fixProgress`; docs/SANDBOX.md § AI Fix
+ * sessions → Live item progress): C1 working on, C2 fixed, F1 left on purpose with its reason, F2 and T1 waiting,
+ * F3 left out (over the budget). No report yet.
+ */
+export function aiFixRunning(prId: number): AiFix {
+  const b = aiFixBuilt(prId);
+  const at = iso(0.0005);
+  return {
+    ...b,
+    status: 'running',
+    summary: null,
+    commitMessage: null,
+    patch: null,
+    filesChanged: [],
+    changeReport: null,
+    finishedAt: null,
+    reviewItems: [
+      ...b.reviewItems!,
+      { ref: 'F1', kind: 'finding', title: 'The export reads every row twice', path: 'src/reports/csv.ts', line: 30, findingId: 501, threadId: null, ticketIndex: null, included: true },
+      { ref: 'F2', kind: 'finding', title: 'The file name has no date', path: 'src/reports/name.ts', line: 4, findingId: 502, threadId: null, ticketIndex: null, included: true },
+      { ref: 'T1', kind: 'thread', title: '@morgan-diaz: Can the header row be translated?', path: 'src/reports/csv.ts', line: 8, findingId: null, threadId: 61, ticketIndex: null, included: true },
+      { ref: 'F3', kind: 'finding', title: 'Rename the helper', path: null, line: null, findingId: 503, threadId: null, ticketIndex: null, included: false },
+    ],
+    session: {
+      ...b.session!,
+      phase: 'building',
+      live: true,
+      agentState: 'working',
+      resumable: false,
+      idleCloseAt: null,
+      spend: { costUsd: 0.21, inputTokens: 4000, outputTokens: 600, turns: 0 },
+      conversation: [
+        { kind: 'reader', id: 'r1', text: 'Start fix', at, build: true },
+        { kind: 'tool', id: 't1', tool: 'Bash', summary: 'node ~/.limn/fix-progress.cjs C2 fixed', ok: true, output: 'Noted: C2 fixed.', at },
+        { kind: 'tool', id: 't2', tool: 'Bash', summary: 'pnpm test src/reports', ok: null, output: '', at },
+      ],
+      fixProgress: {
+        items: [
+          { ref: 'C2', state: 'fixed', reason: null, at },
+          { ref: 'F1', state: 'left', reason: 'The second read is the header check; it reads one row.', at },
+          { ref: 'C1', state: 'working', reason: null, at },
+        ],
+        updates: 4,
+        dropped: 0,
+      },
+    },
+  };
+}
+
+/** The running fix above, STOPPED with no report: what the agent said stays, marked as said during the run. */
+export function aiFixStoppedSaid(prId: number): AiFix {
+  const r = aiFixRunning(prId);
+  return {
+    ...r,
+    status: 'cancelled',
+    finishedAt: iso(0.0004),
+    session: { ...r.session!, phase: 'discarded', live: false, agentState: 'stopped' },
+  };
+}
+
+/**
+ * The running fix above, FINISHED with no valid report (the host stores every item as not reported): the items the
+ * agent spoke of read as said during the run, and the headline counts none of them as fixed.
+ */
+export function aiFixDoneSaid(prId: number): AiFix {
+  const r = aiFixRunning(prId);
+  const b = aiFixBuilt(prId);
+  return {
+    ...r,
+    status: 'succeeded',
+    finishedAt: iso(0.0004),
+    patch: b.patch,
+    filesChanged: b.filesChanged,
+    changeReport: { changes: [], unaddressed: [], notReported: ['C1', 'C2', 'F1', 'F2', 'T1'] },
+    session: { ...r.session!, phase: 'built', live: false, agentState: 'stopped', resumable: true },
+  };
+}
+
 /** A finished, unpushed fix built while #12 (the same ticket's other PR) was at an older state (AiFix.stale). */
 export function aiFixStale(prId: number): AiFix {
   const b = aiFixBuilt(prId);
@@ -1775,6 +1855,17 @@ export const AI_FIX_PREVIEW_MERGE: AiFixPickerPreview = {
     { key: 'conflict:merge', section: 'conflicts', label: 'Resolve merge conflicts with main', detail: 'The agent merges the base first, then fixes the other items on top.', path: null, line: null, severity: null, defaultIncluded: true, chars: 900 },
     ...AI_FIX_PREVIEW.items,
   ],
+};
+
+/** SAME ISSUE: a finding and a reviewer thread the review linked as one defect (one row), then a CI failure. */
+export const AI_FIX_PREVIEW_SAME_ISSUE: AiFixPickerPreview = {
+  ...AI_FIX_PREVIEW,
+  items: [
+    { key: 'finding:1', section: 'findings', label: 'An empty report writes no header row', detail: null, path: 'src/reports/csv.ts', line: 12, severity: 'blocker', defaultIncluded: true, chars: 500 },
+    { key: 'thread:41', section: 'judged_threads', label: '@coderabbitai (bot): An empty export has no header line.', detail: null, path: 'src/reports/csv.ts', line: 12, severity: null, defaultIncluded: true, chars: 300 },
+    AI_FIX_PREVIEW.items[1]!,
+  ],
+  sameIssueSets: [['finding:1', 'thread:41']],
 };
 
 const AI_FIX_RESOLUTION = [
@@ -2833,6 +2924,15 @@ export async function installMockApi(
       if (pushSummariesMatch)
         return json(route, { prId: Number(pushSummariesMatch[1]), summaries: [] } satisfies PrPushSummariesResponse);
       if (path.endsWith('/api/ticket-reviews/states')) return json(route, TICKET_REVIEW_STATES);
+      // "Confirmed by hand" (docs/API.md § Criterion confirmations): none stored. A spec that writes serves its own.
+      const confirmationsMatch = path.match(/\/api\/ticket-reviews\/(\d+)\/confirmations(?:\/\d+)?$/);
+      if (confirmationsMatch && route.request().method() === 'GET')
+        return json(route, {
+          ticketReviewId: Number(confirmationsMatch[1]),
+          workspaceId: WORKSPACE.id,
+          ident: Number(confirmationsMatch[1]) === ACME_2_CHECK.id ? ACME_2_CHECK.ident : '',
+          confirmations: [],
+        } satisfies CriterionConfirmationsResponse);
       if (path.endsWith(`/api/ticket-reviews/${ACME_2_CHECK.id}`)) return json(route, ACME_2_CHECK);
       // The STORED tracker row behind the story view's "As written in Jira" (Ticket side tab, open from
       // the start): a plain ticket with no criteria field and no comments.

@@ -10,10 +10,11 @@ import {
   PR_VIEW,
   QUEUE_GROUPS,
   REVIEW_TAB,
+  SAME_ISSUE,
   pendingTabCount,
   prLabel,
 } from '../../mock/acme';
-import type { PendingCardId, PendingTabId, PrTabId, QueueGroup } from '../../mock/acme';
+import type { PendingCardId, PendingTabId, PrTabId, QueueGroup, QueueItem } from '../../mock/acme';
 import {
   Act,
   Btn,
@@ -82,17 +83,26 @@ const countWords = (g: QueueGroup, n: number): string =>
  */
 function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => void }): JSX.Element {
   const items = REVIEW_TAB.items;
+  // "Same issue": one row per set, drawn as its lead (an item folded into another carries `sameAs`).
+  const rows = items.filter((i) => i.sameAs == null);
+  const membersOf = (lead: QueueItem): QueueItem[] => [lead, ...items.filter((i) => i.sameAs === lead.id)];
   const [source, setSource] = useState<'All' | 'AI findings' | 'Reviewer threads'>('All');
-  const [openId, setOpenId] = useState<string>(items[0]?.id ?? '');
+  const [openId, setOpenId] = useState<string>(rows[0]?.id ?? '');
+  // A member picked from the open item's "Same issue" list (null: the lead).
+  const [memberId, setMemberId] = useState<string | null>(null);
   const [doneOpen, setDoneOpen] = useState(false);
-  const count = (g: QueueGroup): number => items.filter((i) => i.group === g).length;
+  // The band and the bar count a set ONCE, in its lead's group.
+  const count = (g: QueueGroup): number => rows.filter((i) => i.group === g).length;
   const counts = QUEUE_GROUPS.filter((g) => g.id !== 'done' && count(g.id) > 0)
     .map((g) => countWords(g.id, count(g.id)))
     .join(', ');
-  const ofSource = (s: typeof source) =>
-    items.filter((i) => s === 'All' || (s === 'AI findings') === i.kind.startsWith('AI finding'));
-  const shown = ofSource(source);
-  const open = items.find((i) => i.id === openId) ?? null;
+  const isOf = (s: typeof source, i: QueueItem): boolean => s === 'All' || (s === 'AI findings') === i.kind.startsWith('AI finding');
+  // "All" counts rows; a source chip counts the MEMBERS of that source and keeps a set holding one.
+  const chipCount = (s: typeof source): number => (s === 'All' ? rows.length : items.filter((i) => isOf(s, i)).length);
+  const shown = rows.filter((r) => membersOf(r).some((m) => isOf(source, m)));
+  const lead = rows.find((i) => i.id === openId) ?? null;
+  const set = lead ? membersOf(lead) : [];
+  const open = set.find((m) => m.id === memberId) ?? lead;
   const touch = (fn: () => void) => () => {
     fn();
     onTouch();
@@ -138,41 +148,48 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
           <div className="mk-chips" role="group" aria-label="Show">
             {REVIEW_TAB.filters.map((f) => (
               <Act key={f} pressed={source === f} onClick={touch(() => setSource(f as typeof source))}>
-                {f} {ofSource(f as typeof source).length}
+                {f} {chipCount(f as typeof source)}
               </Act>
             ))}
           </div>
           {QUEUE_GROUPS.map((g) => {
-            const rows = shown.filter((i) => i.group === g.id);
-            if (rows.length === 0) return null;
+            const groupRows = shown.filter((i) => i.group === g.id);
+            if (groupRows.length === 0) return null;
             const closed = g.id === 'done' && !doneOpen;
             return (
               <Fragment key={g.id}>
                 {g.id === 'done' ? (
                   <button type="button" className="mk-disc" aria-expanded={doneOpen} onClick={touch(() => setDoneOpen((o) => !o))}>
-                    {g.label} {rows.length}
+                    {g.label} {groupRows.length}
                   </button>
                 ) : (
                   <p className="mk-qhead">
-                    <GroupMark group={g.id} /> {g.label} {rows.length}
+                    <GroupMark group={g.id} /> {g.label} {groupRows.length}
                   </p>
                 )}
                 {closed
                   ? null
-                  : rows.map((i) => (
-                      <button
-                        key={i.id}
-                        type="button"
-                        className="mk-qrow"
-                        aria-current={openId === i.id ? 'true' : undefined}
-                        onClick={touch(() => setOpenId(i.id))}
-                      >
-                        <GroupMark group={i.group} />
-                        <span className="t">{i.title}</span>
-                        {i.mark ? <span className="mk-qmark">{i.mark}</span> : null}
-                        <span className="w">{i.who}</span>
-                      </button>
-                    ))}
+                  : groupRows.map((i) => {
+                      const same = SAME_ISSUE.count(membersOf(i).length);
+                      return (
+                        <button
+                          key={i.id}
+                          type="button"
+                          className="mk-qrow"
+                          aria-current={openId === i.id ? 'true' : undefined}
+                          onClick={touch(() => {
+                            setOpenId(i.id);
+                            setMemberId(null);
+                          })}
+                        >
+                          <GroupMark group={i.group} />
+                          <span className="t">{i.title}</span>
+                          {same ? <span className="w">{same}</span> : null}
+                          {i.mark ? <span className="mk-qmark">{i.mark}</span> : null}
+                          <span className="w">{i.who}</span>
+                        </button>
+                      );
+                    })}
               </Fragment>
             );
           })}
@@ -187,6 +204,25 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
             {open.file ? <code>{open.file}</code> : null}
             <p>{open.text}</p>
             {open.reason ? <p className="mk-muted">{open.reason}</p> : null}
+            {set.length > 1 ? (
+              <div className="mk-same">
+                <p className="mk-same-head">
+                  <b>{SAME_ISSUE.heading}</b>{' '}
+                  <span className="mk-info" title={SAME_ISSUE.info} aria-hidden="true">
+                    ⓘ
+                  </span>
+                </p>
+                {set
+                  .filter((x) => x.id !== open.id)
+                  .map((x) => (
+                    <button key={x.id} type="button" className="mk-qrow" onClick={touch(() => setMemberId(x.id))}>
+                      <span className="w">{SAME_ISSUE.noun(x.kind)}</span>
+                      <span className="t">{x.title}</span>
+                      <span className="w">{x.who}</span>
+                    </button>
+                  ))}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -374,6 +410,17 @@ function StepBar({ steps }: { steps: [StepState, string][] }): JSX.Element {
   );
 }
 
+/** The running ledger's marks (FixLedger.tsx GROUP_MARK): Working on a dot, Fixed a tick, Waiting a grey dot. */
+function RunMark({ g }: { g: 'working' | 'fixed' | 'waiting' }): JSX.Element {
+  return g === 'fixed' ? (
+    <span className="mk-gm g-done" aria-hidden="true">
+      ✓
+    </span>
+  ) : (
+    <span className={`mk-run ${g}`} aria-hidden="true" />
+  );
+}
+
 /** AI Fix: tick items → Start fix → (Push when done: Pushed) or the ledger, the diff, the checks, the
  *  review rounds and the push bar → Push → Pushed. */
 function FixFlow(): JSX.Element {
@@ -427,11 +474,11 @@ function FixFlow(): JSX.Element {
             <p className="mk-qhead">
               <span className="mk-gm g-done" aria-hidden="true">✓</span> {FIX.fixed} {n}
             </p>
-            {picked.map((i, k) => (
+            {picked.map((i) => (
               <p key={i.id} className="mk-qrow static">
                 <span className="mk-gm g-done" aria-hidden="true">✓</span>
                 <span className="t">
-                  <code>{i.ref ?? `F${k + 1}`}</code> {i.text}
+                  <code>{i.fixRef}</code> {i.text}
                 </span>
               </p>
             ))}
@@ -467,25 +514,49 @@ function FixFlow(): JSX.Element {
     );
   }
   if (fix.phase === 'busy') {
+    // Mid-run, as the agent says how each item goes (the app's running ledger): the first item fixed, the next
+    // being worked on, the rest waiting. The agent's word, not a checked result: the report at the end replaces it.
+    const said = picked.map((i, k) => ({ i, g: k === 0 && n > 1 ? 'fixed' : k <= 1 ? 'working' : 'waiting' }) as const);
+    const fixedNow = said.filter((x) => x.g === 'fixed').length;
+    const groups = (['working', 'fixed', 'waiting'] as const).filter((g) => said.some((x) => x.g === g));
     return (
       <>
-        <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['current', 'setting up'], ['waiting', 'waiting'], ['waiting', 'waiting']]} />
+        <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['current', 'turn 1'], ['waiting', 'waiting'], ['waiting', 'waiting']]} />
         <p className="mk-fixhead">
-          <b>Fixing {nItems}</b> · {FIX.busy}
+          <b>Fixing {nItems}</b> · {fixedNow > 0 ? `${fixedNow} fixed` : 'turn 1'}
         </p>
+        <p className="mk-note">{FIX.running}</p>
         <div className="mk-picks">
-          {picked.map((i) => (
-            <p key={i.id} className="mk-qrow static">
-              <GroupMark group={i.group} />
-              <span className="t">{i.text}</span>
-              <span className="w">Waiting</span>
-            </p>
+          {groups.map((g, gi) => (
+            <Fragment key={g}>
+              <p className="mk-qhead">
+                <RunMark g={g} /> {FIX.runningGroups[g]} {said.filter((x) => x.g === g).length}{' '}
+                {gi === 0 ? (
+                  <span className="mk-info" title={FIX.runningInfo} aria-hidden="true">
+                    ⓘ
+                  </span>
+                ) : null}
+              </p>
+              {said
+                .filter((x) => x.g === g)
+                .map(({ i }) => (
+                  <p key={i.id} className="mk-qrow static">
+                    <RunMark g={g} />
+                    <span className="t">
+                      <code>{i.fixRef}</code> {i.text}
+                    </span>
+                  </p>
+                ))}
+            </Fragment>
           ))}
         </div>
       </>
     );
   }
-  const sections = [...new Set(FIX.items.map((i) => i.section))];
+  // "Same issue": a set is ONE row in its lead's section ("+1 same"); its tick box ticks every member.
+  const leads = FIX.items.filter((i) => i.sameAs == null);
+  const membersOf = (lead: (typeof FIX.items)[number]) => [lead, ...FIX.items.filter((i) => i.sameAs === lead.id)];
+  const sections = [...new Set(leads.map((i) => i.section))];
   return (
     <>
       <StepBar
@@ -501,32 +572,45 @@ function FixFlow(): JSX.Element {
       </div>
       <div className="mk-picks">
         {sections.map((sec) => {
-          const rows = FIX.items.filter((i) => i.section === sec);
-          const on = rows.filter((i) => ticked[i.id]).length;
+          const rows = leads.filter((i) => i.section === sec);
+          // A heading ticks and counts its rows' MEMBERS: the ticked count is a count of items.
+          const members = rows.flatMap(membersOf);
+          const on = members.filter((i) => ticked[i.id]).length;
           return (
             <Fragment key={sec}>
               <label className="mk-pick head">
                 <input
                   type="checkbox"
-                  checked={on === rows.length}
-                  onChange={(e) => setTicked((t) => ({ ...t, ...Object.fromEntries(rows.map((r) => [r.id, e.target.checked])) }))}
+                  checked={on === members.length}
+                  ref={(el) => {
+                    if (el) el.indeterminate = on > 0 && on < members.length;
+                  }}
+                  onChange={(e) => setTicked((t) => ({ ...t, ...Object.fromEntries(members.map((r) => [r.id, e.target.checked])) }))}
                 />
                 <span>
-                  <b>{sec}</b> {on} of {rows.length}
+                  <b>{sec}</b> {on} of {members.length}
                 </span>
               </label>
-              {rows.map((i) => (
-                <label key={i.id} className="mk-pick">
-                  <input
-                    type="checkbox"
-                    checked={ticked[i.id] ?? false}
-                    onChange={(e) => setTicked((t) => ({ ...t, [i.id]: e.target.checked }))}
-                  />
-                  <span>
-                    <GroupMark group={i.group} /> {i.ref ? <code>{i.ref}</code> : null} {i.text}
-                  </span>
-                </label>
-              ))}
+              {rows.map((i) => {
+                const set = membersOf(i);
+                const same = SAME_ISSUE.count(set.length);
+                return (
+                  <label key={i.id} className="mk-pick">
+                    <input
+                      type="checkbox"
+                      checked={set.every((x) => ticked[x.id])}
+                      ref={(el) => {
+                        if (el) el.indeterminate = set.some((x) => ticked[x.id]) && !set.every((x) => ticked[x.id]);
+                      }}
+                      onChange={(e) => setTicked((t) => ({ ...t, ...Object.fromEntries(set.map((x) => [x.id, e.target.checked])) }))}
+                    />
+                    <span>
+                      <GroupMark group={i.group} /> {i.ref ? <code>{i.ref}</code> : null} {i.text}
+                      {same ? <span className="mk-muted"> {same}</span> : null}
+                    </span>
+                  </label>
+                );
+              })}
             </Fragment>
           );
         })}
@@ -598,7 +682,7 @@ export function ReviewMock(): JSX.Element {
             }
           : null
       }
-      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one for you to decide, and two done. Pick a row to read it; Fix from this review opens AI Fix"
+      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one for you to decide, and two done. The blocker and one of Sam's threads are the same issue, so they are one row, marked +1 same, and counted once. Pick a row to read it; Fix from this review opens AI Fix"
     >
       <MockTabs
         label="Pull request tabs"

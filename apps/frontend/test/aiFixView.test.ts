@@ -104,6 +104,73 @@ describe('fixLedger — every asked item in ONE outcome group', () => {
   });
 });
 
+describe('fixLedger — the RUNNING fix, from what the agent says per item', () => {
+  const at = '2026-12-13T10:00:00.000Z';
+  const progress = {
+    items: [
+      { ref: 'F2', state: 'working' as const, reason: null, at },
+      { ref: 'T2', state: 'fixed' as const, reason: null, at },
+      { ref: 'Q1', state: 'left' as const, reason: 'The value **is** read later.', at },
+      // A ref outside the item list (the server drops these; the fold ignores one anyway), and a left-out item.
+      { ref: 'X9', state: 'fixed' as const, reason: null, at },
+      { ref: 'F3', state: 'fixed' as const, reason: null, at },
+    ],
+    updates: 5,
+    dropped: 0,
+  };
+  const running = { reviewItems: items, changeReport: null };
+
+  it('Working on · Fixed · Left on purpose (with the reason) · Waiting · Left out, in that order', () => {
+    const l = fixLedger(running, { running: true, progress })!;
+    expect(l.running).toBe(true);
+    const g = Object.fromEntries(l.rows.map((r) => [r.ref, r.group]));
+    expect(g).toEqual({ F2: 'working', T2: 'fixed', Q1: 'left_on_purpose', F1: 'waiting', T1: 'waiting', C1: 'waiting', 'S1-AC2': 'waiting', MERGE: 'waiting', F3: 'left_out' });
+    expect(l.rows.map((r) => r.group)).toEqual(['working', 'fixed', 'left_on_purpose', 'waiting', 'waiting', 'waiting', 'waiting', 'waiting', 'left_out']);
+    expect(l.rows.find((r) => r.ref === 'Q1')!.reason).toBe('The value is read later.');
+    expect(fixHeadline(l)).toEqual({ headline: 'Fixing 8 items', tail: '1 fixed, 1 left on purpose' });
+  });
+
+  it('before the agent says anything: every asked item waits, and the headline has no tail', () => {
+    const l = fixLedger(running, { running: true, progress: null })!;
+    expect(new Set(l.rows.map((r) => r.group))).toEqual(new Set(['waiting', 'left_out']));
+    expect(fixHeadline(l)).toEqual({ headline: 'Fixing 8 items', tail: '' });
+    expect(fixLedger({ reviewItems: null, changeReport: null }, { running: true, progress })).toBeNull();
+  });
+
+  it('a follow-up turn: an item the agent has not spoken of yet keeps the earlier report\'s outcome', () => {
+    const l = fixLedger(fix, { running: true, progress: { items: [{ ref: 'F2', state: 'working', reason: null, at }], updates: 1, dropped: 0 } })!;
+    const g = Object.fromEntries(l.rows.map((r) => [r.ref, r.group]));
+    expect(g.F1).toBe('fixed');
+    expect(g.T1).toBe('left_on_purpose');
+    expect(g.F2).toBe('working');
+    expect(g.C1).toBe('waiting');
+  });
+
+  it('FINISHED with no report: what the agent said stays, marked as said; "working" and silence read nothing reported', () => {
+    const l = fixLedger(running, { progress })!;
+    expect(l.running).toBe(false);
+    const by = Object.fromEntries(l.rows.map((r) => [r.ref, r]));
+    expect([by.T2!.group, by.T2!.said, by.T2!.files]).toEqual(['fixed', true, []]);
+    expect([by.Q1!.group, by.Q1!.said]).toEqual(['left_on_purpose', true]);
+    expect([by.F2!.group, by.F2!.said]).toEqual(['nothing_reported', false]);
+    expect([by.F1!.group, by.F1!.said]).toEqual(['nothing_reported', false]);
+    expect(by.F3!.group).toBe('left_out');
+    expect(l.said).toBe(2);
+    // ⚠ The headline counts the REPORT: what was only said during the run is counted apart, never as fixed.
+    expect(fixHeadline(l)).toEqual({ headline: '0 of 9 fixed', tail: '2 as said during the run, 6 with nothing reported, 1 left out' });
+  });
+
+  it('⚠ THE REPORT IS THE RECORD: a report\'s outcome wins over what the agent said', () => {
+    const l = fixLedger(fix, { progress: { items: [{ ref: 'F1', state: 'left', reason: 'No.', at }, { ref: 'T1', state: 'fixed', reason: null, at }], updates: 2, dropped: 0 } })!;
+    const by = Object.fromEntries(l.rows.map((r) => [r.ref, r]));
+    expect([by.F1!.group, by.F1!.said, by.F1!.files]).toEqual(['fixed', false, ['db/0126.sql']]);
+    expect([by.T1!.group, by.T1!.said, by.T1!.reason]).toEqual(['left_on_purpose', false, 'Deferred to PLAT-319.']);
+    expect(l.said).toBe(0);
+    // "Fix the N next" reads the report alone.
+    expect(nextFixKeys(fix, null)).toEqual([]);
+  });
+});
+
 describe('nextFixKeys — "Fix the N next" matches picker keys from existing data', () => {
   const p = (key: string, section: AiFixPickerItem['section'], label = '', path: string | null = null, line: number | null = null): AiFixPickerItem => ({
     key,
@@ -222,7 +289,8 @@ describe('the picker', () => {
   it('draws a row per item and the picked one in a pane with the review’s own card, no tick box in a card', () => {
     const src = readFileSync(fileURLToPath(new URL('../src/components/AiFix/FixPicker.tsx', import.meta.url)), 'utf8');
     expect(src).toMatch(/<QueueRow\b/);
-    expect(src).toMatch(/pickerPresetOverrides\(preview\.items, p\)/);
+    // A preset ticks a same-issue set whole (the preview's sets).
+    expect(src).toMatch(/pickerPresetOverrides\(preview\.items, p, preview\.sameIssueSets \?\? \[\]\)/);
     expect(src).not.toMatch(/selection=\{/);
   });
 });

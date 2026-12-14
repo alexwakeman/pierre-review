@@ -303,3 +303,131 @@ describe('groups, counts and filters', () => {
     expect(filterQueue(items, 'all')).toHaveLength(5);
   });
 });
+
+// ---- SAME ISSUE (docs/FRONTEND.md § The AI Review tab → Same issue) ----
+import {
+  filterQueueSets,
+  foldSameIssue,
+  queueSetSourceCounts,
+  sameIssueCountLabel,
+  type QueueItem as SameQueueItem,
+} from '../src/lib/reviewQueue.js';
+import { pointSameIssueEdges, reviewSameIssueEdges, sameIssueSets } from '@pierre-review/shared';
+
+describe('same issue — the fold', () => {
+  const q = (id: string, source: SameQueueItem['source'], group: SameQueueItem['group']): SameQueueItem => ({
+    id,
+    source,
+    group,
+    title: id,
+    who: null,
+    mark: null,
+  });
+
+  it('closes links transitively, through a key no item carries', () => {
+    expect(
+      sameIssueSets(['a', 'b', 'c', 'd'], [
+        ['a', 'x'],
+        ['x', 'c'],
+        ['b', 'b'],
+      ]),
+    ).toEqual([['a', 'c'], ['b'], ['d']]);
+  });
+
+  it('no links ⇒ one set per item, in list order', () => {
+    const items = [q('finding:1', 'ai', 'to_fix'), q('thread:2', 'thread', 'your_call')];
+    const sets = foldSameIssue(items);
+    expect(sets.map((s) => s.id)).toEqual(['finding:1', 'thread:2']);
+    expect(sets.every((s) => sameIssueCountLabel(s) == null)).toBe(true);
+  });
+
+  it('the lead is the most urgent OPEN member; ties: AI finding, thread, SonarCloud, CI, ticket gap', () => {
+    const items = [
+      q('ci:9', 'ci', 'to_fix'),
+      q('thread:2', 'thread', 'to_fix'),
+      q('finding:1', 'ai', 'your_call'),
+      q('finding:3', 'ai', 'done'),
+    ];
+    const [set] = foldSameIssue(items, [
+      ['ci:9', 'thread:2'],
+      ['thread:2', 'finding:1'],
+      ['finding:1', 'finding:3'],
+    ]);
+    expect(set!.lead.id).toBe('thread:2');
+    expect(set!.group).toBe('to_fix');
+    expect(set!.members.map((m) => m.id)).toEqual(['thread:2', 'ci:9', 'finding:1', 'finding:3']);
+    expect(sameIssueCountLabel(set!)).toBe('+3 same');
+    const tie = foldSameIssue([q('story:0:AC1', 'story', 'to_fix'), q('sonar:k', 'sonar', 'to_fix'), q('finding:5', 'ai', 'to_fix')], [
+      ['story:0:AC1', 'sonar:k'],
+      ['sonar:k', 'finding:5'],
+    ]);
+    expect(tie[0]!.lead.id).toBe('finding:5');
+  });
+
+  it('a set is Done only when every member is done', () => {
+    const items = [q('finding:1', 'ai', 'done'), q('thread:2', 'thread', 'done'), q('thread:3', 'thread', 'your_call')];
+    const all = foldSameIssue(items.slice(0, 2), [['finding:1', 'thread:2']]);
+    expect(all[0]!.group).toBe('done');
+    const one = foldSameIssue(items, [
+      ['finding:1', 'thread:2'],
+      ['thread:2', 'thread:3'],
+    ]);
+    expect(one[0]!.group).toBe('your_call');
+    expect(one[0]!.lead.id).toBe('thread:3');
+  });
+
+  it('counts a set ONCE; a chip counts members and keeps a set with such a member', () => {
+    const items = [q('finding:1', 'ai', 'blocker'), q('thread:2', 'thread', 'to_fix'), q('ci:3', 'ci', 'to_fix'), q('thread:4', 'thread', 'your_call')];
+    const sets = foldSameIssue(items, [
+      ['finding:1', 'thread:2'],
+      ['thread:2', 'ci:3'],
+    ]);
+    expect(queueCounts(sets)).toEqual({ blocker: 1, to_fix: 0, your_call: 1, done: 0 });
+    expect(queueSetSourceCounts(sets)).toEqual({ ai: 1, thread: 2, ci: 1 });
+    expect(filterQueueSets(sets, 'ci').map((s) => s.id)).toEqual(['finding:1']);
+    expect(filterQueueSets(sets, 'thread').map((s) => s.id)).toEqual(['finding:1', 'thread:4']);
+  });
+});
+
+describe('same issue — the links a stored run holds', () => {
+  it('identity links and the reviewer’s own; an older run with none links only by identity', () => {
+    const edges = reviewSameIssueEdges({
+      findings: [
+        { id: 10, threadId: 70, priorFindingId: 5, sameIssue: ['thread:71', 'bogus', 'finding:x'] },
+        { id: 11, threadId: null, priorFindingId: null },
+      ],
+      followUp: { items: [{ priorFindingId: 6, threadId: 72, threadFindingId: 4, reraisedFindingId: null }] },
+      threadAssessments: [{ threadId: 71, sameIssue: ['thread:73'] }, { threadId: 74 }],
+    });
+    expect(edges).toEqual([
+      ['finding:10', 'thread:70'],
+      ['finding:10', 'finding:5'],
+      ['finding:10', 'thread:71'],
+      ['finding:6', 'thread:72'],
+      ['finding:6', 'finding:4'],
+      ['thread:71', 'thread:73'],
+    ]);
+  });
+
+  it('a team point holds its merged findings and its thread', () => {
+    expect(pointSameIssueEdges({ findingId: 1, threadId: 9, alsoRaisedBy: [{ findingId: 2 }] })).toEqual([
+      ['finding:1', 'finding:2'],
+      ['finding:1', 'thread:9'],
+    ]);
+  });
+});
+
+describe('same issue — the picker preset', () => {
+  it('"Blocker and To fix" ticks every member of a set one of whose members qualifies', () => {
+    const items = [
+      { key: 'finding:1', section: 'findings', severity: 'warning', card: undefined },
+      { key: 'thread:2', section: 'style_bots', severity: null, card: undefined },
+      { key: 'thread:3', section: 'style_bots', severity: null, card: undefined },
+    ] as unknown as AiFixPickerItem[];
+    expect(pickerPresetOverrides(items, 'blocker_and_to_fix', [['finding:1', 'thread:2']])).toEqual({
+      'finding:1': true,
+      'thread:2': true,
+      'thread:3': false,
+    });
+  });
+});

@@ -5,8 +5,12 @@
 //                          evidence and the PRs that do it — the old "How the code meets each criterion"
 //                          section, now per criterion), and for a criterion not done the check's reason.
 //                          Rows not done start OPEN. A criterion with nothing more to say is not a button
-//                          (no empty block). "Can't tell" offers ONE action: "Ask how to test" (the story
-//                          chat's box gets the question; the reader presses Ask).
+//                          (no empty block). "Can't tell" offers "Ask how to test" (the story chat's box gets
+//                          the question; the reader presses Ask) and "Confirm by hand" (the reader's own
+//                          statement, stored on this machine: its own person mark, its own word "Confirmed by
+//                          hand", who and when, and "Withdraw"; shared `foldCriterionConfirmations` decides
+//                          where it still applies — a criterion the check proves Met hides it, one it says Not
+//                          met keeps the check's mark and word and says both).
 //                          With no check yet, the sprint brief's numbered criteria (no state).
 //   "Also asked for"       the check's "Asked for outside the criteria" items, and every ticket comment
 //                          written after the check as a "Not checked" row (a click shows it in the side
@@ -21,8 +25,11 @@ import {
   STORY_MISSING_EXPLAINER,
   criteriaMap,
   criterionOutsideWords,
+  criterionOffersHandConfirm,
   criterionTextOnly,
   type CriteriaMapLink,
+  type CriterionHandFold,
+  type CriterionHandMark,
   type SprintBrief,
   type StoryDocsCriterionItem,
   type TicketComment,
@@ -33,7 +40,9 @@ import {
 } from '@pierre-review/shared';
 import {
   CRITERION_STATE_WORD,
+  HAND_CONFIRMED_WORD,
   commentTitle,
+  handMarkWords,
   criterionAsksHowToTest,
   criterionIsDone,
   criterionStartsOpen,
@@ -48,7 +57,7 @@ import { MemberPrLink, PrRefText } from '../ReviewPrRefs.js';
 import { useOpenMemberFile } from '../ClaudeReviewDiagrams.js';
 import { StoryDocsCriterionDetail } from '../Activity/StoryDocsAlignment.js';
 import { EvidenceRef, NotRequestedList, TicketCheckNotes, criterionDoneIn } from '../TicketReviewParts.js';
-import { CriterionMark, CRITERION_WORD_INK } from './CriterionMark.js';
+import { CriterionMark, CRITERION_WORD_INK, HandMark } from './CriterionMark.js';
 
 const MUTED = 'text-ui-mute';
 const NO_PATHS: ReadonlySet<string> = new Set();
@@ -56,6 +65,21 @@ const NO_PATHS: ReadonlySet<string> = new Set();
 const CRITERIA_SHOWN = 10;
 const ASK_BTN =
   'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-accent-fill px-2.5 text-meta font-semibold text-ui-on-accent hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent focus-visible:ring-offset-1 touch:h-10 touch:px-3';
+const SECOND_BTN =
+  'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent focus-visible:ring-offset-1 touch:h-10 touch:px-3';
+const LINK_BTN = 'hit text-meta text-ui-ink underline decoration-dotted underline-offset-2 hover:text-ui-accent disabled:opacity-60';
+/** "Confirmed by hand" on this run's criteria: the fold and the view's two writes (the ledger reads nothing). */
+export interface CriteriaHand {
+  fold: CriterionHandFold;
+  confirm: (ref: string) => void;
+  withdraw: (confirmationId: number) => void;
+  /** The ref a confirm is saving for / the confirmation a withdraw is pending for. */
+  confirmingRef: string | null;
+  withdrawingId: number | null;
+  /** The ref whose last write failed. */
+  failedRef: string | null;
+}
+
 const BOX = 'divide-y divide-ui-line overflow-hidden rounded-ui bg-ui-surface';
 const ROW_RULE = '';
 
@@ -82,12 +106,15 @@ export function CriteriaLedger({
   review,
   docsItems,
   onAsk,
+  hand = null,
 }: {
   review: TicketReview;
   /** The docs check's notes by criterion number, only when written against this list. */
   docsItems: ReadonlyMap<number, StoryDocsCriterionItem>;
   /** "Ask how to test" → the story chat; null where the chat is not offered (no AI). */
   onAsk: ((question: string) => void) | null;
+  /** "Confirmed by hand": the fold of this run's criteria and its writes; null while not loaded (nothing is offered). */
+  hand?: CriteriaHand | null;
 }): JSX.Element | null {
   const headingId = useId();
   const a = review.assessment;
@@ -107,7 +134,8 @@ export function CriteriaLedger({
           <InfoButton title="Acceptance criteria">
             <p>The AI story check reads the ticket against every pull request on it and says, for each criterion, whether the code meets it.</p>
             <p>Open a criterion to see how the code meets it: the pull requests that do it, their files, and the words of each pull request’s description at its current commit. AI writes those descriptions, so check them before relying on them.</p>
-            <p>“Can’t tell” means the code alone cannot show it. Ask the story chat how to test it.</p>
+            <p>“Can’t tell” means the code alone cannot show it. Ask the story chat how to test it, or check it yourself and confirm it by hand.</p>
+            <p>“Confirmed by hand” is your own statement, not something the code proved: it has its own mark and its own count, and no count of met criteria includes it.</p>
           </InfoButton>
         }
       />
@@ -121,6 +149,8 @@ export function CriteriaLedger({
             links={linksByRef.get(c.ref) ?? []}
             docs={docsItems.get(i + 1)}
             onAsk={onAsk}
+            hand={hand != null ? (hand.fold.byRef.get(c.ref) ?? null) : undefined}
+            actions={hand}
           />
         ))}
       </ol>
@@ -151,6 +181,8 @@ function CriterionLedgerRow({
   links,
   docs,
   onAsk,
+  hand,
+  actions,
 }: {
   c: TicketCriterion;
   review: TicketReview;
@@ -158,6 +190,9 @@ function CriterionLedgerRow({
   links: readonly CriteriaMapLink[];
   docs: StoryDocsCriterionItem | undefined;
   onAsk: ((question: string) => void) | null;
+  /** This criterion's hand mark; null = none; undefined = the confirmations are not loaded (offer nothing). */
+  hand: CriterionHandMark | null | undefined;
+  actions: CriteriaHand | null;
 }): JSX.Element {
   const [open, setOpen] = useState(() => criterionStartsOpen(c.status));
   const detailId = useId();
@@ -170,6 +205,10 @@ function CriterionLedgerRow({
   const explanation = c.explanation != null && c.explanation !== '' ? c.explanation : null;
   const posted = item != null ? postedLabel(item, review.members, -1) : null;
   const askable = onAsk != null && criterionAsksHowToTest(c.status);
+  // A proven criterion hides the hand mark: the proof wins.
+  const shownHand = hand != null && hand.relation !== 'proven' ? hand : null;
+  const handHere = shownHand?.relation === 'confirmed';
+  const confirmable = hand === null && actions != null && criterionOffersHandConfirm(c.status);
   // Evidence the map's lines do not already name (a link names its PR and files).
   const linked = new Set(links.map((l) => l.prId));
   const evidence = c.evidence.filter((ev) => ev.prId == null || !linked.has(ev.prId));
@@ -182,10 +221,12 @@ function CriterionLedgerRow({
     evidence.length > 0 ||
     docs != null ||
     posted != null ||
-    askable;
+    askable ||
+    confirmable ||
+    shownHand != null;
   const line = (
     <>
-      <CriterionMark status={c.status} decorative />
+      {handHere ? <HandMark decorative /> : <CriterionMark status={c.status} decorative />}
       <span className={`w-9 shrink-0 pt-0.5 font-mono text-meta ${MUTED}`}>{c.ref}</span>
       <span className="min-w-0 flex-1">
         <span className={`block break-words text-body text-ui-ink ${done ? '' : 'font-semibold'}`}>{text}</span>
@@ -196,7 +237,11 @@ function CriterionLedgerRow({
           </span>
         )}
       </span>
-      <span className={`shrink-0 pt-0.5 text-meta ${CRITERION_WORD_INK[c.status]}`}>{CRITERION_STATE_WORD[c.status]}</span>
+      {handHere ? (
+        <span className="shrink-0 pt-0.5 text-meta text-ui-accent">{HAND_CONFIRMED_WORD}</span>
+      ) : (
+        <span className={`shrink-0 pt-0.5 text-meta ${CRITERION_WORD_INK[c.status]}`}>{CRITERION_STATE_WORD[c.status]}</span>
+      )}
     </>
   );
   return (
@@ -272,14 +317,79 @@ function CriterionLedgerRow({
               <PrRefText text={posted} />
             </p>
           )}
-          {askable && (
-            <button type="button" className={ASK_BTN} onClick={() => onAsk!(howToTestQuestion(c.ref, text))}>
-              Ask how to test
-            </button>
+          {shownHand != null && actions != null && <HandLine mark={shownHand} actions={actions} status={c.status} />}
+          {(askable || confirmable) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {askable && (
+                <button type="button" className={ASK_BTN} onClick={() => onAsk!(howToTestQuestion(c.ref, text))}>
+                  Ask how to test
+                </button>
+              )}
+              {confirmable && <ConfirmByHand actions={actions!} cref={c.ref} />}
+            </div>
           )}
         </div>
       )}
     </li>
+  );
+}
+
+const LOCAL_ONLY = 'It is saved on this computer only: nothing is written to the tracker or GitHub.';
+
+/** "Confirm by hand" on a "Can't tell" criterion (the server re-checks that it is one). */
+function ConfirmByHand({ actions, cref }: { actions: CriteriaHand; cref: string }): JSX.Element {
+  const saving = actions.confirmingRef === cref;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        className={SECOND_BTN}
+        disabled={saving}
+        onClick={() => actions.confirm(cref)}
+        title="Record that you checked this yourself"
+        data-testid="criterion-confirm-by-hand"
+      >
+        {saving ? 'Saving…' : 'Confirm by hand'}
+      </button>
+      <InfoButton title="Confirm by hand">
+        <p>{LOCAL_ONLY}</p>
+      </InfoButton>
+      {actions.failedRef === cref && <span className="text-meta text-ui-danger">Could not save.</span>}
+    </span>
+  );
+}
+
+/** The hand mark's line: who and when, the check's verdict beside a disputed one, and "Withdraw". */
+function HandLine({ mark, actions, status }: { mark: CriterionHandMark; actions: CriteriaHand; status: TicketCriterion['status'] }): JSX.Element {
+  const pending = actions.withdrawingId === mark.confirmation.id;
+  const words = handMarkWords(mark, status);
+  const at = mark.confirmation.confirmedAt;
+  return (
+    // ONE flowing paragraph (not a flex row): the ⓘ and "Withdraw" sit at the end of the sentence's last line
+    // instead of wrapping onto a line of their own.
+    <p className={`text-meta ${MUTED}`} data-testid="criterion-hand-line">
+      {mark.relation === 'disputed' && <HandMark className="mr-2 align-middle" />}
+      {words.lead},{' '}
+      <time dateTime={at} title={dateTime(at)}>
+        {relativeTime(at)}
+      </time>
+      .{words.check != null && ` ${words.check}`}{' '}
+      <span className="inline-flex items-center gap-2 whitespace-nowrap align-middle">
+        <InfoButton title={HAND_CONFIRMED_WORD}>
+          <p>{LOCAL_ONLY}</p>
+        </InfoButton>
+        <button
+          type="button"
+          className={LINK_BTN}
+          disabled={pending}
+          onClick={() => actions.withdraw(mark.confirmation.id)}
+          data-testid="criterion-withdraw-hand"
+        >
+          {pending ? 'Withdrawing…' : 'Withdraw'}
+        </button>
+        {actions.failedRef === mark.ref && <span className="text-ui-danger">Could not withdraw.</span>}
+      </span>
+    </p>
   );
 }
 

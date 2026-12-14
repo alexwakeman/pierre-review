@@ -9,23 +9,25 @@ export const meta: DocMeta = {
 function PickerPicture(): JSX.Element {
   return (
     <Illustration
-      label="Choose what to fix on pull request 612, 3 of 4 ticked, with the presets All, Blocker and To fix, and None. Under Claude's findings, the blocker and the warning are ticked; under Ticket gaps, S1-AC3 is ticked; under Style bot comments, one comment is not ticked. The bar under the list: 3 ticked, all fit in one fix, Plan first, and Start fix."
-      caption="Choose what to fix: one row per item, in sections. Style bot comments start unticked."
-      title="Choose what to fix · 3 of 4 ticked"
+      label="Choose what to fix on pull request 612, 4 of 5 ticked, with the presets All, Blocker and To fix, and None. Under Claude's findings, the blocker and the warning are ticked; the blocker's row also holds Sam's thread on the same issue, marked +1 same, so its tick counts two items; under Ticket gaps, S1-AC3 is ticked; under Style bot comments, one comment is not ticked. The bar under the list: 4 ticked, all fit in one fix, Plan first, and Start fix."
+      caption="Choose what to fix: one row per item, in sections; the review's same-issue items share a row. Style bot comments start unticked."
+      title="Choose what to fix · 4 of 5 ticked"
       meta="#612 Partial refunds"
     >
       <p>
         <Btn>All</Btn> <Btn>Blocker and To fix</Btn> <Btn>None</Btn>
       </p>
-      <Group first>☑ Claude’s findings · 2 of 2</Group>
-      <FindingRow chip="☑ Blocker" tone="red">RefundPolicy.allows() never reads paid_at</FindingRow>
+      <Group first>☑ Claude’s findings · 3 of 3</Group>
+      <FindingRow chip="☑ Blocker" tone="red">
+        RefundPolicy.allows() never reads paid_at <span className="muted">+1 same</span>
+      </FindingRow>
       <FindingRow chip="☑ To fix" tone="amber">A retried refund sends a second email</FindingRow>
       <Group>☑ Ticket gaps · 1 of 1</Group>
       <FindingRow chip="☑ To fix" tone="amber">S1-AC3 No refunds after 30 days</FindingRow>
       <Group>☐ Style bot comments · 0 of 1</Group>
       <FindingRow chip="☐ Your call" tone="blue">Line too long (104 &gt; 100)</FindingRow>
       <p>
-        <span className="muted">3 ticked · all fit in one fix</span> <Chip>Model: Claude Opus 5.5</Chip>{' '}
+        <span className="muted">4 ticked · all fit in one fix</span> <Chip>Model: Claude Opus 5.5</Chip>{' '}
         <Chip>☐ Plan first</Chip> <Btn tone="go">Start fix</Btn>
       </p>
     </Illustration>
@@ -75,6 +77,32 @@ export default function Page(): JSX.Element {
         <DocLink to="integrations/sonarcloud">SonarCloud</DocLink> and{' '}
         <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
       </p>
+
+      <H2 id="same-issue">Same issue</H2>
+      <p>
+        When the review links items as one defect (see{' '}
+        <DocLink to="pull-request/ai-review-tab#same-issue">Same issue</DocLink> on the AI Review tab), they are one row
+        in the section of the most urgent one, with <Ui>+1 same</Ui> beside its title. Its tick box ticks or clears
+        every item in it, and shows a dash when only some are ticked. Pick the row to read it; the pane lists the
+        others under <Ui>Same issue</Ui>, and pressing one shows it.
+      </p>
+      <ul>
+        <li>
+          The ticked count still counts items, not rows: a ticked row of two items adds 2. A section heading counts
+          the items in its rows.
+        </li>
+        <li>
+          <Ui>Blocker and To fix</Ui> ticks the whole row when any item in it is a blocker or to fix.
+        </li>
+        <li>
+          The agent gets every item with its own number, and is told which ones the review says are one defect: fix
+          it once, and still name every item in its report. So each item gets its own line in the result.
+        </li>
+        <li>
+          The links come from the review the fix starts from. A later <DocLink to="ai-review/check-threads">Check
+          threads</DocLink> run can link more on the AI Review tab than this list shows.
+        </li>
+      </ul>
 
       <H2 id="which-review">Which review it uses</H2>
       <p>

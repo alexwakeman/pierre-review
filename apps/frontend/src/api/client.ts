@@ -315,6 +315,8 @@ import type {
   StartTicketReviewBody,
   StartTicketReviewResponse,
   TicketReview,
+  CriterionConfirmationsResponse,
+  ConfirmCriterionBody,
   TicketReviewStatesBody,
   PrRefQuery,
   ResolvePrRefsBody,
@@ -1856,6 +1858,17 @@ export const api = {
   prTicketReviews: (prId: number) =>
     get<PrTicketReviewsResponse>(`/api/prs/${prId}/ticket-reviews`),
   ticketReview: (id: number) => get<TicketReview>(`/api/ticket-reviews/${id}`),
+  // "Confirmed by hand" (docs/API.md § Criterion confirmations): the run's (workspace, ticket) statements, DB only.
+  // Local to this machine: nothing goes to the tracker or GitHub.
+  criterionConfirmations: (runId: number) => get<CriterionConfirmationsResponse>(`/api/ticket-reviews/${runId}/confirmations`),
+  confirmCriterion: (runId: number, ref: string) =>
+    fetch(`/api/ticket-reviews/${runId}/confirmations`, jsonBody('POST', { ref } satisfies ConfirmCriterionBody)).then((r) =>
+      handle<CriterionConfirmationsResponse>(r),
+    ),
+  withdrawCriterionConfirmation: (runId: number, confirmationId: number) =>
+    fetch(`/api/ticket-reviews/${runId}/confirmations/${confirmationId}`, jsonBody('DELETE')).then((r) =>
+      handle<CriterionConfirmationsResponse>(r),
+    ),
   // Batched currency for the Open PRs ticket stacks: ONE request for the board, at most
   // TICKET_REVIEW_STATES_MAX idents (the route 400s over, never truncates). DB-only.
   // PR references in the Review tab's prose → local PR ids. ONE batch per pane, only the refs the

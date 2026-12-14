@@ -77,6 +77,7 @@ Produce concrete, actionable findings. For each finding:
 - Be specific. Reference the actual symbol/line and say what's wrong and (briefly) what to do instead. Avoid vague "consider refactoring" comments.
 - Before you submit, check each finding once more against what you can see (the code, or the diff when that is all you have), including any a specialist reported. Drop one you cannot confirm, or ask it as a 'question'.
 - 'priorRef': only when you raise a finding from the "Previous review" section again, its ref (e.g. 'P3'). Leave it out otherwise.
+- 'sameAs': when a thread in the "Review threads" section or an earlier finding in the "Previous review" section describes the same defect as this finding, their refs (e.g. ['R2', 'P1']). Name only items about the same problem in the same code; an empty list otherwise.
 
 # Finishing
 When you are done, call the submit_review tool EXACTLY ONCE with:

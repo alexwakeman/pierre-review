@@ -47,6 +47,7 @@ import { dailyBriefRoutes } from './api/routes/daily-brief.js';
 import { dependencyMergeRoutes } from './api/routes/dependency-merge.js';
 import { flowRoutes } from './api/routes/flow.js';
 import { sprintStoriesRoutes } from './api/routes/sprint-stories.js';
+import { criterionConfirmationRoutes } from './api/routes/criterion-confirmations.js';
 import { botTriageRoutes } from './api/routes/bot-triage.js';
 import { mlLabelRoutes } from './api/routes/ml-labels.js';
 import { pushSummaryRoutes } from './api/routes/push-summaries.js';
@@ -217,6 +218,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   // code" and "Ask Claude about this sprint" are agentic and register in `registerAgenticRoutes`; the
   // refresh route registers with the tracker (`registerTracker`). Nothing here writes to a tracker.
   await app.register(sprintStoriesRoutes);
+  // "Confirmed by hand" on a story check's criterion (DB only; docs/API.md § Criterion confirmations).
+  await app.register(criterionConfirmationRoutes);
   // Bot-triage platform (CORE code, always registered — but TWO tiers inside one file): free
   // detection/override + the governance list + confirm-gated bot-thread resolve; PAID (`botDepth`)
   // ROI analytics, the volume family and the seat prices. Account-scoped; no AI on either tier.

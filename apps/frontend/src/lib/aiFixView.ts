@@ -3,8 +3,10 @@
 // its session, the picker's preview, the head info); none decides a state the server owns.
 //
 //   fixSteps         the step bar: Choose · Plan · Fix · Check · Push, each done / current / waiting / skipped
-//   fixLedger        every asked item in ONE outcome group: Fixed · Left on purpose · Nothing reported · Left out
-//   fixHeadline      "1 of 16 fixed" and its tail
+//   fixLedger        every asked item in ONE outcome group: Fixed · Left on purpose · Nothing reported · Left out;
+//                    while the fix runs: Working on · Fixed · Left on purpose · Waiting · Left out, from what the
+//                    agent says per item (`session.fixProgress`)
+//   fixHeadline      "1 of 16 fixed" and its tail; running: "Fixing 16 items" and "3 fixed, 1 left on purpose"
 //   ledgerItemText   an item's title as plain words (no raw markdown, no mid-sentence "…"), and who raised it
 //   nextFixKeys      "Fix the N next": the picker keys of the items with no outcome, matched from existing data
 //   pushTargetOffReason / defaultBranchName   the push bar's words
@@ -12,6 +14,7 @@
 import { aiFixLoopRunning } from '@pierre-review/shared';
 import type {
   AiFix,
+  AiFixLiveProgress,
   AiFixPickerPreview,
   AiFixReviewItem,
   AiFixReviewItemKind,
@@ -88,13 +91,18 @@ export function pickerRowTitle(item: { section: string; label: string }): string
 
 // ---- the receipt ----
 
-export type LedgerGroup = 'fixed' | 'left_on_purpose' | 'nothing_reported' | 'left_out';
+export type LedgerGroup = 'working' | 'fixed' | 'left_on_purpose' | 'waiting' | 'nothing_reported' | 'left_out';
 
+/** The finished receipt's groups, in order. */
 export const LEDGER_GROUP_ORDER: readonly LedgerGroup[] = ['fixed', 'left_on_purpose', 'nothing_reported', 'left_out'];
+/** The running ledger's groups, in order. */
+export const LEDGER_RUNNING_ORDER: readonly LedgerGroup[] = ['working', 'fixed', 'left_on_purpose', 'waiting', 'left_out'];
 
 export const LEDGER_GROUP_LABEL: Record<LedgerGroup, string> = {
+  working: 'Working on',
   fixed: 'Fixed',
   left_on_purpose: 'Left on purpose',
+  waiting: 'Waiting',
   nothing_reported: 'Nothing reported',
   left_out: 'Left out',
 };
@@ -111,12 +119,25 @@ export interface LedgerRow {
   reason: string | null;
   /** Fixed: the files whose change cites it, in the report's order. */
   files: string[];
+  /** The group comes from what the agent SAID during the run (`session.fixProgress`), not from a report. */
+  said: boolean;
 }
 
 export interface FixLedger {
   rows: LedgerRow[];
   counts: Record<LedgerGroup, number>;
   total: number;
+  /** The fix is running: the groups are the running ones (LEDGER_RUNNING_ORDER). */
+  running: boolean;
+  /** Rows whose group is only what the agent said during the run (a finished fix with no report for them). */
+  said: number;
+}
+
+export interface FixLedgerLive {
+  /** A build turn runs now (the running ledger). */
+  running?: boolean;
+  /** What the agent said per item (`StoryBuildSession.fixProgress`). */
+  progress?: AiFixLiveProgress | null;
 }
 
 /**
@@ -126,9 +147,14 @@ export interface FixLedger {
  *   left_on_purpose   listed as not addressed, with the agent's reason
  *   left_out          did not fit the prompt budget (`included: false`): the agent never saw it
  *   nothing_reported  everything else (the report's `notReported`, or no report at all)
+ * THE REPORT IS THE RECORD. What the agent SAID during the run (`live.progress`; the server clears it once a valid
+ * report is stored) fills in only an item the report says nothing about: its fixed / left becomes the group,
+ * marked `said` (a "working" with no later word stays nothing reported).
+ * RUNNING (`live.running`): Working on · Fixed · Left on purpose · Waiting · Left out — the agent's latest word per
+ * item, else an earlier turn's report (a follow-up), else Waiting.
  * null when the fix had no item list (your instruction, an older row).
  */
-export function fixLedger(fix: Pick<AiFix, 'reviewItems' | 'changeReport'>): FixLedger | null {
+export function fixLedger(fix: Pick<AiFix, 'reviewItems' | 'changeReport'>, live: FixLedgerLive = {}): FixLedger | null {
   const items = fix.reviewItems ?? [];
   if (items.length === 0) return null;
   const report = fix.changeReport;
@@ -141,36 +167,62 @@ export function fixLedger(fix: Pick<AiFix, 'reviewItems' | 'changeReport'>): Fix
     }
   }
   const reasonByRef = new Map((report?.unaddressed ?? []).map((u) => [u.ref, u.reason]));
+  const running = live.running === true;
+  const saidByRef = new Map((live.progress?.items ?? []).map((p) => [p.ref, p]));
   const rows: LedgerRow[] = items.map((i) => {
     const { title, who } = ledgerItemText(i);
     const files = filesByRef.get(i.ref) ?? [];
-    const group: LedgerGroup =
-      files.length > 0 ? 'fixed' : reasonByRef.has(i.ref) ? 'left_on_purpose' : !i.included ? 'left_out' : 'nothing_reported';
-    return {
-      ref: i.ref,
-      kind: i.kind,
-      title,
-      who,
-      path: i.path,
-      line: i.line,
-      group,
-      reason: group === 'left_on_purpose' ? plainText(reasonByRef.get(i.ref) ?? '') || null : null,
-      files,
-    };
+    const p = i.included ? saidByRef.get(i.ref) : undefined;
+    let group: LedgerGroup;
+    let reason: string | null = null;
+    let said = false;
+    if (!i.included && files.length === 0 && !reasonByRef.has(i.ref)) group = 'left_out';
+    else if (running && p != null) {
+      group = p.state === 'working' ? 'working' : p.state === 'fixed' ? 'fixed' : 'left_on_purpose';
+      reason = p.state === 'left' ? plainText(p.reason ?? '') || null : null;
+      said = true;
+    } else if (files.length > 0) group = 'fixed';
+    else if (reasonByRef.has(i.ref)) {
+      group = 'left_on_purpose';
+      reason = plainText(reasonByRef.get(i.ref) ?? '') || null;
+    } else if (p != null && p.state !== 'working') {
+      group = p.state === 'fixed' ? 'fixed' : 'left_on_purpose';
+      reason = p.state === 'left' ? plainText(p.reason ?? '') || null : null;
+      said = true;
+    } else group = running ? 'waiting' : 'nothing_reported';
+    return { ref: i.ref, kind: i.kind, title, who, path: i.path, line: i.line, group, reason, files: said ? [] : files, said };
   });
-  rows.sort((a, b) => LEDGER_GROUP_ORDER.indexOf(a.group) - LEDGER_GROUP_ORDER.indexOf(b.group));
-  const counts: Record<LedgerGroup, number> = { fixed: 0, left_on_purpose: 0, nothing_reported: 0, left_out: 0 };
+  const order = running ? LEDGER_RUNNING_ORDER : LEDGER_GROUP_ORDER;
+  rows.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+  const counts: Record<LedgerGroup, number> = { working: 0, fixed: 0, left_on_purpose: 0, waiting: 0, nothing_reported: 0, left_out: 0 };
   for (const r of rows) counts[r.group] += 1;
-  return { rows, counts, total: rows.length };
+  return { rows, counts, total: rows.length, running, said: running ? 0 : rows.filter((r) => r.said).length };
 }
 
-/** "1 of 16 fixed" and "1 left on purpose, 14 with nothing reported" (zeros left out). */
+/**
+ * "1 of 16 fixed" and "1 left on purpose, 14 with nothing reported" (zeros left out; an item only said during the
+ * run is "N as said during the run", never counted fixed or left). RUNNING: "Fixing 16 items"
+ * (the items the agent was sent) and "3 fixed, 1 left on purpose" (what it said so far; empty until it says).
+ */
 export function fixHeadline(l: FixLedger): { headline: string; tail: string } {
+  if (l.running) {
+    const asked = l.total - l.counts.left_out;
+    const said: string[] = [];
+    if (l.counts.fixed > 0) said.push(`${l.counts.fixed} fixed`);
+    if (l.counts.left_on_purpose > 0) said.push(`${l.counts.left_on_purpose} left on purpose`);
+    return { headline: `Fixing ${asked} item${asked === 1 ? '' : 's'}`, tail: said.join(', ') };
+  }
+  // ⚠ The headline counts what the REPORT says. An item only SAID during the run (no report covers it) is counted
+  // apart, never as fixed or left: a word said mid-run is not the record.
+  const saidIn = (g: LedgerGroup): number => l.rows.filter((r) => r.said && r.group === g).length;
+  const fixed = l.counts.fixed - saidIn('fixed');
+  const left = l.counts.left_on_purpose - saidIn('left_on_purpose');
   const parts: string[] = [];
-  if (l.counts.left_on_purpose > 0) parts.push(`${l.counts.left_on_purpose} left on purpose`);
+  if (left > 0) parts.push(`${left} left on purpose`);
+  if (l.said > 0) parts.push(`${l.said} as said during the run`);
   if (l.counts.nothing_reported > 0) parts.push(`${l.counts.nothing_reported} with nothing reported`);
   if (l.counts.left_out > 0) parts.push(`${l.counts.left_out} left out`);
-  return { headline: `${l.counts.fixed} of ${l.total} fixed`, tail: parts.join(', ') };
+  return { headline: `${fixed} of ${l.total} fixed`, tail: parts.join(', ') };
 }
 
 /**

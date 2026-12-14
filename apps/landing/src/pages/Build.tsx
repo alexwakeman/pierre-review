@@ -255,8 +255,10 @@ export default function Build(): JSX.Element {
             run: it uses the story check&rsquo;s status and each pull request&rsquo;s description.
           </p>
           <p>
-            A criterion that only <b>Can&rsquo;t tell</b> offers one action, <b>Ask how to test</b>, which puts the
-            question to the story&rsquo;s chat.
+            A criterion that only <b>Can&rsquo;t tell</b> offers <b>Ask how to test</b>, which puts the question to
+            the story&rsquo;s chat, and <b>Confirm by hand</b> once you have checked it yourself. A criterion
+            confirmed by hand has its own mark and its own count: no count of met criteria includes it, and a later
+            check that proves it met replaces it.
           </p>
         </div>
         <div className="tile lapis bd-txt bd-full rise">

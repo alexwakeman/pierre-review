@@ -24,18 +24,18 @@ const BRISK: Scene[] = [
     sub: 'Claude and Codex review each new commit separately, once across your team.',
     run: 'dusk',
     shot: 'review',
+    // The verdict band first, then the queue: one row per issue, beside the open item.
     camera: [
       { f: 0, cx: 506, cy: 380, z: FULL },
-      { f: 46, cx: 506, cy: 380, z: FULL },
-      { f: 92, cx: 480, cy: 1040, z: 1.25 },
-      { f: 122, cx: 480, cy: 1040, z: 1.25 },
-      { f: 168, cx: 480, cy: 2225, z: 1.25 },
-      { f: 215, cx: 480, cy: 2225, z: 1.25 },
+      { f: 96, cx: 506, cy: 380, z: FULL },
+      { f: 136, cx: 480, cy: 890, z: 1.25 },
+      { f: 215, cx: 480, cy: 890, z: 1.25 },
     ],
     highlights: [
       { box: 'tab', from: 16, to: 50 },
-      { box: 'verdict', from: 92, to: 126 },
-      { box: 'blocker', from: 170, to: 208 },
+      { box: 'verdict', from: 54, to: 96, pad: 4 },
+      { box: 'blocker', from: 140, to: 208, pad: 2 },
+      { box: 'same', from: 160, to: 208, pad: 2 },
     ],
   },
   {
@@ -48,10 +48,12 @@ const BRISK: Scene[] = [
     camera: [
       { f: 0, cx: 506, cy: 380, z: FULL },
       { f: 38, cx: 506, cy: 380, z: FULL },
-      { f: 80, cx: 490, cy: 590, z: 1.25 },
+      { f: 80, cx: 506, cy: 560, z: 1.2 },
     ],
+    // The state line (a mark per criterion), then each criterion against the code.
     highlights: [
-      { box: 'tab', from: 12, to: 42 },
+      { box: 'tab', from: 12, to: 40 },
+      { box: 'state', from: 42, to: 78 },
       { box: 'ac1', from: 84, to: 162 },
       { box: 'ac2', from: 98, to: 162 },
       { box: 'ac3', from: 112, to: 162 },
@@ -67,13 +69,15 @@ const BRISK: Scene[] = [
     camera: [
       { f: 0, cx: 506, cy: 380, z: FULL },
       { f: 38, cx: 506, cy: 380, z: FULL },
-      { f: 80, cx: 420, cy: 640, z: 1.45 },
+      { f: 80, cx: 506, cy: 600, z: 1.2 },
     ],
+    // The step bar, then the receipt: what it fixed, and the diff it wrote.
     highlights: [
-      { box: 'tab', from: 12, to: 42 },
-      { box: 'edit', from: 84, to: 162, pad: 3 },
-      { box: 'lint', from: 98, to: 162, pad: 3 },
-      { box: 'valid', from: 112, to: 162, pad: 3 },
+      { box: 'tab', from: 12, to: 40 },
+      { box: 'steps', from: 42, to: 78, pad: 3 },
+      { box: 'headline', from: 84, to: 162, pad: 4 },
+      { box: 'fixed', from: 98, to: 162, pad: 2 },
+      { box: 'note', from: 112, to: 162, pad: 4 },
     ],
   },
   {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   BlastRadiusConfig,
   BlastRadiusConfigResponse,
@@ -109,9 +109,14 @@ export function usePrBlast(prId: number | null | undefined): { blast: BlastSigna
     };
     apply();
     // Re-read only when a lean feed lands; a `['pr', id]` invalidation must not re-trigger.
+    // ⚠ Through `notifyManager.batchCalls` (as `useQueryDataUpdatedAt` does): cache events also
+    // fire while ANOTHER component renders (a `useQuery` building or re-optioning its query), and
+    // a setState from inside that render is React's "Cannot update a component while rendering a
+    // different component" warning.
+    const applyLater = notifyManager.batchCalls(apply);
     return qc.getQueryCache().subscribe((event) => {
       const k = event.query.queryKey[0];
-      if (k === 'timeline' || k === 'open-prs') apply();
+      if (k === 'timeline' || k === 'open-prs') applyLater();
     });
   }, [qc, read]);
 

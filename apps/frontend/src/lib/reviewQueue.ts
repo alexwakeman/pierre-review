@@ -15,7 +15,7 @@
 // (`ClaudeTeamPoint.state`, the same rows as `teamFindingRows`) or the follow-up fold
 // (`partitionFollowUp`); a thread's "still to fix" from the shared `isThreadToFix`. This module only
 // MAPS those states onto the four groups. Praise is never in the queue.
-import { isThreadToFix } from '@pierre-review/shared';
+import { isThreadToFix, sameIssueSets, type SameIssueEdge } from '@pierre-review/shared';
 import type {
   AiFixPickerItem,
   CiReviewItem,
@@ -370,10 +370,15 @@ export const PICKER_PRESET_LABEL: Record<PickerPreset, string> = {
   none: 'None',
 };
 
-/** The ticks a preset sets, one per item (the shape of `PickerOverrides`). */
+/**
+ * The ticks a preset sets, one per item (the shape of `PickerOverrides`). `sameIssueSets` (the preview's):
+ * a set is one row, so "Blocker and To fix" ticks EVERY member of a set any member of which is a blocker
+ * or to fix (its lead is).
+ */
 export function pickerPresetOverrides(
   items: ReadonlyArray<Pick<AiFixPickerItem, 'key' | 'section' | 'severity' | 'card'>>,
   preset: PickerPreset,
+  sameIssueSets: ReadonlyArray<readonly string[]> = [],
 ): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const i of items) {
@@ -382,6 +387,12 @@ export function pickerPresetOverrides(
     else {
       const g = pickerItemGroup(i);
       out[i.key] = g === 'blocker' || g === 'to_fix';
+    }
+  }
+  if (preset === 'blocker_and_to_fix') {
+    for (const set of sameIssueSets) {
+      const present = set.filter((k) => k in out);
+      if (present.some((k) => out[k] === true)) for (const k of present) out[k] = true;
     }
   }
   return out;
@@ -399,6 +410,84 @@ export function groupQueue<T extends { group: QueueGroup }>(items: readonly T[])
 /** Only the items of one source, or all of them (`'all'`). */
 export function filterQueue<T extends { source: QueueSource }>(items: readonly T[], source: QueueSource | 'all'): T[] {
   return source === 'all' ? [...items] : items.filter((i) => i.source === source);
+}
+
+// ---- same issue (docs/FRONTEND.md § The AI Review tab → Same issue) ----
+//
+// Items the code or the reviewer LINKED as one defect (shared same-issue.ts: identity, or a stored run's
+// own `sameIssue`; never text compared here) close transitively into SETS. A set is drawn as ONE row:
+// its LEAD, the most urgent open member (Blocker, To fix, Your call), ties broken by source (AI finding,
+// thread, SonarCloud, CI, ticket gap, merge conflicts), then list order. A set is Done only when every
+// member is done. An item with no link is a set of one.
+
+/** The order a tie between members of one set is broken in. */
+export const SAME_ISSUE_SOURCE_ORDER: readonly QueueSource[] = ['ai', 'thread', 'sonar', 'ci', 'story', 'conflict'];
+
+/** What a member of a set is, in the open item's "Same issue" list. */
+export const SAME_ISSUE_NOUN: Record<QueueSource, string> = {
+  ai: 'AI finding',
+  thread: 'Reviewer thread',
+  sonar: 'SonarCloud issue',
+  ci: 'CI failure',
+  story: 'Ticket gap',
+  conflict: 'Merge conflicts',
+};
+
+export interface QueueSet<T> {
+  // The lead's id: the row's identity.
+  id: string;
+  lead: T;
+  // Lead first, then the others in list order.
+  members: T[];
+  // The lead's group: Done only when every member is.
+  group: QueueGroup;
+}
+
+const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, your_call: 2, done: 3 };
+const SOURCE_RANK = new Map<QueueSource, number>(SAME_ISSUE_SOURCE_ORDER.map((s, i) => [s, i]));
+
+/**
+ * THE FOLD: the items as sets, by the links (`edges`), in the order of each set's lead in the list.
+ * No edges ⇒ one set per item, in list order.
+ */
+export function foldSameIssue<T extends { id: string; source: QueueSource; group: QueueGroup }>(
+  items: readonly T[],
+  edges: Iterable<SameIssueEdge> = [],
+): QueueSet<T>[] {
+  const index = new Map<string, number>();
+  items.forEach((it, i) => {
+    if (!index.has(it.id)) index.set(it.id, i);
+  });
+  const sets = sameIssueSets([...index.keys()], edges).map((ids) => {
+    const members = ids.map((id) => items[index.get(id)!]!);
+    const rank = (m: T): number[] => [
+      GROUP_RANK[m.group],
+      SOURCE_RANK.get(m.source) ?? SAME_ISSUE_SOURCE_ORDER.length,
+      index.get(m.id)!,
+    ];
+    const lead = [...members].sort((a, b) => {
+      const ra = rank(a);
+      const rb = rank(b);
+      return ra[0]! - rb[0]! || ra[1]! - rb[1]! || ra[2]! - rb[2]!;
+    })[0]!;
+    return { id: lead.id, lead, members: [lead, ...members.filter((m) => m !== lead)], group: lead.group };
+  });
+  return sets.sort((a, b) => index.get(a.lead.id)! - index.get(b.lead.id)!);
+}
+
+/** The row's quiet count of the other members: "+2 same". null for a set of one. */
+export function sameIssueCountLabel(set: { members: readonly unknown[] }): string | null {
+  return set.members.length > 1 ? `+${set.members.length - 1} same` : null;
+}
+
+/** How many MEMBERS of each source the sets hold (a source chip's count). */
+export function queueSetSourceCounts(sets: ReadonlyArray<{ members: ReadonlyArray<{ source: QueueSource }> }>): Partial<Record<QueueSource, number>> {
+  return queueSourceCounts(sets.flatMap((s) => s.members));
+}
+
+/** The sets with a member of one source (a chip keeps a set that has such a member), or all of them. */
+export function filterQueueSets<S extends { members: ReadonlyArray<{ source: QueueSource }> }>(sets: readonly S[], source: QueueSource | 'all'): S[] {
+  return source === 'all' ? [...sets] : sets.filter((s) => s.members.some((m) => m.source === source));
 }
 
 function firstLine(s: string): string {

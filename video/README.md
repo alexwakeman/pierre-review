@@ -11,9 +11,9 @@ It is **not a pnpm workspace** (Remotion stays out of the main lockfile and CI).
 | Scene | Words (the landing hero's own) | Picture |
 |---|---|---|
 | Intro | Ensemble. AI code review that knows your tickets and your docs. | the home page's ring, its 64 band lines coming together |
-| 01 | Reviews every pull request. | PR #113, AI Review: summary, threads, findings |
-| 02 | Checks against the ticket. | PR #113, Ticket: the three acceptance criteria |
-| 03 | Fixes what it finds. | PR #114, AI Fix: the sandbox session |
+| 01 | Reviews every pull request. | PR #113, AI Review: the verdict band, then the queue (a blocker, a "+1 same" row) beside the open item |
+| 02 | Checks against the ticket. | PR #113, Ticket: the state line, then the three acceptance criteria (one confirmed by hand) |
+| 03 | Fixes what it finds. | PR #114, AI Fix: the step bar, then the receipt (what it fixed, the diff, "Fixes F1, F2, F3.") |
 | 04 | Every open pull request, in one place. | Open pull requests, one row selected |
 | Facts | Own machines · No bot seat · Free for up to 3 people | three voice tiles |
 | Close | `npx ensemble-review` · ensemble.ac | the mark |

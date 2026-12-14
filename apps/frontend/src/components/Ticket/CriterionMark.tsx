@@ -1,9 +1,10 @@
 // ONE CRITERION'S MARK — shape AND colour, never colour alone (docs/FRONTEND.md § The story view):
 // met = tick, met outside code = comment, partly met = half circle, not met = cross, can't tell = question,
 // not checked = ring. On a tinted square, so a row of them reads as the criteria at a glance.
+// CONFIRMED BY HAND has its OWN mark (`HandMark`: a person, accent ink) — never a tick, never a check's colour.
 import type { ClaudeTicketCriterionStatus } from '@pierre-review/shared';
-import { CRITERION_STATE_WORD } from '../../lib/storyLedger.js';
-import { CheckIcon, CloseIcon, CommentIcon, PartialCircleIcon, QuestionIcon, RingIcon } from '../Icons.js';
+import { CRITERION_STATE_WORD, HAND_CONFIRMED_WORD } from '../../lib/storyLedger.js';
+import { CheckIcon, CloseIcon, CommentIcon, PartialCircleIcon, PersonIcon, QuestionIcon, RingIcon } from '../Icons.js';
 
 const TONE: Record<ClaudeTicketCriterionStatus, string> = {
   met: 'bg-ui-success/15 text-ui-success',
@@ -57,6 +58,19 @@ export function CriterionMark({
       className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-ui ${TONE[status]} ${className}`}
     >
       <Glyph status={status} />
+    </span>
+  );
+}
+
+/** The reader's own "Confirmed by hand" — a person, never a tick: a statement, not something the code proved. */
+export function HandMark({ decorative = false, className = '' }: { decorative?: boolean; className?: string }): JSX.Element {
+  return (
+    <span
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': HAND_CONFIRMED_WORD })}
+      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-ui bg-ui-sel text-ui-accent ${className}`}
+      data-hand-mark=""
+    >
+      <PersonIcon size={12} />
     </span>
   );
 }

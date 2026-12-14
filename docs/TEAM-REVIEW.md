@@ -666,6 +666,18 @@ follow-up row offers **Post still open** to post that line yourself (once per co
   in the Overview's AI review card, and a My Turn card "Robin's Ensemble: still open on src/x.ts" while the
   thread is unresolved, until they reply, push or resolve. (Needs AI on in the author's Ensemble.)
 
+### The same point from two people: one row (2026-12-13)
+
+When you and a teammate's Ensemble raised the same point, Ensemble shows it once. The AI Review tab lists it
+as one row ("You and Priya") and, when other items describe the same defect, a "+N same" count with a
+"Same issue" list. The AI Fix picker folds the same sets: one row, one tick box for every item in it. The fix
+agent is told that the items are one defect, so it fixes it once and still reports on each.
+
+- Ensemble joins items only from what it knows: a finding and its thread, a finding raised again, a point
+  several people made, or the reviewer saying so in a stored review. It never matches by wording.
+- Each item keeps its own thread, its own actions and its own line in the fix report. Nothing is posted or
+  resolved for a teammate because of a link.
+
 ### Resolving
 
 Ensemble resolves **only its own reader's Ensemble findings**, never a teammate's or a person's thread:

@@ -25,7 +25,8 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           The state of the story check: a mark per criterion, how many are met (for example{' '}
-          <Ui>2 of 4 criteria met</Ui>), the check's summary, when it ran, and <Ui>Re-check</Ui>.
+          <Ui>2 of 4 criteria met</Ui>, then <Ui>· 1 confirmed by hand</Ui> when you confirmed one), the check's
+          summary, when it ran, and <Ui>Re-check</Ui>.
         </li>
         <li>
           The acceptance criteria, each with what the story check found: <Ui>Met</Ui>, <Ui>Partly met</Ui>,{' '}
@@ -69,6 +70,11 @@ export default function Page(): JSX.Element {
           Run or re-run the story check, where the AI features are on. On a criterion marked{' '}
           <Ui>Can&rsquo;t tell</Ui>, <Ui>Ask how to test</Ui> puts that question to the story&rsquo;s chat. See{' '}
           <DocLink to="story-checks/overview">Story checks</DocLink>.
+        </li>
+        <li>
+          Once you have checked a <Ui>Can&rsquo;t tell</Ui> criterion yourself, press <Ui>Confirm by hand</Ui>. It gets
+          its own mark and its own count, and no count of met criteria includes it. See{' '}
+          <DocLink to="story-checks/acceptance-criteria#confirm-by-hand">Confirm a criterion by hand</DocLink>.
         </li>
         <li>
           Open the full story view in its own tab with <Ui>Open ticket tab</Ui>, in the row under the tab's title, or{' '}

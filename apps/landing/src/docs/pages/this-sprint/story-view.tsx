@@ -85,7 +85,8 @@ export default function Page(): JSX.Element {
       <H3 id="the-state-line">The state of the check</H3>
       <p>
         One mark per criterion (its shape and colour say its state), how many are met (&ldquo;2 of 4 criteria
-        met&rdquo;) and the story check&rsquo;s own summary. On the right: when it was checked, what changed since
+        met&rdquo;), any you confirmed by hand, said apart (&ldquo;· 1 confirmed by hand&rdquo;), and the story
+        check&rsquo;s own summary. On the right: when it was checked, what changed since
         (&ldquo;1 new comment since this check&rdquo;, said once), when the next automatic check starts (its ⓘ says
         why), and <Ui>Re-check</Ui>. See <DocLink to="story-checks/overview">Story checks</DocLink>.
       </p>
@@ -97,7 +98,9 @@ export default function Page(): JSX.Element {
           <strong>Acceptance criteria</strong>: one row per criterion, with its mark, its number, its text and its
           state. Open a row to see how the code meets it: the pull requests that move it forward, merged or open, how
           each does it, and the files. A row that is not met starts open, with the reason. A criterion that only{' '}
-          <Ui>Can&rsquo;t tell</Ui> offers <Ui>Ask how to test</Ui>, which puts that question in the chat below.
+          <Ui>Can&rsquo;t tell</Ui> offers <Ui>Ask how to test</Ui>, which puts that question in the chat below, and{' '}
+          <Ui>Confirm by hand</Ui>, for when you have checked it yourself (see{' '}
+          <DocLink to="story-checks/acceptance-criteria#confirm-by-hand">Confirm a criterion by hand</DocLink>).
           Before any check: the criteria from the ticket, numbered, or &ldquo;Worked out from the description&rdquo;
           when the ticket has none written. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
         </li>
@@ -150,7 +153,8 @@ export default function Page(): JSX.Element {
           Press <Ui>Re-check</Ui> to run the story check again now.
         </li>
         <li>
-          On a criterion marked <Ui>Can&rsquo;t tell</Ui>, press <Ui>Ask how to test</Ui>, then <Ui>Ask</Ui>.
+          On a criterion marked <Ui>Can&rsquo;t tell</Ui>, press <Ui>Ask how to test</Ui>, then <Ui>Ask</Ui>. Once you
+          have checked it yourself, press <Ui>Confirm by hand</Ui>; <Ui>Withdraw</Ui> takes it back.
         </li>
         <li>
           Press <Ui>Check against docs</Ui> to compare the story with your{' '}

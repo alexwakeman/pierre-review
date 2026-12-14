@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { BUILD } from '../../mock/acme';
 import { SITE_NAME } from '../../lib/site';
-import { FindingRow, Group, MockFrame } from './kit';
+import { Act, Btn, FindingRow, Group, MockFrame } from './kit';
 
 // ---------------------------------------------------------------------------
 // The /build page's mocks (pages/Build.tsx). Layout lives in pages/build.css, under `.lb.build`.
@@ -14,7 +14,7 @@ import { FindingRow, Group, MockFrame } from './kit';
 //    keys under it are the app's own words (LINE_KEY, lib/designGrid.ts CHANGE_KEY_LABEL). Under
 //    961px the steps restack to one list and each says "from → to".
 //  - TicketCheckMock mirrors the story view's ledger (Ticket/StoryStateLine.tsx, Ticket/StoryLedger.tsx):
-//    the state line (one mark per criterion, "3 of 5 criteria met"), "Acceptance criteria" (mark, id,
+//    the state line (one mark per criterion, "3 of 6 criteria met · 1 confirmed by hand"), "Acceptance criteria" (mark, id,
 //    text, state word; a row that is not Met shows its reason), "Also asked for" ("Not done"), "Not asked
 //    for", and a docs check point with its quote. `short` (the home hero): the state line, the criteria
 //    and the docs check only.
@@ -23,12 +23,17 @@ import { FindingRow, Group, MockFrame } from './kit';
 //    (Merged or Open, the description's "how", the files) and, for one not met, the reason. A criterion
 //    with no evidence shows no empty block. One met only by code outside the ticket says where on the row
 //    itself ("Already in acme/statements (no PR on this ticket)"). LIVE.
+//  - Both draw criterion 6 CONFIRMED BY HAND (BUILD.handCriterion; Ticket/StoryLedger.tsx, Ticket/CriterionMark.tsx
+//    HandMark): a person mark, never a tick, the word "Confirmed by hand", and the hand count said APART after the
+//    check's ("3 of 6 criteria met · 1 confirmed by hand"); no met count includes it. In CriteriaMapMock its row
+//    opens to the hand line with Withdraw and Ask how to test; Withdraw takes it back to Can't tell, which offers
+//    Ask how to test and Confirm by hand.
 //  - LoopBodyMock mirrors the section the review loop adds to the pull request's description
 //    (apps/backend/src/coding/story-build/loop/pr-body.ts loopBodySection).
 // Every word comes from src/mock/acme.ts BUILD.
 // ---------------------------------------------------------------------------
 
-const { flow, ticket, check, loopBody, outsideCriterion: OUT } = BUILD;
+const { flow, ticket, check, loopBody, outsideCriterion: OUT, handCriterion: HAND } = BUILD;
 const N = flow.lanes.length;
 const centre = (id: string): number => {
   const i = flow.lanes.findIndex((l) => l.id === id);
@@ -126,6 +131,18 @@ type Status = 'Met' | 'Partly met' | 'Not met' | "Can't tell";
 const MARK: Record<Status, string> = { Met: '✓', 'Partly met': '◐', 'Not met': '✕', "Can't tell": '?' };
 const TONE: Record<Status, string> = { Met: 'green', 'Partly met': 'amber', 'Not met': 'red', "Can't tell": 'amber' };
 
+/** "Confirmed by hand": a person on the accent ground (CriterionMark.tsx HandMark). */
+function HandMark(): JSX.Element {
+  return (
+    <span className="mk-cmark t-hand" aria-hidden="true">
+      <svg viewBox="0 0 12 12" fill="currentColor">
+        <circle cx="6" cy="3.6" r="2.3" />
+        <path d="M1.6 11.2c0-2.6 2-4.3 4.4-4.3s4.4 1.7 4.4 4.3z" />
+      </svg>
+    </span>
+  );
+}
+
 function Mark({ status }: { status: string }): JSX.Element {
   const st = status as Status;
   return (
@@ -135,8 +152,20 @@ function Mark({ status }: { status: string }): JSX.Element {
   );
 }
 
-const ALL = [...ticket.criteria, { n: OUT.n, text: OUT.text, status: OUT.status }];
+const ALL = [...ticket.criteria, { n: OUT.n, text: OUT.text, status: OUT.status }, { n: HAND.n, text: HAND.text, status: HAND.status }];
 const MET = ALL.filter((c) => c.status === 'Met').length;
+
+/** Criterion 6's head, confirmed by hand: the hand mark and word in place of the check's "Can't tell". */
+function HandHead(): JSX.Element {
+  return (
+    <>
+      <HandMark />
+      <span className="mk-crit-ref">AC{HAND.n}</span>
+      <span className="mk-crit-text">{HAND.text}</span>
+      <span className="mk-crit-word t-hand">{HAND.word}</span>
+    </>
+  );
+}
 
 /** The row's head: mark, id, text, state word. */
 function CritHead({ c, after }: { c: { n: number; text: string; status: string }; after?: ReactNode }): JSX.Element {
@@ -156,7 +185,7 @@ function CritHead({ c, after }: { c: { n: number; text: string; status: string }
 /** `short` (the home hero): the state line, the acceptance criteria and the docs check only. The two
  *  lists between them are left out, never reworded, and the label says what is on show. */
 export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JSX.Element {
-  const criteria = `The story check for ${ticket.key}: ${MET} of ${ALL.length} criteria met. Criteria 1 and 4 met in pull request 612; criterion 2 partly met, the retry path still sends two emails; criterion 3 not met, it belongs in 612; criterion 5 met already in acme/statements, with no pull request on this ticket.`;
+  const criteria = `The story check for ${ticket.key}: ${MET} of ${ALL.length} criteria met, and 1 confirmed by hand. Criteria 1 and 4 met in pull request 612; criterion 2 partly met, the retry path still sends two emails; criterion 3 not met, it belongs in 612; criterion 5 met already in acme/statements, with no pull request on this ticket; criterion 6, which the code cannot show, confirmed by hand by dana.`;
   const docs = 'The docs check finds criterion 3 matches the refund policy, and quotes it.';
   return (
     <MockFrame
@@ -169,12 +198,10 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
     >
       <p className="mk-crit-state">
         <span className="mk-crit-marks">
-          {ALL.map((c) => (
-            <Mark key={c.n} status={c.status} />
-          ))}
+          {ALL.map((c) => (c.n === HAND.n ? <HandMark key={c.n} /> : <Mark key={c.n} status={c.status} />))}
         </span>
         <b>
-          {MET} of {ALL.length} criteria met
+          {MET} of {ALL.length} criteria met <span className="mk-crit-clause">· {HAND.clause}</span>
         </b>
       </p>
       <Group first>Acceptance criteria</Group>
@@ -187,6 +214,9 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
         ))}
         <li>
           <CritHead c={{ n: OUT.n, text: OUT.text, status: OUT.status }} after={<small className="mk-crit-out">{OUT.words}</small>} />
+        </li>
+        <li>
+          <HandHead />
         </li>
       </ul>
       {short ? null : (
@@ -218,14 +248,25 @@ const FIRST_OPEN = new Set(ticket.criteria.filter((c) => c.status !== 'Met').map
 
 export function CriteriaMapMock(): JSX.Element {
   const [open, setOpen] = useState<Set<number>>(() => new Set(FIRST_OPEN));
-  const same = open.size === FIRST_OPEN.size && [...open].every((n) => FIRST_OPEN.has(n));
+  // Criterion 6: confirmed by hand at first; Withdraw takes it back to Can't tell, Confirm by hand again.
+  const [hand, setHand] = useState(true);
+  const [handOpen, setHandOpen] = useState(true);
+  const same = hand && handOpen && open.size === FIRST_OPEN.size && [...open].every((n) => FIRST_OPEN.has(n));
   return (
     <MockFrame
       live
       title="Acceptance criteria"
       meta={`${ticket.key} ${ticket.title}`}
-      onReset={same ? null : () => setOpen(new Set(FIRST_OPEN))}
-      label={`The acceptance criteria of ${ticket.key}, each opening to how the code meets it. Criterion 1, met: web 1196, open, the form asks for an amount below the order total; payments 612, merged, RefundPolicy leaves the order open. Criterion 2, partly met, open: payments 612 sends the refund email, and the retry path sends it again. Criterion 3, not met, open: it belongs in 612. Criterion 4, met: payments 612 emits a refund event for the daily ledger. Criterion 5, met: already in acme/statements, with no pull request on this ticket. Press a row to open or close it.`}
+      onReset={
+        same
+          ? null
+          : () => {
+              setOpen(new Set(FIRST_OPEN));
+              setHand(true);
+              setHandOpen(true);
+            }
+      }
+      label={`The acceptance criteria of ${ticket.key}, each opening to how the code meets it. Criterion 1, met: web 1196, open, the form asks for an amount below the order total; payments 612, merged, RefundPolicy leaves the order open. Criterion 2, partly met, open: payments 612 sends the refund email, and the retry path sends it again. Criterion 3, not met, open: it belongs in 612. Criterion 4, met: payments 612 emits a refund event for the daily ledger. Criterion 5, met: already in acme/statements, with no pull request on this ticket. Criterion 6, open: the code cannot show it, and dana confirmed it by hand an hour ago; Withdraw takes it back to Can't tell, which offers Ask how to test and Confirm by hand. Press a row to open or close it.`}
     >
       <ul className="mk-crit live">
         {ticket.criteria.map((c, i) => {
@@ -275,6 +316,33 @@ export function CriteriaMapMock(): JSX.Element {
           <span className="mk-crit-row">
             <CritHead c={{ n: OUT.n, text: OUT.text, status: OUT.status }} after={<small className="mk-crit-out">{OUT.words}</small>} />
           </span>
+        </li>
+        {/* The code cannot show it ("Can't tell"): confirmed by hand, the reader's own statement. */}
+        <li>
+          <button type="button" aria-expanded={handOpen} onClick={() => setHandOpen((o) => !o)}>
+            {hand ? <HandHead /> : <CritHead c={{ n: HAND.n, text: HAND.text, status: HAND.status }} />}
+          </button>
+          {handOpen ? (
+            <div className="mk-crit-body">
+              <p className="mk-crit-why">{HAND.why}</p>
+              {hand ? (
+                <p className="mk-crit-why">
+                  {HAND.line}{' '}
+                  <span className="mk-info" title={HAND.info} aria-hidden="true">
+                    ⓘ
+                  </span>
+                </p>
+              ) : null}
+              <p className="mk-crit-acts">
+                <Btn>{HAND.ask}</Btn>
+                {hand ? (
+                  <Act onClick={() => setHand(false)}>{HAND.withdraw}</Act>
+                ) : (
+                  <Act onClick={() => setHand(true)}>{HAND.confirm}</Act>
+                )}
+              </p>
+            </div>
+          ) : null}
         </li>
       </ul>
     </MockFrame>

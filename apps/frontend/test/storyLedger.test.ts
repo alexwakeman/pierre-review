@@ -2,9 +2,13 @@
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/storyLedger.test.ts
 import { describe, expect, it } from 'vitest';
-import type { FlowDiagram } from '@pierre-review/shared';
+import { criterionConfirmationKey, foldCriterionConfirmations, type FlowDiagram } from '@pierre-review/shared';
 import {
   commentTitle,
+  handMarkWords,
+  storyHandHeadline,
+  storyStateMarks,
+  storyStateMarksWords,
   criterionAsksHowToTest,
   criterionStartsOpen,
   criterionStatesFromCounts,
@@ -121,5 +125,51 @@ describe('the side column tab', () => {
     expect(parseStorySideTab(null)).toBe('ticket');
     expect(shownStorySideTab('design', false)).toBe('ticket');
     expect(shownStorySideTab('design', true)).toBe('design');
+  });
+});
+
+// ---- "Confirmed by hand" (shared criterion-confirmations.ts; the story view's marks and words) ----
+describe('confirmed by hand on the story view', () => {
+  const conf = (text: string) => ({
+    id: 1,
+    workspaceId: 1,
+    ident: 'jira:acme#A-1',
+    criterionKey: criterionConfirmationKey(text),
+    ref: 'AC1',
+    text,
+    login: 'dana',
+    confirmedAt: '2026-12-01T10:00:00.000Z',
+    ticketReviewId: 3,
+  });
+  const criteria = [
+    { ref: 'AC1', text: 'Exports a CSV', status: 'met' as const },
+    { ref: 'AC2', text: 'Loads in under 2 s', status: 'unclear' as const },
+    { ref: 'AC3', text: 'Logo matches the guide', status: 'not_met' as const },
+  ];
+
+  it('a confirmed "Can’t tell" gets the hand mark; a disputed one keeps the check’s mark', () => {
+    const fold = foldCriterionConfirmations(criteria, [conf('Loads in under 2 s'), conf('Logo matches the guide')]);
+    const marks = storyStateMarks(criteria, fold);
+    expect(marks).toEqual([{ kind: 'check', status: 'met' }, { kind: 'hand' }, { kind: 'check', status: 'not_met' }]);
+    expect(storyStateMarksWords(marks)).toBe('1 met, 1 not met, 1 confirmed by hand');
+    // The check's headline never moves; the hand words are their own clause.
+    expect(storyCheckHeadline({ met: 1, partlyMet: 0, notMet: 1, unclear: 1, notChecked: 0, total: 3 })).toBe('1 of 3 criteria met');
+    expect(storyHandHeadline(fold)).toBe('1 confirmed by hand · the check disagrees with 1 hand confirmation');
+  });
+
+  it('proof wins; unloaded confirmations say nothing (never a false "none")', () => {
+    const fold = foldCriterionConfirmations([{ ...criteria[1]!, status: 'met' }], [conf('Loads in under 2 s')]);
+    expect(storyStateMarks([{ ...criteria[1]!, status: 'met' }], fold)).toEqual([{ kind: 'check', status: 'met' }]);
+    expect(storyHandHeadline(fold)).toBeNull();
+    expect(storyHandHeadline(null)).toBeNull();
+    expect(storyStateMarks(criteria, null).every((m) => m.kind === 'check')).toBe(true);
+  });
+
+  it('the row line names who, and says the check beside it', () => {
+    const c = conf('x');
+    expect(handMarkWords({ relation: 'confirmed', confirmation: c })).toEqual({ lead: 'Confirmed by hand by dana', check: 'The check can’t tell from the code.' });
+    expect(handMarkWords({ relation: 'disputed', confirmation: { ...c, login: null } })).toEqual({ lead: 'Confirmed by hand by you', check: 'The latest check disagrees.' });
+    // A "Not checked" criterion is not "can't tell": the line never claims the check looked.
+    expect(handMarkWords({ relation: 'confirmed', confirmation: c }, 'not_checked').check).toBe('The check has not judged it.');
   });
 });

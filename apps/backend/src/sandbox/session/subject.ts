@@ -130,6 +130,9 @@ export interface SessionSubject {
   prepareDocs?(l: SubjectLive): Promise<{ dir: string | null; detail: string | null }>;
   /** A `limn-svc run` was recorded. */
   onServiceRun?(l: SubjectLive): void;
+  /** A tool the agent ran ended, with its output as the driver gives it (clipped; untrusted). AI Fix reads the
+   *  agent's item progress from it (workspace/fix-progress.ts). Synchronous; a throw is ignored. */
+  onToolOutput?(l: SubjectLive, output: string): void;
   /** `ensemble-ticket`'s source (a story session; docs/SANDBOX.md § The ticket relay). null / absent ⇒ none. */
   ticketRelaySource?(l: SubjectLive): import('../ticket/index.js').TicketRelaySource | null;
   /** Screenshots the agent just took (docs/SANDBOX.md § The browser → Live screenshots): copy them out, checked.

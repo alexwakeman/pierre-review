@@ -87,6 +87,19 @@ describe('parseMergeTree', () => {
     expect(types).toContain('CONFLICT (contents)');
   });
 
+  it('drops the unterminated submodule advice git before 2.44 prints after the last NUL', () => {
+    const { bytes } = fixture('submodule');
+    const advice =
+      'Recursive merging with submodules currently only supports trivial cases.\n' +
+      'Please manually handle the merging of each conflicted submodule.\n';
+    const withAdvice = Buffer.concat([bytes, Buffer.from(advice)]);
+    expect(parseMergeTree(withAdvice)).toEqual(parseMergeTree(bytes));
+    // Any OTHER unterminated tail is still refused.
+    expect(() => parseMergeTree(Buffer.concat([bytes, Buffer.from('something else\n')]))).toThrow(
+      MergeTreeParseError,
+    );
+  });
+
   it('throws a typed error rather than returning half a model', () => {
     const NUL = String.fromCharCode(0);
     const oid = 'a'.repeat(40);

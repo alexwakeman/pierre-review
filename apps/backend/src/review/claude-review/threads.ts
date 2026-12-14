@@ -23,6 +23,7 @@
 //
 // The thread text is written by whoever commented on an attacker-influenced pull request, so the
 // prompt fences every thread with the run's nonce like every other untrusted block.
+import { resolveSameIssueRefs, sameIssueRefMap } from './same-issue.js';
 import type {
   ClaudeThreadAddressed,
   ClaudeThreadAssessment,
@@ -219,6 +220,11 @@ export function reconcileThreads(
     byRef.set(ref, r);
   }
   const out: ClaudeThreadAssessment[] = [];
+  // SAME ISSUE: only the R refs this run sent (same-issue.ts).
+  const refs = sameIssueRefMap({ threads: plan.sent });
+  // A judgement kept from an earlier run keeps the links it named (absent ⇒ none).
+  const keptLinks = (p: ClaudeThreadAssessment): Pick<ClaudeThreadAssessment, 'sameIssue'> =>
+    p.sameIssue != null && p.sameIssue.length > 0 ? { sameIssue: p.sameIssue } : {};
   for (const s of plan.sent) {
     const hit = byRef.get(s.ref);
     const base = baseItem(plan, s.thread, s.ref, true);
@@ -231,6 +237,10 @@ export function reconcileThreads(
         explanation: clip(hit.explanation, THREAD_EXPLANATION_CHARS),
         reason: oneLineReason(hit.reason),
         draftReply: clip(hit.draftReply, THREAD_REPLY_CHARS),
+        ...((): Pick<ClaudeThreadAssessment, 'sameIssue'> => {
+          const keys = resolveSameIssueRefs(hit.sameAs, refs, `thread:${s.thread.threadId}`);
+          return keys.length > 0 ? { sameIssue: keys } : {};
+        })(),
       });
     } else if (s.prior) {
       out.push({
@@ -241,6 +251,7 @@ export function reconcileThreads(
         explanation: s.prior.explanation,
         reason: s.prior.reason ?? null,
         draftReply: s.prior.draftReply,
+        ...keptLinks(s.prior),
       });
     } else {
       out.push({
@@ -267,6 +278,7 @@ export function reconcileThreads(
             explanation: prior.explanation,
             reason: prior.reason ?? null,
             draftReply: prior.draftReply,
+            ...keptLinks(prior),
           }
         : {
             ...base,
@@ -327,6 +339,9 @@ export function pushReviewThreadsSection(
   );
   lines.push(
     '- draftReply (optional): a short reply the author could post, such as a polite, specific pushback on a not_valid comment.',
+  );
+  lines.push(
+    '- sameAs (optional): the refs of the other threads here that describe the same defect, such as two reviewers making the same point. Name only a thread about the same problem in the same code.',
   );
   lines.push('');
   lines.push(

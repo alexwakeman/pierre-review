@@ -349,9 +349,10 @@ async function homeShots() {
     if (!phone) await list.getByText('Refactor the upsert transaction boundaries').first().click();
   });
 
-  /** Phone only: bring a line of the PR tab (text or a pattern) to just under its pinned title and tab row. */
+  /** Phone only: bring a line of the PR tab (text, a pattern or `{ testId }`) to just under its pinned title and tab row. */
   const scrollTo = async (p, text) => {
-    const h = p.getByTestId('pinned-pr-overlay').getByText(text, { exact: true }).first();
+    const pane = p.getByTestId('pinned-pr-overlay');
+    const h = (typeof text === 'object' && text.testId ? pane.getByTestId(text.testId) : pane.getByText(text, { exact: true })).first();
     await h.waitFor({ timeout: 15_000 });
     await h.evaluate((el) => {
       el.scrollIntoView({ block: 'start' });
@@ -370,7 +371,8 @@ async function homeShots() {
   await pair('ticket', async (p, phone) => {
     await prTab(p, /^Ticket/);
     await p.getByTestId('pinned-pr-overlay').getByRole('heading', { name: 'Acceptance criteria', exact: true }).first().waitFor({ timeout: 15_000 });
-    if (phone) await scrollTo(p, /^\d+ of \d+ criteria met$/);
+    // The state line's box, not its headline: at this width its marks sit on their own row above.
+    if (phone) await scrollTo(p, { testId: 'story-state-line' });
   });
 
   // The AI review: the verdict band, then the queue in its four groups beside the open item.

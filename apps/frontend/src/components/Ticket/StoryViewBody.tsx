@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Reac
 import { useQueryClient } from '@tanstack/react-query';
 import {
   TRACKER_PROVIDER_LABEL,
+  foldCriterionConfirmations,
   storyDocsItemsByN,
   type SprintGraphNode,
   type StoryDocsCriterion,
@@ -14,6 +15,7 @@ import {
 import { useAiCapabilities } from '../../hooks/useAiCapabilities.js';
 import { workspaceKey } from '../../hooks/useActivity.js';
 import { useClaudeReviewStates } from '../../hooks/useClaudeReview.js';
+import { useCriterionConfirmationWrite, useCriterionConfirmations } from '../../hooks/useCriterionConfirmations.js';
 import { useStartStoryDocsAlignment, useStoryDocsAlignment, useStoryDocsStarting } from '../../hooks/useStoryDocsAlignment.js';
 import { useTicketPrs, useTicketStory } from '../../hooks/useTicketPrs.js';
 import { useTicketReviewById, useTicketReviewStates } from '../../hooks/useTicketReview.js';
@@ -35,7 +37,7 @@ import { MemberCards } from '../TicketReviewParts.js';
 import { StoryAsWritten } from '../TicketStory.js';
 import type { StoryChatPrefill } from './StoryChat.js';
 import { StoryHeader } from './StoryHeader.js';
-import { AlsoAskedFor, BriefCriteriaLedger, CheckTail, CriteriaLedger } from './StoryLedger.js';
+import { AlsoAskedFor, BriefCriteriaLedger, CheckTail, CriteriaLedger, type CriteriaHand } from './StoryLedger.js';
 import { StoryPrList } from './StoryPrList.js';
 import { StorySidePanel } from './StorySidePanel.js';
 import { StoryStateLine } from './StoryStateLine.js';
@@ -197,6 +199,30 @@ export function StoryViewBody({
   const review = summary.kind === 'review' ? reviewQ.data : undefined;
   const succeeded = review?.status === 'succeeded' && review.assessment != null ? review : null;
   const brief = summary.kind === 'brief' ? summary.brief : null;
+  // "CONFIRMED BY HAND": the reader's own statements, folded against THIS run's criteria (shared
+  // `foldCriterionConfirmations`). null while not loaded: nothing is offered or counted then.
+  const confirmationsQ = useCriterionConfirmations(succeeded?.id ?? null);
+  const hand = useMemo(
+    () =>
+      succeeded?.assessment != null && confirmationsQ.data != null
+        ? foldCriterionConfirmations(succeeded.assessment.criteria, confirmationsQ.data.confirmations)
+        : null,
+    [succeeded, confirmationsQ.data],
+  );
+  const handWrite = useCriterionConfirmationWrite(succeeded?.id ?? null);
+  const { confirm: handConfirm, withdraw: handWithdraw } = handWrite;
+  const handActions = useMemo<CriteriaHand | null>(() => {
+    if (hand == null) return null;
+    const refOfId = (id: number): string | null => [...hand.byRef.values()].find((m) => m.confirmation.id === id)?.ref ?? null;
+    return {
+      fold: hand,
+      confirm: (ref) => handConfirm.mutate(ref),
+      withdraw: (confirmationId) => handWithdraw.mutate({ confirmationId, ref: refOfId(confirmationId) ?? '' }),
+      confirmingRef: handConfirm.isPending ? (handConfirm.variables ?? null) : null,
+      withdrawingId: handWithdraw.isPending ? (handWithdraw.variables?.confirmationId ?? null) : null,
+      failedRef: handConfirm.isError ? (handConfirm.variables ?? null) : handWithdraw.isError ? (handWithdraw.variables?.ref ?? null) : null,
+    };
+  }, [hand, handConfirm, handWithdraw]);
   // Who starts the check: any PR on the ticket (open first, then merged).
   const storyPrId = open[0]?.id ?? mergedRows[0]?.prId ?? null;
 
@@ -294,7 +320,7 @@ export function StoryViewBody({
       {summary.kind === 'review' && (reviewQ.isError || (review != null && succeeded == null)) && (
         <p className={`text-meta ${reviewQ.isError ? 'text-ui-danger' : MUTED}`}>{reviewQ.isError ? 'Could not load the check.' : 'No result stored.'}</p>
       )}
-      {succeeded != null && <CriteriaLedger review={succeeded} docsItems={docsItems} onAsk={askHowToTest} />}
+      {succeeded != null && <CriteriaLedger review={succeeded} docsItems={docsItems} onAsk={askHowToTest} hand={handActions} />}
       {succeeded == null && brief != null && <BriefCriteriaLedger brief={brief} docsItems={docsItems} />}
       <AlsoAskedFor review={succeeded} newComments={newComments} />
       {succeeded != null && <CheckTail review={succeeded} />}
@@ -365,6 +391,7 @@ export function StoryViewBody({
               prId={storyPrId}
               labelOf={labelOf}
               canCheck={checkOn}
+              hand={hand}
             />
             {/* ONE tree for both layouts: crossing the width keeps open rows, the side tab and the chat's draft. */}
             <div className={two ? 'grid grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] items-start gap-6' : 'space-y-7'}>

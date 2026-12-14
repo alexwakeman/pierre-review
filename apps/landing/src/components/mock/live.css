@@ -1231,6 +1231,35 @@
 }
 .lb .mk-qitem p { margin: 4px 0; }
 .lb .mk-qitem > b { display: block; margin-top: 2px; }
+/* "Same issue": the open item's list of the other members of its set (ClaudeReviewQueue.tsx SameIssueList). */
+.lb .mk-same {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #26272c;
+}
+.lb .mk-same .mk-qrow { font-size: 12.5px; padding: 3px 4px; }
+.lb .mk-same-head { margin: 0 0 2px; font-size: 12.5px; }
+/* An ⓘ: the explanation lives behind it, as in the app (its words are the title). */
+.lb .mk-info {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  cursor: help;
+}
+/* The running AI Fix ledger's dots: Working on (pulsing) and Waiting (grey). */
+.lb .mk-run {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 1px;
+  border-radius: 50%;
+  background: var(--muted);
+  vertical-align: middle;
+}
+.lb .mk-run.working { background: #6f95d8; animation: mk-run-pulse 1.4s ease-in-out infinite; }
+@keyframes mk-run-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .lb .mk-run.working { animation: none; } }
 
 /* ---- AI Fix: the step bar, the picker rows, the finished ledger and the push bar (AiFixTab.tsx) ---- */
 .lb .mk-steprow {
@@ -1339,6 +1368,9 @@
 .lb .mk-cmark.t-green { background: #21483f; color: #c9eae0; }
 .lb .mk-cmark.t-amber { background: #57461f; color: #f3e2b6; }
 .lb .mk-cmark.t-red { background: #5a2a31; color: #f6d3d8; }
+/* "Confirmed by hand": a person on the accent ground, never a tick (Ticket/CriterionMark.tsx HandMark). */
+.lb .mk-cmark.t-hand { background: #23324d; color: #c4d4f2; }
+.lb .mk-cmark.t-hand svg { width: 11px; height: 11px; }
 .lb .mk-crit-state {
   display: flex;
   align-items: center;
@@ -1367,7 +1399,7 @@
 }
 .lb .mk-crit > li:first-child { border-top: 0; }
 .lb .mk-crit.live > li { display: block; }
-.lb .mk-crit.live button,
+.lb .mk-crit.live > li > button,
 .lb .mk-crit-row {
   display: flex;
   align-items: flex-start;
@@ -1381,8 +1413,8 @@
   border: 0;
   border-radius: 4px;
 }
-.lb .mk-crit.live button { cursor: pointer; }
-.lb .mk-crit.live button:hover { background: #26272c; }
+.lb .mk-crit.live > li > button { cursor: pointer; }
+.lb .mk-crit.live > li > button:hover { background: #26272c; }
 .lb .mk-crit-ref {
   flex: none;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1406,6 +1438,9 @@
 .lb .mk-crit-word.t-green { color: #7fd1b2; }
 .lb .mk-crit-word.t-amber { color: #e9bf5c; }
 .lb .mk-crit-word.t-red { color: #f08a95; }
+.lb .mk-crit-word.t-hand { color: #9db8ea; }
+.lb .mk-crit-clause { font-weight: 400; color: var(--muted); }
+.lb .mk-crit-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .lb .mk-crit-why {
   flex-basis: 100%;
   padding-left: 26px;

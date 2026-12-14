@@ -120,6 +120,9 @@ function buildBaseReviewShape(z: ZodNs) {
           .describe(
             "Deep reviews only: the specialist angle this finding comes from ('design' for an architecture-level comment). Leave it out for a general finding.",
           ),
+        sameAs: buildSameAsField(z).describe(
+          "The refs of the review threads (e.g. 'R2') and earlier findings (e.g. 'P1') in this message that describe the same defect as this finding. An empty list when there are none.",
+        ),
       }),
     ),
     followUp: z
@@ -212,7 +215,19 @@ export function buildThreadReportItem(z: ZodNs) {
       .nullable()
       .optional()
       .describe("Optional: a short reply the author could post on the thread."),
+    sameAs: buildSameAsField(z).describe(
+      "The refs of the other threads in the 'Review threads' section that describe the same defect as this one (e.g. two reviewers making the same point). An empty list when there are none.",
+    ),
   });
+}
+
+/**
+ * SAME ISSUE (docs/CLAUDE-REVIEW.md § Same issue): refs the model says describe the same defect. Never
+ * required and no `.max()` — a stray entry must never reject the whole submit call; the server keeps
+ * only refs it sent (claude-review/same-issue.ts) and caps the list.
+ */
+function buildSameAsField(z: ZodNs) {
+  return z.array(z.string()).nullable().optional();
 }
 
 export type SubmitReviewShape = ReturnType<typeof buildBaseReviewShape>;

@@ -97,6 +97,22 @@ export type QueueItem = {
   mark?: string;
   /** Done only: why it is done (lib/teamReview.ts closedReason) and, where the latest review judged it, how. */
   reason?: string;
+  /**
+   * "Same issue": the id of the row this item is folded into (lib/reviewQueue.ts foldSameIssue). The review
+   * links them (here, the reviewer named the thread as its finding's twin); the row draws its lead with
+   * "+1 same", the open item lists the others under "Same issue", and the band counts the set once.
+   */
+  sameAs?: string;
+};
+
+/** The open item's "Same issue" list (ClaudeReviewQueue.tsx SameIssueList, lib/reviewQueue.ts SAME_ISSUE_NOUN). */
+export const SAME_ISSUE = {
+  heading: 'Same issue',
+  info: 'These items describe one defect. Ensemble links them only from the review itself: a finding and its thread, a finding raised again, a point several people made, or the reviewer saying so. A link the reviewer made is its reading, not a check. Ensemble never matches items by their words.',
+  /** What a member is, by the open item's kind line. */
+  noun: (kind: string): string => (kind.startsWith('AI finding') ? 'AI finding' : 'Reviewer thread'),
+  /** The row's quiet count (sameIssueCountLabel). */
+  count: (members: number): string | null => (members > 1 ? `+${members - 1} same` : null),
 };
 
 export const REVIEW_TAB = {
@@ -117,6 +133,17 @@ export const REVIEW_TAB = {
       kind: 'AI finding · Blocker',
       file: 'refunds/policy.py:3',
       text: 'A refund older than 30 days still goes through: allows() checks only the order status.',
+    },
+    {
+      // The same defect, raised by a teammate on GitHub: folded into the blocker's row ("+1 same").
+      id: 'window',
+      group: 'to_fix',
+      title: 'Old orders can still be refunded',
+      who: 'Sam',
+      kind: 'Reviewer thread',
+      file: 'refunds/policy.py:3',
+      text: 'Nothing here stops a refund on an order paid months ago.',
+      sameAs: 'paid',
     },
     {
       id: 'email',
@@ -303,11 +330,14 @@ export const FIX = {
   presets: { all: 'All', blockerAndToFix: 'Blocker and To fix', none: 'None' },
   choose: 'Choose what to fix',
   items: [
-    // In the app's section order; a ticket gap shows its own ref (the others are numbered at Start).
-    { id: 'paid', ref: null, section: 'Claude’s findings', group: 'blocker', text: 'RefundPolicy.allows() never reads paid_at', on: true },
-    { id: 'email', ref: null, section: 'Claude’s findings', group: 'to_fix', text: 'Retried refund sends a second email', on: false },
-    { id: 'c3', ref: 'S1-AC3', section: 'Ticket gaps', group: 'to_fix', text: 'No refunds after 30 days', on: true },
-  ] as { id: string; ref: string | null; section: string; group: QueueGroup; text: string; on: boolean }[],
+    // In the app's section order; a ticket gap shows its own ref (the others are numbered at Start: `fixRef`).
+    // Sam's thread is the same issue as the blocker (`sameAs`): ONE row in the blocker's section, "+1 same",
+    // whose tick box ticks both; the start still sends both, and "n of m ticked" counts items.
+    { id: 'paid', ref: null, fixRef: 'F1', section: 'Claude’s findings', group: 'blocker', text: 'RefundPolicy.allows() never reads paid_at', on: true },
+    { id: 'window', ref: null, fixRef: 'T1', section: 'Threads Claude says need a fix', group: 'to_fix', text: 'Old orders can still be refunded', on: true, sameAs: 'paid' },
+    { id: 'email', ref: null, fixRef: 'F2', section: 'Claude’s findings', group: 'to_fix', text: 'Retried refund sends a second email', on: false },
+    { id: 'c3', ref: 'S1-AC3', fixRef: 'S1-AC3', section: 'Ticket gaps', group: 'to_fix', text: 'No refunds after 30 days', on: true },
+  ] as { id: string; ref: string | null; fixRef: string; section: string; group: QueueGroup; text: string; on: boolean; sameAs?: string }[],
   /** The bar pinned under the list. */
   fits: 'all fit in one fix',
   planFirst: 'Plan first',
@@ -315,11 +345,16 @@ export const FIX = {
   // "Push when done" (ticked by default, as in the app): a clean fix on your own PR is pushed with no press.
   pushWhenDone: 'Push when done',
   busy: 'Setting up the sandbox…',
+  /** While it runs (AiFixTab.tsx FixRunning): the status sentence, and the ledger's running groups
+   *  (lib/aiFixView.ts LEDGER_RUNNING_ORDER) from what the agent says per item as it works. */
+  running: 'The agent is fixing and testing.',
+  runningGroups: { working: 'Working on', fixed: 'Fixed', waiting: 'Waiting' },
+  runningInfo: 'Claude says how each item goes while it works. This is what it says, not a checked result. Its report at the end is the record, and replaces these.',
   /** The finished view's ledger groups (lib/aiFixView.ts). */
   fixed: 'Fixed',
   // The work: what the agent did (the full terminal sits behind "Open the log").
   session: ['⏺ Read(refunds/policy.py)', '⏺ Edit(refunds/policy.py)', '⏺ Bash(pytest tests/refunds)', '  ⎿  42 passed'],
-  said: 'Fixed both items. Only payments is pushed, to the PR branch.',
+  said: 'Fixed every item. Only payments is pushed, to the PR branch.',
   checks: 'Tests: 42 pass',
   openLog: 'Open the log',
   commitLabel: 'Commit message',
@@ -864,6 +899,26 @@ export const BUILD = {
     text: 'Refunds show on the monthly statement',
     status: 'Met',
     words: 'Already in acme/statements (no PR on this ticket)',
+  },
+  /**
+   * A criterion the code cannot show ("Can't tell"), which the reader checked and CONFIRMED BY HAND
+   * (docs/FRONTEND.md § The story view → Confirmed by hand). Never a check result: its own mark (a person),
+   * its own word, its own count after the check's ("3 of 6 criteria met · 1 confirmed by hand"); no count of
+   * met criteria includes it. Withdraw takes it back to "Can't tell" with Ask how to test and Confirm by hand.
+   * Shown by TicketCheckMock and CriteriaMapMock.
+   */
+  handCriterion: {
+    n: 6,
+    text: 'The refund form answers in under a second',
+    status: "Can't tell",
+    why: 'The code alone cannot show how fast the form answers.',
+    word: 'Confirmed by hand',
+    line: 'Confirmed by hand by dana, 1 hour ago. The check can’t tell from the code.',
+    clause: '1 confirmed by hand',
+    info: 'It is saved on this computer only: nothing is written to the tracker or GitHub.',
+    ask: 'Ask how to test',
+    confirm: 'Confirm by hand',
+    withdraw: 'Withdraw',
   },
   /**
    * "How the code meets each criterion" for the same ticket (the story view's criteria map,

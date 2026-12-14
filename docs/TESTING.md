@@ -232,6 +232,7 @@ every PR that can affect it, and in full on main and nightly); it never leaves t
 | A scratch backend refuses the real DB / data dir / ports, and writes nothing (fetch guard, `limnWrite`, git push, tracker transport) | `scratch.test.ts` | fast |
 | Derived thread state | `sync/derive-thread-state.test.ts` + `sync/__fixtures__/threads/` | fast |
 | zod from the SDK's own install | `ai/runtime.test.ts` | fast |
+| No console error or React warning on Open PRs, a PR's Overview / AI Review / AI Fix / Ticket tabs, the story view and Pending (allow-list by exact text, each with its reason) | `apps/frontend/e2e/console-clean.spec.ts` | e2e |
 
 ## Measured, 2026-10-30
 

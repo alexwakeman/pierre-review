@@ -156,6 +156,8 @@ export async function eraseAccountData(accountId: number): Promise<EraseResult> 
     await tx.delete(schema.workspacePolicyChoices).where(eq(schema.workspacePolicyChoices.accountId, accountId)).execute();
     // The workspaces' team configs (migration 0222).
     await tx.delete(schema.workspaceTeamConfigs).where(eq(schema.workspaceTeamConfigs.accountId, accountId)).execute();
+    // "Confirmed by hand" on acceptance criteria (migration 0223).
+    await tx.delete(schema.criterionConfirmations).where(eq(schema.criterionConfirmations.accountId, accountId)).execute();
     // Team policies read from each repo (migration 0220).
     await tx.delete(schema.repoTeamPolicies).where(eq(schema.repoTeamPolicies.accountId, accountId)).execute();
     // "Explain what's blocking" reports (migration 0217; DORMANT since the feature was removed 2026-12-04).
@@ -606,6 +608,8 @@ export function accountScopedTables(): {
     { name: 'repoTeamPolicies', col: schema.repoTeamPolicies.accountId, table: schema.repoTeamPolicies },
     // The workspaces' team configs (migration 0222).
     { name: 'workspaceTeamConfigs', col: schema.workspaceTeamConfigs.accountId, table: schema.workspaceTeamConfigs },
+    // "Confirmed by hand" on acceptance criteria (migration 0223).
+    { name: 'criterionConfirmations', col: schema.criterionConfirmations.accountId, table: schema.criterionConfirmations },
     // "Explain what's blocking" reports (migration 0217; DORMANT since the feature was removed 2026-12-04).
     { name: 'releaseBlockerReports', col: schema.releaseBlockerReports.accountId, table: schema.releaseBlockerReports },
     // The one history pass (migration 0202).

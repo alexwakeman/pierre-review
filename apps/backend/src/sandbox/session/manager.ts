@@ -42,6 +42,7 @@ import {
   hotfixPatchVerdict,
   hotfixReadOnlyLine,
   sandboxSessionStatus,
+  type AiFixLiveProgress,
   type AiProviderId,
   type BuildPlanDecision,
   type BuildPlanSource,
@@ -1086,6 +1087,20 @@ function onAgentEvent(l: Live, e: SandboxAgentEvent): void {
     emit(l, { type: 'item', item });
     scheduleSave(l);
   }
+  if (e.type === 'tool_result' && l.subject.onToolOutput) {
+    try {
+      l.subject.onToolOutput(l, e.output);
+    } catch {
+      /* the subject's reader never stops the machine */
+    }
+  }
+}
+
+/** AI FIX'S LIVE ITEM PROGRESS changed (sandbox/session/fix.ts): kept in the session state, streamed, saved. */
+export function setFixProgress(l: Live, progress: AiFixLiveProgress | null): void {
+  l.state.fixProgress = progress;
+  if (progress != null) emit(l, { type: 'fix_progress', progress });
+  scheduleSave(l);
 }
 
 async function agentEnded(l: Live): Promise<void> {

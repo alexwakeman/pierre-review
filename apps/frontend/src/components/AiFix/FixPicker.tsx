@@ -47,6 +47,11 @@ import {
 // drifts. The server names the card (`AiFixPickerItem.card`); findings and earlier findings are joined
 // against the source review, ticket gaps against Story check's own query. An item whose card data is not
 // on hand (still loading, or an older server) draws its label, place and one line.
+//
+// SAME ISSUE (`preview.sameIssueSets`, the server's fold of the source review's links): a set is ONE row,
+// in its lead's section, with a quiet "+2 same". Its tick box ticks or clears EVERY member (the start
+// still names every member's key, so each keeps its own line in the report); some ticked reads as
+// indeterminate. The pane lists the others under "Same issue". Counts stay counts of ITEMS.
 
 export {
   PICKER_SECTION_LABEL,
@@ -60,11 +65,16 @@ import { CheckboxBox } from '../ui/FormControls.js';
 import { DESKTOP_QUERY, QueueRow, cx, FOCUS_RING } from '../ui/index.js';
 import {
   PICKER_PRESET_LABEL,
+  foldSameIssue,
   pickerPresetOverrides,
   pickerQueueItem,
   QUEUE_SOURCE_LABEL,
+  sameIssueCountLabel,
   type PickerPreset,
+  type QueueItem,
+  type QueueSet,
 } from '../../lib/reviewQueue.js';
+import { SameIssueList } from '../ClaudeReviewQueue.js';
 import { reviewAnchorsForKey, useOpenInReview } from './FixReport.js';
 import { pickerRowTitle } from '../../lib/aiFixView.js';
 
@@ -133,7 +143,7 @@ export function FixPicker({
     list.push(i);
     bySection.set(i.section, list);
   }
-  const set = (keys: string[], on: boolean): void => {
+  const setKeys = (keys: string[], on: boolean): void => {
     const next = { ...overrides };
     for (const k of keys) next[k] = on;
     onChange(next);
@@ -184,15 +194,35 @@ export function FixPicker({
     return m;
   }, [latestRuns, fetchedRuns]);
 
+  // The rows: one per same-issue set, in its lead's section (`foldSameIssue` picks the lead).
+  const rowsBySection = useMemo(() => {
+    const ordered = PICKER_SECTION_ORDER.filter((s) => bySection.has(s)).flatMap((s) => bySection.get(s)!);
+    const byKey = new Map(ordered.map((i) => [i.key, i]));
+    const rows: Array<QueueItem & { item: AiFixPickerItem }> = ordered.map((i) => ({ ...pickerQueueItem(i), item: i }));
+    const edges = (preview.sameIssueSets ?? []).flatMap((set) => set.slice(1).map((k) => [set[0]!, k] as const));
+    const out = new Map<AiFixPickerSection, Array<QueueSet<QueueItem & { item: AiFixPickerItem }>>>();
+    for (const set of foldSameIssue(rows, edges)) {
+      const section = byKey.get(set.lead.id)!.section;
+      out.set(section, [...(out.get(section) ?? []), set]);
+    }
+    return out;
+    // `bySection` is rebuilt from `preview.items` every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preview.items, preview.sameIssueSets]);
+
   if (preview.items.length === 0) {
     return <p className="text-meta text-ui-mute">The review found nothing to fix.</p>;
   }
 
   const headSha = source?.headSha ?? pr.headSha;
-  const ordered = PICKER_SECTION_ORDER.filter((s) => bySection.has(s)).flatMap((s) => bySection.get(s)!);
-  const selected = ordered.find((i) => i.key === picked) ?? ordered[0]!;
+  const sections = PICKER_SECTION_ORDER.filter((s) => (rowsBySection.get(s)?.length ?? 0) > 0);
+  const allSets = sections.flatMap((s) => rowsBySection.get(s)!);
+  const selectedSet = allSets.find((set) => set.members.some((m) => m.id === picked)) ?? allSets[0]!;
+  // The item the pane shows: the picked one (a row's lead, or a member picked from "Same issue").
+  const selected = selectedSet.members.find((m) => m.id === picked)?.item ?? selectedSet.lead.item;
   const tickedCount = preview.items.filter((i) => isPicked(i, overrides)).length;
-  const presetCount = (p: PickerPreset): number => Object.values(pickerPresetOverrides(preview.items, p)).filter(Boolean).length;
+  const presetCount = (p: PickerPreset): number =>
+    Object.values(pickerPresetOverrides(preview.items, p, preview.sameIssueSets ?? [])).filter(Boolean).length;
 
   // The open item's card: the Claude Review tab's own, with no buttons and no tick box.
   const renderCard = (item: AiFixPickerItem): JSX.Element => {
@@ -275,8 +305,10 @@ export function FixPicker({
   const list = (
     <div className="min-w-0">
       <div className="max-h-[min(60vh,34rem)] overflow-y-auto overscroll-contain rounded-ui bg-ui-surface py-1 max-lg:max-h-none">
-        {PICKER_SECTION_ORDER.filter((s) => bySection.has(s)).map((section) => {
-          const items = bySection.get(section)!;
+        {sections.map((section) => {
+          const sets = rowsBySection.get(section)!;
+          // Every item of the section's rows (a set's members may come from other sections).
+          const items = sets.flatMap((set) => set.members.map((m) => m.item));
           const on = items.filter((i) => isPicked(i, overrides)).length;
           const all = on === items.length;
           const label = pickerSectionLabel(section, by);
@@ -290,7 +322,7 @@ export function FixPicker({
                       if (el) el.indeterminate = on > 0 && !all;
                     }}
                     disabled={disabled}
-                    onChange={() => set(items.map((i) => i.key), !all)}
+                    onChange={() => setKeys(items.map((i) => i.key), !all)}
                     aria-label={`${all ? 'Clear' : 'Tick'} every item in ${label}`}
                   />
                   <h4 className="font-semibold text-ui-ink">{label}</h4>
@@ -300,16 +332,24 @@ export function FixPicker({
                 </span>
               </div>
               <ul className="m-0 list-none p-0">
-                {items.map((item) => {
-                  const isOn = isPicked(item, overrides);
-                  const q = { ...pickerQueueItem(item, { wontFit: isOn && cut.has(item.key) }), title: pickerRowTitle(item) };
+                {sets.map((set) => {
+                  const item = set.lead.item;
+                  const memberItems = set.members.map((m) => m.item);
+                  const onCount = memberItems.filter((i) => isPicked(i, overrides)).length;
+                  const isOn = onCount === memberItems.length;
+                  const anyOn = onCount > 0;
+                  const q = {
+                    ...pickerQueueItem(item, { wontFit: memberItems.some((i) => isPicked(i, overrides) && cut.has(i.key)) }),
+                    title: pickerRowTitle(item),
+                  };
                   return (
                     <li key={item.key}>
                       <QueueRow
                         item={q}
                         refLabel={pickerItemRef(item.key) ?? undefined}
-                        selected={item.key === selected.key}
-                        dim={!isOn}
+                        sameLabel={sameIssueCountLabel(set)}
+                        selected={set === selectedSet}
+                        dim={!anyOn}
                         onSelect={() => {
                           setPicked(item.key);
                           // Stacked (below lg): bring the opened item into view under the list.
@@ -323,8 +363,12 @@ export function FixPicker({
                           <label className="flex cursor-pointer items-center touch:-my-1 touch:min-h-10 touch:min-w-10 touch:justify-center">
                             <CheckboxBox
                               checked={isOn}
+                              ref={(el) => {
+                                if (el) el.indeterminate = anyOn && !isOn;
+                              }}
                               disabled={disabled}
-                              onChange={(e) => set([item.key], e.target.checked)}
+                              // A set ticks or clears every member.
+                              onChange={() => setKeys(memberItems.map((i) => i.key), !isOn)}
                               aria-label={`Include in the fix: ${item.label}`}
                             />
                           </label>
@@ -365,6 +409,12 @@ export function FixPicker({
           </button>
         )}
       </div>
+      {selectedSet.members.length > 1 && (
+        <SameIssueList
+          members={selectedSet.members.filter((m) => m.id !== selected.key).map((m) => ({ ...m, title: pickerRowTitle(m.item) }))}
+          onShow={(key) => setPicked(key)}
+        />
+      )}
       {renderCard(selected)}
     </section>
   );
@@ -386,7 +436,7 @@ export function FixPicker({
                 'hit inline-flex h-7 items-center gap-1.5 rounded-ui bg-ui-raise px-2.5 text-meta text-ui-ink hover:bg-ui-hover disabled:opacity-50 touch:h-10',
                 FOCUS_RING,
               )}
-              onClick={() => onChange(pickerPresetOverrides(preview.items, p))}
+              onClick={() => onChange(pickerPresetOverrides(preview.items, p, preview.sameIssueSets ?? []))}
             >
               {PICKER_PRESET_LABEL[p]}
               {p !== 'none' && <span className="text-ui-mute">{presetCount(p)}</span>}

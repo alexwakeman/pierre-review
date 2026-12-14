@@ -6925,6 +6925,11 @@ export interface ClaudeFinding {
   // raised it — one provider, or 'both' when the two made the same point and were merged into this
   // one. Absent on an ordinary run.
   source?: ClaudeFindingSource;
+  // SAME ISSUE (shared same-issue.ts; migration 0223): the other items OF THIS RUN the reviewer said
+  // describe the same defect, as keys ('thread:<id>', 'finding:<earlier finding id>'), each checked
+  // by the server against the refs the run was shown. Absent / [] = none named (and every row stored
+  // before the field: a run that never could name one shows none).
+  sameIssue?: string[];
 }
 
 // Who raised a finding in a Claude + Codex pair's one review.
@@ -7295,6 +7300,10 @@ export interface ClaudeThreadAssessment {
   draftReply: string | null;
   // The head the judgement was made at. A carried item keeps the head it was judged at.
   assessedAtHead: string;
+  // SAME ISSUE (shared same-issue.ts): the other threads of this run the reviewer said describe the
+  // same defect, as keys ('thread:<id>'), checked by the server against the refs the run was shown. A
+  // carried judgement keeps its own. Absent / [] = none named (and every judgement stored before).
+  sameIssue?: string[];
 }
 
 export interface ClaudeThreadAssessmentCounts {
@@ -10029,6 +10038,11 @@ export interface AiFixPickerPreview {
   // `items` order).
   budgetChars: number;
   cutByBudget: string[];
+  // SAME ISSUE (shared same-issue.ts `sameIssueSets` over the source review's links): every set of
+  // TWO OR MORE item keys that describe one defect, each set in `items` order. The picker draws a set
+  // as one row and ticks every member; `include` still names every member's key. Absent on an older
+  // server, and [] when nothing is linked.
+  sameIssueSets?: string[][];
 }
 
 // The longest plain instruction the start route accepts (400 InstructionTooLong over it).

@@ -513,7 +513,9 @@ index and no working tree; the oracle cross-check runs `merge-file` over three l
 `os.tmpdir()`. That makes the resolver immune to the worktree defect classes rather than dependent
 on their fix, and it is why a session costs nothing to hold open. ⚠ **No git 2.40+ flags** either —
 no `merge-tree --merge-base=`, no `-X ours|theirs`, no `merge-file --object-id`; on git 2.39 (still
-common on Debian-based machines) all three exit 129. ⚠ **"No worktree" is about WORKTREES, not clones.** It does clone: `buildConflictModel`
+common on Debian-based machines) all three exit 129. Git before 2.44 also prints free-text
+submodule advice after the last NUL of `merge-tree -z`; `parseMergeTree` drops exactly that block
+and still refuses any other unterminated tail. ⚠ **"No worktree" is about WORKTREES, not clones.** It does clone: `buildConflictModel`
 and the land path both go through the shared `ensureClone`, blobless and checkout-less. Measured
 worst case for one clone is 111 MB; a cold clone is 3.6s (bevy) to 13.7s (golang/go).
 The one floor is 2.38 for `--write-tree`, probed once and refused as `git_too_old` at the open route.

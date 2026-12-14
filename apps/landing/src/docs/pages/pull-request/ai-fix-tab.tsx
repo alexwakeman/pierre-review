@@ -30,7 +30,7 @@ export default function Page(): JSX.Element {
       <Steps>
         <li>
           Open the tab. <Ui>Choose what to fix</Ui> lists what can be fixed, one row per item with a tick box, in
-          sections. Use the presets <Ui>All</Ui>, <Ui>Blocker and To fix</Ui> or <Ui>None</Ui>, and pick a row to read
+          sections. Items the review links as the same issue share one row and one tick box. Use the presets <Ui>All</Ui>, <Ui>Blocker and To fix</Ui> or <Ui>None</Ui>, and pick a row to read
           it on the right.
         </li>
         <li>
@@ -38,8 +38,9 @@ export default function Page(): JSX.Element {
           <DocLink to="ai-fix/plan-first">Plan first</DocLink>.
         </li>
         <li>
-          Choose <Ui>Start fix</Ui>. The tab shows what the agent did last; <Ui>Show terminal</Ui> shows every step.
-          Send it a message to ask for more.
+          Choose <Ui>Start fix</Ui>. The tab shows what the agent did last, and each item under <Ui>Working on</Ui>,{' '}
+          <Ui>Fixed</Ui>, <Ui>Left on purpose</Ui> or <Ui>Waiting</Ui> as the agent says how it goes.{' '}
+          <Ui>Show terminal</Ui> shows every step. Send it a message to ask for more.
         </li>
         <li>
           Read the result: how many items were fixed, each item under <Ui>Fixed</Ui>, <Ui>Left on purpose</Ui> (with

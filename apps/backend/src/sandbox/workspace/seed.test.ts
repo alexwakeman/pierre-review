@@ -321,9 +321,16 @@ describe('the seed of an AI Fix session', () => {
       `${ROOT}/TICKET.md`,
       `${ROOT}/.limn/fix-refs.json`,
       '/home/agent/.limn/fix-report-check.cjs',
+      // LIVE ITEM PROGRESS (fix-progress.ts): only with numbered items.
+      '/home/agent/.limn/fix-progress.cjs',
     ]);
     for (const f of s.files) for (const r of layout.repos) expect(f.path.startsWith(`${r.path}/`)).toBe(false);
-    expect(s.files.find((f) => f.path.endsWith('.cjs'))!.mode).toBe(0o755);
+    for (const f of s.files.filter((x) => x.path.endsWith('.cjs'))) expect(f.mode).toBe(0o755);
+    // The progress script carries the fix's own nonce; a fix with no numbered items gets neither it nor FIX.md's section.
+    expect(s.files.find((f) => f.path.endsWith('fix-progress.cjs'))!.content).toContain(JSON.stringify(fixInput().fix.nonce));
+    const noItems = buildSeed(fixInput({ task: { kind: 'plain', text: 'Fix the test job.' }, shownRefs: [] }));
+    expect(noItems.files.some((f) => f.path.endsWith('fix-progress.cjs'))).toBe(false);
+    expect(noItems.fixMd).not.toContain('## Say how each item goes');
     expect(s.ticketMd).toMatch(/^For context only\./);
     // No ticket ⇒ no TICKET.md; Plan first says so in the rules and the system prompt.
     const plain = buildSeed(fixInput({ contextTicket: null, planFirst: true }));

@@ -104,9 +104,36 @@ export default function Page(): JSX.Element {
         sections, with their own buttons, and the pull request's reviews and actions.
       </p>
 
+      <H3 id="same-issue">Same issue</H3>
+      <p>
+        One defect can reach you as several items: an AI finding and a teammate&rsquo;s thread that make the same
+        point, or an earlier finding raised again. When the review links them, they are one row: the most urgent
+        open item leads, with <Ui>+1 same</Ui> (or <Ui>+2 same</Ui>) beside its title. The open item lists the others
+        under <Ui>Same issue</Ui>, each as what it is (<Ui>AI finding</Ui>, <Ui>Reviewer thread</Ui>,{' '}
+        <Ui>SonarCloud issue</Ui> …), its title and who raised it. Press one to open its own card, with its own
+        buttons.
+      </p>
+      <ul>
+        <li>
+          The verdict&rsquo;s counts and the bar count such a row once. The source chips count every item of their
+          source, and <Ui>All</Ui> counts rows.
+        </li>
+        <li>A row is <Ui>Done</Ui> only when every item in it is.</li>
+        <li>
+          Ensemble links items only from the review itself: a finding and the thread it was posted as, a finding
+          raised again, a point several teammates made, or the reviewer saying two items are one. A link the reviewer
+          made is its reading, not a check. Ensemble never matches items by their words. The ⓘ beside{' '}
+          <Ui>Same issue</Ui> says this.
+        </li>
+        <li>
+          Failing CI checks and ticket gaps are never linked. A review made before reviewers could name links shows
+          only the links its own records hold.
+        </li>
+      </ul>
+
       <Illustration
-        label="The AI Review tab for #612: Request changes, one blocker, one to fix and one for you to decide. The blocker on paid_at is open beside the list."
-        caption="The verdict, the list in its groups, and the open item."
+        label="The AI Review tab for #612: Request changes, one blocker, one to fix and one for you to decide. The blocker on paid_at is open beside the list. Sam's thread is the same issue, so the blocker's row says +1 same and the open item lists the thread under Same issue."
+        caption="The verdict, the list in its groups, and the open item. The blocker and Sam's thread are one row."
       >
         <p style={{ margin: '0 0 6px' }}>
           <Pill tone="red">Request changes</Pill> <b>1 blocker, 1 to fix, 1 for you to decide</b>
@@ -115,7 +142,7 @@ export default function Page(): JSX.Element {
           Review 2 of 2 · a41c9e2 · Posted automatically · Ticket PAY-142: 2 of 4 met · Design
         </p>
         <FindingRow chip="Blocker" tone="red">
-          RefundPolicy.allows() never reads paid_at <span className="muted">· You and Priya</span>
+          RefundPolicy.allows() never reads paid_at <span className="muted">· +1 same · You and Priya</span>
         </FindingRow>
         <FindingRow chip="To fix" tone="amber">
           Retried refund sends a second email <span className="muted">· Still open · You</span>
@@ -124,6 +151,12 @@ export default function Page(): JSX.Element {
           Unused import in policy.py <span className="muted">· You</span>
         </FindingRow>
         <FindingRow chip="Done">2</FindingRow>
+        <p style={{ margin: '8px 0 0' }}>
+          <b>Same issue</b> ⓘ
+        </p>
+        <p style={{ margin: 0 }} className="muted">
+          Reviewer thread · Old orders can still be refunded · Sam
+        </p>
       </Illustration>
 
       <H2 id="earlier-reviews">Earlier and teammates' reviews</H2>

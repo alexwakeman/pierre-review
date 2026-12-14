@@ -39,7 +39,7 @@ import type {
   ReviewRouteReason,
   StoredPrFile,
 } from '@pierre-review/shared';
-import { aiRunProvider, CLAUDE_FINDING_LENSES, isStillOpenFollowUp, threadAssessmentCounts } from '@pierre-review/shared';
+import { aiRunProvider, CLAUDE_FINDING_LENSES, isStillOpenFollowUp, sameIssueKeysOf, threadAssessmentCounts } from '@pierre-review/shared';
 import { storedList, stripStoredStoryLead } from '@pierre-review/shared';
 import { referenceDocCitationsFromStored, reviewDocReferencesFromStored } from '@pierre-review/shared';
 import type { ReferenceDocCitation, ReviewDocReference } from '@pierre-review/shared';
@@ -134,6 +134,8 @@ interface FindingRow {
   docCitations?: unknown;
   // A Claude + Codex pair's merged-away duplicate: the finding kept in its place (migration 0137).
   mergedInto?: number | null;
+  // The other items of the run the reviewer said are the same issue, server-checked keys (migration 0224).
+  sameIssue?: unknown;
 }
 
 // A story finding's origin off its row; null unless BOTH columns hold a value.
@@ -335,7 +337,15 @@ function mapFinding(
     // (`postedFindingThreadIds`).
     threadId: r.postedCommentKind === 'inline' ? (threadIds?.get(r.id) ?? null) : null,
     ...docCitationsWireOf(r.docCitations),
+    ...sameIssueWireOf(r.sameIssue),
   };
+}
+
+// A finding's same-issue keys — the key only when it names some, so a run stored before the field (or
+// naming none) reads exactly as before (shared `sameIssueKeysOf` re-checks the stored shape).
+function sameIssueWireOf(v: unknown): Pick<ClaudeFinding, 'sameIssue'> {
+  const keys = sameIssueKeysOf(v);
+  return keys.length > 0 ? { sameIssue: keys } : {};
 }
 
 // A finding's library citations — the key only when it has some, so a run without the library reads
@@ -2418,7 +2428,13 @@ export interface ReviewSuccessData {
   // `priorFindingId` set on a finding that re-raises a still-open earlier one; `included: false`
   // only on a re-raise of a comment already posted on this commit (absent ⇒ included).
   findings: Array<
-    ReviewFinding & { priorFindingId?: number | null; included?: boolean; docCitations?: ReferenceDocCitation[] }
+    ReviewFinding & {
+      priorFindingId?: number | null;
+      included?: boolean;
+      docCitations?: ReferenceDocCitation[];
+      // The server-checked same-issue keys (same-issue.ts `resolveSameIssueRefs`). Absent/[] = none.
+      sameIssue?: string[];
+    }
   >;
   // The reference-library passages (checked). Absent/null = the run did not read the library.
   docReferences?: ReviewDocReference[] | null;
@@ -2496,6 +2512,7 @@ export async function saveReviewSuccess(
           priorFindingId: f.priorFindingId ?? null,
           lens: f.lens ?? null,
           docCitations: f.docCitations != null && f.docCitations.length > 0 ? f.docCitations : null,
+          sameIssue: f.sameIssue != null && f.sameIssue.length > 0 ? f.sameIssue : null,
         })
         .execute();
     }

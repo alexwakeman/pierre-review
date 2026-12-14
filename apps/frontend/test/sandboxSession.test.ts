@@ -94,6 +94,19 @@ describe('the stream fold', () => {
     expect(mergeSessionViews(session({ phase: 'building', live: true, liveShots: [shots[1]!] }), session({ phase: 'building', live: true }))?.liveShots).toEqual([shots[1]]);
   });
 
+  it('AI Fix item progress: a fix_progress frame replaces it, the stream owns it over the read, a cleared one stays cleared', () => {
+    let s = applySessionEvent(EMPTY_SESSION_STREAM, { type: 'snapshot', session: session({ phase: 'building' }) });
+    const progress = { items: [{ ref: 'F1', state: 'fixed' as const, reason: null, at }], updates: 1, dropped: 0 };
+    s = applySessionEvent(s, { type: 'fix_progress', progress });
+    expect(s.session?.fixProgress).toEqual(progress);
+    expect(mergeSessionViews(session({ phase: 'building', live: true }), s.session)?.fixProgress).toEqual(progress);
+    // The read (a reload) carries it when the stream has none yet.
+    expect(mergeSessionViews(session({ phase: 'building', live: true, fixProgress: progress }), session({ phase: 'building', live: true }))?.fixProgress).toEqual(progress);
+    const cleared = { items: [], updates: 0, dropped: 0 };
+    s = applySessionEvent(s, { type: 'fix_progress', progress: cleared });
+    expect(mergeSessionViews(session({ phase: 'building', live: true, fixProgress: progress }), s.session)?.fixProgress).toEqual(cleared);
+  });
+
   it('upserts boot steps, items and network rows by key, and appends deltas', () => {
     let s = applySessionEvent(EMPTY_SESSION_STREAM, { type: 'snapshot', session: session({ phase: 'booting' }) });
     s = applySessionEvent(s, { type: 'boot', step: { key: 'runtime', label: 'Finding', state: 'running', detail: null } });

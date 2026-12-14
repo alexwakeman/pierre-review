@@ -3,6 +3,7 @@ import { AI_FIX_REVIEW_ITEM_LABELS, aiRunProviderName, type AiFix, type PrDetail
 import {
   LEDGER_GROUP_LABEL,
   LEDGER_GROUP_ORDER,
+  LEDGER_RUNNING_ORDER,
   plainText,
   type FixLedger as Ledger,
   type LedgerGroup,
@@ -20,8 +21,14 @@ import { useOpenInReview } from './FixReport.js';
 // the DIFF. Picking a fixed item shows only its files with what the agent says it changed in each; an
 // item with no change says so. With nothing picked the pane shows the whole diff. The report is the
 // agent's SELF-REPORT; the diff is what actually changed.
+//
+// THE SAME PART DRAWS THE RUNNING FIX (`ledger.running`): Working on · Fixed · Left on purpose · Waiting · Left
+// out, from what the agent says per item while it works (`session.fixProgress`), with no diff pane. A finished
+// fix with no report for an item shows what the agent said during the run, marked so (`row.said`).
 
 const GROUP_MARK: Record<LedgerGroup, { icon: ReactNode; ink: string }> = {
+  working: { icon: <span className="decorative-mark h-1.5 w-1.5 animate-pulse rounded-full bg-ai-signal-fill" />, ink: 'text-ui-ink' },
+  waiting: { icon: <span className="decorative-mark h-1.5 w-1.5 rounded-full bg-ui-faint" />, ink: 'text-ui-mute' },
   fixed: { icon: <CheckIcon size={11} />, ink: 'text-ui-success' },
   left_on_purpose: { icon: <SkipIcon size={11} />, ink: 'text-ui-warn' },
   nothing_reported: { icon: <YourCallMarkIcon size={10} />, ink: 'text-ui-mute' },
@@ -58,9 +65,10 @@ export function FixLedger({
   pr: PrDetail;
   fix: AiFix;
   ledger: Ledger;
-  diffFiles: DiffFile[];
+  /** null ⇒ the list alone (a running fix, a failed or stopped one). */
+  diffFiles: DiffFile[] | null;
   /** The diff's heading words ("1 file changed", "Fixes on top of the merge · 2 files"). */
-  diffTitle: ReactNode;
+  diffTitle?: ReactNode;
 }): JSX.Element {
   const by = aiRunProviderName(fix);
   const [picked, setPicked] = useState<string | null>(null);
@@ -68,18 +76,30 @@ export function FixLedger({
   const listId = useId();
   const row = ledger.rows.find((r) => r.ref === picked) ?? null;
   const summaries = useMemo(() => new Map((fix.changeReport?.changes ?? []).map((c) => [c.path, c])), [fix.changeReport]);
-  const files = row == null ? diffFiles : diffFiles.filter((f) => row.files.includes(f.path));
+  const listOnly = ledger.running || diffFiles == null;
+  const files = diffFiles == null ? [] : row == null ? diffFiles : diffFiles.filter((f) => row.files.includes(f.path));
   const anchors = row != null ? reviewAnchors(row, fix) : null;
+  const order = ledger.running ? LEDGER_RUNNING_ORDER : LEDGER_GROUP_ORDER;
 
   return (
-    <div data-testid="ai-fix-ledger" className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div id={listId} className="min-w-0 rounded-ui bg-ui-surface py-1">
-        {LEDGER_GROUP_ORDER.filter((g) => ledger.counts[g] > 0).map((g) => (
+    <div
+      data-testid="ai-fix-ledger"
+      data-ledger-state={ledger.running ? 'running' : 'finished'}
+      className={cx(!listOnly && 'grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')}
+    >
+      <div id={listId} className={cx('min-w-0 rounded-ui bg-ui-surface py-1', ledger.running && 'max-h-80 overflow-y-auto')}>
+        {order.filter((g) => ledger.counts[g] > 0).map((g, gi) => (
           <section key={g} aria-label={LEDGER_GROUP_LABEL[g]} data-ledger-group={g} className="py-1">
             <h4 className="flex min-h-7 items-center gap-2 px-3 text-meta">
               <GroupMark group={g} />
               <span className="font-semibold text-ui-ink">{LEDGER_GROUP_LABEL[g]}</span>
               <span className="text-ui-mute">{ledger.counts[g]}</span>
+              {ledger.running && gi === 0 && (
+                <InfoButton title="While it runs">
+                  <p>{by} says how each item goes while it works. This is what it says, not a checked result.</p>
+                  <p>Its report at the end is the record, and replaces these.</p>
+                </InfoButton>
+              )}
               {g === 'nothing_reported' && (
                 <InfoButton title="Nothing reported">
                   <p>{by} saw these items but its report does not say it changed anything for them, or why it left them.</p>
@@ -96,6 +116,20 @@ export function FixLedger({
               {ledger.rows
                 .filter((r) => r.group === g)
                 .map((r) => {
+                  if (listOnly) {
+                    return (
+                      <li key={r.ref} data-ledger-row={r.ref} className="flex min-h-[28px] min-w-0 items-start gap-2 px-3 py-1 text-body">
+                        <GroupMark group={g} />
+                        <span className="shrink-0 font-mono text-meta leading-5 text-ui-mute">{r.ref}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className={cx('block break-words', g === 'waiting' || g === 'nothing_reported' || g === 'left_out' ? 'text-ui-mute' : 'text-ui-ink')}>{r.title}</span>
+                          {r.reason != null && <span className="block text-meta text-ui-ink">{r.reason}</span>}
+                          {!ledger.running && r.said && <SaidMark />}
+                        </span>
+                        {r.who != null && <span className="max-w-[35%] shrink-0 truncate text-meta leading-5 text-ui-mute">{r.who}</span>}
+                      </li>
+                    );
+                  }
                   const sel = r.ref === picked;
                   return (
                     <li key={r.ref} className={cx(sel ? 'bg-ui-sel' : 'hover:bg-ui-hover')}>
@@ -110,6 +144,7 @@ export function FixLedger({
                         <span className="min-w-0 flex-1">
                           <span className={cx('block break-words', g === 'fixed' || g === 'left_on_purpose' ? 'text-ui-ink' : 'text-ui-mute')}>{r.title}</span>
                           {r.reason != null && <span className="block text-meta text-ui-ink">{r.reason}</span>}
+                          {r.said && <SaidMark />}
                         </span>
                         {r.who != null && <span className="max-w-[35%] shrink-0 truncate text-meta leading-5 text-ui-mute">{r.who}</span>}
                       </button>
@@ -119,8 +154,18 @@ export function FixLedger({
             </ul>
           </section>
         ))}
+        {!ledger.running && ledger.said > 0 && (
+          <p data-testid="ai-fix-ledger-said" className="flex items-center gap-1 px-3 pb-1 pt-1.5 text-meta text-ui-mute">
+            No report for {ledger.said === 1 ? '1 item' : `${ledger.said} items`}: shown as said during the run.
+            <InfoButton title="Said during the run">
+              <p>{by} said how these items went while it worked, but its report does not cover them. That is its word, not a checked result.</p>
+              <p>The diff is what actually changed. Check it before you push.</p>
+            </InfoButton>
+          </p>
+        )}
       </div>
 
+      {!listOnly && (
       <section aria-label="The changes" data-testid="ai-fix-changes" className="min-w-0">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-meta text-ui-mute">
           {row == null ? (
@@ -146,9 +191,11 @@ export function FixLedger({
           )}
           {files.length > 0 && <DiffWrapToggle />}
         </div>
-        {row != null && row.group !== 'fixed' && (
+        {row != null && (row.group !== 'fixed' || row.said) && (
           <p data-testid="ai-fix-ledger-nochange" className="rounded-ui bg-ui-surface p-2.5 text-body text-ui-ink">
-            {row.group === 'left_on_purpose'
+            {row.said && row.group === 'fixed'
+              ? `${by} said during the run that it fixed this. No report says which files changed.`
+              : row.group === 'left_on_purpose'
               ? `No change, on purpose. ${row.reason ?? ''}`.trim()
               : row.group === 'left_out'
                 ? `No change. It did not fit in what ${by} was sent.`
@@ -173,8 +220,14 @@ export function FixLedger({
             })}
           </div>
         )}
-        {row == null && diffFiles.length === 0 && <p className="text-meta text-ui-mute">No files changed.</p>}
+        {row == null && files.length === 0 && <p className="text-meta text-ui-mute">No files changed.</p>}
       </section>
+      )}
     </div>
   );
+}
+
+/** A row whose group is only what the agent said during the run (no report covers it). */
+function SaidMark(): JSX.Element {
+  return <span className="block text-meta text-ui-mute">Said during the run</span>;
 }

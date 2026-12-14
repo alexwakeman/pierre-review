@@ -2172,6 +2172,45 @@ thing still needed; reply accepted → the accepted reason (reply disputed → w
   `claude_still_open_posts` (`reply:<thread>:<head>`, shared with the automatic still-open post) BEFORE
   the write, never retried, never a reopen. A second press is a 409.
 
+## Same issue (2026-12-13)
+
+One defect can reach the reader as several items: a finding and a teammate's raise of it, an earlier
+finding still open, two bots' threads making one point. Items are LINKED as "the same issue" only when:
+
+- **(a) the code already holds their identity** — shared `same-issue.ts` `reviewSameIssueEdges` /
+  `pointSameIssueEdges`: a finding and the thread it was posted as (`threadId`), a finding and the earlier
+  finding it raises again (`priorFindingId`), an earlier finding and the thread its comment started, the
+  finding that owns that thread and this run's re-raise (`followUp.items[].threadId` / `threadFindingId` /
+  `reraisedFindingId`), and every finding a team point merged (`alsoRaisedBy`, its `threadId`). The CI
+  review and the ticket review store NO finding or thread they name, so a CI failure or a ticket gap is
+  never linked (an honest gap, not a guess);
+- **(b) the reviewer said so in a stored run** — `submit_review`'s `findings[].sameAs` (R and P refs) and
+  every thread report's `sameAs` (R refs; `buildThreadReportItem`, so Check threads has it too). Optional,
+  nullable, no `.max()` (a stray entry never rejects the call); ONE zod shape, so Codex's strict schema
+  derives it. Asked in the system prompt's Findings bullets (`'sameAs'`, the ONE deliberate
+  `prompt-golden.json` change: `systemWorktreeLookups` / `systemDiffOnlyLookups`) and in the "Review
+  threads" section (not in the golden). The line names no Claude-only word, so `codex-wording.ts` needs no swap.
+
+**The server checks every ref** (`claude-review/same-issue.ts`): only a ref THIS run sent survives —
+`R<n>` → `thread:<review_threads.id>` (the thread plan's sent threads), `P<n>` → `finding:<earlier id>` (the
+follow-up items shown) — resolved to a stable KEY; unknown, malformed, over-long, repeated and self refs are
+dropped and the list is capped at `SAME_ISSUE_MAX` (8). Stored as keys: a finding's in
+`claude_review_findings.same_issue` (JSON, migration 0224; NULL = none named), a thread judgement's in its
+`thread_assessments` JSON (`sameIssue`; a carried or kept judgement keeps its own). The wire carries the key
+only when there is one (`ClaudeFinding.sameIssue`, `ClaudeThreadAssessment.sameIssue`): **a run stored
+before this shows no link it did not already hold by identity** — never a false "none".
+
+**ONE closure** — shared `sameIssueSets` (union-find; a key no listed item carries still joins the items on
+both sides). The SPA's queue folds sets from it (docs/FRONTEND.md § The AI Review tab → Same issue); the
+fix's picker preview carries the server's sets (`AiFixPickerPreview.sameIssueSets`, review-seed.ts
+`seedSameIssueSets`); and the fix seed tells the agent (§ AI Fix → Same issue). Nothing compares text.
+
+**The picker and the seed read the SOURCE review's links plus the team points'** (ai-fix/manager.ts
+`loadTeamPointEdges`: `loadTeamReviewView` → `allFindings` → `pointSameIssueEdges`, DB only, fails soft to no
+extra link), so a point the reader and a teammate both raised folds there as it does in the tab. ⚠ ONE
+difference stays: the tab reads the CURRENT thread judgements (a later Check threads run's `sameIssue`), the
+picker and the seed the source review's own — the same judgements their thread items are built from.
+
 ## CI review (why checks failed — its own process)
 
 ⚠ **THE PR REVIEW NO LONGER DIAGNOSES CI.** The split (2026-10) made the CI review its own Claude
@@ -4998,6 +5037,11 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   order and `cutByBudget` names what the default selection loses; the SPA re-folds the same rule
   for the reader's ticks ("Won't fit"). An unknown key selects nothing; an empty list ⇒ `409
   NothingToFix` ("Nothing is ticked.").
+  **SAME ISSUE** (§ Same issue): the preview's `sameIssueSets` — every set of two or more of its keys the
+  source review links as one defect (`seedSameIssueSets`: shared `reviewSameIssueEdges` + the team points'
+  `pointSameIssueEdges` + `sameIssueSets` over the items' keys; [] for the CI-only preview). The picker draws a set as ONE row in its lead's
+  section and its tick box ticks every member; `include` still names EVERY member's key, so each item keeps
+  its own ref and its own line in the report, and the ticked count stays a count of items.
 - **THE REVIEW SEED IS THE WHOLE REVIEW EXCEPT PRAISE AND QUESTIONS, BUILT SERVER-SIDE** from the STORED run
   (`review-seed.ts`; the body carries only `sourceReviewId`, so the auto agent can use it with no
   browser). Items and their refs, numbered in the review's own order so one stored review always
@@ -5025,6 +5069,11 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   blockers first, nits last; the first item always); the rest are NAMED in the prompt as left out
   and stored `included: false` — never silently dropped. A review with nothing to fix is refused
   (`409 NothingToFix`) before GitHub is asked anything.
+  **Same issue** (§ Same issue): after the item blocks, ONE outside-the-fence block names the SHOWN items
+  the stored review links as one defect — "Same issue: the review says these items describe one defect.
+  Fix each defect once, and still cite every ref in your report." then one "- F1, T2 and C1" line per set
+  (`sameIssueSeedText`; refs only, our own words; a set with fewer than two shown members says nothing). The
+  report contract is unchanged: every shown ref is still cited in `changes` or `unaddressed`.
 - **THE PER-CHANGE REPORT** (`sandbox/workspace/fix-report.ts`). The agent writes ONE JSON FILE,
   `<root>/.limn/fix-report.json`, in the `submit_fix` shape (`coding/schema.ts`): `summary`,
   `commitMessage`, `changes: [{path, summary, refs}]` (one per changed file, 1–3 sentences) and
@@ -5042,6 +5091,15 @@ since `0177`; `merge_json` + `merge_bundle` (the MERGE item) since `0178`. (The 
   its files with the per-file summary (docs/FRONTEND.md § The AI Fix tab). A missing or
   malformed report never blocks a push: every shown ref reads "not reported" and the patch, taken from
   git by the host, stays what counts.
+- **LIVE ITEM PROGRESS** (2026-12-13; mechanics: [SANDBOX.md](SANDBOX.md) § AI Fix sessions → Live item
+  progress). While a build turn runs the agent says per item "working", "fixed" or "left" (with a reason) through
+  `node ~/.limn/fix-progress.cjs`, a marker line in that command's output, on Claude and Codex alike (FIX.md's "Say
+  how each item goes", seeded only with numbered items; goldens `seed-fix.md`, `seed-fix-merge.md`). No extra model
+  run, no new channel. The server keeps the latest state per item of the fix's FROZEN list
+  (`session_json.fixProgress`, `StoryBuildSession.fixProgress`, the `fix_progress` stream frame). It is the agent's
+  word, never a checked fact: a valid report clears it, and without one the tab shows it marked "Said during the
+  run" (docs/FRONTEND.md § The AI Fix tab). The fix loop, the merge item, Plan first (no updates in a chat turn),
+  auto fix and dependency fixes are unchanged.
 - **`startReviewFix(ctx, { accountId, prId, reviewId, model, trigger, include? })`** (`manager.ts`) is THE
   entry the auto-review agent calls (`trigger: 'auto'`, `include` = the workspace's sections); the
   manual route goes through the same `startFix` → `startRun` — the same one-fix-per-PR claim, the same

@@ -186,6 +186,7 @@ import {
 import {
   ciQueueItem,
   findingSeverityGroup,
+  foldSameIssue,
   followUpGroup,
   followUpMark,
   pointQueueItem,
@@ -193,6 +194,7 @@ import {
   sonarQueueItem,
   threadQueueItem,
 } from '../lib/reviewQueue.js';
+import { pointSameIssueEdges, reviewSameIssueEdges, type SameIssueEdge } from '@pierre-review/shared';
 import {
   ciKindLine,
   findingKindLine,
@@ -1803,7 +1805,13 @@ export function ClaudesReview({
     }
   }
   for (const e of slots.extraEntries ?? []) push(e);
-  const counts = queueCounts(entries);
+  // SAME ISSUE: the run's own links (identity + the reviewer's) and each team point's merged findings.
+  // A set counts ONCE in the band and the bar.
+  const sameIssue: SameIssueEdge[] = [
+    ...reviewSameIssueEdges(review, threadItems),
+    ...(team?.view.allFindings ?? []).flatMap(pointSameIssueEdges),
+  ];
+  const counts = queueCounts(foldSameIssue(entries, sameIssue));
 
   const [refsOpen, setRefsOpen] = useState(false);
   const refs = review.docReferences ?? [];
@@ -1889,6 +1897,7 @@ export function ClaudesReview({
       {refsOpen && refs.length > 0 && <DocReferencesSection references={review.docReferences} by={by} />}
       <ReviewQueueView
         entries={entries}
+        sameIssue={sameIssue}
         wide={wide}
         emptyLine={review.reviewMode === 'skip' ? 'Nothing to review in this change.' : 'Nothing found.'}
         chat={
@@ -1980,13 +1989,14 @@ function NoRunReview({
   for (const e of rows.open) if (e.kind === 'point') entries.push(pointEntry(e.point));
   for (const p of rows.closed) entries.push(pointEntry(p));
   entries.push(...(slots.extraEntries ?? []));
+  const sameIssue = points.flatMap(pointSameIssueEdges);
   const leadUrl = lead != null ? safeExternalUrl(lead.githubUrl) : null;
   return (
     <div className="space-y-4">
       <ReviewVerdictBand
         verdict={lead?.verdict ?? null}
         heading={heading}
-        counts={queueCounts(entries)}
+        counts={queueCounts(foldSameIssue(entries, sameIssue))}
         summary={lead != null && lead.summary.trim() !== '' ? lead.summary : null}
         actions={slots.actions}
         lines={slots.lines}
@@ -2006,7 +2016,7 @@ function NoRunReview({
       />
       {slots.status}
       {slots.below}
-      {entries.length > 0 && <ReviewQueueView entries={entries} wide={wide} />}
+      {entries.length > 0 && <ReviewQueueView entries={entries} sameIssue={sameIssue} wide={wide} />}
       <div className="space-y-7 pt-3">
         {slots.checks}
         {slots.foot}

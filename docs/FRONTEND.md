@@ -14,6 +14,13 @@ Three layers, deliberately separated:
 1. **Server state** → TanStack Query (`useTimeline`, `usePr`, `useTriage`). Timeline query
    keys are built from the active filters (a filter change refetches); PR/thread detail is
    fetched **on demand** on selection.
+   - ⚠ **A QUERY-CACHE SUBSCRIBER NEVER SETS STATE SYNCHRONOUSLY.** Cache events also fire while
+     ANOTHER component renders (a `useQuery` building its query or re-applying its options), so a
+     `qc.getQueryCache().subscribe(...)` listener that calls a setState or a store `set` is React's
+     "Cannot update a component (`PrDetail`) while rendering a different component (`App`)"
+     warning. Wrap the listener in `notifyManager.batchCalls` (`useQueryDataUpdatedAt`,
+     `usePrCodeLoc`, `usePrBlast`), or use `useSyncExternalStore` with a `batchCalls` subscribe.
+     `e2e/console-clean.spec.ts` fails on any console error or React warning on the main screens.
 2. **Filter & selection state** → the Zustand store `store/filters.ts` (`useFilters`):
    **`workspaceId: number | null`** (the scope), repos/members/range, category + derived-state
    filters, the selected PR/thread, transient timeline hints (`timelineFocusPr/At/Event`,
@@ -1178,6 +1185,22 @@ Top to bottom:
     as plain questions ("Is the comment right?" / "Is it done?", today's words). Its actions show ONCE
     (Post / Post reminder / Reword / Copy / Ignore; Show in Changes / Open on GitHub; How to fix / Open in
     SonarCloud; Details). ⚠ No "Send to chat" on the pane form and no "Fix this…" button.
+  - **SAME ISSUE** (2026-12-13; docs/CLAUDE-REVIEW.md § Same issue). Items the code or a stored run LINKED
+    as one defect are ONE row. The links: shared `reviewSameIssueEdges(review, threadItems)` (identity +
+    the run's own `sameIssue`) and every team point's `pointSameIssueEdges`; the fold:
+    `lib/reviewQueue.ts` `foldSameIssue` over shared `sameIssueSets` (transitive). ⚠ **Nothing in the SPA
+    compares text.** A set's LEAD is its most urgent OPEN member (Blocker, To fix, Your call), ties by
+    `SAME_ISSUE_SOURCE_ORDER` (AI finding, thread, SonarCloud, CI, ticket gap, merge conflicts) then list order; a set is
+    Done only when every member is. The row draws the lead plus a quiet "+2 same"
+    (`sameIssueCountLabel`, `QueueRow sameLabel`). The open item lists every OTHER member under "Same
+    issue" (`SameIssueList`: what it is — `SAME_ISSUE_NOUN` —, its title, who raised it; an ⓘ beside the heading says
+    a link is the review's record or the reviewer's reading, never a check and never matched words); pressing one
+    shows THAT member's own card, kind line and actions in the pane (the row stays the set's), so nothing
+    is unreachable. Each non-lead member keeps a hidden `review-queue-<key>` anchor, so the fix's "Open in
+    AI Review" still opens it. The band's counts and the segmented bar count a SET once
+    (`queueCounts(foldSameIssue(…))`); a source chip counts MEMBERS of its source
+    (`queueSetSourceCounts`) and keeps a set with such a member (`filterQueueSets`); "All" counts rows. A
+    run stored before the field links only by identity — never a false "none".
   - **The review chat is docked under the open item** (`ReviewChatSection about=…`): a finding of the
     chat's own run goes with the question as a pin (`ChatAbout`, removable); any other item only names
     the box ("Ask about this thread"). Earlier reviews' chats stay under it.
@@ -2438,11 +2461,23 @@ sessions.
     fix" / "· K won't fit", the model menu, Plan first, Push when done, the runtime's one line, Start fix
     ("Make a plan" with Plan first) in the ONE `AiRunGate kind="fix"`.
   - **While it runs** (`FixRunning`: a turn runs, the sandbox boots, or a Plan first session is in chat
-    mode) — the headline ("Fixing 16 items · turn 2", "Planning 16 items"), the status sentence, "Now":
-    the last few tool calls and lines (`recentActivity`), the terminal behind **Show terminal** (open by
-    default while planning: the plan IS the conversation), the composer (Send, Start fix, Stop, Discard),
-    and the asked items under "Waiting" (no per-item progress: the report exists only at the end).
-  - **Finished** (`FixResult`) — in the order the reader needs it: the headline ("1 of 16 fixed · 1 left on
+    mode) — the headline ("Fixing 16 items · 3 fixed, 1 left on purpose" once the agent says how an item
+    goes, "Fixing 16 items · turn 2" before, "Planning 16 items"), the status sentence, "Now": the last few
+    tool calls and lines (`recentActivity`), the terminal behind **Show terminal** (open by default while
+    planning: the plan IS the conversation), the composer (Send, Start fix, Stop, Discard), and THE LEDGER
+    in its running state (`fixLedger(fix, {running: true, progress: session.fixProgress})`, the SAME
+    `AiFix/FixLedger.tsx`, list only, `data-ledger-state="running"`): **Working on · Fixed · Left on purpose
+    (with the agent's reason) · Waiting · Left out** — the agent's latest word per item (streamed as
+    `fix_progress`, merged by `mergeSessionViews`; docs/SANDBOX.md § AI Fix sessions → Live item progress),
+    else an earlier turn's report (a follow-up), else Waiting. An ⓘ on the first group says it is the agent's
+    word and the report replaces it. A plain instruction shows no ledger, as before.
+  - **Finished** (`FixResult`) — THE REPORT IS THE RECORD; what the agent said during the run fills in ONLY an
+    item no report covers (no report at all after a Stop or a failure, or a report that never names it): its
+    Fixed / Left on purpose is shown with "Said during the run" under the row and one line under the list ("No
+    report for 2 items: shown as said during the run." + ⓘ); a "working" with no later word, and silence, read
+    Nothing reported. A failed or stopped fix with such states shows the ledger list (no diff) above The work.
+    "Fix the N next" still reads the report alone. ⚠ The headline counts the REPORT only: a said item is never in
+    "N of M fixed" or "left on purpose", but in its own "2 as said during the run" (`fixHeadline`). Then, in the order the reader needs it: the headline ("1 of 16 fixed · 1 left on
     purpose, 14 with nothing reported", `fixHeadline`) with the run's summary and **Fix the N next**; the
     merge (`MergeResult`); the receipt beside the diff (below); edits left out; the old tests' results;
     **The work** (`workTurns`: per turn its tool calls and lead line; **Open the log** for the terminal —
@@ -2501,6 +2536,13 @@ sessions.
     checkbox ticks or clears its section (indeterminate when part-ticked) and counts its ticks. Three
     presets above the list — All, Blocker and To fix, None (`pickerPresetOverrides`) — replace the
     per-section "Untick all" links; they REPLACE the overrides.
+  - **SAME ISSUE** (`preview.sameIssueSets`, the SERVER's fold; docs/CLAUDE-REVIEW.md § Same issue): a set
+    is ONE row (`foldSameIssue`, the lead as in the AI Review tab) in its LEAD's section, with "+2 same".
+    Its tick box ticks or clears EVERY member (indeterminate when part-ticked); a section heading ticks
+    and counts its rows' members; "Blocker and To fix" ticks a whole set when any member qualifies. The
+    start still sends every member's key, so each keeps its own ref and line in the report; "n of m
+    ticked" stays a count of ITEMS. The reading pane lists the others under "Same issue"; pressing one
+    shows its card. An older server sends no sets: one row per item.
   - **THE READING PANE.** Picking a row (its button) opens it on the right (under the list below `lg`,
     scrolled into view) with **the Claude Review tab's own card** — `FindingRow`, `FollowUpRow`,
     `ThreadRow`, `CiFailureRow`, `SonarIssueRow`, `CriterionRow`/`MissingRow` — with `actions={false}`
@@ -4673,10 +4715,37 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      and "No pull request claims this." lines are gone). Card lines matching no criterion: one collapsed
      "Not matched to a criterion (n)" under the list; a PR pushed since its description (no card at its
      current commit) is NAMED there in one line ("No description at its current commit: …",
-     `criteria-no-card`), never dropped. **"Can't tell" has ONE action, "Ask how to test"**:
-     it puts `howToTestQuestion` into the story chat's box (`StoryChat` `prefill`) and focuses it — the
-     reader presses Ask (inside its `AiRunGate`); there is NO "Confirm by hand". With no check yet, the
+     `criteria-no-card`), never dropped. **"Can't tell" has TWO actions, "Ask how to test"** (it puts
+     `howToTestQuestion` into the story chat's box (`StoryChat` `prefill`) and focuses it — the reader presses
+     Ask, inside its `AiRunGate`) **and "Confirm by hand"** (below). With no check yet, the
      sprint brief's numbered criteria (no state; "Worked out from the description"; "Show all N").
+   - **Confirmed by hand** (2026-12-13; shared `criterion-confirmations.ts`, `db/criterion-confirmations.ts`,
+     docs/API.md § Criterion confirmations, docs/DATA-MODEL.md § `criterion_confirmations`): the reader's OWN
+     statement that they checked a criterion the code cannot show (a speed target, a visual check). Offered
+     ONLY on "Can't tell" (`criterionOffersHandConfirm`; never on Not met / Partly met — the check found
+     something against it — and never on a brief criterion with no check). It is NEVER a check result: its
+     own mark (`HandMark` — a person on the accent ground, never a tick), its own word ("Confirmed by hand",
+     `HAND_CONFIRMED_WORD`), its own count. TIED TO THE CRITERION'S WORDS, folded (`criterionConfirmationKey`:
+     no leading "AC3:", case, punctuation and spacing folded; digits kept), within one (workspace, ticket) —
+     never the ref, which renumbers. ONE fold, `foldCriterionConfirmations(run criteria, confirmations)`,
+     gives each criterion a relation: `confirmed` (the check says Can't tell / Not checked: the row's mark and
+     word become the hand's, its line "Confirmed by hand by <login>, <when>. The check can’t tell from the
+     code." — on Not checked "The check has not judged it." — with ⓘ and "Withdraw"; "Ask how to test" stays), `disputed` (Not met / Partly met: the check's mark
+     and word STAY; the hand line adds a hand mark and "The latest check disagrees."), `proven` (Met / Met
+     outside code: the proof wins, nothing drawn or counted; the row stays stored). A confirmation whose words
+     match no criterion (reworded) shows nothing; the same words coming back apply it again. The ⓘ says it in
+     one sentence: "It is saved on this computer only: nothing is written to the tracker or GitHub." The state
+     line keeps the check's headline and says the hand APART (`storyHandHeadline`: "2 of 3 criteria met · 1
+     confirmed by hand", "· the check disagrees with 1 hand confirmation", in MUTED ink — accent there reads
+     as a link); a `confirmed` criterion's mark is
+     a `HandMark` (`storyStateMarks`; accessible name "1 met, 1 confirmed by hand"). While the confirmations
+     are not loaded the fold is null: nothing offered, nothing counted (unknown is never "none"). The ledger
+     still READS nothing (`test/criteriaMap.test.ts`): `StoryViewBody` owns `useCriterionConfirmations` +
+     `useCriterionConfirmationWrite` (key `['criterion-confirmations', runId]`) and passes `CriteriaHand`.
+     ⚠ **Nothing else reads it**: the PR row's "Criteria 2/3" chip, the AI Review band's ticket link, the
+     sprint board, Pending, auto-post / auto-verdict, the automatic check's `all_met`, Slack and Reports all
+     keep the check's own counts (`TicketReviewState.counts`), which no hand confirmation changes. e2e:
+     `story-confirm-by-hand.spec.ts`.
    - **Also asked for** (`data-story-section="missing"`): the check's "Asked for outside the criteria"
      items (title, where it belongs, the reason, "Not done") plus every ticket comment written after the
      check (`newSinceCheckIds`) as a "Not checked" row; a click shows it in the side column's Ticket tab

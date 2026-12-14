@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { AiFix, AiFixPickerPreview, SandboxRuntimeStatus } from '@pierre-review/shared';
-import { AI_FIX_PREVIEW_MERGE, aiFixAutoPush, aiFixBuilt, aiFixLooping, aiFixMerged, aiFixStale, fixtures, installMockApi, SANDBOX_RUNTIME_NONE } from './mock-api.js';
+import { AI_FIX_PREVIEW_MERGE, AI_FIX_PREVIEW_SAME_ISSUE, aiFixAutoPush, aiFixBuilt, aiFixLooping, aiFixMerged, aiFixRunning, aiFixStale, aiFixStoppedSaid, aiFixDoneSaid, fixtures, installMockApi, SANDBOX_RUNTIME_NONE } from './mock-api.js';
 
 // AI FIX ON THE WORKSPACE SESSION (docs/SANDBOX.md § AI Fix sessions; docs/FRONTEND.md § The AI Fix tab)
 // against the mocked API (mock-api.ts keeps the PR's fix per page). The picker stays; Start fix boots the
@@ -70,6 +70,51 @@ test.describe('AI Fix in the sandbox', () => {
     await page.getByRole('button', { name: 'Push', exact: true }).click();
     await expect(page.getByText('Pushed to')).toBeVisible();
     await expect(page.getByTestId('fix-session')).toHaveCount(0);
+  });
+
+  test('while the fix runs, each item shows what the agent says: working on, fixed, left on purpose, waiting', async ({ page }) => {
+    await openAiFix(page, { aiFix: aiFixRunning(PR_ID) });
+    await expect(page.getByRole('heading', { name: 'Fixing 5 items · 1 fixed, 1 left on purpose' })).toBeVisible();
+    const ledger = page.getByTestId('ai-fix-ledger');
+    await expect(ledger).toHaveAttribute('data-ledger-state', 'running');
+    const group = (g: string) => ledger.locator(`[data-ledger-group="${g}"]`);
+    await expect(group('working')).toContainText('C1');
+    await expect(group('working')).toContainText('Working on');
+    await expect(group('fixed')).toContainText('C2');
+    await expect(group('left_on_purpose')).toContainText('F1');
+    await expect(group('left_on_purpose')).toContainText('The second read is the header check; it reads one row.');
+    await expect(group('waiting').locator('[data-ledger-row]')).toHaveCount(2);
+    await expect(group('waiting')).toContainText('F2');
+    await expect(group('waiting')).toContainText('T1');
+    await expect(group('left_out')).toContainText('F3');
+    // The groups in order; no diff while it runs, and no receipt yet.
+    await expect(ledger.locator('[data-ledger-group]')).toHaveCount(5);
+    expect(await ledger.locator('[data-ledger-group]').evaluateAll((els) => els.map((e) => e.getAttribute('data-ledger-group')))).toEqual(['working', 'fixed', 'left_on_purpose', 'waiting', 'left_out']);
+    await expect(page.getByTestId('ai-fix-changes')).toHaveCount(0);
+    await expect(page.getByTestId('ai-fix-result')).toHaveCount(0);
+  });
+
+  test('a fix stopped with no report keeps what the agent said, marked as said during the run', async ({ page }) => {
+    await openAiFix(page, { aiFix: aiFixStoppedSaid(PR_ID) });
+    await expect(page.getByText('The fix was stopped or discarded. Nothing was pushed.')).toBeVisible();
+    const ledger = page.getByTestId('ai-fix-ledger');
+    await expect(ledger).toHaveAttribute('data-ledger-state', 'finished');
+    await expect(ledger.locator('[data-ledger-group="fixed"]')).toContainText('C2');
+    await expect(ledger.locator('[data-ledger-group="fixed"]')).toContainText('Said during the run');
+    await expect(ledger.locator('[data-ledger-group="left_on_purpose"]')).toContainText('The second read is the header check');
+    // C1 was only "working on": with no report it reads nothing reported, like F2 and T1.
+    await expect(ledger.locator('[data-ledger-group="nothing_reported"] [data-ledger-row]')).toHaveCount(3);
+    await expect(page.getByTestId('ai-fix-ledger-said')).toContainText('No report for 2 items: shown as said during the run.');
+  });
+
+  test('⚠ a finished fix with no report counts nothing said during the run as fixed', async ({ page }) => {
+    await openAiFix(page, { aiFix: aiFixDoneSaid(PR_ID) });
+    await expect(page.getByTestId('ai-fix-headline')).toHaveText('0 of 6 fixed');
+    await expect(page.getByTestId('ai-fix-result')).toContainText('2 as said during the run, 3 with nothing reported, 1 left out');
+    const ledger = page.getByTestId('ai-fix-ledger');
+    await expect(ledger.locator('[data-ledger-group="fixed"]')).toContainText('Said during the run');
+    await ledger.locator('[data-ledger-group="fixed"] button').first().click();
+    await expect(page.getByTestId('ai-fix-ledger-nochange')).toContainText('said during the run that it fixed this. No report says which files changed.');
   });
 
   test('Plan first opens the session in chat mode and waits for Start fix', async ({ page }) => {
@@ -169,6 +214,32 @@ test.describe('AI Fix in the sandbox', () => {
     await expect(bar).toContainText('2 ticked');
     await bar.locator('[data-ai-fix-action="start"]').click();
     expect((await startReq).postDataJSON().include).toEqual(['conflict:merge', 'ci:2']);
+  });
+
+  test('the picker: a same-issue set is one row; its tick box ticks every member; the pane names the other', async ({ page }) => {
+    await openAiFix(page, { preview: AI_FIX_PREVIEW_SAME_ISSUE });
+    const bar = page.getByTestId('ai-fix-run-bar');
+    // The count stays a count of items.
+    await expect(bar).toContainText('3 ticked');
+    const findings = page.getByRole('region', { name: /findings$/ });
+    await expect(findings).toContainText('+1 same');
+    // The thread is a member of the finding's row, not a row of its own.
+    await expect(page.getByRole('region', { name: /Threads .* says need a fix/ })).toHaveCount(0);
+    const tick = findings.getByRole('checkbox', { name: 'Include in the fix: An empty report writes no header row' });
+    await tick.click();
+    await expect(bar).toContainText('1 ticked');
+    await tick.click();
+    await expect(bar).toContainText('3 ticked');
+    // The pane says which items are the same issue; pressing one shows it.
+    const pane = page.getByTestId('fix-picker-pane');
+    const same = pane.getByTestId('same-issue');
+    await expect(same).toContainText('Reviewer thread');
+    await same.getByRole('button', { name: /An empty export has no header line/ }).click();
+    await expect(pane.getByTestId('same-issue')).toContainText('AI finding');
+    // Start names every member's key.
+    const startReq = page.waitForRequest((r) => r.url().endsWith(`/api/pro/prs/${PR_ID}/ai-fix`) && r.method() === 'POST');
+    await bar.locator('[data-ai-fix-action="start"]').click();
+    expect([...(await startReq).postDataJSON().include].sort()).toEqual(['ci:2', 'finding:1', 'thread:41']);
   });
 
   test('a finished fix: the receipt, then the pinned push bar with the commit message, where it goes and a new branch name', async ({ page }) => {

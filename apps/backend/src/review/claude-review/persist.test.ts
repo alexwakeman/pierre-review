@@ -685,3 +685,58 @@ describe('heldPostedVerdictOf (PR 250816)', () => {
     expect(persist.heldPostedVerdictOf('APPROVE', null)).toEqual({});
   });
 });
+
+// SAME ISSUE (migration 0224; docs/CLAUDE-REVIEW.md § Same issue): a finding's server-checked keys round-trip;
+// a finding naming none, and a stored value of the wrong shape, read as NO key (never a false "none").
+describe('same issue persistence', () => {
+  it('stores the keys, reads them back, and reads none for none or junk', async () => {
+    const { repos, pullRequests, claudeReviewFindings } = schema;
+    const repoId = (
+      await db.insert(repos).values({ accountId: 1, owner: 'acme', name: 'persist-same', githubNodeId: 'R_persist-same' }).returning().execute()
+    )[0].id as number;
+    const samePrId = (
+      await db
+        .insert(pullRequests)
+        .values({
+          githubNodeId: 'PR_persist-same',
+          accountId: 1,
+          repoId,
+          number: 1,
+          title: 'same',
+          state: 'open',
+          isDraft: false,
+          openedAt: new Date(),
+          updatedAt: new Date(),
+          headSha: 'h'.repeat(40),
+        })
+        .returning()
+        .execute()
+    )[0].id as number;
+    const run = await persist.insertQueuedReview(ctx, samePrId, 's'.repeat(40), 'claude-opus-5-5', 1);
+    await persist.markReviewRouted(ctx, run, 'diff_only', {} as any);
+    await persist.saveReviewSuccess(
+      ctx,
+      run,
+      success([
+        { ...finding({ title: 'linked' }), sameIssue: ['thread:7', 'finding:3'] } as any,
+        { ...finding({ title: 'empty' }), sameIssue: [] } as any,
+        finding({ title: 'plain' }),
+      ]),
+    );
+    const r = (await persist.getClaudeReviewById(ctx, run, 1))!;
+    const byTitle = new Map(r.findings.map((f) => [f.title, f]));
+    expect(byTitle.get('linked')?.sameIssue).toEqual(['thread:7', 'finding:3']);
+    expect('sameIssue' in byTitle.get('empty')!).toBe(false);
+    expect('sameIssue' in byTitle.get('plain')!).toBe(false);
+    // A stored value of the wrong shape is never served as a link.
+    await db
+      .update(claudeReviewFindings)
+      .set({ sameIssue: ['bogus', 42, 'thread:x'] as any })
+      .where(eq(claudeReviewFindings.id, byTitle.get('plain')!.id))
+      .execute();
+    const again = (await persist.getClaudeReviewById(ctx, run, 1))!;
+    expect('sameIssue' in again.findings.find((f) => f.title === 'plain')!).toBe(false);
+    // Another account's read of the run is null (id-addressed, account-scoped).
+    expect(await persist.getClaudeReviewById(ctx, run, 2)).toBeNull();
+  });
+});

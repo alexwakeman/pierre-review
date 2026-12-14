@@ -104,9 +104,35 @@ export default function Page(): JSX.Element {
       <p>
         The tab first says <Ui>Setting up the sandbox.</Ui>, then <Ui>The agent is fixing and testing.</Ui> A headline
         says what runs, for example <Ui>Fixing 16 items · turn 2</Ui>. Under it, <Ui>Now</Ui> lists the last few things
-        the agent did, and the items you asked for are listed under <Ui>Waiting</Ui> until the agent reports. While it
-        works you can:
+        the agent did.
       </p>
+      <p>
+        Below that, every item you asked for sits in one group, and moves as the agent says how it goes:{' '}
+        <Ui>Working on</Ui>, <Ui>Fixed</Ui>, <Ui>Left on purpose</Ui> (with the agent&rsquo;s reason) or{' '}
+        <Ui>Waiting</Ui> (nothing said yet). <Ui>Left out</Ui> holds items that did not fit. Once the agent has said
+        something, the headline counts it, for example <Ui>Fixing 16 items · 3 fixed, 1 left on purpose</Ui>. The
+        list updates by itself, and a reload or a second window shows the same.
+      </p>
+      <Illustration
+        label="A fix of three items while it runs: one under Working on, one under Fixed, one under Waiting. The headline says Fixing 3 items, 1 fixed."
+        caption="While it runs: each item where the agent says it is."
+      >
+        <p>
+          <b>Fixing 3 items · 1 fixed</b>
+        </p>
+        <FindingRow chip="Working on" tone="blue">
+          T1 Old orders can still be refunded
+        </FindingRow>
+        <FindingRow chip="Fixed" tone="green">
+          F1 RefundPolicy.allows() never reads paid_at
+        </FindingRow>
+        <FindingRow chip="Waiting">S1-AC3 No refunds after 30 days</FindingRow>
+      </Illustration>
+      <Note>
+        This is what the agent says while it works, not a checked result. Its report at the end is the record and
+        replaces it. The ⓘ beside the first group says so.
+      </Note>
+      <p>While it works you can:</p>
       <ul>
         <li>
           Press <Ui>Stop</Ui> to stop the current turn. The sandbox stays, with the work so far.
@@ -141,6 +167,15 @@ export default function Page(): JSX.Element {
           <Ui>Left out</Ui>: it did not fit in one fix, so the agent was not given it.
         </li>
       </ul>
+      <p>
+        When a fix ends with no report for an item (you pressed <Ui>Stop</Ui>, the run failed, or the report does not
+        name it), what the agent said during the run fills that item in: it shows under <Ui>Fixed</Ui> or{' '}
+        <Ui>Left on purpose</Ui> with <Ui>Said during the run</Ui> under it, and one line under the list, for
+        example <Ui>No report for 2 items: shown as said during the run.</Ui> The headline does not count these as
+        fixed: it names them apart, for example <Ui>1 of 16 fixed · 2 as said during the run</Ui>. An item the agent
+        was still working on, with no later word, reads <Ui>Nothing reported</Ui>. A stopped or failed fix keeps
+        this list, without the diff.
+      </p>
       <p>
         The diff is beside the list. Pick a fixed item to see only its files; an item with no change says so. Under
         them, the test results and <Ui>The work</Ui>: a short entry per turn, with <Ui>Open the log</Ui> for the full

@@ -13,6 +13,24 @@ no internals.
 
 ## [Unreleased]
 
+### Added
+
+- Pull request, AI Review: items the review links as one defect (a finding and a teammate's thread making the same
+  point, a finding raised again, or two items the reviewer says are one) are one row, led by the most urgent, with
+  "+1 same". The open item lists the others under Same issue; press one to open its own card. The verdict's counts
+  count such a row once. Ensemble never links items by their words, and never links CI failures or ticket gaps.
+- Pull request, AI Fix: in Choose what to fix, the review's same-issue items are one row whose tick box ticks all
+  of them. The agent is told to fix the defect once and still report on every item.
+- Pull request, AI Fix: while a fix runs, each item moves to Working on, Fixed or Left on purpose (with the agent's
+  reason) as the agent says how it goes, and the headline counts it ("Fixing 16 items · 3 fixed"). It is the agent's
+  word: its report at the end replaces it. A fix that ends with no report for an item shows what the agent said,
+  marked "Said during the run", and the headline counts these apart.
+- Story view and the pull request's Ticket tab: a criterion marked Can't tell offers Confirm by hand once you have
+  checked it yourself. It gets a person mark and its own count ("2 of 3 criteria met · 1 confirmed by hand"), and
+  Withdraw takes it back. It is saved on this computer only, and no count of met criteria includes it. A later
+  check that proves the criterion met replaces it; one that says Not met or Partly met keeps its own verdict and
+  says "The latest check disagrees."
+
 ### Changed
 
 - Pull request, AI Review: the tab opens on the verdict and what is left ("1 blocker, 8 to fix, 7 for you to
@@ -45,6 +63,11 @@ no internals.
   "Unchanged since" line and the per-finding "Posted automatically" line.
 - Story view: "On this page" and the separate "How the code meets each criterion" section (each criterion row
   shows it now).
+
+### Fixed
+
+- Conflict resolver: with git older than 2.44, a pull request whose conflict was in a submodule could not be
+  opened. It opens now.
 
 ## [1.0.99] - 2026-12-13
 

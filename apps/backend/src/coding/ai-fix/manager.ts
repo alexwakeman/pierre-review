@@ -8,12 +8,16 @@ import type {
   AiFixTrigger,
   AutoFixInclude,
   ClaudeReview,
+  SameIssueEdge,
 } from '@pierre-review/shared';
+import { pointSameIssueEdges } from '@pierre-review/shared';
 import type { AgentContext } from '../../review/agent-context.js';
 import { getFixMergeOffer, getFixPrContext } from './pr-context.js';
 import { MERGE_ITEM_REF } from '../../sandbox/session/fix-merge.js';
-import { getClaudeReviewById, getReviewView } from '../../review/claude-review/persist.js';
-import { currentThreadAssessmentsForPrs } from '../../review/claude-review/thread-judgements.js';
+import { getClaudeReviewById, getLatestClaudeReview, getReviewView } from '../../review/claude-review/persist.js';
+import { currentThreadAssessmentsForPrs, tabThreadView } from '../../review/claude-review/thread-judgements.js';
+import { loadTeamReviewView } from '../../review/claude-review/team-view.js';
+import { listTeammateReviews } from '../../db/teammate-reviews.js';
 import { pickReviewNonce } from '../../review/claude-review/prompts.js';
 import {
   buildPickerPreview,
@@ -184,7 +188,27 @@ async function loadSeedInputs(
     // an auto fix picks it only with the workspace's `AutoFixInclude.conflicts` on, OFF by default).
     loadMergeOffer(ctx, accountId, prId),
   ]);
-  return { ticketItems, ciItems, threads, sonarIssues, merge };
+  return { ticketItems, ciItems, threads, sonarIssues, merge, sameIssueEdges: await loadTeamPointEdges(ctx, accountId, prId) };
+}
+
+/**
+ * SAME ISSUE: the team points' identity links (docs/CLAUDE-REVIEW.md § Same issue) — THE SAME FOLD THE AI
+ * REVIEW TAB SHOWS (`loadTeamReviewView`), so a point the reader and a teammate both raised is one row in the
+ * picker and one "Same issue" line in the seed. DB only. Fails soft: no extra link.
+ */
+async function loadTeamPointEdges(ctx: AgentContext, accountId: number, prId: number): Promise<SameIssueEdge[]> {
+  try {
+    const [latest, threads, mates] = await Promise.all([
+      getLatestClaudeReview(ctx, prId, accountId),
+      tabThreadView(ctx, accountId, prId),
+      listTeammateReviews(ctx.db, accountId, prId),
+    ]);
+    const view = await loadTeamReviewView(ctx.db, accountId, prId, latest, mates, threads.team);
+    return (view.allFindings ?? []).flatMap(pointSameIssueEdges);
+  } catch (err) {
+    ctx.log.warn({ err }, 'ai-fix: loading the team points failed');
+    return [];
+  }
 }
 
 /** The merge item's gate (pr-context.ts `getFixMergeOffer`). Fails soft: no item. */

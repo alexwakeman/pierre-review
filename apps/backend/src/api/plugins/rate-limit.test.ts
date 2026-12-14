@@ -127,6 +127,10 @@ describe('tierFor — ticket review', () => {
   it('keeps every read on read', () => {
     expect(tiers('GET', '/api/ticket-reviews/7')).toEqual(['read']);
     expect(tiers('GET', '/api/ticket-reviews/7/stream')).toEqual(['read']);
+    // "Confirmed by hand": DB only.
+    expect(tiers('GET', '/api/ticket-reviews/7/confirmations')).toEqual(['read']);
+    expect(tiers('POST', '/api/ticket-reviews/7/confirmations')).toEqual(['read']);
+    expect(tiers('DELETE', '/api/ticket-reviews/7/confirmations/3')).toEqual(['read']);
     expect(tiers('GET', '/api/prs/42/ticket-reviews')).toEqual(['read']);
   });
 });

@@ -1,4 +1,5 @@
 import { runHasOpenPoints, withoutUnbackedOpenPoints } from './open-point-prose.js';
+import { resolveSameIssueRefs, sameIssueRefMap } from './same-issue.js';
 import {
   aiRunProvider,
   CLAUDE_REVIEW_MAX_TICKETS,
@@ -1732,7 +1733,12 @@ async function runPipeline(
     const { kept: notSettled, dropped: droppedSettled } = dropSettledReraises(notAccepted, settled);
     // A pair's repeats are grouped at the pair's END (pair-consolidate.ts `pairRepeatGroups`), never
     // dropped here: the halves run at the same time.
-    const findings = notSettled;
+    // SAME ISSUE (same-issue.ts): each finding's `sameAs` kept only for the R / P refs this run sent.
+    const sameIssueRefs = sameIssueRefMap({ followUpItems: items, threads: threadPlan?.sent ?? null });
+    const findings = notSettled.map((f) => {
+      const keys = resolveSameIssueRefs(f.sameAs, sameIssueRefs);
+      return keys.length > 0 ? { ...f, sameIssue: keys } : f;
+    });
     const dropped = [...droppedAccepted, ...droppedSettled];
     if (dropped.length > 0) {
       ctx.log.info(

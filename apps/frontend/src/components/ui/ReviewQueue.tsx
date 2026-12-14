@@ -79,6 +79,7 @@ export function QueueGroupMark({
 export function QueueRow({
   item,
   refLabel,
+  sameLabel,
   selected = false,
   dim,
   lead,
@@ -90,6 +91,8 @@ export function QueueRow({
   item: Pick<QueueItem, 'group' | 'title' | 'who' | 'mark'>;
   /** The item's short id ("F1", "T3"), drawn before the title. */
   refLabel?: string;
+  /** The quiet count of the other items of its same-issue set ("+2 same"), after the title. */
+  sameLabel?: string | null;
   selected?: boolean;
   /** Default: true for a Done row. */
   dim?: boolean;
@@ -124,6 +127,11 @@ export function QueueRow({
         <QueueGroupMark group={item.group} className="w-3" />
         {refLabel != null && <span className="shrink-0 font-mono text-meta text-ui-mute">{refLabel}</span>}
         <span className={cx('min-w-0 flex-1 truncate', quiet ? 'text-ui-mute' : 'text-ui-ink')}>{item.title}</span>
+        {sameLabel != null && (
+          <span className="shrink-0 text-meta text-ui-mute" data-same-issue-count>
+            {sameLabel}
+          </span>
+        )}
         {item.mark != null && <span className="shrink-0 text-meta text-ui-warn">{QUEUE_MARK_LABEL[item.mark]}</span>}
         {item.who != null && item.who !== '' && (
           <span className="max-w-[28%] shrink-0 truncate text-meta text-ui-mute">{item.who}</span>

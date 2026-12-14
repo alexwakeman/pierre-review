@@ -1,5 +1,7 @@
 // THE STORY VIEW'S STATE LINE (docs/FRONTEND.md § The story view → State line): is the story done?
-// One mark per criterion (shape and colour), "2 of 3 criteria met", the check's own summary; and, on the
+// One mark per criterion (shape and colour), "2 of 3 criteria met", the check's own summary;
+// "Confirmed by hand" said APART after the check's count ("2 of 3 criteria met · 1 confirmed by hand", its own
+// person mark in place of a "Can't tell" one) — the check's count never moves; and, on the
 // right, TOGETHER: the check's age, what changed since (said once — the new-comment count, or the one
 // changed PR), the automatic check in a few words (its long reason behind an ⓘ) and Re-check.
 // It fetches nothing: the check's state is the view's ONE batched states read, the run is the view's
@@ -7,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import {
   storySummaryProse,
-  type ClaudeTicketCriterionStatus,
+  type CriterionHandFold,
   type SprintBrief,
   type TicketReview,
   type TicketReviewState,
@@ -16,15 +18,18 @@ import { AiRunGate } from '../AiSetup.js';
 import { useStartTicketReview, useTicketReviewStarting } from '../../hooks/useTicketReview.js';
 import {
   criterionStatesFromCounts,
-  criterionStatesWords,
   splitAutoCheckWords,
   storyCheckHeadline,
+  storyHandHeadline,
+  storyStateMarks,
+  storyStateMarksWords,
+  type StoryStateMark,
 } from '../../lib/storyLedger.js';
 import { newCommentsWords, refusalSentence, ticketAutoCheckWords, ticketCoverage, ticketCurrency } from '../../lib/ticketReview.js';
 import { InfoButton } from '../InfoModal.js';
 import { Markdown } from '../Markdown.js';
 import { ReviewedAgo } from '../ReviewedAgo.js';
-import { CriterionMark } from './CriterionMark.js';
+import { CriterionMark, HandMark } from './CriterionMark.js';
 
 const BTN =
   'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent touch:h-10 touch:px-3';
@@ -63,6 +68,7 @@ export function StoryStateLine({
   prId,
   labelOf,
   canCheck,
+  hand = null,
 }: {
   ident: string;
   /** The check's state (the view's batched read); undefined = never checked, or no AI here. */
@@ -78,15 +84,21 @@ export function StoryStateLine({
   labelOf: (prId: number) => string | null;
   /** Agentic AI runs here and the workspace has a tracker. */
   canCheck: boolean;
+  /** "Confirmed by hand" folded against the shown run's criteria; null while not loaded. */
+  hand?: CriterionHandFold | null;
 }): JSX.Element | null {
   const start = useStartTicketReview(ident);
   const starting = useTicketReviewStarting(ident);
   const running = state?.status === 'running';
   const cov = ticketCoverage(state);
   const a = review?.status === 'succeeded' ? review.assessment : null;
-  const states: ClaudeTicketCriterionStatus[] =
-    a != null && a.criteria.length > 0 ? a.criteria.map((c) => c.status) : criterionStatesFromCounts(state?.counts ?? null);
+  // The hand marks need the run's criteria; from the counts alone every mark is the check's.
+  const marks: StoryStateMark[] =
+    a != null && a.criteria.length > 0
+      ? storyStateMarks(a.criteria, hand)
+      : criterionStatesFromCounts(state?.counts ?? null).map((status) => ({ kind: 'check', status }));
   const headline = storyCheckHeadline(state?.counts ?? null) ?? cov?.label ?? (running ? 'Checking…' : null);
+  const handWords = a != null && headline != null ? storyHandHeadline(hand) : null;
   const prose = a != null ? storySummaryProse(a.summary) : null;
   const sentence = prose ?? (headline == null ? (brief?.summary || null) : null);
   const comments = newCommentsWords(state);
@@ -100,15 +112,19 @@ export function StoryStateLine({
   return (
     <div className="space-y-1 rounded-ui bg-ui-surface px-4 py-3" data-testid="story-state-line">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {states.length > 0 && (
-          <span role="img" aria-label={`Criteria: ${criterionStatesWords(states)}`} className="flex flex-wrap gap-1">
-            {states.map((s, i) => (
-              <CriterionMark key={i} status={s} decorative />
-            ))}
+        {marks.length > 0 && (
+          <span role="img" aria-label={`Criteria: ${storyStateMarksWords(marks)}`} className="flex flex-wrap gap-1">
+            {marks.map((m, i) => (m.kind === 'hand' ? <HandMark key={i} decorative /> : <CriterionMark key={i} status={m.status} decorative />))}
           </span>
         )}
         <p className="min-w-0 text-title font-semibold text-ui-ink">
           {headline ?? (reading ? 'Reading this ticket…' : 'Not checked yet')}
+          {handWords != null && (
+            // Muted ink, not accent: accent text on this line reads as a link, and the hand count is a plain fact.
+            <span className="font-normal text-ui-mute" data-testid="story-hand-count">
+              {` · ${handWords}`}
+            </span>
+          )}
           {running && headline !== 'Checking…' && <span className="ml-2 text-meta font-normal text-ui-accent">Checking…</span>}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:ml-auto">

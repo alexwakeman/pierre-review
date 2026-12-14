@@ -4,7 +4,10 @@
 // `mergeVerdict`'s, the CI reading's and the AI review's. This file only orders and words them.
 import {
   FLOW_STEP_WORD,
+  handConfirmedWords,
   type ClaudeTicketCriterionStatus,
+  type CriterionHandFold,
+  type CriterionHandMark,
   type DesignChange,
   type FlowDiagram,
   type TicketReviewState,
@@ -82,6 +85,55 @@ export function storyCheckHeadline(counts: TicketReviewState['counts']): string 
   if (label == null || counts == null) return label;
   const plain = `${counts.met} of ${counts.total} met`;
   return label.startsWith(plain) ? `${counts.met} of ${counts.total} criteria met${label.slice(plain.length)}` : label;
+}
+
+// ---- confirmed by hand (shared criterion-confirmations.ts; docs/FRONTEND.md § The story view → Confirmed by hand) ----
+
+/** The hand mark's own word: never "Met". */
+export const HAND_CONFIRMED_WORD = 'Confirmed by hand';
+
+/** One mark on the state line: the check's, or the reader's hand mark (a criterion the check cannot judge that
+ *  the reader confirmed). A "Not met" the reader confirmed keeps the check's mark: the finding is not hidden. */
+export type StoryStateMark = { kind: 'check'; status: ClaudeTicketCriterionStatus } | { kind: 'hand' };
+
+export function storyStateMarks(
+  criteria: ReadonlyArray<{ ref: string; status: ClaudeTicketCriterionStatus }>,
+  hand: Pick<CriterionHandFold, 'byRef'> | null,
+): StoryStateMark[] {
+  return criteria.map((c) =>
+    hand?.byRef.get(c.ref)?.relation === 'confirmed' ? { kind: 'hand' } : { kind: 'check', status: c.status },
+  );
+}
+
+/** The marks' accessible name: the check's words, then the hand count apart ("2 met, 1 confirmed by hand"). */
+export function storyStateMarksWords(marks: readonly StoryStateMark[]): string {
+  const checked = marks.flatMap((m) => (m.kind === 'check' ? [m.status] : []));
+  const hand = marks.length - checked.length;
+  return [criterionStatesWords(checked), hand > 0 ? `${hand} confirmed by hand` : ''].filter((w) => w !== '').join(', ');
+}
+
+/** The state line's second clause, after the check's own headline: "1 confirmed by hand". null when none (and
+ *  while the confirmations are not loaded: unknown is never "none"). */
+export function storyHandHeadline(hand: Pick<CriterionHandFold, 'confirmed' | 'disputed'> | null): string | null {
+  return hand == null ? null : handConfirmedWords(hand);
+}
+
+/** A row's hand line: who confirmed it (the login, or "You"); the check's verdict said beside a disputed one. */
+export function handMarkWords(
+  mark: Pick<CriterionHandMark, 'relation' | 'confirmation'>,
+  /** The latest check's status for the criterion: a "Not checked" one is not "can't tell". */
+  status?: ClaudeTicketCriterionStatus,
+): { lead: string; check: string | null } {
+  const who = mark.confirmation.login != null && mark.confirmation.login !== '' ? mark.confirmation.login : 'you';
+  const check =
+    mark.relation === 'disputed'
+      ? 'The latest check disagrees.'
+      : mark.relation === 'confirmed'
+        ? status === 'not_checked'
+          ? 'The check has not judged it.'
+          : 'The check can’t tell from the code.'
+        : null;
+  return { lead: `${HAND_CONFIRMED_WORD} by ${who}`, check };
 }
 
 // ---- the automatic check, short ----

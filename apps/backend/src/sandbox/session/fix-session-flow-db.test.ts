@@ -72,6 +72,7 @@ let sandboxSettings: any = null;
 let prA = 0;
 let prB = 0;
 let prC = 0;
+let prP = 0;
 let scratch = '';
 const usage: any[] = [];
 const sentToClaude: string[] = [];
@@ -82,6 +83,8 @@ let reportAnswer: string | null = null;
 let extractAnswer: (path: string) => string = () => '';
 /** While set, a user turn waits for it (a turn provably running). */
 let gate: Promise<void> | null = null;
+/** While set, a BUILD turn also prints these stream-json lines just before its result (a tool's output). */
+let extraBuild: (() => string[]) | null = null;
 
 const out = (patch: string, files: string[], msg: string): string =>
   ['@@LIMN-PATCH@@ commits', patch ? '1' : '0', '@@LIMN-PATCH@@ numstat', ...files.map((f) => `1\t0\t${f}`), '@@LIMN-PATCH@@ messages', msg ? `${msg}\n\x1e` : '', '@@LIMN-PATCH@@ patch', patch].join('\n');
@@ -165,8 +168,11 @@ function scriptFake(rt: import('../runtime/fake.js').FakeRuntime): void {
         const g = gate;
         void (async () => {
           if (g) await g;
-          if (build) emit(48, 79);
-          else emit(1, 11);
+          if (build) {
+            emit(48, 78);
+            for (const x of extraBuild?.() ?? []) c.stdout(`${x}\n`);
+            emit(79, 79);
+          } else emit(1, 11);
         })();
       }
     }
@@ -202,6 +208,7 @@ beforeAll(async () => {
   prA = await mkPr(41);
   prB = await mkPr(42);
   prC = await mkPr(43);
+  prP = await mkPr(91);
 
   M = await import('./manager.js');
   F = await import('./fix.js');
@@ -287,6 +294,7 @@ afterEach(() => {
   delete process.env.LIMN_SANDBOX_MAX_SESSIONS;
   delete process.env.LIMN_SANDBOX_MAX_BUILDS;
   gate = null;
+  extraBuild = null;
 });
 
 afterAll(async () => {
@@ -1409,5 +1417,50 @@ describe('the repositories and documents of a fix (Settings → Sandbox → "AI 
       F.setFixSessionDepsForTests({ relatedRepoIds: async () => relatedIds(), contextTicket: async () => null });
       await M._closeAllSessionsForTest();
     }
+  });
+});
+
+describe('live item progress (workspace/fix-progress.ts)', () => {
+  /** A Claude stream-json tool result whose output is `text` (what `node ~/.limn/fix-progress.cjs …` prints). */
+  const toolResult = (id: string, text: string): string =>
+    JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: text }] } });
+  const mark = (nonce: string, o: unknown): string => `ENSEMBLE-FIX-ITEM ${nonce} ${JSON.stringify(o)}`;
+
+  it('⚠ keeps what the agent says per item (known refs only, the reason clipped), streams and stores it; no report keeps it; a valid report clears it', async () => {
+    G.ci = [ciItem(900, 'test (node 20)'), ciItem(901, 'lint')];
+    extractAnswer = (path) => (path.endsWith('/api') ? out(PATCH, ['src/a.ts'], 'fix: the export') : out('', [], ''));
+    reportAnswer = null;
+    let id = 0;
+    const nonce = (): string => ((M.liveSession(F.fixKey(id)) as any)?.state.fix.nonce as string) ?? '';
+    extraBuild = () => [
+      toolResult('t1', `${mark(nonce(), { ref: 'C1', state: 'working', reason: null })}\nNoted: C1 working.`),
+      // An id outside the fix's list, and a line with another nonce (text from the PR): dropped.
+      toolResult('t2', [mark(nonce(), { ref: 'C1', state: 'fixed', reason: null }), mark(nonce(), { ref: 'F99', state: 'fixed', reason: null }), mark('forged', { ref: 'C2', state: 'fixed', reason: null })].join('\n')),
+      toolResult('t3', mark(nonce(), { ref: 'C2', state: 'left', reason: `Lint fails on main too. ${'x'.repeat(1_000)}` })),
+    ];
+    const r = await post(`/api/pro/prs/${prP}/ai-fix`, { seed: 'review' });
+    expect(r.statusCode).toBe(202);
+    id = r.json().fixId;
+    const f = await until(prP, (x) => x.id === id && x.session?.phase === 'built', 'built');
+    // No report: what the agent said stays, on the read (a reload, a second window) as on the stream.
+    const p = f.session!.fixProgress!;
+    expect(p.items.map((i) => [i.ref, i.state])).toEqual([
+      ['C1', 'fixed'],
+      ['C2', 'left'],
+    ]);
+    expect(p.items[1]!.reason!.length).toBeLessThanOrEqual(300);
+    expect(p.items[1]!.reason!.startsWith('Lint fails on main too.')).toBe(true);
+    expect(p.dropped).toBe(1);
+    expect(f.changeReport!.notReported).toEqual(['C1', 'C2']);
+
+    // A follow-up turn with a valid report: the report is the record, the live states are cleared.
+    reportAnswer = JSON.stringify({ summary: 'Done.', commitMessage: 'fix: c', changes: [{ path: 'src/a.ts', summary: 'A.', refs: ['C1'] }], unaddressed: [{ ref: 'C2', reason: 'Lint fails on main.' }] });
+    extraBuild = () => [toolResult('t4', mark(nonce(), { ref: 'C1', state: 'working', reason: null }))];
+    expect((await post(`/api/pro/ai-fixes/${id}/message`, { text: 'Go on.' })).statusCode).toBe(202);
+    const g = await until(prP, (x) => x.id === id && x.session?.phase === 'built' && x.session.spend.turns === 2, 'the follow-up');
+    expect(g.session!.fixProgress?.items ?? []).toEqual([]);
+    expect(g.changeReport!.unaddressed).toEqual([{ ref: 'C2', reason: 'Lint fails on main.' }]);
+    await post(`/api/pro/ai-fixes/${id}/discard`);
+    await M._closeAllSessionsForTest();
   });
 });

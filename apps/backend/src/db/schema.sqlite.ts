@@ -1677,6 +1677,10 @@ export const claudeReviewFindings = sqliteTable(
     // A TEAMMATE'S POSTED FINDING (migration 0160): the GitHub comment's node id it was rebuilt from —
     // the import's key (partial unique (review_id, source_comment_node_id) in the .sql). NULL otherwise.
     sourceCommentNodeId: text('source_comment_node_id'),
+    // SAME ISSUE (migration 0224; docs/CLAUDE-REVIEW.md § Same issue): the other items of this run the
+    // reviewer said describe the same defect — keys ('thread:<id>', 'finding:<earlier finding id>')
+    // resolved by the server from the refs the run was shown, unknown ones dropped. NULL = none named.
+    sameIssue: text('same_issue', { mode: 'json' }).$type<string[]>(),
   },
   (t) => ({ reviewIdx: index('crf_review_idx').on(t.reviewId) }),
 );
@@ -6497,6 +6501,40 @@ export const workspacePolicyChoices = sqliteTable(
       name: 'workspace_policy_choices_repo_account_fk',
       columns: [t.clashRepoId, t.accountId],
       foreignColumns: [repos.id, repos.accountId],
+    }).onDelete('cascade'),
+  }),
+);
+
+// "CONFIRMED BY HAND" (migration 0223; docs/DATA-MODEL.md § criterion_confirmations). ONE row per (account,
+// workspace, ticket, criterion WORDS): the reader's own statement that they checked an acceptance criterion
+// the story check could not judge. NEVER a check result: no computed "met" count, verdict or gate reads it,
+// and nothing is written to the tracker or GitHub. Tied to the criterion's FOLDED WORDS (shared
+// `criterionConfirmationKey`), never its ref (refs renumber): reworded words stop matching. Withdrawing
+// DELETES the row. `ticketReviewId` is provenance only (no FK: a pruned run leaves the statement standing).
+export const criterionConfirmations = sqliteTable(
+  'criterion_confirmations',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id').notNull(),
+    ticketIdent: text('ticket_ident').notNull(),
+    criterionKey: text('criterion_key').notNull(),
+    /** The criterion's ref and words when confirmed (display only). */
+    ref: text('ref').notNull(),
+    criterionText: text('criterion_text').notNull(),
+    /** The local account's GitHub login at the time. */
+    login: text('login'),
+    ticketReviewId: integer('ticket_review_id'),
+    confirmedAt: integer('confirmed_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => ({
+    accountWsTicketKeyUx: uniqueIndex('criterion_confirmations_account_ws_ticket_key').on(t.accountId, t.workspaceId, t.ticketIdent, t.criterionKey),
+    workspaceAccountFk: foreignKey({
+      name: 'criterion_confirmations_workspace_account_fk',
+      columns: [t.workspaceId, t.accountId],
+      foreignColumns: [workspaces.id, workspaces.accountId],
     }).onDelete('cascade'),
   }),
 );

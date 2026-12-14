@@ -63,7 +63,6 @@ import {
   fixHeadline,
   fixLedger,
   fixSteps,
-  ledgerItemText,
   nextFixKeys,
   pushTargetOffReason,
   recentActivity,
@@ -748,9 +747,11 @@ function TerminalToggle({
 }
 
 /**
- * WHILE IT RUNS: "Fixing 16 items · turn 2", the status sentence, what the agent did last (a few lines),
- * the terminal behind "Show terminal" (open while Plan first plans: the plan IS the conversation), the
- * composer with Stop and the follow-up box, and the asked items, waiting. No per-item progress.
+ * WHILE IT RUNS: "Fixing 16 items · 3 fixed, 1 left on purpose" (or "· turn 2" until the agent says how an item
+ * goes), the status sentence, what the agent did last (a few lines), the terminal behind "Show terminal" (open
+ * while Plan first plans: the plan IS the conversation), the composer with Stop and the follow-up box, and THE
+ * LEDGER in its running state: each asked item Working on, Fixed, Left on purpose or Waiting, as the agent says it
+ * (`session.fixProgress`, streamed; docs/FRONTEND.md § The AI Fix tab → While it runs).
  */
 function FixRunning({
   pr,
@@ -772,12 +773,17 @@ function FixRunning({
   const n = asked.length;
   const buildTurns = session.conversation.filter((c) => c.kind === 'turn' && c.mode === 'build').length;
   const what = fix.seed === 'plain' ? 'your instruction' : `${n} item${n === 1 ? '' : 's'}`;
+  const ledger = useMemo(
+    () => (fix.seed === 'plain' ? null : fixLedger(fix, { running: true, progress: session.fixProgress ?? null })),
+    [fix, session.fixProgress],
+  );
+  const said = ledger != null ? fixHeadline(ledger).tail : '';
   const headline =
     session.phase === 'booting'
       ? `Setting up to fix ${what}`
       : planning
         ? `Planning ${what}`
-        : `Fixing ${what} · turn ${buildTurns + 1}`;
+        : `Fixing ${what} · ${said !== '' ? said : `turn ${buildTurns + 1}`}`;
   const recent = recentActivity([...session.conversation], 4);
   const termId = useId();
   return (
@@ -823,23 +829,9 @@ function FixRunning({
       <div id={termId}>
         <FixSessionView pr={pr} fix={fix} session={session} partials={partials} headRef={headRef} terminal={showTerminal} />
       </div>
-      {fix.seed !== 'plain' && n > 0 && (
+      {ledger != null && n > 0 && (
         <section aria-label="Asked for" data-testid="fix-session-items" className="mt-4">
-          <h4 className={SUBHEAD}>
-            Waiting <span className="font-normal text-ui-mute">{n}</span>
-          </h4>
-          <ul className="m-0 max-h-60 list-none overflow-y-auto rounded-ui bg-ui-surface p-0 py-1">
-            {asked.map((i) => {
-              const t = ledgerItemText(i);
-              return (
-                <li key={i.ref} className="flex min-h-[26px] min-w-0 items-baseline gap-2 px-3 py-0.5 text-body">
-                  <span className="shrink-0 font-mono text-meta text-ui-mute">{i.ref}</span>
-                  <span className="min-w-0 flex-1 break-words text-ui-mute">{t.title}</span>
-                  {t.who != null && <span className="max-w-[35%] shrink-0 truncate text-meta text-ui-mute">{t.who}</span>}
-                </li>
-              );
-            })}
-          </ul>
+          <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={null} />
         </section>
       )}
       {(fix.seed === 'plain' || n === 0) && <p className="mt-3 text-meta text-ui-mute">{fixSourceLine(fix)}</p>}
@@ -1081,7 +1073,15 @@ function FixResult({
     () => parseGitPatch(fix.patch),
     [fix.patch],
   );
-  const ledger = useMemo(() => fixLedger(fix), [fix]);
+  // What the agent said per item during the run fills in an item no report covers (`fixLedger`; marked so).
+  const progress = fix.session?.fixProgress ?? null;
+  const ledger = useMemo(() => fixLedger(fix, { progress }), [fix, progress]);
+  // A failed or stopped fix: what the agent said during the run stays visible (the list alone, no diff).
+  const saidLedger = ledger != null && (progress?.items.length ?? 0) > 0 ? (
+    <div className="mt-3">
+      <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={null} />
+    </div>
+  ) : null;
   const merge = fix.merge ?? null;
 
   // Plan mode: a first planning pass that produced no plan, and a plan the reader discarded.
@@ -1101,6 +1101,7 @@ function FixResult({
         <div className="mt-3 rounded-ui border border-ui-danger/40 bg-ui-danger/10 p-2 text-meta text-ui-danger">
           The fix run failed: {fix.error ?? 'unknown error'}
         </div>
+        {saidLedger}
         {work}
       </>
     );
@@ -1111,6 +1112,7 @@ function FixResult({
         <p className="mt-3 text-meta text-ui-mute">
           {fix.session != null ? 'The fix was stopped or discarded. Nothing was pushed.' : 'The fix run was cancelled.'}
         </p>
+        {saidLedger}
         {work}
       </>
     );
@@ -1140,12 +1142,13 @@ function FixResult({
       {/* THE HEADLINE: the result, said first. */}
       <div className="mb-3 flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="min-w-[min(100%,20rem)] flex-1">
-          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            {fix.trigger === 'auto' && <AutoFixChip />}
+          {/* One flowing line, never a flex row: wrapped as a block, the tail started a line with "·". */}
+          <p>
+            {fix.trigger === 'auto' && <><AutoFixChip />{' '}</>}
             <span data-testid="ai-fix-headline" className="text-title font-semibold text-ui-ink">
               {head != null ? head.headline : noFixChanges ? 'No files changed' : filesWord}
             </span>
-            {head != null && head.tail !== '' && <span className="text-body text-ui-mute">· {head.tail}</span>}
+            {head != null && head.tail !== '' && <span className="text-body text-ui-mute"> · {head.tail}</span>}
           </p>
           <p className="mt-0.5 text-meta text-ui-mute">
             {fixSourceLine(fix)}
