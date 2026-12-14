@@ -277,10 +277,16 @@ describe('the consolidated review (one view)', () => {
     expect(html.match(/The lookup can crash\./g)?.length).toBe(1);
     // One queue (never a grouped view per half): a row per finding, grouped by what the reader does.
     expect(html.match(/id="review-queue-finding-/g)?.length).toBe(3);
-    expect(html).toContain('1 blocker, 1 to fix, 1 for you to decide');
+    expect(html).toContain('1 blocker, 1 to fix, 1 minor');
     // The open item is the first open row: the blocker, with its source chip.
     expect(html.match(/id="claude-finding-/g)?.length).toBe(1);
     expect(html).toMatch(/data-finding-source="both"[^>]*>Claude \+ Codex</);
+    // The model is named ONCE in the open item (the chip): never on a line under the title, never in a row's who.
+    const whoLine = html.match(/data-open-item-who="true">(.*?)<\/div>/)?.[1] ?? '';
+    expect(whoLine).not.toMatch(/Claude|Codex/);
+    const queue = html.slice(html.indexOf('data-testid="review-queue"'), html.indexOf('data-testid="review-open-item"'));
+    expect(queue).toContain('Missing null guard');
+    expect(queue).not.toMatch(/>(Claude|Codex|Claude \+ Codex|You)</);
     // The source label is the same neutral 11px chip as the lens: no colour per provider.
     expect(html).toMatch(/class="rounded-ui bg-ui-raise px-1\.5 py-0\.5 text-meta text-ui-mute" data-finding-source/);
     // The consolidation is not narrated.

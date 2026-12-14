@@ -15,6 +15,13 @@ export default function Page(): JSX.Element {
         inside the pull request: the ticket, its acceptance criteria, its comments, the other pull requests for
         the same ticket, and the story check. A pull request that names two tickets gets two tabs.
       </p>
+      <p>
+        Once the story check has run, the tab label also shows how many criteria are met and one mark for the check,
+        for example <Ui>Ticket PAY-142</Ui> <Ui>2/4</Ui> with a half-filled circle. The marks: a tick (all criteria
+        pass), a half-filled circle (partial coverage), a cross (not covered) and a ring (not checked). Point at the
+        tab to read the verdict in words. The tab counts only what the check found: a criterion you confirmed by hand
+        counts on the tab&rsquo;s own page, not on its label.
+      </p>
 
 
       <H2 id="what-you-see">What you see</H2>

@@ -122,9 +122,9 @@ export default function Page(): JSX.Element {
       <H2 id="read-the-findings">Read the findings</H2>
       <p>
         The finished review opens with its verdict and what is left, for example{' '}
-        <Ui>1 blocker, 2 to fix, 3 for you to decide</Ui>, then the review's summary and one line of facts: the
-        commit it read, the model and the effort. Under it, every finding is a row in one list, in four groups:{' '}
-        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Your call</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
+        <Ui>1 blocker, 2 to fix, 1 question, 2 minor</Ui>, then the review's summary and one line of facts: the
+        commit it read, the model and the effort. Under it, every finding is a row in one list, in five groups:{' '}
+        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
         threads, SonarCloud issues and failing checks. See{' '}
         <DocLink to="pull-request/ai-review-tab#the-list">The list and the open item</DocLink>.
       </p>
@@ -138,14 +138,14 @@ export default function Page(): JSX.Element {
           reads <Ui>Edit wording</Ui>.
         </li>
         <li>
-          <Ui>Ignore</Ui> it, so it is left out of the review you post and out of AI Fix.
+          <Ui>Ignore</Ui> it, so it is left out of what Ensemble posts and out of AI Fix.
         </li>
         <li>
           <Ui>Copy</Ui> it as Markdown. <Ui>Copy all</Ui>, under the list, copies every finding you kept.
         </li>
         <li>
-          Ask about it in the <Ui>Review chat</Ui> under it. See{' '}
-          <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
+          Press <Ui>Add to chat</Ui>, under its title, to ask about it in <Ui>Chat about this review</Ui>, under the
+          list. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
         </li>
         <li>
           Show it in the <Ui>Changes</Ui> tab, or open the line on GitHub.
@@ -162,30 +162,26 @@ export default function Page(): JSX.Element {
       </p>
 
       <H2 id="post-your-review">Post your review</H2>
+      <p>A review reaches GitHub in one of three ways:</p>
+      <ul>
+        <li>
+          Run it with <Ui>Review and post</Ui>: it posts as one review when it finishes, under your account.
+        </li>
+        <li>
+          Switch on auto review with posting: see <DocLink to="ai-review/auto-review">Auto review</DocLink>.
+        </li>
+        <li>
+          Post one finding at a time, with its own <Ui>Post as comment</Ui> or <Ui>Post as PR comment</Ui> (above).
+        </li>
+      </ul>
       <p>
-        <Ui>Post…</Ui>, beside the run buttons, opens <Ui>Post to GitHub</Ui>. It sends one review: your summary as
-        its top comment, with the verdict you pick, and every finding you have not ignored or already posted, each on
-        its line.
+        There is no button that posts a whole <Ui>Review only</Ui> review afterwards. What auto-posting did, for
+        example <Ui>Approved automatically.</Ui>, shows under the verdict. See{' '}
+        <DocLink to="ai-review/verdicts-and-posting">Verdicts and posting</DocLink>.
       </p>
-      <Steps>
-        <li>
-          Press <Ui>Post…</Ui>.
-        </li>
-        <li>
-          Edit the summary box. After a <Ui>Review only</Ui> run it is filled with the reviewer's summary. It takes
-          Markdown, and <Ui>@</Ui> mentions a teammate. <Ui>Save draft</Ui> keeps it without posting.
-        </li>
-        <li>
-          Pick the <Ui>Verdict</Ui>: <Ui>Comment</Ui>, <Ui>Request changes</Ui> or <Ui>Approve</Ui>. The reviewer's
-          verdict is chosen for you; you can change it.
-        </li>
-        <li>
-          Press <Ui>Post to GitHub</Ui>, then <Ui>Confirm post</Ui>.
-        </li>
-      </Steps>
       <Note>
         GitHub never lets the author of a pull request approve it or request changes on it. On your own pull request,
-        post as a comment.
+        a review posts as a comment.
       </Note>
 
       <H2 id="run-it-again">Run it again</H2>

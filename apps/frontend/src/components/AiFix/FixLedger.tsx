@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { AI_FIX_REVIEW_ITEM_LABELS, aiRunProviderName, type AiFix, type PrDetail } from '@pierre-review/shared';
+import { AI_FIX_REVIEW_ITEM_LABELS, aiRunProviderName, type AiFix } from '@pierre-review/shared';
 import {
   LEDGER_GROUP_LABEL,
   LEDGER_GROUP_ORDER,
@@ -7,13 +7,11 @@ import {
   plainText,
   type FixLedger as Ledger,
   type LedgerGroup,
-  type LedgerRow,
 } from '../../lib/aiFixView.js';
 import { DiffWrapToggle, FileDiffView, type DiffFile } from '../diff/FileDiffView.js';
-import { CheckIcon, ExternalLinkIcon, SkipIcon, WarningIcon, YourCallMarkIcon } from '../Icons.js';
+import { CheckIcon, SkipIcon, WarningIcon, QuestionMarkIcon } from '../Icons.js';
 import { InfoButton } from '../InfoModal.js';
 import { cx, FOCUS_RING } from '../ui/cx.js';
-import { useOpenInReview } from './FixReport.js';
 
 // THE RECEIPT (docs/FRONTEND.md § The AI Fix tab → Finished): every item the fix was asked about, in ONE
 // of the groups `fixLedger` folds from the agent's validated report — Fixed, Left on purpose (with the
@@ -31,7 +29,7 @@ const GROUP_MARK: Record<LedgerGroup, { icon: ReactNode; ink: string }> = {
   waiting: { icon: <span className="decorative-mark h-1.5 w-1.5 rounded-full bg-ui-faint" />, ink: 'text-ui-mute' },
   fixed: { icon: <CheckIcon size={11} />, ink: 'text-ui-success' },
   left_on_purpose: { icon: <SkipIcon size={11} />, ink: 'text-ui-warn' },
-  nothing_reported: { icon: <YourCallMarkIcon size={10} />, ink: 'text-ui-mute' },
+  nothing_reported: { icon: <QuestionMarkIcon size={10} />, ink: 'text-ui-mute' },
   left_out: { icon: <WarningIcon size={11} />, ink: 'text-ui-mute' },
 };
 
@@ -44,25 +42,12 @@ function GroupMark({ group }: { group: LedgerGroup }): JSX.Element {
   );
 }
 
-/** A finding's anchor in the AI Review tab (its card id), or a thread's queue row. */
-function reviewAnchors(row: LedgerRow, fix: AiFix): string[] | null {
-  const it = (fix.reviewItems ?? []).find((i) => i.ref === row.ref);
-  if (it == null) return null;
-  if ((it.kind === 'finding' || it.kind === 'earlier_finding') && it.findingId != null) {
-    return [`review-queue-finding-${it.findingId}`, `claude-finding-${it.findingId}`];
-  }
-  if (it.kind === 'thread' && it.threadId != null) return [`review-queue-thread-${it.threadId}`];
-  return null;
-}
-
 export function FixLedger({
-  pr,
   fix,
   ledger,
   diffFiles,
   diffTitle,
 }: {
-  pr: PrDetail;
   fix: AiFix;
   ledger: Ledger;
   /** null ⇒ the list alone (a running fix, a failed or stopped one). */
@@ -72,13 +57,11 @@ export function FixLedger({
 }): JSX.Element {
   const by = aiRunProviderName(fix);
   const [picked, setPicked] = useState<string | null>(null);
-  const openInReview = useOpenInReview(pr);
   const listId = useId();
   const row = ledger.rows.find((r) => r.ref === picked) ?? null;
   const summaries = useMemo(() => new Map((fix.changeReport?.changes ?? []).map((c) => [c.path, c])), [fix.changeReport]);
   const listOnly = ledger.running || diffFiles == null;
   const files = diffFiles == null ? [] : row == null ? diffFiles : diffFiles.filter((f) => row.files.includes(f.path));
-  const anchors = row != null ? reviewAnchors(row, fix) : null;
   const order = ledger.running ? LEDGER_RUNNING_ORDER : LEDGER_GROUP_ORDER;
 
   return (
@@ -178,15 +161,6 @@ export function FixLedger({
               <button type="button" className={cx('hit text-ui-accent hover:underline', FOCUS_RING)} onClick={() => setPicked(null)}>
                 Show every change
               </button>
-              {anchors != null && (
-                <button
-                  type="button"
-                  className={cx('hit inline-flex items-center gap-1 text-ui-accent hover:underline', FOCUS_RING)}
-                  onClick={() => openInReview(anchors)}
-                >
-                  Open in AI Review <ExternalLinkIcon size={11} />
-                </button>
-              )}
             </span>
           )}
           {files.length > 0 && <DiffWrapToggle />}

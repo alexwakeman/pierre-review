@@ -150,8 +150,8 @@ export type PrDetailTab =
 export const PR_DETAIL_TABS: readonly PrDetailTab[] = [
   'overview',
   'activity',
-  'threads',
   'changes',
+  'threads',
   'claude_review',
   'ai_fix',
   'story',

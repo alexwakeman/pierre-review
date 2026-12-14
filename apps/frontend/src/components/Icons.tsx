@@ -690,8 +690,8 @@ export function DotIcon({ size = 8, ...rest }: IconProps): JSX.Element {
 
 // THE REVIEW QUEUE'S GROUP MARKS (lib/reviewQueue.ts; drawn by `ui/ReviewQueue.tsx` `QueueGroupMark`),
 // so a group is a SHAPE as well as a colour: a filled diamond (Blocker), a filled triangle (To fix),
-// a ring (Your call) and CheckIcon (Done). Purpose-built: RingIcon is the bot charts' anomaly marker
-// and the Stage* marks are pinned to the sprint graph.
+// a ring (Question), a short bar (Minor) and CheckIcon (Done). Purpose-built: RingIcon is the bot
+// charts' anomaly marker and the Stage* marks are pinned to the sprint graph.
 export function BlockerMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
   return (
     <IconShell size={size} variant="solid" {...rest}>
@@ -708,10 +708,19 @@ export function ToFixMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
   );
 }
 
-export function YourCallMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
+export function QuestionMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
   return (
     <IconShell size={size} strokeWidth={3} {...rest}>
       <circle cx="12" cy="12" r="7.5" />
+    </IconShell>
+  );
+}
+
+// Minor: a short, thick level bar — quiet next to the filled shapes, and unlike the ring.
+export function MinorMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
+  return (
+    <IconShell size={size} variant="solid" {...rest}>
+      <rect x="4" y="9.5" width="16" height="5" rx="2.5" />
     </IconShell>
   );
 }

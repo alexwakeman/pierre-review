@@ -235,7 +235,7 @@ export function StoryGapsPost({
 }
 
 /**
- * The item's action line: where it was posted, if it was (and Send to chat, while this PR's Review
+ * The item's action line: where it was posted, if it was (and Add to chat, while this PR's Review
  * chat is on screen) in the pane; in the stack only where it was posted. Posting itself is the ONE
  * "Post N gaps to …" button per PR above the list.
  */

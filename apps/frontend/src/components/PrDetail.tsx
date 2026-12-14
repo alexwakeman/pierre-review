@@ -93,6 +93,9 @@ import {
 import { BotTriageCard } from './BotTriageCard.js';
 import { LargePrFlag } from './Activity/LargePrFlag.js';
 import { PrChips } from './Activity/PrChips.js';
+import { PrHeadCommit } from './pr/PrHeadCommit.js';
+import { ticketTabCoverage } from '../lib/ticketTabCoverage.js';
+import { StoryVerdictMark } from './Ticket/CriterionMark.js';
 import { BlastRadiusChip } from './Activity/BlastRadiusChip.js';
 import { ChecksTab } from './ChecksTab.js';
 import type { MlSeverity } from '@pierre-review/shared';
@@ -787,11 +790,12 @@ export function PrDetail({
   // can stay mounted under another PR's overlay). The handlers are read through a ref so the list
   // is rebuilt only when what it SAYS changes, never on every render.
   const cmdLive = useRef<{ tab: (t: Tab, story?: number) => void; act: (id: string) => void }>({ tab: () => {}, act: () => {} });
+  // In step with `tabIds` (so the 1–9 keys and ⌘K agree): Threads sits beside AI Review.
   const cmdTabs = [
     'overview',
     'activity',
-    'threads',
     'changes',
+    'threads',
     ...(claudeReviewEnabled ? (['claude_review'] as Tab[]) : []),
     ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     ...(storyTabVisible ? (['story'] as Tab[]) : []),
@@ -869,8 +873,8 @@ export function PrDetail({
     pr.changedFilesCount > 0 ||
     blastFields.blast != null ||
     codeLocFields.codeLoc != null ||
-    pr.branchStack != null ||
-    (pr.criteria?.length ?? 0) > 0;
+    pr.headSha != null ||
+    pr.branchStack != null;
   const author = pr.authorId != null ? usersById.get(pr.authorId) : undefined;
   const conversationCount = prConversationCount(pr);
   const unresolvedThreads = pr.threads.filter((t) => !t.isResolved).length;
@@ -922,11 +926,13 @@ export function PrDetail({
     (c) => !c.limnOwned && (c.state === 'failure' || c.state === 'error'),
   ).length;
   const stateLabel = pr.isDraft ? 'Draft' : stateMeta.label;
+  // Overview · Activity · Changes · Threads · AI Review · AI Fix · Ticket … — Threads beside AI Review, the
+  // two lists of review findings together (2026-12-14).
   const tabIds: Tab[] = [
     'overview',
     'activity',
-    'threads',
     'changes',
+    'threads',
     ...(claudeReviewEnabled ? (['claude_review'] as Tab[]) : []),
     ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     ...(storyTabVisible ? (['story'] as Tab[]) : []),
@@ -946,12 +952,28 @@ export function PrDetail({
       goToTab('story');
     } else goToTab(id as Tab);
   };
-  const storyItems: TabItem<StripId>[] = storyTickets.map((st, k) => ({
-    id: `story:${k}`,
-    label: `Ticket ${st.key}`,
-    title: `${st.key}: the ticket and its pull requests`,
-    icon: TAB_ICONS.story,
-  }));
+  // Each Ticket tab carries its criteria count and the ONE verdict mark after it ("Ticket PLAT-292 2/3 ✓"),
+  // from the check's counts on this PR's own payload — no fetch (lib/ticketTabCoverage.ts).
+  const storyItems: TabItem<StripId>[] = storyTickets.map((st, k) => {
+    const coverage = ticketTabCoverage(pr.criteria?.find((c) => c.ident === st.ident));
+    return {
+      id: `story:${k}`,
+      label:
+        coverage == null ? (
+          `Ticket ${st.key}`
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            Ticket {st.key}
+            <span className="text-meta tabular-nums text-ui-mute" data-testid="ticket-tab-count">
+              {coverage.count}
+            </span>
+            <StoryVerdictMark verdict={coverage.verdict} label={coverage.verdictWord} compact />
+          </span>
+        ),
+      title: `${st.key}: the ticket and its pull requests${coverage != null ? `. ${coverage.title}` : ''}`,
+      icon: TAB_ICONS.story,
+    };
+  });
   const tabItems: TabItem<StripId>[] = tabIds.flatMap((t): TabItem<StripId>[] => t === 'story' ? storyItems : [{
     id: t,
     icon: TAB_ICONS[t],
@@ -1228,8 +1250,11 @@ export function PrDetail({
               ⚠ It reads the SAME `codeLoc` the flag beside it reads, so the two can never quote
               different line counts for one pull request. */}
           <BlastRadiusChip pr={{ ...blastFields, ...codeLocFields }} />
-          {/* PR CHIPS — the stack and the criteria (PrChips.tsx), from this PR's own payload. */}
-          <PrChips pr={pr} />
+          {/* THE HEAD COMMIT, short and linked (pr/PrHeadCommit.tsx); nothing until synced. */}
+          <PrHeadCommit sha={pr.headSha} prUrl={pr.githubUrl} />
+          {/* PR CHIPS — the stack only (PrChips.tsx). The criteria ride the Ticket tabs instead
+              (lib/ticketTabCoverage.ts), so the header carries no "Criteria 2/3" chip. */}
+          <PrChips pr={{ branchStack: pr.branchStack }} />
           </span>
           {pr.isStalled && (
             <span

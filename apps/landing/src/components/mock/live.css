@@ -1144,7 +1144,8 @@
 }
 .lb .mk-gm.g-blocker { color: #f08a95; }
 .lb .mk-gm.g-to_fix { color: #e9bf5c; }
-.lb .mk-gm.g-your_call { color: #8fb0ea; }
+.lb .mk-gm.g-question { color: #8fb0ea; }
+.lb .mk-gm.g-minor { color: var(--muted); }
 .lb .mk-gm.g-done { color: #7fd1b2; }
 .lb .mk-band {
   padding-bottom: 10px;
@@ -1178,7 +1179,8 @@
 .lb .mk-segbar > span { border-radius: 2px; }
 .lb .mk-segbar .g-blocker { background: #f08a95; }
 .lb .mk-segbar .g-to_fix { background: #e9bf5c; }
-.lb .mk-segbar .g-your_call { background: #8fb0ea; }
+.lb .mk-segbar .g-question { background: #8fb0ea; }
+.lb .mk-segbar .g-minor { background: #6b6d75; }
 .lb .mk-segbar .g-done { background: #7fd1b2; }
 .lb .mk-queue {
   display: grid;
@@ -1208,6 +1210,8 @@
   border: 0;
   border-radius: 4px;
 }
+/* A queue row sits indented under its group heading, its mark under the heading's word. */
+.lb .mk-qlist .mk-qrow { padding-left: 17px; }
 .lb button.mk-qrow { cursor: pointer; }
 .lb button.mk-qrow:hover,
 .lb .mk-qrow[aria-current='true'] {
@@ -1239,6 +1243,16 @@
 }
 .lb .mk-same .mk-qrow { font-size: 12.5px; padding: 3px 4px; }
 .lb .mk-same-head { margin: 0 0 2px; font-size: 12.5px; }
+/* The review chat: one full-width section under the queue, collapsed until opened (ClaudeReviewChat.tsx). */
+.lb .mk-chat {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #26272c;
+  font-size: 13px;
+}
+.lb .mk-chat-body { margin-top: 6px; }
+.lb .mk-chat-body .mk-chips { margin: 0 0 6px; }
+.lb .mk-chat-body .mk-input { display: block; color: var(--muted); }
 /* An ⓘ: the explanation lives behind it, as in the app (its words are the title). */
 .lb .mk-info {
   font-size: 12px;

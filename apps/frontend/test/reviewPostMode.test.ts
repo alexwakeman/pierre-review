@@ -1,13 +1,11 @@
 // The manual review split button (lib/reviewPostMode.ts): the remembered choice, the button's words,
-// the "Review and post" lines and the "Review only" summary pre-fill that never clobbers typed text.
+// the "Review and post" lines. (The "Review only" summary pre-fill went with the Post… composer.)
 import { describe, expect, it } from 'vitest';
 import {
-  nextSummaryPrefill,
   pressedPostLine,
   readReviewPostMode,
   REVIEW_POST_MODE_KEY,
   reviewRunButtonLabel,
-  summaryPrefillOf,
   writeReviewPostMode,
 } from '../src/lib/reviewPostMode.js';
 
@@ -59,44 +57,5 @@ describe('Review and post lines', () => {
     // Its own line already (autoPostSkipLine).
     expect(pressedPostLine(skipped('already_posted'))).toBeNull();
     expect(pressedPostLine({ status: 'running', autoPost: null })).toBeNull();
-  });
-});
-
-describe('the Review only pre-fill', () => {
-  const run = {
-    trigger: 'manual' as const,
-    status: 'succeeded' as const,
-    summary: '  Two blockers in the parser.  ',
-    userBody: null,
-  };
-
-  it('pre-fills only a finished Review only run with no saved text', () => {
-    expect(summaryPrefillOf(run)).toBe('Two blockers in the parser.');
-    expect(summaryPrefillOf({ ...run, postOnFinish: true })).toBeNull();
-    expect(summaryPrefillOf({ ...run, trigger: 'auto' })).toBeNull();
-    expect(summaryPrefillOf({ ...run, status: 'running' })).toBeNull();
-    expect(summaryPrefillOf({ ...run, userBody: 'my words' })).toBeNull();
-    expect(summaryPrefillOf({ ...run, kind: 'replies' })).toBeNull();
-    expect(summaryPrefillOf({ ...run, summary: '   ' })).toBeNull();
-  });
-
-  it('never refills a summary the reader cleared and saved, or a posted review', () => {
-    // The reader emptied the box and it saved '' on blur: a reload must not put the summary back
-    // (a Post would then send the text they removed).
-    expect(summaryPrefillOf({ ...run, userBody: '' })).toBeNull();
-    expect(summaryPrefillOf({ ...run, userBody: '   ' })).toBeNull();
-    expect(summaryPrefillOf({ ...run, postedAt: '2026-11-03T10:00:00Z' })).toBeNull();
-  });
-
-  it('fills an empty box, replaces an untouched earlier pre-fill, and never clobbers typed text', () => {
-    expect(nextSummaryPrefill({ box: '', lastPrefill: null, prefill: 'New.' })).toBe('New.');
-    expect(nextSummaryPrefill({ box: '  \n', lastPrefill: null, prefill: 'New.' })).toBe('New.');
-    expect(nextSummaryPrefill({ box: 'Old.', lastPrefill: 'Old.', prefill: 'New.' })).toBe('New.');
-    // The reader typed (or edited the earlier pre-fill): left alone.
-    expect(nextSummaryPrefill({ box: 'My own words', lastPrefill: null, prefill: 'New.' })).toBeNull();
-    expect(nextSummaryPrefill({ box: 'Old. Plus mine', lastPrefill: 'Old.', prefill: 'New.' })).toBeNull();
-    // Already there, or nothing to fill.
-    expect(nextSummaryPrefill({ box: 'New.', lastPrefill: 'New.', prefill: 'New.' })).toBeNull();
-    expect(nextSummaryPrefill({ box: '', lastPrefill: null, prefill: null })).toBeNull();
   });
 });

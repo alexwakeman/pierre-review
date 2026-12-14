@@ -25,6 +25,38 @@ no internals.
   "Open as lanes" are gone.
 - Story view and the pull request's Ticket tab: Ask about this story is a section under Docs check, closed until
   you open it. The agent gets ready when you open it.
+- Pull request, AI Review: Your call is two groups, Question (findings that ask you something, a blue ring) and
+  Minor (nits, findings with no severity, threads that do not hold up or are not judged yet, minor SonarCloud
+  issues, a short grey bar). The groups run Blocker, To fix, Question, Minor, Done, and the verdict reads, for
+  example, "1 blocker, 9 to fix, 2 questions, 4 minor". AI Fix's Choose what to fix uses the same marks, and
+  Blocker and To fix leaves Question and Minor unticked.
+- Pull request, AI Review: the source chips (All, AI findings, Reviewer threads, SonarCloud, CI) show only when the
+  list holds more than one source. Rows sit indented under their group's heading.
+- Pull request, AI Review: rows and the open item no longer name your own AI review ("Claude", "Codex",
+  "Claude + Codex", "You"). Teammates and bots are still named, and a point a teammate also raised reads, for
+  example, "You and Robin". A Claude + Codex finding names its model once, in the chip on its card.
+- Pull request, AI Review: on a wide screen the list and the open item have one fixed height and scroll on their
+  own, so what is under them stays put when you pick a row.
+- Pull request, AI Review: the review chat is one section under the list, at the full width of the tab, titled
+  Chat about this review and closed until you open it. Its title shows what it holds ("2 pinned · 4 messages").
+  An open AI finding has Add to chat, which pins it and opens the chat; the open finding no longer goes with
+  your question by itself. A ticket gap's Send to chat is now Add to chat.
+- Pull request, AI Review: Add tickets shows only when the pull request has no ticket. What auto-posting did
+  ("Approved automatically.", "Withdrew Ensemble's earlier approval." and the like) shows under the verdict.
+- Pull request: the header shows the head commit (7 characters, linked to the commit on GitHub) after the
+  Low / Medium / High chip, and no longer shows the Criteria chip. A checked ticket's tab shows how many criteria
+  are met and one mark for the check ("Ticket PAY-142 2/4"), counting only what the check found.
+- Pull request: the tabs run Overview, Activity, Changes, Threads, AI Review, AI Fix, Ticket, Bot activity. The
+  number keys follow: 3 is Changes and 4 is Threads.
+
+### Removed
+
+- Pull request, AI Review: Post… and its Post to GitHub panel (summary, Save draft, Verdict, Preview). A review
+  reaches GitHub through Review and post, auto-posting, or one finding at a time with its own Post. Review only
+  no longer fills a summary.
+- Pull request, AI Review: the ticket and its count of met criteria in the line under the verdict. The pull
+  request's Ticket tab carries them.
+- Pull request, AI Fix: Open in AI Review, in Choose what to fix and on a finished fix.
 
 ### Fixed
 

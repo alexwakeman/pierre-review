@@ -68,10 +68,14 @@ export default function Page(): JSX.Element {
           its pull requests, criterion by criterion, and what each pull request adds.
         </li>
         <li>
-          In a pull request&rsquo;s <Ui>AI Review</Ui> tab, the line under the verdict names the ticket and how many
-          criteria are met, for example <Ui>Ticket PAY-142: 2 of 4 met</Ui>; it opens the Ticket tab.{' '}
-          <Ui>Add tickets</Ui> beside it opens the <Ui>Story check</Ui> panel: this pull request&rsquo;s share of the
-          ticket, what belongs in it, and the button that posts its gaps.
+          On the pull request&rsquo;s Ticket tab label: how many criteria are met and one mark for the check, for
+          example <Ui>Ticket PAY-142</Ui> <Ui>2/4</Ui>. See <DocLink to="pull-request/ticket">Ticket tab</DocLink>.
+        </li>
+        <li>
+          In a pull request&rsquo;s <Ui>AI Review</Ui> tab, the line under the verdict shows <Ui>Add tickets</Ui> when
+          the pull request has no ticket, or <Ui>Story check</Ui> when a checked ticket has no Ticket tab. Either opens
+          the <Ui>Story check</Ui> panel: this pull request&rsquo;s share of the ticket, what belongs in it, and the
+          button that posts its gaps.
         </li>
         <li>On This Sprint cards (&ldquo;3 of 4 criteria met&rdquo;) and on Open pull requests, as a coverage chip.</li>
       </ul>
@@ -184,7 +188,8 @@ export default function Page(): JSX.Element {
       <p>
         The criteria that are not met, and the things also asked for, are &ldquo;gaps&rdquo;. Each gap belongs to one
         pull request: the one where the check says the code should go. On that pull request&rsquo;s{' '}
-        <Ui>AI Review</Ui> tab, press <Ui>Add tickets</Ui> to open the <Ui>Story check</Ui> panel, then{' '}
+        <Ui>AI Review</Ui> tab, press <Ui>Story check</Ui> or <Ui>Add tickets</Ui>, where the line under the verdict
+        shows one, to open the <Ui>Story check</Ui> panel, then{' '}
         <Ui>Post 1 gap to this PR</Ui> (the number changes) to post them as one comment. A gap is
         posted once; a later check posts only new gaps, in a new comment.
       </p>

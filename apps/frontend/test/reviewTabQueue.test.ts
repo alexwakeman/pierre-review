@@ -25,8 +25,8 @@ describe('the reader’s own finding as a queue row', () => {
     const f = (severity: 'blocker' | 'warning' | 'question' | 'nit' | 'praise') => ({ id: 7, title: 'T', severity });
     expect(ownFindingQueueItem(f('blocker'), { posted: true, who: 'Claude' })?.group).toBe('blocker');
     expect(ownFindingQueueItem(f('warning'), { posted: true, who: 'Claude' })?.group).toBe('to_fix');
-    expect(ownFindingQueueItem(f('question'), { posted: true, who: 'Claude' })?.group).toBe('your_call');
-    expect(ownFindingQueueItem(f('nit'), { posted: true, who: 'Claude' })?.group).toBe('your_call');
+    expect(ownFindingQueueItem(f('question'), { posted: true, who: 'Claude' })?.group).toBe('question');
+    expect(ownFindingQueueItem(f('nit'), { posted: true, who: 'Claude' })?.group).toBe('minor');
     expect(ownFindingQueueItem(f('praise'), { posted: true, who: 'Claude' })).toBeNull();
   });
   it('id follows the picker keys; the earlier comment it raises again wins the mark, else "Not posted"', () => {
@@ -81,7 +81,7 @@ describe('kind lines', () => {
 describe('which row opens', () => {
   const rows = [
     { id: 'a', group: 'done' as const },
-    { id: 'b', group: 'your_call' as const },
+    { id: 'b', group: 'question' as const },
     { id: 'c', group: 'to_fix' as const },
   ];
   it('the picked row while listed, else the first open row by group order, else the first row', () => {
@@ -90,9 +90,11 @@ describe('which row opens', () => {
     expect(queueSelection(rows, null)).toBe('c');
     expect(queueSelection([{ id: 'a', group: 'done' }], null)).toBe('a');
     expect(queueSelection([], 'x')).toBeNull();
+    // A Question opens before a Minor.
+    expect(queueSelection([{ id: 'm', group: 'minor' }, { id: 'q', group: 'question' }], null)).toBe('q');
   });
   it('Done starts closed', () => {
-    expect(initialOpenGroups()).toEqual({ blocker: true, to_fix: true, your_call: true, done: false });
+    expect(initialOpenGroups()).toEqual({ blocker: true, to_fix: true, question: true, minor: true, done: false });
   });
 });
 

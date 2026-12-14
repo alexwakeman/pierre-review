@@ -1,14 +1,17 @@
-// THE REVIEW QUEUE'S FOUR GROUPS — the pure fold shared by the AI Review tab's queue and the AI Fix
+// THE REVIEW QUEUE'S FIVE GROUPS — the pure fold shared by the AI Review tab's queue and the AI Fix
 // picker (the redesign brief's "Shared vocabulary"). Every reviewable item lands in ONE group, named
-// for what the reader does with it:
+// for what the reader does with it. THIS IS THE ONE PLACE A KIND'S GROUP IS DECIDED:
 //
 //   blocker    an open AI finding of severity blocker
 //   to_fix     an open AI finding of severity warning; a thread the app counts as "still to fix"
 //              (shared `isThreadToFix`); a SonarCloud issue of blocker / critical / major and a failed
-//              quality-gate condition; a CI failure
-//   your_call  an open AI finding of severity question or nit; an open thread Claude says does not
-//              hold up ("Needs a reply"); an open thread with no judgement yet; a SonarCloud issue of
-//              minor / info
+//              quality-gate condition; a CI failure; (picker) merge conflicts, a ticket gap
+//   question   an open AI finding of severity question — the only kind KNOWN to be a question to
+//              answer. A thread is never here: nothing in its judgement says it asks something, and
+//              the app never guesses from the words.
+//   minor      everything else still open: an AI finding of severity nit or with no severity; an
+//              open thread Claude says does not hold up ("Needs a reply"), is unclear about, or has
+//              not judged yet; a SonarCloud issue of minor / info; (picker) a style bot's thread
 //   done       a finding the latest review found addressed or resolved; a thread addressed or resolved
 //
 // ⚠ NOTHING HERE DECIDES A STATE. A finding's open / closed comes from the server's team fold
@@ -34,28 +37,31 @@ import { authorName } from './teamReview.js';
 
 // ---- the groups ----
 
-export type QueueGroup = 'blocker' | 'to_fix' | 'your_call' | 'done';
+export type QueueGroup = 'blocker' | 'to_fix' | 'question' | 'minor' | 'done';
 
 /** The order the groups are drawn in, top to bottom (and the segmented bar, left to right). */
-export const QUEUE_GROUP_ORDER: readonly QueueGroup[] = ['blocker', 'to_fix', 'your_call', 'done'];
+export const QUEUE_GROUP_ORDER: readonly QueueGroup[] = ['blocker', 'to_fix', 'question', 'minor', 'done'];
 
 /** A group heading's word. */
 export const QUEUE_GROUP_LABEL: Record<QueueGroup, string> = {
   blocker: 'Blocker',
   to_fix: 'To fix',
-  your_call: 'Your call',
+  question: 'Question',
+  minor: 'Minor',
   done: 'Done',
 };
 
-/** "1 blocker", "8 to fix", "7 for you to decide", "9 done". */
+/** "1 blocker", "8 to fix", "2 questions", "4 minor", "9 done". */
 export function queueGroupCountPhrase(group: QueueGroup, n: number): string {
   switch (group) {
     case 'blocker':
       return `${n} ${n === 1 ? 'blocker' : 'blockers'}`;
     case 'to_fix':
       return `${n} to fix`;
-    case 'your_call':
-      return `${n} for you to decide`;
+    case 'question':
+      return `${n} ${n === 1 ? 'question' : 'questions'}`;
+    case 'minor':
+      return `${n} minor`;
     case 'done':
       return `${n} done`;
   }
@@ -63,7 +69,7 @@ export function queueGroupCountPhrase(group: QueueGroup, n: number): string {
 
 export type QueueCounts = Record<QueueGroup, number>;
 
-export const EMPTY_QUEUE_COUNTS: QueueCounts = { blocker: 0, to_fix: 0, your_call: 0, done: 0 };
+export const EMPTY_QUEUE_COUNTS: QueueCounts = { blocker: 0, to_fix: 0, question: 0, minor: 0, done: 0 };
 
 /** How many items each group holds. */
 export function queueCounts(items: ReadonlyArray<{ group: QueueGroup }>): QueueCounts {
@@ -73,7 +79,7 @@ export function queueCounts(items: ReadonlyArray<{ group: QueueGroup }>): QueueC
 }
 
 /**
- * The counts as one sentence, zeros left out: "1 blocker, 8 to fix, 7 for you to decide". `done`
+ * The counts as one sentence, zeros left out: "1 blocker, 8 to fix, 2 questions, 4 minor". `done`
  * is left out unless asked (the verdict band leaves it out; the bar's accessible label keeps it).
  * Empty string when every count is zero.
  */
@@ -130,15 +136,18 @@ export interface QueueItem {
   group: QueueGroup;
   // One line (the row ellipsises it).
   title: string;
-  // Who raised it ("You", "Robin", "CodeRabbit", "SonarCloud", the check name). null = not known.
+  // Who raised it: a person or a bot ("Robin", "sam-carter", "CodeRabbit", "SonarCloud", the check
+  // name). null = not known, or the reader's own AI run: the row never names the reader's model
+  // ("Claude", "Codex", "Claude + Codex") or "You" — the band names the run, the title gets the room.
+  // A pair's finding keeps its half in the open item's chip.
   who: string | null;
   mark: QueueMark | null;
 }
 
 // ---- one group function per source ----
 
-/** An OPEN AI finding's group, by severity. An unlabelled one (a teammate's post with no severity
- *  lead) is the reader's call. Praise is not in the queue: null. */
+/** An OPEN AI finding's group, by severity: a question is a Question; a nit, or an unlabelled one (a
+ *  teammate's post with no severity lead), is Minor. Praise is not in the queue: null. */
 export function findingSeverityGroup(severity: ClaudeFindingSeverity | null): Exclude<QueueGroup, 'done'> | null {
   switch (severity) {
     case 'blocker':
@@ -146,9 +155,10 @@ export function findingSeverityGroup(severity: ClaudeFindingSeverity | null): Ex
     case 'warning':
       return 'to_fix';
     case 'question':
+      return 'question';
     case 'nit':
     case null:
-      return 'your_call';
+      return 'minor';
     case 'praise':
       return null;
   }
@@ -157,7 +167,7 @@ export function findingSeverityGroup(severity: ClaudeFindingSeverity | null): Ex
 /** A finding of the team fold (`teamView.allFindings`): open → by severity; any closed state → done. */
 export function pointGroup(p: Pick<ClaudeTeamPoint, 'state' | 'severity'>): QueueGroup {
   if (p.state.kind !== 'open') return 'done';
-  return findingSeverityGroup(p.severity) ?? 'your_call';
+  return findingSeverityGroup(p.severity) ?? 'minor';
 }
 
 /** An earlier finding's follow-up item (one no row shows): open by `partitionFollowUp` → by severity. */
@@ -171,22 +181,23 @@ type ThreadJudgement = { validity: ClaudeThreadValidity; addressed: ClaudeThread
 
 /**
  * A reviewer thread: resolved or addressed → done; "still to fix" (`isThreadToFix`) → to fix;
- * anything else open (doesn't hold up, not checked, unclear) → your call. A thread with no judgement
+ * anything else open (doesn't hold up, not checked, unclear) → minor. Never a Question: the judgement
+ * does not say whether the comment asks something. A thread with no judgement
  * at all is passed as `not_checked` / `not_checked`.
  */
 export function threadGroup(t: ThreadJudgement): QueueGroup {
   if (t.resolved === true) return 'done';
   if (isThreadToFix(t)) return 'to_fix';
   if (t.addressed === 'addressed') return 'done';
-  return 'your_call';
+  return 'minor';
 }
 
 const SONAR_GROUP: Record<SonarSeverity, QueueGroup> = {
   blocker: 'to_fix',
   critical: 'to_fix',
   major: 'to_fix',
-  minor: 'your_call',
-  info: 'your_call',
+  minor: 'minor',
+  info: 'minor',
 };
 
 /** A SonarCloud issue or hotspot by severity; a failed quality-gate condition is always to fix. */
@@ -236,17 +247,21 @@ export function threadMark(t: ThreadJudgement): QueueMark | null {
 
 // ---- builders: each source's item as a queue row ----
 
-/** A finding of the team fold. `who` defaults to the author ("You", "Robin"); pass `raisedByLabel(…).label` for the full name list. */
+/**
+ * A finding of the team fold. `who` defaults to a teammate's name ("Robin") and to null for the
+ * reader's own run (the row never names the reader's model or "You"); pass `raisedByLabel(…).label`
+ * for the full name list.
+ */
 export function pointQueueItem(
   p: ClaudeTeamPoint,
-  opts: { reraised?: ReraisedStatus | null; who?: string } = {},
+  opts: { reraised?: ReraisedStatus | null; who?: string | null } = {},
 ): QueueItem {
   return {
     id: `finding:${p.findingId}`,
     source: 'ai',
     group: pointGroup(p),
     title: p.title,
-    who: opts.who ?? authorName(p.author),
+    who: opts.who !== undefined ? opts.who : p.author.you || p.author.poster == null ? null : authorName(p.author),
     mark: pointMark(p, opts.reraised),
   };
 }
@@ -304,12 +319,12 @@ const PICKER_SOURCE: Record<AiFixPickerItem['section'], QueueSource> = {
 /**
  * Which group a fix picker item belongs to (the picker's "Blocker and To fix" preset keeps the
  * first two). Reads the item's card where it carries the judgement, else its section:
- *   findings / earlier findings  by severity (an unlabelled one is your call)
+ *   findings / earlier findings  by severity (a question is a Question; an unlabelled one is Minor)
  *   judged threads               to fix (Claude judged them to need a fix)
- *   unanswered threads           their judgement, else your call (no judgement yet)
- *   style bot threads            your call (off by default)
+ *   unanswered threads           their judgement, else Minor (no judgement yet)
+ *   style bot threads            Minor (off by default)
  *   CI failures                  to fix
- *   SonarCloud                   by the issue's severity, else your call
+ *   SonarCloud                   by the issue's severity, else Minor
  *   merge conflicts, ticket gaps to fix
  */
 export function pickerItemGroup(item: Pick<AiFixPickerItem, 'section' | 'severity' | 'card'>): QueueGroup {
@@ -317,17 +332,17 @@ export function pickerItemGroup(item: Pick<AiFixPickerItem, 'section' | 'severit
   switch (item.section) {
     case 'findings':
     case 'earlier_findings':
-      return findingSeverityGroup(item.severity) ?? 'your_call';
+      return findingSeverityGroup(item.severity) ?? 'minor';
     case 'judged_threads':
       return card?.kind === 'thread' ? threadGroup(card.assessment) : 'to_fix';
     case 'untouched_threads':
-      return card?.kind === 'thread' ? threadGroup(card.assessment) : 'your_call';
+      return card?.kind === 'thread' ? threadGroup(card.assessment) : 'minor';
     case 'style_bots':
-      return 'your_call';
+      return 'minor';
     case 'ci_failures':
       return 'to_fix';
     case 'sonar':
-      return card?.kind === 'sonar' ? sonarGroup(card.issue) : 'your_call';
+      return card?.kind === 'sonar' ? sonarGroup(card.issue) : 'minor';
     case 'conflicts':
     case 'story':
       return 'to_fix';
@@ -416,7 +431,7 @@ export function filterQueue<T extends { source: QueueSource }>(items: readonly T
 //
 // Items the code or the reviewer LINKED as one defect (shared same-issue.ts: identity, or a stored run's
 // own `sameIssue`; never text compared here) close transitively into SETS. A set is drawn as ONE row:
-// its LEAD, the most urgent open member (Blocker, To fix, Your call), ties broken by source (AI finding,
+// its LEAD, the most urgent open member (Blocker, To fix, Question, Minor), ties broken by source (AI finding,
 // thread, SonarCloud, CI, ticket gap, merge conflicts), then list order. A set is Done only when every
 // member is done. An item with no link is a set of one.
 
@@ -443,7 +458,7 @@ export interface QueueSet<T> {
   group: QueueGroup;
 }
 
-const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, your_call: 2, done: 3 };
+const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, question: 2, minor: 3, done: 4 };
 const SOURCE_RANK = new Map<QueueSource, number>(SAME_ISSUE_SOURCE_ORDER.map((s, i) => [s, i]));
 
 /**

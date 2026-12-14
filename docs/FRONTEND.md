@@ -978,8 +978,11 @@ words for open and merged; a draft or closed PR keeps the faint words; colour on
 readout, the REPO, the author's avatar + name, "opened …". **Line 3**
 (`data-testid="pr-header-review-line"`, rendered only when it has something on it — `headerLine3`):
 first the **review pill** (`pr/ReviewDecisionPill.tsx`), then the file delta, the large-PR flag, the
-blast chip, `PrChips`, Stalled, Auto-merge armed and "N new" (the phone's "Details" fold still holds
-size/reach/chips). ⚠ **The review pill is GITHUB's `reviewDecision`, never the AI review**: the face
+blast chip, the **head commit** (`pr/PrHeadCommit.tsx`: `headSha` cut to 7, mono, a dotted underline
+as the review history's "Latest commit", linked through `safeExternalUrl(pushedCommitHref(…))`, the full
+sha in its title; nothing until the head syncs), `PrChips` (the STACK chip only — the header carries no
+criteria chip since 2026-12-14: each Ticket tab carries the count, § THE STORY TAB), Stalled, Auto-merge
+armed and "N new" (the phone's "Details" fold still holds size/reach/head/stack). ⚠ **The review pill is GITHUB's `reviewDecision`, never the AI review**: the face
 is the decision in the review style (`REVIEW_STATE_META`; `review_required` → "Review required" and
 null with nobody reviewed → "No reviews yet" (the pill and the third line always render), both in the quiet `pending` look; null WITH reviewers → no face at all, the newest definite verdict chip leads — GitHub gives no decision when no rule on the base branch requires a review, so reviews are optional, and an approval must never sit beside "No review required"),
 then ONE reviewer chip from OUR fold (`reviewStandings`: the newest whose standing matches the
@@ -1012,7 +1015,7 @@ never reads as more of the Overview's rows. The SAME facts as the Open PRs side 
 commit, findings, the earlier review, CI, what was posted, when it ran, and the one action (Review /
 Re-review / Open review). It reads the batched `useClaudeReviewStates` / `useCiReviewStates` for this
 one PR, so the panel and the Overview never disagree. The panel's Story check line is left out (the
-header's criteria chips and the Ticket row carry the story). Hidden with `me.ai.enabled` off. **The AI
+Ticket tabs' coverage and the Ticket row carry the story). Hidden with `me.ai.enabled` off. **The AI
 Review tab label has NO verdict pill**; it keeps its sparkle like every tab's icon. It carries a
 COUNT, like Threads: every finding open now (`lib/teamReview.ts` `openAiReviewCount` — the tab's own
 "Open" rows via `teamFindingRows`, story-placed findings included; the latest run's own findings only
@@ -1023,7 +1026,10 @@ pane already keeps alive (no new request). Hidden at 0.
 the row; a small `ExternalLinkIcon` link beside the name opens the run on GitHub. Siblings, never
 nested. A check with no log stays one whole link.
 
-**Tabs: Overview · Activity · Threads · Changes** (+ the gated ones below; 2026-11-04).
+**Tabs: Overview · Activity · Changes · Threads** (+ the gated ones below: AI Review · AI Fix · Ticket …
+· Bot activity). Threads sits beside AI Review, the two lists of review findings together (swapped
+2026-12-14). `tabIds` (the strip and its 1–9 keys) and `cmdTabs` (⌘K's numbered "Go to" list) are ONE
+order; `PR_DETAIL_TABS` follows it.
 
 - **ACTIVITY** (`?prTab=activity`, `components/pr/PrActivityTab.tsx`, `test/prActivityTab.test.ts`)
   replaced BOTH the Comments tab and the collapsed Activity section that sat at the foot of Overview.
@@ -1117,7 +1123,13 @@ OPENED, never on mount of the PR. Listed only while the PR names a ticket Ensemb
 (`TicketRef.ident` — the SAME `storyTickets` the header's "Open story" menu item and ⌘K's "Open the KEY
 story" read; no ident, no tab, no fetch), and LAST in the strip so the 1–9 keys of the tabs before it
 never move. A stale `?prTab=story` on a PR naming none renders Overview, DERIVED (`effectiveTab`). Each tab
-names its ticket ("Story FIN-1182"), and a PR naming SEVERAL stories gets ONE TAB EACH (strip ids
+names its ticket ("Ticket FIN-1182") and, when the ticket was checked, its COVERAGE after the key: the
+done count ("2/3") and the ONE verdict mark (`StoryVerdictMark compact`: all pass / partial / not
+covered / not checked), folded by `lib/ticketTabCoverage.ts` from the payload's `criteria` (the counts
+the header's removed "Criteria 2/3" chip read — NO fetch). ⚠ It is the CHECK's verdict only: the
+reader's hand confirmations live behind the story view's own read, so a criterion confirmed by hand is
+counted on the story view's state line, not on the tab. Pinned in `test/prHeaderTicketTabs.test.ts` and
+`e2e/pr-tabs.spec.ts`. Each tab and a PR naming SEVERAL stories gets ONE TAB EACH (strip ids
 `story:<index>`, 2026-10-31); the store and URL keep the one id `story`, which story is local state (the
 first after a reload or from a link). "Open story tab"
 (and the "…" menu's "Open story", kept) opens the full story tab through `useOpenStory`. The body's
@@ -1133,45 +1145,68 @@ beside the unchanged `ModelPicker`: the main part runs the reader's LAST choice 
 localStorage (`limn.reviewPostMode`, every read and write in try/catch, default "Review only") — and the
 caret (`CaretIcon`, `ui/Menu`) lists both; picking one runs it and becomes the new default. An ⓘ explains
 the two. "Review and post" sends `postMode: 'post'` and the tab says "Posts to GitHub when done." while
-it runs (`pressedPostLine`). "Review only" PRE-FILLS the summary box with the finished run's summary
-(`summaryPrefillOf` → `nextSummaryPrefill`): only an empty box or one still holding the earlier pre-fill
-unchanged — ⚠ never text the reader typed; the effect runs AFTER the per-run re-seed so it fills the
-seeded box. docs/CLAUDE-REVIEW.md § Auto-posting → "Review and post".
+it runs (`pressedPostLine`). "Review only" keeps the run in Ensemble (its findings still post one at a
+time). ⚠ **There is NO "Post…" composer** (removed 2026-12-14, owner decision): no summary box, no
+Preview, no Verdict select, no whole-review manual post from the SPA — a review reaches GitHub by
+"Review and post", by auto-posting, or one finding at a time (the finding's own Post). The summary
+pre-fill went with it. docs/CLAUDE-REVIEW.md § Auto-posting → "Review and post".
 
 **THE AI REVIEW TAB: VERDICT BAND, ONE QUEUE, ONE OPEN ITEM** (2026-12-13, the redesign; it replaced
 the 2026-10-31 rail layout — `REVIEW_RAIL`, its slots and its sticky rail are GONE from this tab;
 `ClaudeReviewTab.tsx`, `ClaudeReviewBand.tsx`, `ClaudeReviewQueue.tsx`, pure halves `lib/reviewQueue.ts`
-(the shared four groups) and `lib/reviewTabQueue.ts`; `test/prTabWire.test.ts`, `test/reviewTabQueue.test.ts`).
+(the shared five groups) and `lib/reviewTabQueue.ts`; `test/prTabWire.test.ts`, `test/reviewTabQueue.test.ts`).
 Top to bottom:
   - **The verdict band** (`ReviewVerdictBand`): the verdict pill (today's words and `VERDICT_CLASS`
-    colours, a step larger) and the queue's counts (`queueCountsSentence`: "1 blocker, 8 to fix, 7 for
-    you to decide"); on the right the run buttons — the model picker, the Re-review split button in its
-    `AiRunGate kind="review"` with its "Review only, or review and post" ⓘ, **Post…** (opens the Post to
-    GitHub composer, CLOSED by default) and the main button **Fix from this review**
+    colours, a step larger) and the queue's counts (`queueCountsSentence`: "1 blocker, 9 to fix, 2
+    questions, 4 minor"); on the right the run buttons — the model picker, the Re-review split button in its
+    `AiRunGate kind="review"` with its "Review only, or review and post" ⓘ and the main button **Fix from
+    this review** (⚠ NO "Post…": see the split button above)
     (`openAiFixFromReview`; primary unless a re-review is — no review, or it is behind the head). Under
     them: the must-say lines (not approved, a pair's failed half, the follow-up line, an EARLIER Request
-    changes still in force — `earlierBlockLine`, a teammate on an old Ensemble, an auto-post failure),
+    changes still in force — `earlierBlockLine`, a teammate on an old Ensemble, an auto-post failure, and
+    on the latest finished run what posting did beyond posting — `AutoPostOutcomeLines`: a skip that still
+    says something, the auto verdict, lifted / withdrawn blocks and approvals; these lived in the removed
+    composer),
     the review's own summary as written, clamped to three lines behind More (`ClampedSummary`). Then ONE
     quiet meta row: the review switcher ("Review 2 of 2", `reviewSwitcherLabel`; now = the newest review
     on the PR) which opens and closes THE REVIEW HISTORY RAIL (below); the commit (or the
     stale-commit pill); the run label (`aiRunLabel` / `pairModelsLabel`) with the run's ⓘ (cost through
     `useRunCostText`, tokens, turns, what was cut); the posted state said ONCE (`reviewPostedLine`:
     "Posted automatically · 2 hours ago" / "Posted · …" / "Not posted"); "Reference docs (n)" only when
-    the run used some; the ticket link ("Ticket PLAT-292: 2 of 3 met ›", `coverageLabel`, →
-    `setPrDetailTab(prId, 'story')`); "Add tickets" (or "Story check" on a PR with no Ticket tab) opening
-    `TicketCoverageSection` ON DEMAND (the paste box, older stories "Checked on this PR only"); and
+    the run used some; ⚠ NO ticket link (2026-12-14: the PR header's Ticket tab button carries the
+    ticket and its criteria count); "Add tickets" ONLY while the PR has no ticket (no `pr.tickets` entry
+    with an ident and no ticket review), else "Story check" on a PR whose ticket review has no Ticket tab
+    or for an older review's stories no ticket review covers — either opening `TicketCoverageSection` ON
+    DEMAND (the paste box, older stories "Checked on this PR only"); and
     "Design", which mounts `ClaudeReviewDiagramsSection` at the tab's full width ON DEMAND (its read runs
     only then). Then the thin segmented bar (`QueueSegmentBar`, `role="img"` with the full sentence).
   - **The run status**, between the band and the queue: auto-review holds, the same-commit confirm, the
     auto fix queue (`AutoFixQueuePanel`), team claims, start errors, live progress + Stop + the agent log,
     a failed auto run (Retry), a failed / cancelled run, the replies pass.
   - **The queue and the open item** (`ReviewQueueView`): side by side from the TAB's own width ≥ 900px
-    (`useElementWidth`; ALWAYS stacked in the PR drawer, `oneColumn`), the list column sticky; stacked
-    below it, picking a row scrolls the open item into view. Source chips ("All", AI findings, Reviewer
-    threads, SonarCloud, CI — each only with rows, `aria-pressed`), then the four groups (heading + count,
-    a toggle; Done starts CLOSED). A row (`QueueRow`, a real button, `aria-current` when open): group
-    mark (shape + colour), the title as plain words (`plainTitle`), ONE exception mark ("Still open",
-    "Partly done", "Not posted", "Needs a reply"), who raised it. ⚠ NO tick boxes and NO per-row buttons.
+    (`useElementWidth`; ALWAYS stacked in the PR drawer, `oneColumn`). ⚠ **Wide, the list and the open
+    item share ONE FIXED HEIGHT** (`QUEUE_BLOCK_HEIGHT` = `h-[min(640px,70vh)]`, `data-testid=
+    "review-queue-block"`; 2026-12-14), each scrolling on its own (the list between its pinned chips and
+    tools; the open item back to its top when another opens), so the chat, CI and SonarCloud under it
+    NEVER MOVE when the reader picks a row; an empty queue keeps its own height. Stacked (narrow, the
+    drawer, a phone) there is no fixed height — nested scroll boxes trap the thumb — and picking a row
+    scrolls the open item into view. Source chips ("All", AI findings, Reviewer threads, SonarCloud, CI —
+    each only with rows, `aria-pressed`) show ONLY when the queue mixes TWO or more sources; then the
+    five groups (heading + count, a toggle; Done starts CLOSED), the rows INDENTED under their heading
+    (`pl-8`: the row's mark under the heading's word). A row (`QueueRow`, a real button, `aria-current`
+    when open): group mark (shape + colour), the title as plain words (`plainTitle`), ONE exception mark
+    ("Still open", "Partly done", "Not posted", "Needs a reply"), who raised it — a PERSON or a BOT
+    (sam-carter, coderabbitai, SonarCloud, the check name), ⚠ never the reader's own AI run ("Claude",
+    "Codex", "Claude + Codex", "You": the tab passes `who: null`, `pointWho` keeps teammates; the band
+    names the run). ⚠ NO tick boxes and NO per-row buttons.
+    THE GROUPS, decided in ONE place (`lib/reviewQueue.ts`, 2026-12-14 split of "Your call"):
+    **Blocker** (red diamond) a blocker finding; **To fix** (amber triangle) a warning, a thread still to
+    fix, a SonarCloud issue major or worse / a failed gate condition, a CI failure, (picker) merge
+    conflicts and ticket gaps; **Question** (blue ring) ONLY a finding of severity question — a thread is
+    never a Question (its judgement does not say it asks something; ⚠ never guessed from the words);
+    **Minor** (grey bar, `MinorMarkIcon`, quiet) every other open item: a nit or unlabelled finding, a
+    thread that does not hold up / is unclear / is not judged yet, a SonarCloud minor or info issue, a
+    style bot's thread; **Done** (green tick).
     The rows: every finding of the team fold (`teamFindingRows` → `pointQueueItem`; the reader's own
     finding the fold does not name → `ownFindingQueueItem`), the earlier findings no row shows
     (`unplacedEarlier` → `followUpGroup` / `followUpMark`), every judged thread (`threadQueueItem`), the
@@ -1179,32 +1214,47 @@ Top to bottom:
     the CI check's failing checks (`ciQueueItem`, from `useCiCheckRows` — the section's own rule). Under
     the list: the queue's ⓘ (what each group means), Check threads, Copy all, the left-out line.
     The open item: the group mark and the kind line ("AI finding · Blocker · Impact", `findingKindLine` /
-    `threadKindLine` / `sonarKindLine` / `ciKindLine`), the title, who + the mark, then the item's EXISTING
+    `threadKindLine` / `sonarKindLine` / `ciKindLine`), the title, who + the mark (never the reader's
+    model: a pair's finding names its half ONCE, in the card's source chip), then the item's EXISTING
     card in its `variant="pane"` form (`FindingRow`, `SonarIssueRow`, `CiFailureRow`) or, for a thread,
     `ThreadOpenItem` — the reviewer's words and the AI's read in two visibly different blocks, the scales
     as plain questions ("Is the comment right?" / "Is it done?", today's words). Its actions show ONCE
     (Post / Post reminder / Reword / Copy / Ignore; Show in Changes / Open on GitHub; How to fix / Open in
-    SonarCloud; Details). ⚠ No "Send to chat" on the pane form and no "Fix this…" button.
+    SonarCloud; Details). **"Add to chat"** sits under the title (`data-open-item-chat`) for an item whose
+    entry carries a `ChatPinTarget` — an AI finding of the chat's own run (`findingChat`); threads,
+    SonarCloud and CI carry `chat: null` and show no button (the server pins only findings and story
+    items; owner decision: no backend change). ⚠ No chat button inside the pane-form card itself and no
+    "Fix this…" button.
   - **SAME ISSUE** (2026-12-13; docs/CLAUDE-REVIEW.md § Same issue). Items the code or a stored run LINKED
     as one defect are ONE row. The links: shared `reviewSameIssueEdges(review, threadItems)` (identity +
     the run's own `sameIssue`) and every team point's `pointSameIssueEdges`; the fold:
     `lib/reviewQueue.ts` `foldSameIssue` over shared `sameIssueSets` (transitive). ⚠ **Nothing in the SPA
-    compares text.** A set's LEAD is its most urgent OPEN member (Blocker, To fix, Your call), ties by
+    compares text.** A set's LEAD is its most urgent OPEN member (Blocker, To fix, Question, Minor), ties by
     `SAME_ISSUE_SOURCE_ORDER` (AI finding, thread, SonarCloud, CI, ticket gap, merge conflicts) then list order; a set is
     Done only when every member is. The row draws the lead plus a quiet "+2 same"
     (`sameIssueCountLabel`, `QueueRow sameLabel`). The open item lists every OTHER member under "Same
     issue" (`SameIssueList`: what it is — `SAME_ISSUE_NOUN` —, its title, who raised it; an ⓘ beside the heading says
     a link is the review's record or the reviewer's reading, never a check and never matched words); pressing one
     shows THAT member's own card, kind line and actions in the pane (the row stays the set's), so nothing
-    is unreachable. Each non-lead member keeps a hidden `review-queue-<key>` anchor, so the fix's "Open in
-    AI Review" still opens it. The band's counts and the segmented bar count a SET once
+    is unreachable. Only the row carries an anchor (`review-queue-<key>`); the hidden per-member anchors
+    went with AI Fix's "Open in AI Review" (2026-12-14). The band's counts and the segmented bar count a SET once
     (`queueCounts(foldSameIssue(…))`); a source chip counts MEMBERS of its source
     (`queueSetSourceCounts`) and keeps a set with such a member (`filterQueueSets`); "All" counts rows. A
     run stored before the field links only by identity — never a false "none".
-  - **The review chat is docked under the open item** (`ReviewChatSection about=…`): a finding of the
-    chat's own run goes with the question as a pin (`ChatAbout`, removable); any other item only names
-    the box ("Ask about this thread"). Earlier reviews' chats stay under it.
-  - **Under the queue**: CI check (header, Check / Re-check, summary, Fix with AI — `rowsInQueue`, its rows
+  - **THE REVIEW CHAT** (2026-12-14; `ReviewChatSection`, rendered by the TAB, not the queue view): ONE
+    full-width section under the queue block and ABOVE CI check / SonarCloud, about the WHOLE review
+    (heading "Chat about this review", placeholder "Ask about this review"; nothing names the open item).
+    ⚠ **COLLAPSED by default**: the title IS the show/hide button (`ReviewSection toggle`, the shared
+    `ChevronIcon`, `aria-expanded`), with a muted count beside it (`chatHeadingCount`: "2 pinned · 4
+    messages"). ⚠ **No DB read while collapsed**: `ReviewChatThread` (the one `useClaudeReviewChat(…,
+    true)` read) mounts only while open, so the first read is the first expand; the heading's message
+    count only OBSERVES the cache (`enabled: false`), so it shows once read. The section registers the
+    chat on MOUNT (`registerChat`), so "Add to chat" shows while it is collapsed. Pressing "Add to chat"
+    pins the item (a pill, removable; `CLAUDE_REVIEW_CHAT_MAX_PINS` holds — the button says "The chat
+    holds N items. Remove one first.") and EXPANDS the chat and scrolls it into view (the store's
+    `focus` tick). The Ask button keeps its `AiRunGate kind="review_chat" followUp`. Earlier reviews'
+    chats stay inside it, collapsed.
+  - **Under the queue**: the review chat, then CI check (header, Check / Re-check, summary, Fix with AI — `rowsInQueue`, its rows
     are queue rows), SonarCloud (gate, measures, Refresh, Post SonarCloud findings — `listIssues={false}`),
     Open points, then "Reviews and actions" (the Overview's Reviews + Actions rows).
   Removed from the tab: the inline Story check (the Ticket tab owns it), the "You" chip, "Unchanged
@@ -1293,9 +1343,8 @@ late arrival never shifts the 1–9 keys of the tabs before it):
   starts closed, so the actions show only after a click in the view at hand). Only the
   BUTTONS hide: the closed row still states "You approved" / "You requested changes" and "Merging…"
   (read off the shared mutation keys), and the merge facts stay on the Status row. ⚠ The Claude
-  Review tab's "Post to GitHub" composer (its Verdict select + Post) is NOT behind this reveal — it
-  has its own "Post as …?" confirm (pending the user's confirmation of that exemption). Inside it, the
-  review verdicts in `ApproveControl` — while YOUR approval stands, **Withdraw approval** asks
+  Review tab has no whole-review Post any more (the "Post…" composer was removed 2026-12-14). Inside the
+  reveal, the review verdicts in `ApproveControl` — while YOUR approval stands, **Withdraw approval** asks
   inline ("Withdraw your approval?" Yes, withdraw / Cancel), calls `POST /api/prs/:id/withdraw-approval`
   through `useWithdrawApproval` → `invalidateAfterPrWrite`, bridges the standing locally until the
   refetch agrees, and prints GitHub's refusal sentence as the server wrote it; **Approve** posts at once with no text box, **Approve
@@ -2123,8 +2172,9 @@ reappears.
 - **Every SECTION left on the AI Review tab is ONE shell, `ReviewSection`** (`ReviewSection.tsx`):
   bordered rounded box, tinted header band = sentence-case title (one size) + count pills + ⓘ +
   right-aligned actions. Since 2026-12-13 the band (`ClaudeReviewBand.tsx`) and the queue
-  (`ClaudeReviewQueue.tsx`) are the tab's own; the shells left are Post to GitHub (on demand), Review chat
-  (docked under the open item, OPEN by default, so its one DB read runs on mount), CI check, SonarCloud,
+  (`ClaudeReviewQueue.tsx`) are the tab's own; the shells left are "Chat about this review" (full width
+  under the queue, COLLAPSED by default — the shell's `toggle` makes its title the show/hide button — so
+  its one DB read runs on the first expand), CI check, SonarCloud,
   Open points, Reviews and actions, and the on-demand panels (Design, Story check, Reference docs).
   "Reviews on this PR" and "Latest review by each person" are the review history rail's. The code review
   draws NO CI.
@@ -2176,12 +2226,10 @@ reappears.
   entry appeared, changed (`reviewId`/`status`) or left between two polls (pure half
   `lib/claudeReviewActive.ts`). The pane's `changed` refresh also invalidates the review (a new head
   moves the auto-review wait). Never a per-card fetch.
-- **Preview (Post to GitHub) renders the WHOLE dry-run payload** (`PostReviewPreviewPanel`): the
-  verdict, the summary as markdown (the hidden `<!-- pierre:claude-review -->` marker dropped by
-  `visibleReviewBody`), each inline comment as `path:line` + markdown body, and each off-diff PR
-  comment. It used to print only the counts although the server always sent the bodies. ⚠ Preview
-  and Post SAVE THE DRAFT FIRST (`saveDraftThen`): the server reads the STORED body, and the box's
-  blur-save raced the dry run. Editing the summary or verdict clears a shown preview.
+- **There is no Preview / Post to GitHub composer on the AI Review tab** (removed 2026-12-14 with
+  "Post…"; `PostReviewPreviewPanel`, the summary box, the draft save and the pre-fill are gone; the
+  server's `POST /api/claude-reviews/:id/post` route and its dry run stay, with `usePostReview` /
+  `useUpdateReview` in `hooks/useClaudeReview.ts` now unmounted). The run summary is the band's.
 - **ONE TYPE SCALE for every section, and the reference is the FINDINGS card**
   (`lib/reviewStyles.ts`): `REVIEW_ITEM_CARD` / `REVIEW_ITEM_TITLE` / `REVIEW_PROSE` (Claude's words,
   13px = `.md-body`, page colour) / `REVIEW_META` / `REVIEW_CHIP` / `REVIEW_ANCHOR(_MUTED)` /
@@ -2255,7 +2303,7 @@ reappears.
     review) — posted as the reader through `usePostFinding`. ⚠ NEVER ON THE READER'S OWN PR
     (2026-11-10): `ClaudeReviewTab` compares `me.user.login` with the author's login (`ownPr`) and passes
     no `onPostReminder` to any card, the reader's own posted findings included; `FindingRow` shows the
-    button only with one. Never Post, Reword, Ignore or Send to chat
+    button only with one. Never Post, Reword, Ignore or Add to chat
     (their words are on GitHub; Ignore is not a local hide — it writes `included` and shapes the
     reader's submitted review). "Posted automatically" is the reader's own auto-post: never on a
     teammate's (`postedAuto` forced false). A posted chip reads "Posted · 3 hours ago" for a post by
@@ -2266,7 +2314,7 @@ reappears.
     too), and `ClaudesReview` hangs what the latest run said about that earlier finding at the card's
     foot (`FindingRow note` → `EarlierFindingNote`): status chip unless the row already says it, the
     one-line how, the reply with Post reply / Resolve, "Post still open". So the open groups (Blocker,
-    To fix, Your call) hold every still-open earlier finding (they matter for the verdict) and Done
+    To fix, Question, Minor) hold every still-open earlier finding (they matter for the verdict) and Done
     every closed one, each saying how. An item no row shows gets its own `FollowUpRow` (`oneLine`) in the same
     group (`moreOpen` / `moreClosed`); a past run's plain list uses the same `ResolvedGroup`. Pure
     half: `earlierNotes` / `earlierNoteFor` / `unplacedEarlier` / `earlierNoteChip` /
@@ -2392,7 +2440,7 @@ reappears.
   and `ClaudeReviewThreadsSection` are gone, 2026-12-13). Each judged thread of
   `currentThreadAssessments` (later Check threads runs folded over the latest review), else the run's own
   `threadAssessments`, is a row grouped by the shared `isThreadToFix` (`threadGroup`: resolved or
-  addressed → Done, still to fix → To fix, anything else open → Your call, "Needs a reply" when its
+  addressed → Done, still to fix → To fix, anything else open → Minor (never Question), "Needs a reply" when its
   comment does not hold up). Its open item is `ThreadOpenItem`: path:line → Changes (PrDetail's
   `showThread`), the reviewer's words (plain text, under their name), the AI's read on the AI surface
   with the two scales as questions in the ONE thread vocabulary (`lib/claudeThreadMarker.ts`), the reason
@@ -2540,7 +2588,7 @@ sessions.
   "Won't fit". With a finished fix on screen the picker folds behind "New fix".
   - **ONE ROW PER ITEM** (`ui/ReviewQueue.tsx` `QueueRow`, ~30px): the tick box (a real, `aria-label`led
     checkbox OUTSIDE the row's button), the item's group mark from the shared fold
-    (`lib/reviewQueue.ts` `pickerQueueItem`: Blocker, To fix, Your call), the title as plain words
+    (`lib/reviewQueue.ts` `pickerQueueItem`: Blocker, To fix, Question, Minor), the title as plain words
     (`pickerRowTitle`: markdown marks and a thread's "@login: " lead off — who is said apart), the
     exception mark ("Won't fit", "Partly done", "Needs a reply"), who. Only a ticket item shows its ref
     (`pickerItemRef`, read off its key); F1/T3/Q1 are numbered by the server over the ticked items at
@@ -2558,8 +2606,8 @@ sessions.
   - **THE READING PANE.** Picking a row (its button) opens it on the right (under the list below `lg`,
     scrolled into view) with **the Claude Review tab's own card** — `FindingRow`, `FollowUpRow`,
     `ThreadRow`, `CiFailureRow`, `SonarIssueRow`, `CriterionRow`/`MissingRow` — with `actions={false}`
-    and NO tick box, plus "Open in AI Review" (`useOpenInReview`: opens the tab and presses the item's
-    queue row `review-queue-<key>`, else scrolls to `claude-finding-<id>`). ⚠ Never copy a card's markup
+    and NO tick box. There is NO "Open in AI Review" link (removed 2026-12-14, here and on the receipt):
+    the reader reaches AI Review from the strip. ⚠ Never copy a card's markup
     into the picker. The server names the card (`AiFixPickerItem.card`); findings and earlier findings
     join the SOURCE review (the latest, or `useClaudeReviewById` for a hand-over), ticket gaps join Story
     check's `useTicketReviews` query — ⚠ that query holds each ticket's LATEST run of ANY status while
@@ -2606,7 +2654,7 @@ sessions.
   did), **Left out** (over the prompt budget). Titles are plain words, a clipped one cut back to its last
   whole sentence (`wholeSentences`). Beside it the DIFF: nothing picked ⇒ every file, each with what the
   agent says it changed ("Fixes F1. …", or "No summary reported."); a fixed item ⇒ only its files; any
-  other item ⇒ one line saying there is no change and why. A finding or thread offers "Open in AI Review".
+  other item ⇒ one line saying there is no change and why.
   Titles WRAP (never a CSS ellipsis). A fix with no item list (your instruction, an older row) shows the
   agent's per-file report (`ChangeReportSections`, `NoItemsReport`) above the diff. **"Fix the N next"**
   (`nextFixKeys`) opens the picker with ONLY the items with no outcome (nothing reported, left out) ticked:
@@ -4258,7 +4306,8 @@ owns the frame and the type, never the content, and fetches nothing.
 ### PR chips — stack, criteria, Large (`Activity/PrChips.tsx`, shared `pr-chips.ts`)
 
 Three small facts about an open PR, drawn on the Open PRs rows (as text: the row is the control),
-its drawer and cards, the Pending card (side panel, under the fact line) and the PR detail header.
+its drawer and cards, the Pending card (side panel, under the fact line) and the PR detail header (the
+STACK chip only there: the PR view's criteria ride its Ticket tabs, § THE STORY TAB).
 They ride the payload that mounted them — ⚠ NOTHING FETCHES; absent fields draw nothing (unknown is
 never zero). Set by ONE enrichment, `db/pr-chips.ts` (`prChipsFor` / `attachPrChips`), on
 `GET /api/open-prs`, the LISTED cards of `GET /api/attention` (live only, never the Slack snapshot)
@@ -4758,7 +4807,7 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      are not loaded the fold is null: nothing offered, nothing counted (unknown is never "none"). The ledger
      still READS nothing (`test/criteriaMap.test.ts`): `StoryViewBody` owns `useCriterionConfirmations` +
      `useCriterionConfirmationWrite` (key `['criterion-confirmations', runId]`) and passes `CriteriaHand`.
-     ⚠ **Nothing else reads it**: the PR row's "Criteria 2/3" chip, the AI Review band's ticket link, the
+     ⚠ **Nothing else reads it**: the PR row's "Criteria 2/3" chip, the PR header's Ticket tab button, the
      sprint board, Pending, auto-post / auto-verdict, the automatic check's `all_met`, Slack and Reports all
      keep the check's own counts (`TicketReviewState.counts`), which no hand confirmation changes. e2e:
      `story-confirm-by-hand.spec.ts`.

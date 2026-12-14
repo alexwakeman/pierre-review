@@ -613,7 +613,7 @@ describe('the shared finding card', () => {
     expect(tab).toContain('const canPostComment = editable && !isPosted;');
     expect(tab).toContain('const canIgnore = editable && !isPosted;');
     expect(tab).toContain('{editable && !isPosted && !rewording && (');
-    // Send to chat only on the card form of the reader's own (the AI Review tab's open item docks the chat instead).
+    // The card's own Add to chat only on the card form of the reader's own (the AI Review tab's open item header carries it).
     expect(tab).toContain('{!pane && card == null && (\n              <SendToChatButton');
   });
 });

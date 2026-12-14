@@ -73,12 +73,13 @@ export const FINDINGS = {
 
 // ---- the AI Review tab (ClaudeReviewTab.tsx, ClaudeReviewBand.tsx, ClaudeReviewQueue.tsx) ----------
 
-/** The queue's four groups, named for what the reader does (lib/reviewQueue.ts QUEUE_GROUP_LABEL). */
-export type QueueGroup = 'blocker' | 'to_fix' | 'your_call' | 'done';
+/** The queue's five groups, in the app's order (lib/reviewQueue.ts QUEUE_GROUP_ORDER, QUEUE_GROUP_LABEL). */
+export type QueueGroup = 'blocker' | 'to_fix' | 'question' | 'minor' | 'done';
 export const QUEUE_GROUPS: { id: QueueGroup; label: string }[] = [
   { id: 'blocker', label: 'Blocker' },
   { id: 'to_fix', label: 'To fix' },
-  { id: 'your_call', label: 'Your call' },
+  { id: 'question', label: 'Question' },
+  { id: 'minor', label: 'Minor' },
   { id: 'done', label: 'Done' },
 ];
 
@@ -87,8 +88,12 @@ export type QueueItem = {
   group: QueueGroup;
   /** The row's title, and the open item's. */
   title: string;
-  /** Who raised it, as every row names it. */
-  who: string;
+  /**
+   * Who raised it, when that is a person or a bot: a teammate ("Sam"), or the reader and a teammate who made the
+   * same point ("You and Priya"). Never the reader's own AI run ("Claude", "Codex", "You"): null then, and the
+   * row and the open item name no one (lib/reviewQueue.ts pointWho).
+   */
+  who: string | null;
   /** The open item's kind line ("AI finding · Blocker"). */
   kind: string;
   file: string | null;
@@ -120,10 +125,25 @@ export const REVIEW_TAB = {
   /** The review's own summary, as written. */
   summary: 'RefundPolicy still lets a refund through after 30 days, and a retried refund sends a second email.',
   followUp: 'Last review’s 2 comments: 2 addressed.',
-  /** The quiet meta row: the review switcher, the commit, the posted state (said once), the ticket, Design. */
-  meta: { switcher: 'Review 2 of 2', sha: 'a41c9e2', posted: 'Posted automatically · 2 hours ago', ticket: 'Ticket PAY-142: 2 of 4 met', design: 'Design' },
-  buttons: { rereview: 'Re-review', post: 'Post…', fix: 'Fix from this review' },
+  /** The quiet meta row: the review switcher, the commit, the posted state (said once), Design. No ticket: the
+   *  PR's Ticket tab carries it. */
+  meta: { switcher: 'Review 2 of 2', sha: 'a41c9e2', posted: 'Posted automatically · 2 hours ago', design: 'Design' },
+  /** The run buttons. No Post…: a review reaches GitHub by Review and post, auto-posting, or one finding's Post. */
+  buttons: { rereview: 'Re-review', fix: 'Fix from this review' },
+  /** The source chips: shown only because this queue mixes sources (one source ⇒ no chips). */
   filters: ['All', 'AI findings', 'Reviewer threads'],
+  /** The review chat (ClaudeReviewChat.tsx): one full-width section under the queue, collapsed until opened. */
+  chat: {
+    title: 'Chat about this review',
+    add: 'Add to chat',
+    added: 'In chat',
+    placeholder: 'Ask about this review',
+    /** chatHeadingCount: "1 pinned · 4 messages". */
+    count: (pins: number, messages: number): string =>
+      [pins > 0 ? `${pins} pinned` : null, messages > 0 ? (messages === 1 ? '1 message' : `${messages} messages`) : null]
+        .filter(Boolean)
+        .join(' · '),
+  },
   items: [
     {
       id: 'paid',
@@ -149,7 +169,7 @@ export const REVIEW_TAB = {
       id: 'email',
       group: 'to_fix',
       title: 'Retried refund sends a second email',
-      who: 'You',
+      who: null,
       kind: 'AI finding · Warning',
       file: 'refunds/email.py:18',
       text: 'The retry path calls send_refund_email() again, so the customer gets two.',
@@ -157,9 +177,9 @@ export const REVIEW_TAB = {
     },
     {
       id: 'import',
-      group: 'your_call',
+      group: 'minor',
       title: 'Unused import in policy.py',
-      who: 'You',
+      who: null,
       kind: 'AI finding · Nit',
       file: 'refunds/policy.py:1',
       text: '`decimal` is imported and never used.',
@@ -168,7 +188,7 @@ export const REVIEW_TAB = {
       id: 'closes',
       group: 'done',
       title: 'A partial refund closes the order',
-      who: 'You',
+      who: null,
       kind: 'AI finding · Blocker',
       file: null,
       text: 'The order now stays open until the full amount is refunded.',
@@ -287,8 +307,8 @@ export type PrTabId = 'overview' | 'changes' | 'claude_review' | 'ai_fix';
 export const PR_VIEW = {
   pr: PRS.refunds,
   branch: 'dana/partial-refunds',
-  /** The detail pane's tabs, in the app's order (PrDetail.tsx TAB_LABELS). A subset: the app's
-   *  Activity and Threads tabs (between Overview and Changes) are not drawn here. */
+  /** The detail pane's tabs, in the app's order (store/filters.ts PR_DETAIL_TABS). A subset: the app's
+   *  Activity tab (between Overview and Changes) and Threads tab (between Changes and AI Review) are not drawn here. */
   tabs: [
     { id: 'overview', label: 'Overview' },
     { id: 'changes', label: 'Changes' },

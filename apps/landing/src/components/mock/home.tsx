@@ -63,8 +63,8 @@ function RunButton({
   );
 }
 
-/** A queue group's mark: shape AND colour (Blocker ◆ red, To fix ▲ amber, Your call ○ blue, Done ✓ green). */
-const GROUP_MARK: Record<QueueGroup, string> = { blocker: '◆', to_fix: '▲', your_call: '○', done: '✓' };
+/** A queue group's mark: shape AND colour (Blocker ◆ red, To fix ▲ amber, Question ○ blue, Minor ▬ grey, Done ✓ green). */
+const GROUP_MARK: Record<QueueGroup, string> = { blocker: '◆', to_fix: '▲', question: '○', minor: '▬', done: '✓' };
 export function GroupMark({ group }: { group: QueueGroup }): JSX.Element {
   return (
     <span className={`mk-gm g-${group}`} aria-hidden="true">
@@ -73,13 +73,23 @@ export function GroupMark({ group }: { group: QueueGroup }): JSX.Element {
   );
 }
 
+/** lib/reviewQueue.ts queueGroupCountPhrase: "1 blocker", "8 to fix", "2 questions", "4 minor", "9 done". */
 const countWords = (g: QueueGroup, n: number): string =>
-  g === 'blocker' ? `${n} blocker${n === 1 ? '' : 's'}` : g === 'to_fix' ? `${n} to fix` : g === 'your_call' ? `${n} for you to decide` : `${n} done`;
+  g === 'blocker'
+    ? `${n} blocker${n === 1 ? '' : 's'}`
+    : g === 'to_fix'
+      ? `${n} to fix`
+      : g === 'question'
+        ? `${n} question${n === 1 ? '' : 's'}`
+        : g === 'minor'
+          ? `${n} minor`
+          : `${n} done`;
 
 /**
  * The AI Review tab: the verdict band (verdict, counts, the review's own summary, the follow-up line,
- * one quiet meta row, the run buttons, the segmented bar), then the queue in four groups beside the
- * open item. Done starts closed. "Fix from this review" opens the AI Fix tab.
+ * one quiet meta row, the run buttons, the segmented bar), then the queue in its groups beside the
+ * open item, then the review chat, collapsed. Done starts closed. "Fix from this review" opens the AI Fix
+ * tab; "Add to chat" on an open AI finding pins it and opens the chat.
  */
 function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => void }): JSX.Element {
   const items = REVIEW_TAB.items;
@@ -91,6 +101,10 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
   // A member picked from the open item's "Same issue" list (null: the lead).
   const [memberId, setMemberId] = useState<string | null>(null);
   const [doneOpen, setDoneOpen] = useState(false);
+  // The review chat: collapsed until its title is pressed; "Add to chat" pins the open finding and opens it.
+  const [chatOpen, setChatOpen] = useState(false);
+  const [pins, setPins] = useState<string[]>([]);
+  const sources = new Set(items.map((i) => i.kind.startsWith('AI finding')));
   // The band and the bar count a set ONCE, in its lead's group.
   const count = (g: QueueGroup): number => rows.filter((i) => i.group === g).length;
   const counts = QUEUE_GROUPS.filter((g) => g.id !== 'done' && count(g.id) > 0)
@@ -117,7 +131,6 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
           </span>
           <span className="mk-band-acts">
             <Btn>{REVIEW_TAB.buttons.rereview}</Btn>
-            <Btn>{REVIEW_TAB.buttons.post}</Btn>
             <Act tone="go" onClick={onFix}>
               {REVIEW_TAB.buttons.fix}
             </Act>
@@ -130,7 +143,6 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
           <span>{m.switcher}</span>
           <code>{m.sha}</code>
           <span>{m.posted}</span>
-          <span>{m.ticket}</span>
           <span>{m.design}</span>
         </p>
         <div
@@ -145,13 +157,16 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
       </div>
       <div className="mk-queue">
         <div className="mk-qlist">
-          <div className="mk-chips" role="group" aria-label="Show">
-            {REVIEW_TAB.filters.map((f) => (
-              <Act key={f} pressed={source === f} onClick={touch(() => setSource(f as typeof source))}>
-                {f} {chipCount(f as typeof source)}
-              </Act>
-            ))}
-          </div>
+          {/* The source chips show only when the queue mixes sources. */}
+          {sources.size > 1 ? (
+            <div className="mk-chips" role="group" aria-label="Show">
+              {REVIEW_TAB.filters.map((f) => (
+                <Act key={f} pressed={source === f} onClick={touch(() => setSource(f as typeof source))}>
+                  {f} {chipCount(f as typeof source)}
+                </Act>
+              ))}
+            </div>
+          ) : null}
           {QUEUE_GROUPS.map((g) => {
             const groupRows = shown.filter((i) => i.group === g.id);
             if (groupRows.length === 0) return null;
@@ -186,7 +201,7 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
                           <span className="t">{i.title}</span>
                           {same ? <span className="w">{same}</span> : null}
                           {i.mark ? <span className="mk-qmark">{i.mark}</span> : null}
-                          <span className="w">{i.who}</span>
+                          {i.who ? <span className="w">{i.who}</span> : null}
                         </button>
                       );
                     })}
@@ -200,7 +215,20 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
               <GroupMark group={open.group} /> {open.kind}
             </p>
             <b>{open.title}</b>
-            <p className="mk-muted">{open.who}</p>
+            {open.who ? <p className="mk-muted">{open.who}</p> : null}
+            {open.kind.startsWith('AI finding') && open.group !== 'done' ? (
+              <p>
+                <Act
+                  pressed={pins.includes(open.id)}
+                  onClick={touch(() => {
+                    setPins((p) => (p.includes(open.id) ? p : [...p, open.id]));
+                    setChatOpen(true);
+                  })}
+                >
+                  {pins.includes(open.id) ? REVIEW_TAB.chat.added : REVIEW_TAB.chat.add}
+                </Act>
+              </p>
+            ) : null}
             {open.file ? <code>{open.file}</code> : null}
             <p>{open.text}</p>
             {open.reason ? <p className="mk-muted">{open.reason}</p> : null}
@@ -218,11 +246,35 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
                     <button key={x.id} type="button" className="mk-qrow" onClick={touch(() => setMemberId(x.id))}>
                       <span className="w">{SAME_ISSUE.noun(x.kind)}</span>
                       <span className="t">{x.title}</span>
-                      <span className="w">{x.who}</span>
+                      {x.who ? <span className="w">{x.who}</span> : null}
                     </button>
                   ))}
               </div>
             ) : null}
+          </div>
+        ) : null}
+      </div>
+      <div className="mk-chat">
+        <button type="button" className="mk-disc" aria-expanded={chatOpen} onClick={touch(() => setChatOpen((o) => !o))}>
+          {REVIEW_TAB.chat.title}
+        </button>{' '}
+        {pins.length > 0 ? <span className="mk-muted">{REVIEW_TAB.chat.count(pins.length, 0)}</span> : null}
+        {chatOpen ? (
+          <div className="mk-chat-body">
+            {pins.length > 0 ? (
+              <p className="mk-chips">
+                {pins.map((id) => (
+                  <Act
+                    key={id}
+                    label={`Remove from chat: ${items.find((i) => i.id === id)?.title ?? ''}`}
+                    onClick={touch(() => setPins((p) => p.filter((x) => x !== id)))}
+                  >
+                    {items.find((i) => i.id === id)?.title} ×
+                  </Act>
+                ))}
+              </p>
+            ) : null}
+            <TextBox value={REVIEW_TAB.chat.placeholder} />
           </div>
         ) : null}
       </div>
@@ -682,7 +734,7 @@ export function ReviewMock(): JSX.Element {
             }
           : null
       }
-      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one for you to decide, and two done. The blocker and one of Sam's threads are the same issue, so they are one row, marked +1 same, and counted once. Pick a row to read it; Fix from this review opens AI Fix"
+      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one minor, and two done. The blocker and one of Sam's threads are the same issue, so they are one row, marked +1 same, and counted once. Pick a row to read it; Add to chat pins a finding to the review chat under the list; Fix from this review opens AI Fix"
     >
       <MockTabs
         label="Pull request tabs"

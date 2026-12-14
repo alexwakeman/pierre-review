@@ -8,7 +8,7 @@ import {
   type QueueGroup,
   type QueueItem,
 } from '../../lib/reviewQueue.js';
-import { BlockerMarkIcon, CheckIcon, ChevronIcon, ToFixMarkIcon, YourCallMarkIcon } from '../Icons.js';
+import { BlockerMarkIcon, CheckIcon, ChevronIcon, MinorMarkIcon, QuestionMarkIcon, ToFixMarkIcon } from '../Icons.js';
 import { cx, FOCUS_RING } from './cx.js';
 
 // THE REVIEW QUEUE'S SHARED PARTS (the redesign brief's "Shared vocabulary"): the group mark, the
@@ -16,21 +16,23 @@ import { cx, FOCUS_RING } from './cx.js';
 // Fix picker both draw with these; the fold that decides the group is `lib/reviewQueue.ts`.
 //
 // A group is SHAPE + COLOUR, never colour alone: Blocker = red diamond, To fix = amber triangle,
-// Your call = blue ring, Done = green tick. Colours are `--ui-*` tokens.
+// Question = blue ring, Minor = grey bar (quiet), Done = green tick. Colours are `--ui-*` tokens.
 
 /** The ink of each group's mark (text colour; the icons draw in currentColor). */
 export const QUEUE_GROUP_INK: Record<QueueGroup, string> = {
   blocker: 'text-ui-danger',
   to_fix: 'text-ui-warn',
-  your_call: 'text-ui-accent',
+  question: 'text-ui-accent',
+  minor: 'text-ui-mute',
   done: 'text-ui-success',
 };
 
-/** The fill of each group's segment in the bar (Done is quieter: it is behind you). */
+/** The fill of each group's segment in the bar (Minor and Done are quieter). */
 export const QUEUE_GROUP_FILL: Record<QueueGroup, string> = {
   blocker: 'bg-ui-danger',
   to_fix: 'bg-ui-warn',
-  your_call: 'bg-ui-accent',
+  question: 'bg-ui-accent',
+  minor: 'bg-ui-mute/50',
   done: 'bg-ui-success/45',
 };
 
@@ -54,9 +56,11 @@ export function QueueGroupMark({
       ? BlockerMarkIcon
       : group === 'to_fix'
         ? ToFixMarkIcon
-        : group === 'your_call'
-          ? YourCallMarkIcon
-          : CheckIcon;
+        : group === 'question'
+          ? QuestionMarkIcon
+          : group === 'minor'
+            ? MinorMarkIcon
+            : CheckIcon;
   return (
     <span
       className={cx('inline-flex shrink-0 items-center justify-center', QUEUE_GROUP_INK[group], className)}
@@ -198,7 +202,7 @@ export function QueueGroupHeading({
 
 /**
  * THE THIN SEGMENTED BAR: one segment per group with items, sized by count, in group order. One
- * accessible label for the whole bar ("1 blocker, 8 to fix, 7 for you to decide, 9 done"). Draws
+ * accessible label for the whole bar ("1 blocker, 8 to fix, 2 questions, 4 minor, 9 done"). Draws
  * nothing when every count is zero.
  */
 export function QueueSegmentBar({ counts, className }: { counts: QueueCounts; className?: string }): JSX.Element | null {

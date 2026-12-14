@@ -25,7 +25,7 @@ function PickerPicture(): JSX.Element {
       <Group>☑ Ticket gaps · 1 of 1</Group>
       <FindingRow chip="☑ To fix" tone="amber">S1-AC3 No refunds after 30 days</FindingRow>
       <Group>☐ Style bot comments · 0 of 1</Group>
-      <FindingRow chip="☐ Your call" tone="blue">Line too long (104 &gt; 100)</FindingRow>
+      <FindingRow chip="☐ Minor">Line too long (104 &gt; 100)</FindingRow>
       <p>
         <span className="muted">4 ticked · all fit in one fix</span> <Chip>Model: Claude Opus 5.5</Chip>{' '}
         <Chip>☐ Plan first</Chip> <Btn tone="go">Start fix</Btn>
@@ -41,8 +41,8 @@ export default function Page(): JSX.Element {
         Before a fix starts, the <Ui>AI Fix</Ui> tab shows <Ui>Choose what to fix</Ui>: every item the agent could work
         on, one row each, in sections, each with a tick box. The agent is given exactly the items you tick, and nothing
         else. Each row carries the same group mark as on the <Ui>AI Review</Ui> tab (<Ui>Blocker</Ui>,{' '}
-        <Ui>To fix</Ui>, <Ui>Your call</Ui>). Pick a row to read it on the right, drawn as on the AI Review tab, with{' '}
-        <Ui>Open in AI Review</Ui>.
+        <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui>). Pick a row to read it on the right, drawn as on the AI
+        Review tab.
       </p>
 
       <H2 id="the-sections">The sections</H2>
@@ -68,7 +68,7 @@ export default function Page(): JSX.Element {
       <p>
         A thread appears in one section only. A section is shown only when it has items. A section's heading ticks or
         clears the whole section and counts its ticks. Above the list, <Ui>All</Ui> ticks every item,{' '}
-        <Ui>Blocker and To fix</Ui> keeps only those two groups, and <Ui>None</Ui> clears every tick. The bar under the
+        <Ui>Blocker and To fix</Ui> keeps only those two groups (Question and Minor stay unticked), and <Ui>None</Ui> clears every tick. The bar under the
         list says how many are ticked and whether they fit in one fix.
       </p>
       <p>

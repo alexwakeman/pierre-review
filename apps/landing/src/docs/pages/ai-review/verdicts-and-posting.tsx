@@ -46,7 +46,7 @@ export default function Page(): JSX.Element {
           { key: 'post', label: 'Is it posted?' },
         ]}
         rows={[
-          { _key: 'r', how: 'You pressed Review only', post: 'No. You post it yourself with Post to GitHub.' },
+          { _key: 'r', how: 'You pressed Review only', post: 'No. You can post findings one at a time, each with its own Post.' },
           { _key: 'p', how: 'You pressed Review and post', post: 'Yes, when it finishes, under the rules on this page.' },
           { _key: 'a', how: 'Auto review', post: 'Yes, unless the workspace says Keep it in Ensemble.' },
         ]}
@@ -157,7 +157,7 @@ export default function Page(): JSX.Element {
           earlier automatic approval, once, with a message such as "Ensemble withdrew its approval: 2 warnings found at
           951c4aa." This happens even with <Ui>Keep it in Ensemble</Ui>.
         </li>
-        <li>A <Ui>Review only</Ui> run never writes. An approval you gave by hand, or sent with the Post button, is never touched.</li>
+        <li>A <Ui>Review only</Ui> run never writes. An approval you gave yourself is never touched.</li>
         <li>
           A withdrawn approval is never lost from view. <Ui>Reviews on this PR</Ui> shows it as "Approve (withdrawn)".
         </li>
@@ -171,8 +171,10 @@ export default function Page(): JSX.Element {
       <H2 id="failures">When a post fails</H2>
       <p>
         Every automatic post is recorded before Ensemble writes to GitHub, and it is never retried, so nothing is posted
-        twice. If a post fails, the <Ui>AI Review</Ui> tab says so and the Post button stays, so you can post it
-        yourself.
+        twice. If a post fails, the <Ui>AI Review</Ui> tab says so under the verdict. You can still post the findings
+        one at a time. What auto-posting did (for example <Ui>Approved automatically.</Ui>,{' '}
+        <Ui>Lifted Claude&rsquo;s earlier request for changes.</Ui> or{' '}
+        <Ui>Withdrew Ensemble&rsquo;s earlier approval.</Ui>) shows under the verdict too.
       </p>
       <Note>
         If a post reached GitHub but does not show in Ensemble yet, Ensemble says it will show up shortly. Do not post again:

@@ -118,8 +118,8 @@ export default function Page(): JSX.Element {
       <H2 id="a-teammates-review">A teammate's review in your Ensemble</H2>
       <p>
         A teammate's posted Ensemble review is brought into your <Ui>AI Review</Ui> tab as their review, read-only. Each
-        finding is a row in the tab's one list and says who raised it: "You", "Robin", or "You and Robin" when both
-        found the same point, which is shown once. You cannot reword or ignore their finding. The one thing you can do is <Ui>Post reminder</Ui>, which
+        finding is a row in the tab's one list and names who raised it: "Robin", or "You and Robin" when both
+        found the same point, which is shown once. A finding only your own review raised names no one. You cannot reword or ignore their finding. The one thing you can do is <Ui>Post reminder</Ui>, which
         posts the point again as you, linked to the first comment. On your own pull request, no finding offers it.
       </p>
       <p>

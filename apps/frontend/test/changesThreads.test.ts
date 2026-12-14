@@ -23,9 +23,9 @@ const read = (rel: string): string =>
     .replace(/^\s*\/\/.*$/gm, '');
 
 describe('the Threads tab', () => {
-  it('is a PR detail tab, between Activity and Changes', () => {
-    expect([...PR_DETAIL_TABS].slice(0, 4)).toEqual(['overview', 'activity', 'threads', 'changes']);
-    expect(read('PrDetail.tsx')).toMatch(/'overview',\s*'activity',\s*'threads',\s*'changes'/);
+  it('is a PR detail tab, after Changes and right before AI Review', () => {
+    expect([...PR_DETAIL_TABS].slice(0, 5)).toEqual(['overview', 'activity', 'changes', 'threads', 'claude_review']);
+    expect(read('PrDetail.tsx')).toMatch(/'overview',\s*'activity',\s*'changes',\s*'threads',\s*\.\.\.\(claudeReviewEnabled/);
   });
 
   it('?prTab=threads opens it, keeping the named thread', () => {

@@ -1,18 +1,25 @@
 // THE AI REVIEW TAB'S QUEUE AND OPEN ITEM (docs/FRONTEND.md § The AI Review tab → One queue, one open
 // item). Every reviewable item — the AI's findings, other reviewers' threads, SonarCloud, CI — is ONE
-// row in ONE of four groups (`lib/reviewQueue.ts`: Blocker, To fix, Your call, Done); picking a row
-// opens it in the pane beside the list (under it when narrow), with the review chat docked under it.
+// row in ONE of five groups (`lib/reviewQueue.ts`: Blocker, To fix, Question, Minor, Done); picking a
+// row opens it in the pane beside the list (under it when narrow). The review chat is NOT here: it is
+// its own full-width section of the tab, under this block; an open AI finding carries "Add to chat".
 //
 // Rules:
 //  - This screen is for reading: NO tick boxes and NO per-row buttons. A row is one real button.
-//  - Source chips show only for a source with rows; "All" always.
+//  - Source chips show only when the queue holds TWO or more sources (then "All" and one per source
+//    with rows); one source has nothing to filter.
+//  - Rows sit indented under their group heading.
+//  - A row's "who" names a person or a bot, never the reader's own AI run (the tab passes null).
+//  - WIDE: the list and the open item share ONE FIXED HEIGHT (`QUEUE_BLOCK_HEIGHT`), each scrolling on
+//    its own, so what sits under them (the chat, CI, SonarCloud) never moves when another item opens. NARROW:
+//    no fixed height (stacked, the page scrolls).
 //  - Done starts closed; every other group starts open.
 //  - The open item's body is the item's existing card (`body`), drawn by the tab.
 //  - The pane is the picked row while it is listed, else the first open row (`queueSelection`).
 //  - SAME ISSUE (`foldSameIssue`): items linked as one defect are ONE row, drawn as the set's lead with a
 //    quiet "+2 same"; the open item lists the others under "Same issue", and pressing one shows THAT
 //    member's own card (every action it has). A chip counts members and keeps a set with such a member.
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SameIssueEdge } from '@pierre-review/shared';
 import {
   QUEUE_GROUP_LABEL,
@@ -30,7 +37,7 @@ import {
   type QueueSource,
 } from '../lib/reviewQueue.js';
 import { initialOpenGroups, plainTitle, queueSelection } from '../lib/reviewTabQueue.js';
-import type { ChatAbout } from './ClaudeReviewChat.js';
+import { SendToChatButton, type ChatPinTarget } from './ClaudeReviewChat.js';
 import { InfoButton } from './InfoModal.js';
 import { QueueGroupHeading, QueueGroupMark, QueueRow, cx, FOCUS_RING } from './ui/index.js';
 
@@ -40,8 +47,8 @@ export interface ReviewQueueEntry extends QueueItem {
   kindLine: string;
   // The open item's body: the item's existing card, in its pane form.
   body: () => ReactNode;
-  // What the docked chat is about (a finding of the chat's run can go with the question).
-  chat: ChatAbout | null;
+  // What "Add to chat" pins (a finding of the chat's run); null ⇒ no button (threads, SonarCloud, CI).
+  chat: ChatPinTarget | null;
 }
 
 const NO_EDGES: readonly SameIssueEdge[] = [];
@@ -92,13 +99,19 @@ export function SameIssueList({
   );
 }
 
+/**
+ * THE QUEUE BLOCK'S FIXED HEIGHT (wide layout): the list and the open item each scroll inside it.
+ * 640px fits a laptop with the band above; 70vh keeps a short window's chat and checks in reach.
+ */
+export const QUEUE_BLOCK_HEIGHT = 'h-[min(640px,70vh)]';
+
 const rowDomId = (id: string): string => `review-queue-${id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
 
 export function ReviewQueueView({
   entries: rawEntries,
   sameIssue = NO_EDGES,
   wide,
-  chat,
+  chatPrId = null,
   tools,
   emptyLine = 'Nothing to review.',
 }: {
@@ -107,8 +120,8 @@ export function ReviewQueueView({
   sameIssue?: readonly SameIssueEdge[];
   // Side by side (the tab is wide enough); else the list, then the open item.
   wide: boolean;
-  // The review chat, docked under the open item (null ⇒ no chat: no finished run to ask about).
-  chat?: ((about: ChatAbout | null) => ReactNode) | null;
+  // The PR whose review chat the open item's "Add to chat" pins to (null ⇒ no chat, no button).
+  chatPrId?: number | null;
   // Under the list: the queue's own tools (Check threads, Copy all) and notes.
   tools?: ReactNode;
   emptyLine?: string;
@@ -136,7 +149,7 @@ export function ReviewQueueView({
   const selected = selectedSet?.members.find((m) => m.id === member) ?? selectedSet?.lead ?? null;
   const groups = groupQueue(shown).filter((g) => g.items.length > 0);
 
-  // `showMember`: open that member's own card (a "Same issue" press, or "Open in AI Review" from the fix).
+  // `showMember`: open that member's own card (a "Same issue" press).
   const pick = (id: string, showMember = false): void => {
     setPicked(id);
     setMember(showMember ? id : null);
@@ -144,129 +157,171 @@ export function ReviewQueueView({
     if (!wide) requestAnimationFrame(() => paneRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
 
-  const list = (
-    <div className="min-w-0 space-y-2" data-testid="review-queue">
-      {chips.length > 0 && (
-        <div role="group" aria-label="Show" className="flex flex-wrap items-center gap-1 px-3">
-          {(['all', ...chips] as const).map((s) => {
-            const on = effectiveSource === s;
-            const n = s === 'all' ? sets.length : (counts[s] ?? 0);
-            return (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setSource(s)}
-                className={cx(
-                  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-ui px-2 text-meta touch:h-9',
-                  on ? 'bg-ui-accent-fill text-ui-on-accent' : 'bg-ui-raise text-ui-ink hover:bg-ui-hover',
-                  FOCUS_RING,
-                )}
-              >
-                {s === 'all' ? 'All' : QUEUE_SOURCE_LABEL[s]}
-                <span className={on ? undefined : 'text-ui-mute'}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {groups.length === 0 ? (
-        <p className="px-3 text-meta text-ui-mute">{emptyLine}</p>
-      ) : (
-        <div className="space-y-1">
-          {groups.map((g) => {
-            const isOpen = open[g.group];
-            const listId = `review-queue-group-${g.group}`;
-            return (
-              <div key={g.group}>
-                <QueueGroupHeading
-                  group={g.group}
-                  count={g.items.length}
-                  open={isOpen}
-                  onToggle={() => setOpen((o) => ({ ...o, [g.group]: !o[g.group] }))}
-                  controls={listId}
-                />
-                {isOpen && (
-                  <ul id={listId} aria-label={QUEUE_GROUP_LABEL[g.group]} className="m-0 list-none p-0">
-                    {g.items.map((set) => (
-                      <li key={set.id}>
-                        <QueueRow
-                          id={rowDomId(set.id)}
-                          item={set.lead}
-                          sameLabel={sameIssueCountLabel(set)}
-                          selected={set.id === selectedId}
-                          onSelect={() => pick(set.id)}
-                        />
-                        {/* Each other member keeps its own anchor (`review-queue-<key>`), so "Open in AI Review"
-                            from the fix picker opens THAT member's card. Not a tab stop: the row is. */}
-                        {set.members.slice(1).map((m) => (
-                          <span key={m.id} id={rowDomId(m.id)} className="sr-only" aria-hidden="true">
-                            <button type="button" tabIndex={-1} onClick={() => pick(m.id, true)} />
-                          </span>
-                        ))}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {tools != null && <div className="space-y-1.5 border-t border-ui-line px-3 pt-2 empty:hidden">{tools}</div>}
-    </div>
-  );
+  // The open item starts at its top whenever another item opens (wide: the pane scrolls on its own).
+  const paneScrollRef = useRef<HTMLDivElement | null>(null);
+  const shownId = selected?.id ?? null;
+  useEffect(() => {
+    if (paneScrollRef.current != null) paneScrollRef.current.scrollTop = 0;
+  }, [shownId]);
 
-  const pane = (
-    <div
-      ref={paneRef}
-      role="region"
-      aria-label="Open item"
-      className={cx('min-w-0 space-y-4', wide ? 'pt-1' : 'border-t border-ui-line pt-4')}
-      data-testid="review-open-item"
-    >
-      {selected != null ? (
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-ui-mute">
-              <QueueGroupMark group={selected.group} />
-              <span>{selected.kindLine}</span>
+  // Source chips only when the queue mixes sources: one source needs no filter.
+  const chipRow =
+    chips.length > 1 ? (
+      <div role="group" aria-label="Show" className="flex flex-wrap items-center gap-1 px-3">
+        {(['all', ...chips] as const).map((s) => {
+          const on = effectiveSource === s;
+          const n = s === 'all' ? sets.length : (counts[s] ?? 0);
+          return (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setSource(s)}
+              className={cx(
+                'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-ui px-2 text-meta touch:h-9',
+                on ? 'bg-ui-accent-fill text-ui-on-accent' : 'bg-ui-raise text-ui-ink hover:bg-ui-hover',
+                FOCUS_RING,
+              )}
+            >
+              {s === 'all' ? 'All' : QUEUE_SOURCE_LABEL[s]}
+              <span className={on ? undefined : 'text-ui-mute'}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
+
+  const groupList =
+    groups.length === 0 ? (
+      <p className="px-3 text-meta text-ui-mute">{emptyLine}</p>
+    ) : (
+      <div className="space-y-1">
+        {groups.map((g) => {
+          const isOpen = open[g.group];
+          const listId = `review-queue-group-${g.group}`;
+          return (
+            <div key={g.group}>
+              <QueueGroupHeading
+                group={g.group}
+                count={g.items.length}
+                open={isOpen}
+                onToggle={() => setOpen((o) => ({ ...o, [g.group]: !o[g.group] }))}
+                controls={listId}
+              />
+              {isOpen && (
+                <ul id={listId} aria-label={QUEUE_GROUP_LABEL[g.group]} className="m-0 list-none p-0">
+                  {g.items.map((set) => (
+                    <li key={set.id}>
+                      <QueueRow
+                        id={rowDomId(set.id)}
+                        item={set.lead}
+                        sameLabel={sameIssueCountLabel(set)}
+                        selected={set.id === selectedId}
+                        onSelect={() => pick(set.id)}
+                        // Indented under the group heading: the row's mark sits under the heading's word.
+                        className="pl-8"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <h3 className="text-title font-semibold leading-snug text-ui-ink">{selected.title}</h3>
-            {(selected.who != null || selected.mark != null) && (
-              <div className="flex flex-wrap items-center gap-x-3 text-meta text-ui-mute">
-                {selected.who != null && selected.who !== '' && <span>{selected.who}</span>}
-                {selected.mark != null && <span className="text-ui-warn">{QUEUE_MARK_LABEL[selected.mark]}</span>}
-              </div>
-            )}
+          );
+        })}
+      </div>
+    );
+
+  const toolRow =
+    tools != null ? <div className="space-y-1.5 border-t border-ui-line px-3 pt-2 empty:hidden">{tools}</div> : null;
+
+  const openItem =
+    selected != null ? (
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-ui-mute">
+            <QueueGroupMark group={selected.group} />
+            <span>{selected.kindLine}</span>
           </div>
-          {selectedSet != null && selectedSet.members.length > 1 && (
-            <SameIssueList
-              members={selectedSet.members.filter((m) => m.id !== selected.id)}
-              onShow={(id) => pick(id, true)}
-            />
+          <h3 className="text-title font-semibold leading-snug text-ui-ink">{selected.title}</h3>
+          {/* Who raised it (a person or a bot). The reader's own run is never named here: a pair's
+              finding names its half in the card's one chip. */}
+          {((selected.who != null && selected.who !== '') || selected.mark != null) && (
+            <div className="flex flex-wrap items-center gap-x-3 text-meta text-ui-mute" data-open-item-who>
+              {selected.who != null && selected.who !== '' && <span>{selected.who}</span>}
+              {selected.mark != null && <span className="text-ui-warn">{QUEUE_MARK_LABEL[selected.mark]}</span>}
+            </div>
           )}
-          {selected.body()}
+          {/* ADD TO CHAT: a finding of the chat's run (the button hides while no chat is mounted). */}
+          {chatPrId != null && selected.chat != null && (
+            <div className="pt-1 empty:hidden" data-open-item-chat>
+              <SendToChatButton
+                prId={chatPrId}
+                reviewId={selected.chat.reviewId}
+                pinRef={selected.chat.ref}
+                label={selected.chat.label}
+              />
+            </div>
+          )}
         </div>
-      ) : null}
-      {chat != null && chat(selected?.chat ?? null)}
-    </div>
-  );
+        {selectedSet != null && selectedSet.members.length > 1 && (
+          <SameIssueList
+            members={selectedSet.members.filter((m) => m.id !== selected.id)}
+            onShow={(id) => pick(id, true)}
+          />
+        )}
+        {selected.body()}
+      </div>
+    ) : null;
 
   if (!wide) {
+    // Narrow (stacked): no fixed height — nested scroll boxes on a phone trap the thumb.
     return (
       <div className="space-y-4">
-        {list}
-        {pane}
+        <div className="min-w-0 space-y-2" data-testid="review-queue">
+          {chipRow}
+          {groupList}
+          {toolRow}
+        </div>
+        <div
+          ref={paneRef}
+          role="region"
+          aria-label="Open item"
+          className="min-w-0 space-y-4 border-t border-ui-line pt-4"
+          data-testid="review-open-item"
+        >
+          {openItem}
+        </div>
       </div>
     );
   }
+  // Wide: the list and the open item share ONE FIXED HEIGHT (`QUEUE_BLOCK_HEIGHT`), each scrolling on its
+  // own, so what sits under them never moves when another item opens. An empty queue keeps its own height.
   return (
-    <div className="grid grid-cols-[minmax(20rem,32rem)_minmax(0,1fr)] gap-6">
-      <div className="sticky top-0 max-h-[calc(100vh-4rem)] self-start overflow-y-auto border-r border-ui-line pb-2 pr-2">
-        {list}
+    <div className="space-y-4">
+      <div
+        className={cx('grid grid-cols-[minmax(20rem,32rem)_minmax(0,1fr)] gap-6', sets.length > 0 && QUEUE_BLOCK_HEIGHT)}
+        data-testid="review-queue-block"
+      >
+        <div className="flex min-h-0 min-w-0 flex-col gap-2 border-r border-ui-line pb-2 pr-2" data-testid="review-queue">
+          {chipRow != null && <div className="shrink-0">{chipRow}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="review-queue-scroll">
+            {groupList}
+          </div>
+          {toolRow != null && <div className="shrink-0">{toolRow}</div>}
+        </div>
+        <div
+          ref={(el) => {
+            paneRef.current = el;
+            paneScrollRef.current = el;
+          }}
+          role="region"
+          aria-label="Open item"
+          className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pr-1 pt-1"
+          data-testid="review-open-item"
+        >
+          {openItem}
+        </div>
       </div>
-      {pane}
     </div>
   );
 }
