@@ -28,10 +28,8 @@ const counts = (over: Partial<Record<string, number>> = {}) =>
   ({ total: 3, met: 2, metOutsideCode: 0, partlyMet: 0, notMet: 0, unclear: 1, notChecked: 0, ...over }) as never;
 
 describe('criteria', () => {
-  it('rows not done start open; only "Can\'t tell" asks how to test', () => {
-    expect(criterionStartsOpen('met')).toBe(false);
-    expect(criterionStartsOpen('met_outside_code')).toBe(false);
-    for (const s of ['partly_met', 'not_met', 'unclear', 'not_checked'] as const) expect(criterionStartsOpen(s)).toBe(true);
+  it('every row starts closed; only "Can\'t tell" asks how to test', () => {
+    for (const s of ['met', 'met_outside_code', 'partly_met', 'not_met', 'unclear', 'not_checked'] as const) expect(criterionStartsOpen(s)).toBe(false);
     expect(criterionAsksHowToTest('unclear')).toBe(true);
     expect(criterionAsksHowToTest('not_met')).toBe(false);
   });

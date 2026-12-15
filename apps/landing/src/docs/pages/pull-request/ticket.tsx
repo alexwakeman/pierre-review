@@ -38,8 +38,9 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           The acceptance criteria, each with what the story check found: <Ui>Met</Ui>, <Ui>Partly met</Ui>,{' '}
-          <Ui>Not met</Ui>, <Ui>Can&rsquo;t tell</Ui> or <Ui>Not checked</Ui>. Open a criterion to see how the code
-          meets it; one that is not met starts open, with the reason.
+          <Ui>Not met</Ui>, <Ui>Can&rsquo;t tell</Ui> or <Ui>Not checked</Ui>. Every criterion starts closed. Open one
+          for the reason; <Ui>Where in the code</Ui> under it lists the pull requests and files. A long ticket beside
+          the criteria stops level with them, with <Ui>Show the whole ticket</Ui>.
         </li>
         <li>
           <Ui>Also asked for</Ui>, <Ui>Not asked for</Ui>, the docs check, <Ui>Ask about this story</Ui> (closed until

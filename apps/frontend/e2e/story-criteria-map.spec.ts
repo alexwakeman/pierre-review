@@ -179,15 +179,20 @@ test.describe('the acceptance criteria ledger', () => {
     const ac4 = ledger.locator('[data-ledger-criterion="AC4"]');
     await expect(ac4).toContainText('Not met');
     await expect(ac4.getByTestId('criterion-detail')).toHaveCount(0);
-    // AC3 (Partly met) starts open, with the reason and how the code meets it.
+    // EVERY row starts closed, whatever its state (AC3 is Partly met). Opened, the reason shows at once and
+    // the PR references wait behind "Where in the code".
     const ac3 = ledger.locator('[data-ledger-criterion="AC3"]');
-    await expect(ac3.getByRole('button', { expanded: true })).toBeVisible();
+    await expect(ac3.getByTestId('criterion-detail')).toHaveCount(0);
+    await ac3.getByRole('button', { expanded: false }).first().click();
     await expect(ac3.getByTestId('criterion-detail')).toContainText('The route buffers the whole file first.');
-    await expect(ac3.getByTestId('criterion-detail')).toContainText('builds the whole file first.');
+    await expect(ac3.getByTestId('criterion-refs')).toHaveCount(0);
+    await ac3.getByTestId('criterion-refs-toggle').click();
+    await expect(ac3.getByTestId('criterion-refs')).toContainText('builds the whole file first.');
     // AC2 (Met) starts closed; a click opens how the code meets it, with the PR marked open and its files.
     const ac2 = ledger.locator('[data-ledger-criterion="AC2"]');
     await expect(ac2.getByTestId('criterion-detail')).toHaveCount(0);
-    await ac2.getByRole('button', { expanded: false }).click();
+    await ac2.getByRole('button', { expanded: false }).first().click();
+    await ac2.getByTestId('criterion-refs-toggle').click();
     const detail = ac2.getByTestId('criterion-detail');
     await expect(detail).toContainText('writes one line per row, in column order.');
     await expect(detail.locator(`[data-map-link="${P1.id}"] [title="Open"]`)).toBeVisible();
@@ -231,7 +236,8 @@ test.describe('the acceptance criteria ledger', () => {
     await withAi(page);
     await page.goto(storyUrl(MAP_IDENT));
     const ac1 = page.getByTestId('story-criteria').locator('[data-ledger-criterion="AC1"]');
-    await ac1.getByRole('button', { expanded: false }).click();
+    await ac1.getByRole('button', { expanded: false }).first().click();
+    await ac1.getByTestId('criterion-refs-toggle').click();
     await expect(ac1.getByTestId('criterion-detail')).toContainText(`web#${P2.number}`);
     await expect(ac1.getByTestId('criterion-detail')).toContainText('Adds the button to the report toolbar');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

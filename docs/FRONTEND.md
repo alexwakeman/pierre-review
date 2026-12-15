@@ -1257,8 +1257,10 @@ Top to bottom:
     `focus` tick). The Ask button keeps its `AiRunGate kind="review_chat" followUp`. Earlier reviews'
     chats stay inside it, collapsed.
   - **Under the queue**: the review chat, then CI check (header, Check / Re-check, summary, Fix with AI — `rowsInQueue`, its rows
-    are queue rows), SonarCloud (gate, measures, Refresh, Post SonarCloud findings — `listIssues={false}`),
-    Open points, then "Reviews and actions" (the Overview's Reviews + Actions rows).
+    are queue rows), Open points. SonarCloud is ONE line under the list's tools row (Check threads, Copy all):
+    CLOSED by default, its status (gate, measures) always shown, Refresh / Post / Open behind the toggle.
+    NO "Reviews and actions" and NO bot-comment summary bar (both removed 2026-12-15: the Overview has them).
+    ⚠ The queue's scrollers carry NO `overscroll-contain` (it trapped the wheel over the rows).
   Removed from the tab: the inline Story check (the Ticket tab owns it), the "You" chip, "Unchanged
   since <sha>", per-card "Posted automatically" lines (a posted finding shows one "On GitHub" link), an
   empty Reference docs heading, the inline Design. No finished run of the reader's (`NoRunReview`): the
@@ -1340,8 +1342,7 @@ late arrival never shifts the 1–9 keys of the tabs before it):
   submitted a review, badged by latest state) above **Approvers** (latest decisive review =
   `approved`), then **Merged by**, **Requested** reviewers, labels, meta, an **Actions** row
   (⚠ **HIDDEN BY DEFAULT behind ONE reveal button**, "Show actions" / "Hide actions", in
-  `PrActionControls` itself so the Overview and the Claude Review tab's "Reviews and actions" get the
-  same gate; ⚠ nothing remembers the choice — every mount (a new tab, another view, another PR)
+  `PrActionControls` itself (the Overview's only; the Review tab has no actions since 2026-12-15); ⚠ nothing remembers the choice — every mount (a new tab, another view, another PR)
   starts closed, so the actions show only after a click in the view at hand). Only the
   BUTTONS hide: the closed row still states "You approved" / "You requested changes" and "Merging…"
   (read off the shared mutation keys), and the merge facts stay on the Status row. ⚠ The Claude
@@ -1385,8 +1386,10 @@ late arrival never shifts the 1–9 keys of the tabs before it):
   the row mark "Likely addressed" (fuzzy, as everywhere). The open item is the full `ThreadCard` (reply,
   resolve, Show in context → `openInChanges`), the bot-dedup "Also flagged on this line by" buttons and
   the suggested reply. ⚠ **A thread that IS a posted finding / teammate point is NOT a row of its own**
-  (`attachPostedThreads`): the finding's row carries it in `alsoIds` and its pane appends the ThreadCard
-  under "On GitHub". With AI off the tab still renders (`NoRunReview`, no run button). A past review
+  (`attachPostedThreads`): the finding's row carries it in `alsoIds`; a finding card (`threadInCard`) draws
+  the ThreadCard IN PLACE of its own text, file and code (`PostedThreadSlot` context) — no "On GitHub"
+  heading, no Copy (Post reminder stays); a posted finding whose thread is not synced yet keeps its text.
+  The ThreadCard has no line chip and its header wraps (Resolve stays inside the border). With AI off the tab still renders (`NoRunReview`, no run button). A past review
   (history) keeps its stored thread rows. **No by-file grouping, no state pills**: a deep link SELECTS
   (`QueueSelectRequest {id: 'thread:<id>', nonce}`, from PrDetail `showThreadInList`), and the
   vendor `threadBotFilter` / derived `threadStateFilter` presets become ONE `QueueOnly` row ("Showing
@@ -2162,8 +2165,8 @@ reappears.
   right-aligned actions. Since 2026-12-13 the band (`ClaudeReviewBand.tsx`) and the queue
   (`ClaudeReviewQueue.tsx`) are the tab's own; the shells left are "Chat about this review" (full width
   under the queue, COLLAPSED by default — the shell's `toggle` makes its title the show/hide button — so
-  its one DB read runs on the first expand), CI check, SonarCloud,
-  Open points, Reviews and actions, and the on-demand panels (Design, Story check, Reference docs).
+  its one DB read runs on the first expand), CI check,
+  Open points, and the on-demand panels (Design, Story check, Reference docs).
   "Reviews on this PR" and "Latest review by each person" are the review history rail's. The code review
   draws NO CI.
 - **CI check is the CI REVIEW** (`CiCheckSection.tsx`, `hooks/useCiReview.ts`, pure half

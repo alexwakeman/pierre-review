@@ -10,7 +10,7 @@
 //    when it exists. With AI off there is none, and every thread still lists.
 //  - Nothing here fetches on mount but the per-PR reads the thread cards already share (ML labels, the
 //    bot dedup clusters, the AI's judgements).
-import { useId, useMemo, type ReactNode } from 'react';
+import { createContext, useId, useMemo, type ReactNode } from 'react';
 import type { ClaudeThreadAssessment, PrDetail, ThreadDetail, User } from '@pierre-review/shared';
 import {
   isJudged,
@@ -144,8 +144,7 @@ export function useLiveThreads({
       const t = byId.get(threadId);
       if (t == null) return null;
       return (
-        <section key={`posted-${threadId}`} aria-label="The thread on GitHub" className="space-y-1.5" data-testid="posted-thread">
-          <h4 className="text-meta font-semibold text-ui-ink">On GitHub</h4>
+        <section key={`posted-${threadId}`} aria-label="The thread on GitHub" data-testid="posted-thread">
           {card(t)}
         </section>
       );
@@ -203,6 +202,11 @@ function PrThreadPane({
   );
 }
 
+/** A POSTED FINDING'S THREAD, handed to its finding card (`FindingRow` in its pane form): the card shows the
+ *  thread in place of its own text, file and code, and drops Copy and its "On GitHub" link (the thread has
+ *  them). null ⇒ the finding is not posted as a synced thread. */
+export const PostedThreadSlot = createContext<ReactNode>(null);
+
 /**
  * The finding rows' posted threads: each finding row whose thread is synced gets the thread card under its
  * own card, and answers to the thread's id (`alsoIds`). Returns the rows and the thread ids now shown that way
@@ -229,12 +233,18 @@ export function attachPostedThreads(
       return {
         ...e,
         alsoIds: [...(e.alsoIds ?? []), ...ids.map((id) => `thread:${id}`)],
-        body: () => (
-          <>
-            {e.body()}
-            {ids.map((id) => live.pane(id))}
-          </>
-        ),
+        body: () =>
+          e.threadInCard === true ? (
+            // The finding card draws the posted thread in place of its own text (it says the same).
+            <PostedThreadSlot.Provider value={<div className="mt-2 space-y-2">{ids.map((id) => live.pane(id))}</div>}>
+              {e.body()}
+            </PostedThreadSlot.Provider>
+          ) : (
+            <>
+              {e.body()}
+              {ids.map((id) => live.pane(id))}
+            </>
+          ),
       };
     }),
   };

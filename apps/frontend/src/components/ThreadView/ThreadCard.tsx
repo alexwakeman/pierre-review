@@ -59,7 +59,6 @@ export function ThreadCard({
   openInChanges?: { run: () => void; approximate: boolean; line: number | null } | null;
 }): JSX.Element {
   const anchorHunk = thread.comments[0]?.diffHunk ?? null;
-  const lineLabel = thread.line != null ? `line ${thread.line}` : 'file-level';
   // ONE shared per-PR query, whichever of the seven ThreadCard mount sites this is. React Query
   // dedupes it across every card on the same PR, and it is skipped entirely when the deployment
   // has no severity-api (npx), so an OSS install issues nothing.
@@ -96,14 +95,14 @@ export function ThreadCard({
       data-thread-state={thread.derivedState}
       // Inline colour for the left edge: a border-l colour class loses to `border-ui-line`.
       style={{ borderLeftColor: threadEdgeColor(thread.derivedState, aiJudged) }}
-      className={`rounded-ui border border-l-2 px-2.5 py-2 ${
+      className={`min-w-0 rounded-ui border border-l-2 px-3 py-2.5 ${
         selected
           ? 'border-ui-line bg-ui-raise'
           : 'border-ui-line'
       }`}
     >
       <div
-        className={`mb-2 flex items-center gap-2 text-meta text-ui-faint${
+        className={`mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-meta text-ui-faint${
           onOpenInPr
             ? ' -mx-1 cursor-pointer rounded-ui px-1 hover:bg-ui-hover'
             : ''
@@ -153,17 +152,9 @@ export function ThreadCard({
           event={{ type: 'review_comment', refId: thread.id }}
           title="Show this thread on the timeline"
         />
-        <span className="decorative-mark text-ui-faint">·</span>
-        <span
-          className={
-            onOpenInPr
-              ? 'font-medium text-ui-mute underline decoration-dotted underline-offset-2'
-              : undefined
-          }
-        >
-          {lineLabel}
-        </span>
-        {thread.isOutdated && <span>· outdated</span>}
+        {/* No line chip (2026-12-15): "Show in context" goes to the line, and the header stays short
+            enough to wrap cleanly on a narrow pane. */}
+        {thread.isOutdated && <span>Outdated</span>}
         {/* "SHOW IN CONTEXT" — from the Review tab back to the code: it
             turns that view off, opens the file and scrolls to this thread's pill. A real <button>
             so ThreadCard's header-click guard (`closest('a,button,…')`) swallows it — a
@@ -192,7 +183,7 @@ export function ThreadCard({
                 : 'Show in context'}
           </button>
         )}
-        <span className="ml-auto flex items-center">
+        <span className="ml-auto flex shrink-0 items-center">
           <ResolveThread
             prId={thread.prId}
             threadId={thread.id}
