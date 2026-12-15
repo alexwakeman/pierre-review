@@ -13,6 +13,11 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Pull request, Review tab: the SonarCloud line shows only the result (for example "Quality gate failed").
+  Press SonarCloud for the coverage, duplicated and new lines, and the buttons.
+
 ## [1.0.104] - 2026-12-15
 
 ### Changed

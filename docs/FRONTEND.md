@@ -1258,7 +1258,8 @@ Top to bottom:
     chats stay inside it, collapsed.
   - **Under the queue**: the review chat, then CI check (header, Check / Re-check, summary, Fix with AI — `rowsInQueue`, its rows
     are queue rows), Open points. SonarCloud is ONE line under the list's tools row (Check threads, Copy all):
-    CLOSED by default, its status (gate, measures) always shown, Refresh / Post / Open behind the toggle.
+    CLOSED by default, only the OUTCOME shown (the gate, else the issue count); measures, posted line and
+    Refresh / Post / Open behind the toggle.
     NO "Reviews and actions" and NO bot-comment summary bar (both removed 2026-12-15: the Overview has them).
     ⚠ The queue's scrollers carry NO `overscroll-contain` (it trapped the wheel over the rows).
   Removed from the tab: the inline Story check (the Ticket tab owns it), the "You" chip, "Unchanged

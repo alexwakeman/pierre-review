@@ -156,7 +156,7 @@ describe('the Review tab wiring', () => {
     expect(view).toMatch(/<SendToChatButton\s+prId=\{chatPrId\}/);
   });
 
-  it('folds SonarCloud into the list tools: no section, ONE folded line under Copy all, the status always shown', () => {
+  it('folds SonarCloud into the list tools: no section, ONE folded line under Copy all, only the outcome shown', () => {
     expect(tab).not.toContain('ClaudeReviewSonarSection');
     const copy = tab.indexOf('<CopyAllFindingsButton');
     const line = tab.indexOf('<ClaudeReviewSonarTools');
@@ -170,6 +170,13 @@ describe('the Review tab wiring', () => {
     expect(tools).toMatch(/useState\(false\)/);
     expect(tools).toMatch(/data-sonar-toggle/);
     expect(tools.indexOf('data-sonar-refresh')).toBeGreaterThan(tools.indexOf('{open && '));
+    // Closed, the line says the OUTCOME only: the measures and the posted line render inside the details.
+    const ret = tools.slice(tools.indexOf('return ('));
+    const openAt = ret.indexOf('{open && hasMore');
+    expect(openAt).toBeGreaterThan(0);
+    expect(ret.indexOf('details.map')).toBeGreaterThan(openAt);
+    expect(ret.indexOf('{posted}')).toBeGreaterThan(openAt);
+    expect(tools).toMatch(/details\.push\(\.\.\.measureParts\(snap\)\)/);
   });
 
   it('starts the review chat collapsed, its heading the show/hide button, and reads only once expanded', () => {

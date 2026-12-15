@@ -116,8 +116,8 @@ export default function Page(): JSX.Element {
         the chat. Under the list, at the full width of the tab, is <Ui>Chat about this review</Ui>, closed until you
         open it. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>. Under the chat is the CI check, with
         its own buttons. SonarCloud has no section of its own: its issues are rows of the list, and one line under{' '}
-        <Ui>Check threads</Ui> and <Ui>Copy all</Ui> shows its quality gate and measures. Press{' '}
-        <Ui>SonarCloud</Ui> on that line for its buttons. The pull request&rsquo;s reviews and actions are on the{' '}
+        <Ui>Check threads</Ui> and <Ui>Copy all</Ui> shows its result, such as <Ui>Quality gate failed</Ui>. Press{' '}
+        <Ui>SonarCloud</Ui> on that line for its measures and buttons. The pull request&rsquo;s reviews and actions are on the{' '}
         <Ui>Overview</Ui> tab.
       </p>
 
