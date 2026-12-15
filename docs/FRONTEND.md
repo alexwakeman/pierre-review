@@ -1121,9 +1121,11 @@ never move. A stale `?prTab=story` on a PR naming none renders Overview, DERIVED
 is named by its ticket's KEY alone after the ticket icon ("FIN-1182"; ⚠ never "Ticket FIN-1182") and, when the ticket was checked, its COVERAGE after the key: the
 done count ("2/3") and the ONE verdict mark (`StoryVerdictMark compact`: all pass / partial / not
 covered / not checked), folded by `lib/ticketTabCoverage.ts` from the payload's `criteria` (the counts
-the header's removed "Criteria 2/3" chip read — NO fetch). ⚠ It is the CHECK's verdict only: the
-reader's hand confirmations live behind the story view's own read, so a criterion confirmed by hand is
-counted on the story view's state line, not on the tab. Pinned in `test/prHeaderTicketTabs.test.ts` and
+the header's removed "Criteria 2/3" chip read — NO fetch). A criterion CONFIRMED BY HAND passes here as
+on the story view's state line: the server folds the confirmations onto the payload
+(`PrCriteriaCheck.handConfirmed`, shared `foldCriterionConfirmations` in `db/pr-criteria.ts`), the count
+includes them and the title names them apart; a confirm / withdraw invalidates `['pr']`. ⌘K names the tab
+by its key alone too. Pinned in `test/prHeaderTicketTabs.test.ts` and
 `e2e/pr-tabs.spec.ts`. Each tab and a PR naming SEVERAL stories gets ONE TAB EACH (strip ids
 `story:<index>`, 2026-10-31); the store and URL keep the one id `story`, which story is local state (the
 first after a reload or from a link). "Open story tab"

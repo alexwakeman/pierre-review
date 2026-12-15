@@ -1,4 +1,11 @@
-import { criterionCounts, parseTicketIdent, type PrCriteriaCheck, type TicketAssessment } from '@pierre-review/shared';
+import {
+  criterionCounts,
+  foldCriterionConfirmations,
+  parseTicketIdent,
+  type CriterionConfirmation,
+  type PrCriteriaCheck,
+  type TicketAssessment,
+} from '@pierre-review/shared';
 
 // THE "Criteria 3/4" CHIP (docs/FRONTEND.md § PR chips; docs/CLAUDE-REVIEW.md § Ticket review).
 // CORE, DB only — never a model, tracker or GitHub call.
@@ -11,7 +18,11 @@ import { criterionCounts, parseTicketIdent, type PrCriteriaCheck, type TicketAss
 //
 // `olderHead`: the run read this PR at a head other than its current synced head.
 //
-// BATCHED: three queries whatever the number of PRs — the members (no JSON), the chosen runs'
+// `handConfirmed`: of the unsettled criteria, those the reader CONFIRMED BY HAND in the run's workspace
+// (the story view's ONE fold, shared `foldCriterionConfirmations`), so the Ticket tab's count and mark agree
+// with the story view's state line. Counted apart, never in `met`.
+//
+// BATCHED: four queries whatever the number of PRs — the members (no JSON), the chosen runs'
 // assessments, the PRs' current heads.
 //
 // ⚠ PURE AT IMPORT: the DB client is reached LAZILY (the fold is unit-tested without one).
@@ -28,6 +39,7 @@ export interface CriteriaMemberRow {
 
 export interface CriteriaRun {
   id: number;
+  workspaceId: number;
   key: string | null;
   title: string | null;
   assessment: TicketAssessment | null;
@@ -51,10 +63,13 @@ export function criteriaCheckOf(
   member: CriteriaMemberRow,
   run: CriteriaRun | null | undefined,
   currentHeadSha: string | null | undefined,
+  confirmations: ReadonlyArray<Pick<CriterionConfirmation, 'criterionKey'>> = [],
 ): PrCriteriaCheck | null {
   const criteria = run?.assessment?.criteria;
   if (run == null || !Array.isArray(criteria) || criteria.length === 0) return null;
   const { met, metOutsideTicket, metOutsideCode, partlyMet, notMet, unsettled } = criterionCounts(criteria);
+  const handConfirmed =
+    confirmations.length > 0 ? foldCriterionConfirmations(criteria, confirmations as CriterionConfirmation[]).confirmed : 0;
   return {
     ident: member.ident,
     key: run.key,
@@ -66,6 +81,7 @@ export function criteriaCheckOf(
     partlyMet,
     notMet,
     unsettled,
+    ...(handConfirmed > 0 ? { handConfirmed } : {}),
     total: criteria.length,
     checkedAt: (run.completedAt ?? new Date(0)).toISOString(),
     // An unknown current head is not "older" — say nothing rather than guess.
@@ -91,7 +107,7 @@ export async function prCriteriaFor(
   if (ids.length === 0) return out;
   const { and, eq, inArray } = await import('drizzle-orm');
   const { db, schema } = await import('./client.js');
-  const { ticketReviews: tr, ticketReviewMembers: trm, pullRequests: pr } = schema;
+  const { ticketReviews: tr, ticketReviewMembers: trm, pullRequests: pr, criterionConfirmations: cc } = schema;
 
   const memberRows: CriteriaMemberRow[] = [];
   const heads = new Map<number, string | null>();
@@ -118,16 +134,41 @@ export async function prCriteriaFor(
   const runs = new Map<number, CriteriaRun>();
   for (let i = 0; i < runIds.length; i += CHUNK) {
     const rows = (await db
-      .select({ id: tr.id, key: tr.ticketKey, title: tr.ticketTitle, assessment: tr.assessment, completedAt: tr.completedAt })
+      .select({
+        id: tr.id,
+        workspaceId: tr.workspaceId,
+        key: tr.ticketKey,
+        title: tr.ticketTitle,
+        assessment: tr.assessment,
+        completedAt: tr.completedAt,
+      })
       .from(tr)
       .where(and(eq(tr.accountId, accountId), inArray(tr.id, runIds.slice(i, i + CHUNK))))
       .execute()) as Array<Omit<CriteriaRun, 'completedAt'> & { completedAt: unknown }>;
     for (const r of rows) runs.set(r.id, { ...r, completedAt: asDate(r.completedAt) });
   }
+  // The hand confirmations of the chosen runs' tickets, keyed `${workspaceId}|${ident}` (a confirmation is
+  // per workspace).
+  const idents = [...new Set([...latest.values()].flatMap((m) => [...m.keys()]))];
+  const confirmations = new Map<string, Array<{ criterionKey: string }>>();
+  for (let i = 0; i < idents.length; i += CHUNK) {
+    const rows = (await db
+      .select({ workspaceId: cc.workspaceId, ident: cc.ticketIdent, criterionKey: cc.criterionKey })
+      .from(cc)
+      .where(and(eq(cc.accountId, accountId), inArray(cc.ticketIdent, idents.slice(i, i + CHUNK))))
+      .execute()) as Array<{ workspaceId: number; ident: string; criterionKey: string }>;
+    for (const r of rows) {
+      const k = `${r.workspaceId}|${r.ident}`;
+      const list = confirmations.get(k) ?? [];
+      list.push({ criterionKey: r.criterionKey });
+      confirmations.set(k, list);
+    }
+  }
   for (const [prId, byIdent] of latest) {
     const chips: PrCriteriaCheck[] = [];
     for (const m of byIdent.values()) {
-      const c = criteriaCheckOf(m, runs.get(m.runId), heads.get(prId));
+      const run = runs.get(m.runId);
+      const c = criteriaCheckOf(m, run, heads.get(prId), run != null ? confirmations.get(`${run.workspaceId}|${m.ident}`) : []);
       if (c != null) chips.push(c);
     }
     out.set(prId, chips.sort(compareCriteriaChecks));

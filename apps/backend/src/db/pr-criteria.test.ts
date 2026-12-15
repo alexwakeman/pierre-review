@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criteriaCheckTone, type TicketAssessment, type TicketCriterion } from '@pierre-review/shared';
+import { criteriaCheckTone, criterionConfirmationKey, type TicketAssessment, type TicketCriterion } from '@pierre-review/shared';
 import { compareCriteriaChecks, criteriaCheckOf, latestRunPerTicket, type CriteriaMemberRow } from './pr-criteria.js';
 
 // THE "Criteria 3/4" CHIP — the pure fold (docs/FRONTEND.md § PR chips).
@@ -28,7 +28,7 @@ const member = (over: Partial<CriteriaMemberRow> = {}): CriteriaMemberRow => ({
   headSha: 'aaa',
   ...over,
 });
-const run = (a: TicketAssessment | null, id = 3) => ({ id, key: 'FIN-7', title: 'Story', assessment: a, completedAt: new Date(0) });
+const run = (a: TicketAssessment | null, id = 3) => ({ id, workspaceId: 1, key: 'FIN-7', title: 'Story', assessment: a, completedAt: new Date(0) });
 
 describe('latestRunPerTicket', () => {
   it('keeps the newest run per (PR, ticket), never across tickets', () => {
@@ -45,6 +45,14 @@ describe('latestRunPerTicket', () => {
 });
 
 describe('criteriaCheckOf', () => {
+  it('counts hand confirmations of unsettled criteria apart; one on a met or not-met criterion is not counted', () => {
+    const key = (i: number) => ({ criterionKey: criterionConfirmationKey(`criterion ${i}`) });
+    const c = criteriaCheckOf(member(), run(assessment('met', 'unclear', 'not_met', 'not_checked')), 'aaa', [key(1), key(2), key(3)])!;
+    expect(c).toMatchObject({ met: 1, unsettled: 2, handConfirmed: 1 });
+    const none = criteriaCheckOf(member(), run(assessment('met', 'unclear')), 'aaa')!;
+    expect(none.handConfirmed).toBeUndefined();
+  });
+
   it('"met" is status met — partly met, not met, unclear and not checked are not done', () => {
     const c = criteriaCheckOf(member(), run(assessment('met', 'met', 'met', 'partly_met')), 'aaa')!;
     expect(c).toMatchObject({ met: 3, partlyMet: 1, notMet: 0, unsettled: 0, total: 4, olderHead: false });

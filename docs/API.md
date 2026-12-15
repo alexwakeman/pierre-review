@@ -356,6 +356,9 @@ criteria apart from `met`. A criterion (`TicketCriterion`) may be `status: 'met_
 `metBy {commentId, author, createdAt}` (the person's ticket comment it rests on; absent on every other
 status) — DONE, never an item ([CLAUDE-REVIEW.md](CLAUDE-REVIEW.md) § Ticket review). The same count is
 `metOutsideCode?` on `PrCriteriaCheck`, `SprintTicketCheck` and `StoryReviewSummary`.
+`PrCriteriaCheck.handConfirmed?` (2026-12-15, absent = 0) = of `unsettled`, the criteria the reader confirmed
+BY HAND in the run's workspace (shared `foldCriterionConfirmations`, relation `confirmed`) — a subset of
+`unsettled`, never added to `met`; the PR view's Ticket tab counts it.
 
 **Code outside the ticket** (2026-11-19, all OPTIONAL — absent from an older server or run;
 [CLAUDE-REVIEW.md](CLAUDE-REVIEW.md) § Ticket review → OUTSIDE THE TICKET). `assessment.outside?:

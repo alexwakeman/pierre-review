@@ -67,6 +67,9 @@ export interface PrCriteriaCheck {
   notMet: number;
   /** `unclear` + `not_checked`. */
   unsettled: number;
+  /** Of `unsettled`: criteria the reader CONFIRMED BY HAND (shared `foldCriterionConfirmations`, relation
+   *  `confirmed`). Never a check result: counted apart, never in `met`. Absent from an older server (0). */
+  handConfirmed?: number;
   /** Every criterion the check listed; > 0 on every entry (a check with no criteria is no chip). */
   total: number;
   /** ISO-8601 of the run's completion. */

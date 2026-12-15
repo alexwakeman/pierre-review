@@ -22,6 +22,10 @@ no internals.
   last comment. A finding posted to GitHub is one row, with its thread under On GitHub. The tab's number counts
   open findings and unresolved threads. Links that opened the Threads tab, and old `?prTab=threads` links, open
   the Review tab with the thread selected. The row menu's Threads and AI Review are one item, Review.
+- Pull request, Ticket tab: a criterion you confirmed by hand now counts in the tab's number and its mark, as
+  it does on the story's state line ("3/3" with a tick when the last one was confirmed by hand). Pointing at the
+  tab says how many you confirmed. The command palette (Ctrl K) names the tab by its key alone, without
+  "Ticket".
 - Pull request, Review: the SonarCloud section under the list is gone. Its issues were already rows of the list;
   Refresh SonarCloud, Post SonarCloud findings and Open in SonarCloud now sit beside Check threads and Copy all,
   and one line under them gives the quality gate and the new-code figures (for example "SonarCloud · Quality

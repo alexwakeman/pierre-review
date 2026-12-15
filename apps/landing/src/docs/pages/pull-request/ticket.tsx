@@ -19,8 +19,8 @@ export default function Page(): JSX.Element {
         Once the story check has run, the tab label also shows how many criteria are met and one mark for the check,
         for example <Ui>PAY-142</Ui> <Ui>2/4</Ui> with a half-filled circle. The marks: a tick (all criteria
         pass), a half-filled circle (partial coverage), a cross (not covered) and a ring (not checked). Point at the
-        tab to read the verdict in words. The tab counts only what the check found: a criterion you confirmed by hand
-        counts on the tab&rsquo;s own page, not on its label.
+        tab to read the verdict in words. A criterion you confirmed by hand counts as met, as on the tab&rsquo;s own
+        page; pointing at the tab names them apart, for example <Ui>1 confirmed by hand</Ui>.
       </p>
 
 

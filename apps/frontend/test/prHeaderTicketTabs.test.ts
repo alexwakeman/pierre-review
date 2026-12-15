@@ -55,6 +55,15 @@ describe('ticketTabCoverage', () => {
     expect(criteriaCheckMarks(check({ unsettled: 3 })).every((m) => m.kind === 'check' && m.status === 'not_checked')).toBe(true);
   });
 
+  it('a criterion confirmed by hand passes, as on the story view: counted, the mark follows, named in the title', () => {
+    const c = ticketTabCoverage(check({ met: 2, unsettled: 1, handConfirmed: 1 }));
+    expect(c).toMatchObject({ count: '3/3', verdict: 'all' });
+    expect(c?.title).toContain('1 confirmed by hand.');
+    expect(criteriaCheckMarks(check({ met: 2, unsettled: 1, handConfirmed: 1 })).filter((m) => m.kind === 'hand')).toHaveLength(1);
+    // Never more than the unsettled criteria.
+    expect(ticketTabCoverage(check({ met: 1, notMet: 2, handConfirmed: 2 }))).toMatchObject({ count: '1/3', verdict: 'partial' });
+  });
+
   it('no check, or an empty one: nothing', () => {
     expect(ticketTabCoverage(undefined)).toBeNull();
     expect(ticketTabCoverage(check({ total: 0 }))).toBeNull();

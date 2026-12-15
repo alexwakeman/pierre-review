@@ -1781,6 +1781,13 @@ export function ClaudesReview({
   // own assessments show. A pair's come from ONE half: that half's provider.
   const threadsBy = currentThreads == null ? threadsByName(storedReview) : undefined;
   const live = slots.live;
+  // A thread as the run judged it (a past review, or one the synced list does not hold).
+  const storedThread = (t: (typeof threadItems)[number]): ReviewQueueEntry => ({
+    ...threadQueueItem(t),
+    kindLine: threadKindLine(t),
+    body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
+    chat: null,
+  });
   if (live != null) {
     // NOW: every synced thread is a row (lib/prThreadQueue.ts), the AI's judgement laid on top. A thread
     // that is a finding row's posted copy is drawn under that finding instead.
@@ -1798,25 +1805,10 @@ export function ClaudesReview({
     for (const e of live.entries(judgements, attached.shown)) push(e);
     // A judged thread the PR's synced list does not hold (not synced yet, or gone): never dropped,
     // drawn as the run judged it.
-    for (const t of threadItems) {
-      if (live.has(t.threadId) || attached.shown.has(t.threadId)) continue;
-      push({
-        ...threadQueueItem(t),
-        kindLine: threadKindLine(t),
-        body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
-        chat: null,
-      });
-    }
+    for (const t of threadItems) if (!live.has(t.threadId) && !attached.shown.has(t.threadId)) push(storedThread(t));
   } else {
     // A past review: the threads as that run judged them.
-    for (const t of threadItems) {
-      push({
-        ...threadQueueItem(t),
-        kindLine: threadKindLine(t),
-        body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
-        chat: null,
-      });
-    }
+    for (const t of threadItems) push(storedThread(t));
   }
   // SonarCloud's analysis of the PR's LATEST commit — the same cached read the list's tools make.
   for (const e of slots.sonar?.entries ?? []) push(e);

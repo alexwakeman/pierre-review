@@ -840,7 +840,7 @@ export function PrDetail({
         .map(
           ({ t, story }, i): Command => ({
             id: story != null ? `pr-tab:story:${story}` : `pr-tab:${t}`,
-            title: `${story != null ? `Ticket ${storyTickets[story]?.key ?? ''}` : TAB_LABELS[t]} (this pull request)`,
+            title: `${story != null ? (storyTickets[story]?.key ?? 'Ticket') : TAB_LABELS[t]} (this pull request)`,
             group: 'Go to',
             hint: where,
             shortcut: i < 9 ? String(i + 1) : undefined,
