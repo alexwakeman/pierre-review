@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.107] - 2026-12-15
+
 ### Changed
 
 - Pull request, Changes tab: the thread counts show a coloured dot and its own number for each state, so
