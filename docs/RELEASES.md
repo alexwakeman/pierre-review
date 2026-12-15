@@ -170,9 +170,9 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
    The tab polls `GET /api/releases` every ~3 s ONLY while a repo is checking, and stops when none is. There
    is no separate tickets panel and nothing to pick.
 2a. **The panels, in this order (owner, 2026-12-04):** the TICKET LIST (3, the ★ — the main content) first under
-   the header, then "Holding the release", then "Do these first" (3b), then the repository lines (2b), then "Not
+   the header, then "Holding the release", then "Do this next" (3b), then the repository lines (2b), then "Not
    in a tag yet".
-2b. Below "Do these first", ONLY the repositories with NO candidate get a line (no version tags, nothing new, none can be
+2b. Below "Do this next", ONLY the repositories with NO candidate get a line (no version tags, nothing new, none can be
    released, "Checking…"). The repositories WITH one are named on the candidate ticket (★): each candidate, its
    COMMIT — the HEAD that would be released — as a short sha linked to GitHub, and its day, with ONE "Release…"
    for all of them (shown only with a candidate the reader can push to — HIDE, never disable).
@@ -241,22 +241,21 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
    releases) is still folded ON READ from the check the tab already has (nothing new fetches); the steps now
    CORRELATE with the list the reader sees:
    ```
-   Do these first ⓘ
-   ┌ ① Best next step: finish                       Then releasable                           ┐
+   Do this next ⓘ
+   ┌ Finish                                         Then releasable                           ┐
    │   PAY-150 Saved cards on mobile · In review      PAY-152 Card form labels · Done          │
-   │   DES-12 Card form spacing · In Progress (a tracker link)   acme/web v1.9.1               │
-   └───────────────────────────────────────────────────────────────────────────────────────────┘
-   ┌ ② Finish                                       Then releasable                           ┐
-   │   PAY-146 Rename ledger tables · Done · PR open  payments #611   PAY-155 … · Done        │
+   │   DES-12 Card form spacing · In Progress (a tracker link)                                 │
    └───────────────────────────────────────────────────────────────────────────────────────────┘
    ```
    - **The walk**: `ticketList`'s cards ABOVE the ★ (all of them when there is no ★), upwards from it — the order
      the reader sees. A card's needs = the graph's CUMULATIVE needs + `via` of the stop holding its latest tag, in
      every repository where its work is `after_candidate` (plus the ticket itself when it is ✗). A step = the work a
      card adds to what the steps below already finish; a card that adds nothing joins the step below it ("Then
-     releasable"). ≤ `RELEASE_PLAN_MOVES_MAX` steps; 3 shown, "Show all n".
+     releasable"). ≤ `RELEASE_PLAN_MOVES_MAX` steps are folded; **"Do this next" shows ONLY THE FIRST** (the best
+     next step; owner, 2026-12-15): ONE card with the accent border, no step number, no tag names, no "Show all".
    - ⚠ **Unknown is never zero**: a card not read yet, or whose tag lies past a tag still checking (no stop), ENDS
-     the walk ("Still checking from PAY-160"); a `partial` stop marks its step ("Still reading some tickets: there
+     the walk; with no step before it the panel says "Still checking from PAY-160" (a stop AFTER the first step
+     is not shown: the first step is known); a `partial` stop marks its step ("Still reading some tickets: there
      may be more"). A ? card (the tracker could not give it) never blocks and is skipped; a card whose needs the
      graph does not hold is skipped too (never "nothing needed").
    - **Every ticket names key, title and the tracker's status** (a Complete ticket with an open PR: "Done · PR
@@ -295,7 +294,7 @@ rate budget, and keeps what it read: the next scan reads only the commits newer 
 ## The path to newer releases — the release graph (owner, 2026-11-24)
 
 Shared `release-graph.ts` `releaseGraph(check)`: ONE pure fold over the release check's result (no fetch,
-no clock, no AI). The SPA folds it on read ("Do these first" and the card badges, § Releases tab 3b). The
+no clock, no AI). The SPA folds it on read ("Do this next" and the card badges, § Releases tab 3b). The
 ladders are no longer DRAWN (2026-12-04); the steps read the stops' cumulative needs.
 
 - **The shape.** At or below a repository's candidate everything can be released: a straight line. Above
@@ -324,7 +323,7 @@ ladders are no longer DRAWN (2026-12-04); the steps read the stops' cumulative n
 ## Explain what's blocking — REMOVED (2026-12-04)
 
 The agentic "What's blocking" report on the Releases tab (2026-11-23) is gone: the panel, `POST
-/api/releases/blockers`, its prompt, validator and input fold, and `ReleasesResponse.blockers`. "Do these first"
+/api/releases/blockers`, its prompt, validator and input fold, and `ReleasesResponse.blockers`. "Do this next"
 (§ Releases tab 3b) says what to finish, from code. The `release_blocker_reports` table (migration 0217) is
 DORMANT: kept, never dropped, still erased with the account. Do not bring the panel back.
 
@@ -594,8 +593,8 @@ Releasing without version tags (owner, 2026-11-19)
     only the candidate, the tag the walk stopped at and the oldest read list their whole scope).
 
 The path to newer releases (owner, 2026-11-24)
-69. DO THESE FIRST: with moves, the strip shows the first 3 ("Show all n" for more); the first is marked "Best
-    next step"; each says "Unlocks api v3" (several points joined with " · "). No moves ⇒ no strip.
+69. DO THIS NEXT: with moves, the panel shows ONLY the first (the best next step), one card: "Finish …", then
+    "Then releasable …". No moves ⇒ no panel.
 70. THE LADDER: api v1 (candidate) · v2 T2 in progress · v3 ✓ · v4 T4 in progress · v5 T5 open PR ⇒ ★ v1 →
     v3 "2 tags" Needs T2 ① → v4 Needs T4 ② → v5 Needs T5 + its PR ③.
 71. TRACKER LINKS: T2 "is blocked by" X-9 (not Complete, not in the check) ⇒ v3's stop says "Waits on X-9" (a

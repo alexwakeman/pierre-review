@@ -9,13 +9,13 @@ export const meta: DocMeta = {
 function FixPicture(): JSX.Element {
   return (
     <Illustration
-      label="The AI Fix tab of pull request 612 after a fix. The steps Choose, Plan (skipped), Fix and Check are done; Push is ready. The headline says 1 of 1 fixed. The blocker on paid_at is under Fixed, beside the diff of refunds/policy.py. The push bar at the foot has the commit message, Send to the PR's branch, and Push."
+      label="The AI Fix tab of pull request 612 after a fix. The steps Choose, Setup, Plan (skipped), Fix and Check are done; Push is ready. The headline says 1 of 1 fixed. The blocker on paid_at is under Fixed, beside the diff of refunds/policy.py. The push bar at the foot has the commit message, Send to the PR's branch, and Push."
       caption="A finished fix: the steps, what was fixed beside the diff, and the push bar."
       title="#612 Partial refunds"
       meta="AI Fix"
     >
       <p>
-        <Chip tone="green">✓ Choose · 1 item</Chip> <Chip>Plan · skipped</Chip> <Chip tone="green">✓ Fix · 1 turn</Chip>{' '}
+        <Chip tone="green">✓ Choose · 1 item</Chip> <Chip tone="green">✓ Setup · done</Chip> <Chip>Plan · skipped</Chip> <Chip tone="green">✓ Fix · 1 turn</Chip>{' '}
         <Chip tone="green">✓ Check · 42 pass</Chip> <Chip tone="blue">Push · ready</Chip>
       </p>
       <p>
@@ -92,9 +92,10 @@ export default function Page(): JSX.Element {
 
       <H2 id="the-steps">The steps</H2>
       <p>
-        A bar of five steps heads the tab: <Ui>Choose</Ui>, <Ui>Plan</Ui>, <Ui>Fix</Ui>, <Ui>Check</Ui> and{' '}
-        <Ui>Push</Ui>. Each says whether it is done, under way or waiting, with one short fact, for example{' '}
-        <Ui>16 items</Ui> or <Ui>1 turn</Ui>. <Ui>Plan</Ui> reads <Ui>skipped</Ui> when <Ui>Plan first</Ui> was off.
+        A bar of six steps heads the tab: <Ui>Choose</Ui>, <Ui>Setup</Ui>, <Ui>Plan</Ui>, <Ui>Fix</Ui>,{' '}
+        <Ui>Check</Ui> and <Ui>Push</Ui>. Each says whether it is done, under way or waiting, with one short fact, for
+        example <Ui>16 items</Ui> or <Ui>1 turn</Ui>. <Ui>Setup</Ui> is under way while Ensemble makes the sandbox.{' '}
+        <Ui>Plan</Ui> reads <Ui>skipped</Ui> when <Ui>Plan first</Ui> was off.
         Beside the bar, one control holds the run's details: the model, the effort, what it used, and the{' '}
         <Ui>Repositories</Ui>, <Ui>Services</Ui>, <Ui>Network</Ui> and <Ui>Spend</Ui> panels. <Ui>Resume</Ui>,{' '}
         <Ui>Discard</Ui> and <Ui>New fix</Ui> sit there too, when they apply.

@@ -13,6 +13,22 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- This Sprint → Releases: "Do these first" is now "Do this next" and shows only the best next step: the tickets
+  to finish, then the tickets that can be released after that.
+- Pull request, Fix tab: a new Setup step, between Choose and Plan, is under way while Ensemble makes the sandbox.
+  Plan stays skipped when Plan first is off, and Fix starts only when the agent starts fixing.
+- Pull request, Fix tab: the line naming the container runtime and its licence is gone. The tab only says when
+  no runtime is running, with How to set up.
+- Story view and Ticket tab: a short paragraph on what the story delivers now sits under the title, above
+  "2 of 4 criteria met". The story check's summary sentence and the "PRs changed since" label are gone.
+- Story view and Ticket tab: the automatic story check has only its ⓘ beside Re-check; it says whether the
+  check is on and when it starts.
+- Story view and Ticket tab: the ticket as written starts closed, as a narrow "Ticket as written" column on
+  the right of the criteria. Press it to open the ticket and its comments; the Ticket button is gone.
+- Story view and Ticket tab: Check against docs sits right after the Docs check heading.
+
 ## [1.0.107] - 2026-12-15
 
 ### Changed

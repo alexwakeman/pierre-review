@@ -739,7 +739,7 @@ function ReleaseNoTicket({ n, showBots }: { n: ReleaseMockNoTicket; showBots: bo
   );
 }
 
-/** A ticket in "Do these first" (Sprint/ReleasePath.tsx `WorkChip`): key, title, status — it opens the story
+/** A ticket in "Do this next" (Sprint/ReleasePath.tsx `WorkChip`): key, title, status — it opens the story
  *  drawer; a ticket to finish carries its open PRs. */
 function ReleaseTicketLines({ work, onOpen }: { work: ReleaseMockWork[]; onOpen: (w: ReleaseMockWork) => void }): JSX.Element {
   return (
@@ -762,30 +762,25 @@ function ReleaseTicketLines({ work, onOpen }: { work: ReleaseMockWork[]; onOpen:
   );
 }
 
-/** "Do these first" (Sprint/ReleasePath.tsx `ReleasePlanStrip`): the steps up the ticket list from the ★; the
- *  first THE best next step. A ticket opens the story drawer (Sprint/SprintStoryTray.tsx). */
+/** "Do this next" (Sprint/ReleasePath.tsx `ReleasePlanStrip`): ONE card, the best next step up the ticket list
+ *  from the ★. A ticket opens the story drawer (Sprint/SprintStoryTray.tsx). */
 function ReleasePlanMock({ onOpen }: { onOpen: (w: ReleaseMockWork) => void }): JSX.Element {
+  const m = SPRINT_RELEASES.next;
   return (
     <div className="plan">
-      <p className="sec">Do these first</p>
-      <ol>
-        {SPRINT_RELEASES.plan.map((m) => (
-          <li key={m.step} className={m.step === 1 ? 'best' : undefined}>
-            <span className="step">{m.step}</span>
-            <div className="cols">
-              <div>
-                {m.step === 1 ? <b className="bestw">Best next step: finish</b> : <small>Finish</small>}
-                <ReleaseTicketLines work={m.work} onOpen={onOpen} />
-              </div>
-              <div>
-                <small>Then releasable</small>
-                <ReleaseTicketLines work={m.releases} onOpen={onOpen} />
-                <small>{m.tags}</small>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <p className="sec">Do this next</p>
+      <div className="next">
+        <div className="cols">
+          <div>
+            <b className="bestw">Finish</b>
+            <ReleaseTicketLines work={m.work} onOpen={onOpen} />
+          </div>
+          <div>
+            <small>Then releasable</small>
+            <ReleaseTicketLines work={m.releases} onOpen={onOpen} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -808,7 +803,7 @@ function ReleaseTrayMock({ w, onClose }: { w: ReleaseMockWork; onClose: () => vo
 
 /** This Sprint → Releases: the latest release, then the ticket list in its own box — "Show bot PRs", the candidate
  *  ticket (★) with each repository's candidate, its commit and ONE Release…, one ticket either side, "Show next 3
- *  of 4" / "Show previous 3 of 9" — then "Holding the release", "Do these first", a line per repository with NO
+ *  of 4" / "Show previous 3 of 9" — then "Holding the release", "Do this next", a line per repository with NO
  *  candidate and, apart, "Not in a tag yet". */
 function ReleasesPanel(): JSX.Element {
   const R = SPRINT_RELEASES;

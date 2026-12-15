@@ -133,10 +133,15 @@ describe('the story view wiring', () => {
     expect(header).toContain('<TicketStatusChip');
     expect(header).toContain('<TicketAssigneePicker');
     const line = src('components/Ticket/StoryStateLine.tsx');
-    // The state line names the one PR that changed.
-    expect(line).toContain('ticketCurrency(state, labelOf)');
-    // The long "waiting 2 quiet minutes after …" goes behind an ⓘ.
+    // 2026-12-15: no "changed since" label and no check sentence on the state line (the work summary heads
+    // the view); the automatic check says its words ONLY behind its ⓘ.
+    expect(line).not.toContain('ticketCurrency(');
+    expect(line).not.toContain('story-state-sentence');
     expect(line).toContain('splitAutoCheckWords(');
+    expect(line).toContain('<InfoButton title="The automatic story check">');
+    const body = src('components/Ticket/StoryViewBody.tsx');
+    expect(body).toContain('data-testid="story-work-summary"');
+    expect(body).toMatch(/storyQ\.data\?\.workSummary \|\| storyQ\.data\?\.brief\?\.summary/);
     expect(src('components/Ticket/StoryViewBody.tsx')).not.toContain('<CurrencyPill');
   });
 

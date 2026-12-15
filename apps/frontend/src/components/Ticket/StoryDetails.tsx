@@ -1,16 +1,18 @@
-// THE STORY VIEW'S TICKET AND DESIGN PANELS (docs/FRONTEND.md § The story view → Ticket and Design): two
-// quiet show/hide buttons under the state line — "Ticket" and "Design", each with a chevron, the SAME
-// button the AI Review band uses (`ui/MetaToggle.tsx`) — and the panel each one shows. Both start CLOSED;
-// what the reader leaves open is remembered in this browser (localStorage `ensemble.storyDetails`; Design
-// only where the story has a design — derived, never written back).
+// THE STORY VIEW'S TICKET AND DESIGN PANELS (docs/FRONTEND.md § The story view → Ticket and Design).
 //
 //   Ticket  the tracker's text ("As written in Jira", `StoryAsWritten`), then the people's comments
-//           (`StoryComments`, "New since the check" on the ones the check missed). Beside the ledger on a
-//           wide view, under the buttons on a narrow one. ⚠ The tracker text is read only while this panel
-//           is open (it mounts then).
+//           (`StoryComments`, "New since the check" on the ones the check missed). COLLAPSED on every mount
+//           (2026-12-15; nothing remembers it): a narrow clickable column on the RIGHT of the ledger
+//           (`StoryTicketRail` — the AI Review tab's history rail look: chevron, vertical label), or, where
+//           the view is too narrow for it, one compact "Ticket as written" row above the ledger
+//           (`StoryTicketExpander`). Open, it sits beside the ledger on a wide view, above it on a narrow one,
+//           with its own collapse button. ⚠ The tracker text is read only while the panel is open (it mounts then).
 //   Design  the story's design (the ticket's, or its ONE pull request's) IN FULL, at the view's width: the
 //           lane diagram the AI Review tab's Design shows (`DiagramSlotView`). Redraw and the model label
-//           sit in its heading.
+//           sit in its heading. Its show/hide button sits under the state line (`StoryDetailToggles`, the
+//           SAME button the AI Review band uses, `ui/MetaToggle.tsx`); what the reader leaves open is
+//           remembered in this browser (localStorage `ensemble.storyDetails`; only where the story has a
+//           design — derived, never written back).
 //
 // A comment citation (`showTicketComment`, the ledger's "new since the check" rows, a "Met outside code
 // changes" cite) opens the Ticket panel first, so the comment list is there to scroll to.
@@ -31,14 +33,15 @@ import { StoryDesignButton, type StoryDesign } from '../Activity/StoryDesignSect
 import { DesignLegend, DiagramSlotView, useOpenMemberFile } from '../ClaudeReviewDiagrams.js';
 import { InfoButton } from '../InfoModal.js';
 import { StoryComments } from '../TicketComments.js';
-import { MetaToggle } from '../ui/index.js';
+import { cx, FOCUS_RING, MetaToggle } from '../ui/index.js';
 import { ChevronIcon } from '../Icons.js';
 
 const MUTED = 'text-ui-mute';
 
+/** Only the Design choice is remembered: the Ticket panel starts collapsed on every mount. */
 function readOpen(): StoryDetailsOpen {
   try {
-    return parseStoryDetails(window.localStorage.getItem(STORY_DETAILS_KEY));
+    return { ticket: false, design: parseStoryDetails(window.localStorage.getItem(STORY_DETAILS_KEY)).design };
   } catch {
     return { ticket: false, design: false };
   }
@@ -121,11 +124,12 @@ export function useStoryDetails(design: StoryDesign | null): StoryDetailsState {
   const toggle = useCallback((panel: keyof StoryDetailsOpen): void => {
     setChosen((c) => {
       const next = { ...c, [panel]: !c[panel] };
-      writeOpen(next);
+      // The Ticket panel is never remembered (it starts collapsed on every mount).
+      if (panel === 'design') writeOpen({ ticket: false, design: next.design });
       return next;
     });
   }, []);
-  // A comment citation needs the comment list on screen: open the Ticket panel (not remembered).
+  // A comment citation needs the comment list on screen: open the Ticket panel.
   // The list mounts a frame later, so the citation is sent again once it is there.
   const ticketOpen = useRef(open.ticket);
   ticketOpen.current = open.ticket;
@@ -145,28 +149,18 @@ export function useStoryDetails(design: StoryDesign | null): StoryDetailsState {
   return { open, toggle, design: shown, ticketPanelId: `${id}-ticket`, designPanelId: `${id}-design` };
 }
 
-/** "Ticket ⌄  Design ⌄" — the row under the state line. */
+/** "Design ⌄" (and the PR tab's "Post N gaps") — the row under the state line; nothing when both are absent. */
 export function StoryDetailToggles({
   details,
-  comments,
   trailing = null,
 }: {
   details: StoryDetailsState;
-  comments: number;
   /** At the row's right end (the PR's Ticket tab: "Post N gaps to this PR"). */
   trailing?: ReactNode;
-}): JSX.Element {
+}): JSX.Element | null {
+  if (details.design == null && trailing == null) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1" data-testid="story-detail-toggles">
-      <MetaToggle
-        onClick={() => details.toggle('ticket')}
-        expanded={details.open.ticket}
-        controls={details.ticketPanelId}
-        title="The ticket as written, and its comments"
-        testId="story-toggle-ticket"
-      >
-        {comments > 0 ? `Ticket · ${comments} ${comments === 1 ? 'comment' : 'comments'}` : 'Ticket'}
-      </MetaToggle>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 empty:hidden" data-testid="story-detail-toggles">
       {details.design != null && (
         <MetaToggle
           onClick={() => details.toggle('design')}
@@ -183,6 +177,49 @@ export function StoryDetailToggles({
   );
 }
 
+const ticketWords = (comments: number): string =>
+  comments > 0 ? `Ticket as written · ${comments} ${comments === 1 ? 'comment' : 'comments'}` : 'Ticket as written';
+
+/** THE COLLAPSED TICKET COLUMN, on the right of the ledger: one button the ledger's height — a chevron and
+ *  the vertical label (the AI Review tab's history rail look). A click opens the Ticket panel. */
+export function StoryTicketRail({ details, comments }: { details: StoryDetailsState; comments: number }): JSX.Element {
+  const words = ticketWords(comments);
+  return (
+    <button
+      type="button"
+      onClick={() => details.toggle('ticket')}
+      aria-expanded={false}
+      aria-controls={details.ticketPanelId}
+      aria-label={`Show the ticket as written${comments > 0 ? `, and its ${comments === 1 ? 'comment' : `${comments} comments`}` : ''}`}
+      title="Show the ticket as written, and its comments"
+      className={cx('group flex w-8 shrink-0 justify-center self-stretch rounded-ui bg-ui-surface py-2 text-ui-mute hover:bg-ui-hover hover:text-ui-ink', FOCUS_RING)}
+      data-testid="story-ticket-rail"
+    >
+      <span className="sticky top-2 flex flex-col items-center gap-2 self-start">
+        <ChevronIcon dir="left" size={12} />
+        <span className="whitespace-nowrap text-meta font-medium [writing-mode:vertical-rl]">{words}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Too narrow for the column: ONE compact row above the ledger that opens the Ticket panel there. */
+export function StoryTicketExpander({ details, comments }: { details: StoryDetailsState; comments: number }): JSX.Element {
+  return (
+    <div className="px-1">
+      <MetaToggle
+        onClick={() => details.toggle('ticket')}
+        expanded={false}
+        controls={details.ticketPanelId}
+        title="Show the ticket as written, and its comments"
+        testId="story-ticket-expand"
+      >
+        {ticketWords(comments)}
+      </MetaToggle>
+    </div>
+  );
+}
+
 /** The Ticket panel: the tracker's text, then the comments. */
 export function StoryTicketPanel({
   details,
@@ -190,8 +227,11 @@ export function StoryTicketPanel({
   comments,
   newIds,
   maxHeight = null,
+  beside = false,
 }: {
   details: StoryDetailsState;
+  /** Beside the ledger (its collapse chevron points right, back to the column); else above it. */
+  beside?: boolean;
   /** "As written in Jira" (StoryAsWritten), or null when there is no text. */
   asWritten: ReactNode;
   comments: readonly TicketComment[] | undefined;
@@ -219,6 +259,21 @@ export function StoryTicketPanel({
   const folded = foldable && !expanded;
   return (
     <div id={details.ticketPanelId} className="space-y-2 rounded-ui bg-ui-surface p-3" data-testid="story-ticket-panel">
+      <div className="flex items-center gap-2">
+        <h3 className="min-w-0 flex-1 text-meta font-semibold text-ui-ink">Ticket</h3>
+        <button
+          type="button"
+          onClick={() => details.toggle('ticket')}
+          aria-expanded
+          aria-controls={details.ticketPanelId}
+          aria-label="Hide the ticket as written"
+          title="Hide the ticket as written"
+          className={cx('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink', FOCUS_RING)}
+          data-testid="story-ticket-collapse"
+        >
+          <ChevronIcon dir={beside ? 'right' : 'up'} size={12} />
+        </button>
+      </div>
       <div className="relative">
         <div
           ref={setContent}

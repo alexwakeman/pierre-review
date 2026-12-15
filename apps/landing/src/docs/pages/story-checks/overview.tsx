@@ -10,14 +10,14 @@ export const meta: DocMeta = {
 function StoryCheckSection(): JSX.Element {
   return (
     <Illustration
-      label="The Ticket PAY-142 tab on pull request 612: a partial coverage mark, 2 of 4 criteria met, the check's summary, checked 1 hour ago, Story check starts in 1m 40s, and Re-check; then the acceptance criteria, each with its state"
+      label="The Ticket PAY-142 tab on pull request 612: what the story delivers, then a partial coverage mark, 2 of 4 criteria met, checked 1 hour ago, the automatic check's ⓘ, and Re-check; then the acceptance criteria, each with its state"
       caption="The story check at the top of a pull request's Ticket tab, then the criteria."
       title="#612 Partial refunds"
       meta="PAY-142"
     >
+      <p>A customer can refund part of an order and the order stays open. The refund reaches the daily ledger.</p>
       <Card title="2 of 4 criteria met" chip={<Btn>Re-check</Btn>}>
-        <p>The two pull requests deliver partial refunds. The 30-day limit is still missing.</p>
-        <p className="muted">reviewed 1 hour ago · Story check starts in 1m 40s ⓘ</p>
+        <p className="muted">reviewed 1 hour ago · ⓘ</p>
       </Card>
       <FindingRow chip="Met" tone="green">
         AC1 A partial refund keeps the order open
@@ -124,8 +124,8 @@ export default function Page(): JSX.Element {
         To stop a check that is waiting in line or running, press <Ui>Stop</Ui> in the <Ui>Story check</Ui> panel
         (open it from the <Ui>Review</Ui> tab). A
         stopped automatic check does not start again by itself until something changes: a push, a pull request
-        joining or merging, a change to the ticket or a new comment. The line says &ldquo;No automatic story check
-        — you stopped it&rdquo;.
+        joining or merging, a change to the ticket or a new comment. The ⓘ beside <Ui>Re-check</Ui> says &ldquo;No
+        automatic story check — you stopped it&rdquo;.
       </p>
 
       <H3 id="when-the-pull-request-names-no-ticket">When the pull request names no ticket</H3>
@@ -163,14 +163,14 @@ export default function Page(): JSX.Element {
           change restarts the 2 minutes. After 20 minutes of changes it starts anyway.
         </li>
         <li>
-          <strong>A few words say when.</strong> Beside <Ui>Re-check</Ui>, the story view says, for example,
-          &ldquo;Story check starts in 1m 40s&rdquo;; its ⓘ gives the reason (&ldquo;waiting 2 quiet minutes after the
-          last push to backend#615&rdquo;), or why no check will start: &ldquo;No automatic story check — auto review
-          is off in this workspace&rdquo;.
+          <strong>An ⓘ says when.</strong> Beside <Ui>Re-check</Ui>, the story view&rsquo;s ⓘ says whether the
+          automatic check is on and when it starts, for example &ldquo;Story check starts in 1m 40s&rdquo; and
+          &ldquo;Waiting 2 quiet minutes after the last push to backend#615&rdquo;, or why no check will start:
+          &ldquo;No automatic story check — auto review is off in this workspace&rdquo;.
         </li>
         <li>
           <strong>Not when every criterion is met.</strong> When the latest check found every acceptance criterion
-          met, Ensemble does not check the ticket again by itself. The line says &ldquo;No automatic story check — the
+          met, Ensemble does not check the ticket again by itself. The ⓘ says &ldquo;No automatic story check — the
           last one found every criterion met&rdquo;. A change to the ticket text starts automatic checks again, because
           the criteria may have changed. This Sprint&rsquo;s <Ui>Refresh</Ui> skips these tickets too.
         </li>
@@ -228,8 +228,7 @@ export default function Page(): JSX.Element {
       <p>
         A check is tied to the ticket text and to each pull request&rsquo;s latest commit. It goes out of date when
         the story is edited, a pull request is pushed, joins, leaves or merges, or a person comments while a
-        criterion is not done. The header names what changed, for example &ldquo;api#88 pushed since&rdquo;, and the
-        last result stays on screen until the next one.
+        criterion is not done. The last result stays on screen until the next one.
       </p>
       <Note>
         A ticket with more than 30 open and merged pull requests is not checked; Ensemble says how many there are rather

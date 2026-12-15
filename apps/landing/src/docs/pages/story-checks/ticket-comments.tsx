@@ -40,7 +40,7 @@ export default function Page(): JSX.Element {
       </Illustration>
       <ul>
         <li>
-          <strong>Comments (n)</strong>, open, in the <Ui>Ticket</Ui> tab beside the criteria in the{' '}
+          <strong>Comments (n)</strong>, open, in <Ui>Ticket as written</Ui>, the column beside the criteria in the{' '}
           <DocLink to="this-sprint/story-view">story view</DocLink>, under the ticket&rsquo;s own text. That is the ticket tab, a pull request&rsquo;s
           Ticket tab and the panel on This Sprint. It works on every tracker, and for a ticket with no pull request.
         </li>
@@ -50,7 +50,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           Each comment written after the latest check is also a row under <Ui>Also asked for</Ui>, marked{' '}
-          <Ui>Not checked</Ui>. Select it to read it in the <Ui>Ticket</Ui> tab.
+          <Ui>Not checked</Ui>. Select it to read it in <Ui>Ticket as written</Ui>.
         </li>
         <li>Comments by bots and tracker automations are left out.</li>
       </ul>
@@ -83,7 +83,7 @@ export default function Page(): JSX.Element {
       </Illustration>
       <Steps>
         <li>Select the citation, &ldquo;Per Dana Wu&rsquo;s comment, 4 Mar&rdquo;.</li>
-        <li>The <Ui>Ticket</Ui> tab opens, shows every comment and moves to that one, so you can read it.</li>
+        <li><Ui>Ticket as written</Ui> opens, shows every comment and moves to that one, so you can read it.</li>
       </Steps>
       <p>
         It counts as done, is never posted as a gap and is never given to Fill gaps. Counts name it apart, for

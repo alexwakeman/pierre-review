@@ -22,7 +22,7 @@ import { useTicketReviewById, useTicketReviewStates } from '../../hooks/useTicke
 import { useRepos, useUsers } from '../../hooks/useTimeline.js';
 import { reviewTexts, type KnownPr } from '../../lib/reviewPrRefs.js';
 import { criteriaMatch, shownRun } from '../../lib/storyDocsAlignment.js';
-import { storyTwoColumn } from '../../lib/storyLayout.js';
+import { storyTicketRailFits, storyTwoColumn } from '../../lib/storyLayout.js';
 import { newSinceCheckIds } from '../../lib/ticketComments.js';
 import { prLabelOf } from '../../lib/ticketReview.js';
 import { storyDesignOffered, storyFallbackTicket, storySummaryOf, storyViewTicket } from '../../lib/ticketStory.js';
@@ -40,27 +40,31 @@ import { AlsoAskedFor, BriefCriteriaLedger, CheckTail, CriteriaLedger, type Crit
 import { StoryPrList } from './StoryPrList.js';
 import { StoryChat, type StoryChatPrefill } from './StoryChat.js';
 import { StoryGapsPost } from '../TicketReviewParts.js';
-import { StoryDesignPanel, StoryDetailToggles, StoryTicketPanel, useStoryDetails } from './StoryDetails.js';
+import { StoryDesignPanel, StoryDetailToggles, StoryTicketExpander, StoryTicketPanel, StoryTicketRail, useStoryDetails } from './StoryDetails.js';
 import { StoryStateLine } from './StoryStateLine.js';
 
 // THE STORY VIEW'S BODY (docs/FRONTEND.md § The story view) — one ticket, criteria first:
 //
 //   header       key · type · "Open in Jira" (· "Open ticket tab" in the PR's tab) · status · assignee; title
-//   state line   ONE mark (the overall verdict), "2 of 3 criteria met", the check's sentence; its age, what changed
-//                since, the automatic check and Re-check, together (StoryStateLine.tsx)
+//   work summary what the story delivers, one short paragraph (`workSummary` on GET /api/ticket-story; else
+//                the sprint brief's summary; else nothing)
+//   state line   ONE mark (the overall verdict), "2 of 3 criteria met"; its age, the new comments, the
+//                automatic check's ⓘ and Re-check, together (StoryStateLine.tsx)
 //   main column  THE LEDGER: Acceptance criteria (how the code meets each, inside its row) · Also asked for
 //                (+ the comments new since the check) · Not asked for · the check's own notes · Docs check
 //                (its button beside it) · "Ask about this story" (CLOSED until opened; StoryChat.tsx) · Pull
 //                requests (one line each; the build entry in the heading; "What each PR adds" under it)
-//   panels       "Ticket" and "Design" show/hide buttons under the state line (StoryDetails.tsx), both
-//                closed from the start: the Design IN FULL at the view's width, the Ticket beside the ledger
+//   panels       (StoryDetails.tsx) the "Design" show/hide button under the state line: the Design IN FULL
+//                at the view's width. The Ticket panel ("As written" + comments) starts COLLAPSED on every
+//                mount: a narrow clickable column on the RIGHT of the ledger (a compact row above it where the
+//                view is under ~28rem); open, beside the ledger when there is room, else above it
 //
 // THREE HOSTS, ONE BODY: the story TAB (TicketTabView.tsx, `page`), This Sprint's story TRAY
 // (Sprint/SprintStoryTray.tsx, with the board's node for the build action, no design) and the PR view's
 // Ticket tab (pr/PrStoryTab.tsx, `embedded`). All mount THIS component, never a copy. Two columns from
 // THIS component's own width (`storyTwoColumn`, a ResizeObserver — never the window: the tray is narrow
 // on a wide screen); `oneColumn` forces one (the PR drawer). Two columns only while the Ticket panel is
-// open (the ledger has the full width otherwise); in one column the open Ticket panel sits under the buttons.
+// open (the ledger keeps all but the collapsed column otherwise); in one column the open panel sits above it.
 //
 // READS, every one of them the story view's before this redesign (no new fetch): GET /api/ticket-prs and
 // GET /api/ticket-story (DB only), the ticket check's batched state and its latest run, the docs check,
@@ -126,7 +130,7 @@ export function StoryViewBody({
   postGapsPrId = null,
 }: {
   /** The PR view's Ticket tab: this PR's id. The check's unposted gaps get their ONE "Post N gaps to …"
-   *  button per PR (TicketReviewParts.tsx `StoryGapsPost`) beside the Ticket / Design buttons. Only
+   *  button per PR (TicketReviewParts.tsx `StoryGapsPost`) at the right end of the Design row. Only
    *  here: the story tab and This Sprint's tray never post. null ⇒ no post. */
   postGapsPrId?: number | null;
   /** This Sprint's tray: the board's node for this ticket, so the story's build action reads it and
@@ -218,6 +222,8 @@ export function StoryViewBody({
   const review = summary.kind === 'review' ? reviewQ.data : undefined;
   const succeeded = review?.status === 'succeeded' && review.assessment != null ? review : null;
   const brief = summary.kind === 'brief' ? summary.brief : null;
+  // The story's work summary heads the view; with none stored, the sprint brief's summary stands in.
+  const workSummary = storyQ.data?.workSummary || storyQ.data?.brief?.summary || null;
   // "CONFIRMED BY HAND": the reader's own statements, folded against THIS run's criteria (shared
   // `foldCriterionConfirmations`). null while not loaded: nothing is offered or counted then.
   const confirmationsQ = useCriterionConfirmations(succeeded?.id ?? null);
@@ -333,10 +339,14 @@ export function StoryViewBody({
   );
   const two = !oneColumn && storyTwoColumn(width);
   const beside = two && details.open.ticket;
+  // Collapsed: a narrow column on the ledger's right where it fits (the PR drawer too), else one row above.
+  const rail = !details.open.ticket && storyTicketRailFits(width);
+  const expander = !details.open.ticket && !rail;
+  const commentCount = (comments ?? []).length;
   // A long ticket folds: beside the ledger, to the ledger's own height (never under 15rem); above it, to 22rem.
   const ticketMax = beside ? Math.max(240, mainHeight) : 352;
   const ticketPanel = (
-    <StoryTicketPanel details={details} asWritten={asWritten} comments={comments} newIds={newIds} maxHeight={ticketMax} />
+    <StoryTicketPanel details={details} asWritten={asWritten} comments={comments} newIds={newIds} maxHeight={ticketMax} beside={beside} />
   );
   const askHowToTest = ai.enabled ? (question: string) => setPrefill((p) => ({ text: question, n: (p?.n ?? 0) + 1 })) : null;
   const docsOn = ai.enabled;
@@ -388,8 +398,21 @@ export function StoryViewBody({
 
   return (
     <StoryBuildEntryProvider facts={buildFacts}>
-      <section ref={measure} aria-labelledby={headingId} data-testid="story-view-body" data-columns={beside ? 2 : 1} className="space-y-4">
+      <section
+        ref={measure}
+        aria-labelledby={headingId}
+        data-testid="story-view-body"
+        data-columns={beside ? 2 : 1}
+        data-ticket={details.open.ticket ? 'open' : rail ? 'rail' : 'row'}
+        className="space-y-4"
+      >
         <StoryHeader t={ticket} headingId={headingId} page={page} openTab={headerLink} />
+        {/* WHAT THE STORY DELIVERS, first: the stored work summary, else the sprint brief's summary. */}
+        {workSummary != null && (
+          <p className="max-w-[75ch] px-1 text-body text-ui-ink" data-testid="story-work-summary">
+            {workSummary}
+          </p>
+        )}
         {prsQ.isError ? (
           <p className="text-body text-ui-danger">Couldn’t load this ticket.</p>
         ) : prsQ.isLoading || data == null ? (
@@ -402,7 +425,6 @@ export function StoryViewBody({
               ident={ident}
               state={state}
               review={review}
-              brief={brief}
               reading={summary.kind === 'reading'}
               prId={storyPrId}
               labelOf={labelOf}
@@ -411,17 +433,29 @@ export function StoryViewBody({
             />
             <StoryDetailToggles
               details={details}
-              comments={(comments ?? []).length}
               trailing={postGapsPrId != null && succeeded != null ? <StoryGapsPost review={succeeded} viewedPrId={postGapsPrId} /> : null}
             />
             {/* The design in full, at the view's width (as the AI Review tab's Design). */}
             <StoryDesignPanel details={details} design={shownDesign} />
-            {/* ONE tree for both layouts: crossing the width, or opening the Ticket panel, keeps open rows and
-                the chat's draft. The Ticket panel sits beside the ledger when there is room, else above it. */}
-            <div className={beside ? 'grid grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] items-start gap-6' : 'space-y-7'}>
-              {!beside && ticketPanel}
+            {/* ONE tree for every layout: crossing the width, or opening the Ticket panel, keeps open rows and
+                the chat's draft. Collapsed, the Ticket panel is a narrow column on the right (or one row above
+                where that does not fit); open, it sits beside the ledger when there is room, else above it. */}
+            <div
+              className={
+                beside
+                  ? 'grid grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] items-start gap-6'
+                  : rail
+                    ? 'grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-4'
+                    : 'space-y-7'
+              }
+            >
+              {details.open.ticket && !beside ? ticketPanel : expander ? <StoryTicketExpander details={details} comments={commentCount} /> : null}
               {main}
-              {beside && <aside aria-label="The ticket as written">{ticketPanel}</aside>}
+              {beside ? (
+                <aside aria-label="The ticket as written">{ticketPanel}</aside>
+              ) : rail ? (
+                <StoryTicketRail details={details} comments={commentCount} />
+              ) : null}
             </div>
           </RefsScope>
         )}

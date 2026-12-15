@@ -10,18 +10,21 @@ export const meta: DocMeta = {
 function StoryHeader(): JSX.Element {
   return (
     <Illustration
-      label="The story view of PAY-142 Partial refunds: status In Review; a partial coverage mark and 2 of 4 criteria met, with the check's summary and Re-check; then the acceptance criteria, Not met open with its reason; the Ticket and Design buttons under the check's state open the ticket's text and the design"
-      caption="The top of a story view: the ticket, the state of the story check, then the criteria. Ticket and Design, under the state, show the ticket's text and the design when you ask for them."
+      label="The story view of PAY-142 Partial refunds: status In Review; a short paragraph on what the story delivers; a partial coverage mark and 2 of 4 criteria met, with Re-check; then the acceptance criteria, and on their right a narrow Ticket as written column that opens the ticket's text"
+      caption="The top of a story view: the ticket, what it delivers, the state of the story check, then the criteria. The narrow column on the right opens the ticket as written."
       title="PAY-142 · Ticket"
     >
       <Card title="PAY-142 Partial refunds" chip={<Pill tone="blue">In Review</Pill>}>
         <p>
-          <b>2 of 4 criteria met</b> · The two pull requests deliver partial refunds. The 30-day limit is still
-          missing. <span className="muted">reviewed 1 hour ago · 1 new comment since this check</span>{' '}
-          <Btn>Re-check</Btn>
+          A customer can refund part of an order and the order stays open. The customer gets one email, and the
+          refund reaches the daily ledger.
+        </p>
+        <p>
+          <b>2 of 4 criteria met</b>{' '}
+          <span className="muted">reviewed 1 hour ago · 1 new comment since this check</span> <Btn>Re-check</Btn>
         </p>
       </Card>
-      <Card title="Acceptance criteria">
+      <Card title="Acceptance criteria" chip={<Pill>Ticket as written</Pill>}>
         <FindingRow chip="Met" tone="green">
           AC1 A partial refund keeps the order open
         </FindingRow>
@@ -82,14 +85,21 @@ export default function Page(): JSX.Element {
         <li>The title.</li>
       </ul>
 
+      <H3 id="what-it-delivers">What the story delivers</H3>
+      <p>
+        Under the title, a short paragraph says what the story delivers, in at most three sentences. Ensemble writes
+        it the first time AI reads the ticket, and again when the ticket&rsquo;s text changes. Until then, the sprint
+        brief&rsquo;s summary is shown, if there is one.
+      </p>
+
       <H3 id="the-state-line">The state of the check</H3>
       <p>
         One mark for the criteria as a whole: a tick when all pass, a half circle for partial coverage, a cross
         when none is covered. A criterion you confirmed by hand passes. Then how many are met (&ldquo;2 of 4
-        criteria met&rdquo;), any you confirmed by hand, said apart (&ldquo;· 1 confirmed by hand&rdquo;), and the
-        story check&rsquo;s own summary. On the right: when it was checked, what changed since
-        (&ldquo;1 new comment since this check&rdquo;, said once), when the next automatic check starts (its ⓘ says
-        why), and <Ui>Re-check</Ui>. See <DocLink to="story-checks/overview">Story checks</DocLink>.
+        criteria met&rdquo;) and any you confirmed by hand, said apart (&ldquo;· 1 confirmed by hand&rdquo;). On
+        the right: when it was checked, any new comments (&ldquo;1 new comment since this check&rdquo;), an ⓘ that
+        says whether the automatic story check is on and when it starts, and <Ui>Re-check</Ui>. See{' '}
+        <DocLink to="story-checks/overview">Story checks</DocLink>.
       </p>
 
       <H3 id="the-ticket-section">The main column</H3>
@@ -114,7 +124,7 @@ export default function Page(): JSX.Element {
           <strong>Not asked for</strong>: work in the pull requests the ticket does not ask for.
         </li>
         <li>
-          <strong>Docs check</strong>, with <Ui>Check against docs</Ui> in its heading. See{' '}
+          <strong>Docs check</strong>, with <Ui>Check against docs</Ui> right after the heading. See{' '}
           <DocLink to="story-checks/check-against-docs">Check against docs</DocLink>.
         </li>
       </ol>
@@ -129,22 +139,21 @@ export default function Page(): JSX.Element {
       </p>
 
       <H3 id="ticket-and-design">Ticket and Design</H3>
-      <p>
-        Under the state of the check, two buttons, each with a small arrow: <Ui>Ticket</Ui> and <Ui>Design</Ui>. Press
-        one to show its panel and press it again to hide it. Both start hidden. Ensemble remembers what you left
-        showing.
-      </p>
       <ul>
         <li>
-          <Ui>Ticket</Ui> (with the number of comments, for example <Ui>Ticket · 2 comments</Ui>):{' '}
-          <Ui>As written in Jira</Ui> (or your tracker), then the comments, with &ldquo;New since the check&rdquo; on
-          the ones written after it. On a wide screen it sits beside the criteria. A long ticket stops level with the
-          rest of the page, with <Ui>Show the whole ticket</Ui> to read the rest. See{' '}
+          <strong>Ticket as written</strong> starts closed each time you open the story: a narrow column on the right
+          of the criteria, with the number of comments (for example <Ui>Ticket as written · 2 comments</Ui>). Press it
+          to open <Ui>As written in Jira</Ui> (or your tracker), then the comments, with &ldquo;New since the
+          check&rdquo; on the ones written after it. On a wide screen it opens beside the criteria, on a narrow one
+          above them; its arrow closes it again. Where there is no room for the column, it is one{' '}
+          <Ui>Ticket as written</Ui> line above the criteria. A long ticket stops level with the rest of the page,
+          with <Ui>Show the whole ticket</Ui> to read the rest. See{' '}
           <DocLink to="story-checks/ticket-comments">Ticket comments</DocLink>.
         </li>
         <li>
-          <Ui>Design</Ui>: with two or more pull requests, how the pieces fit; with one, that pull request&rsquo;s own
-          design. It opens in full, at the width of the page, the same diagram the Review tab shows.{' '}
+          <Ui>Design</Ui>, a button with a small arrow under the state of the check: with two or more pull requests,
+          how the pieces fit; with one, that pull request&rsquo;s own design. It opens in full, at the width of the
+          page, the same diagram the Review tab shows. Ensemble remembers whether you left it showing.{' '}
           <Ui>Draw design</Ui> or <Ui>Redraw design</Ui> is in its heading. See{' '}
           <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>.
         </li>

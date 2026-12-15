@@ -46,7 +46,8 @@ The build tab and Settings → Sandbox show the same steps behind **How to set u
 **How Ensemble finds the runtime.** `GET /api/sandbox/runtime` (cached 10 s) runs the detection of
 § The runtime layer: the CLI on `PATH`, whether the daemon answers, and the product (Docker Desktop with
 its licence line, Colima, Podman, Rancher Desktop, OrbStack, Docker Engine). The build tab shows the
-result in one line ("Runs in Docker Desktop 29.6.2"), or what is wrong.
+result in one line ("Runs in Docker Desktop 29.6.2"), or what is wrong. AI Fix's tab shows only what is
+wrong: nothing when the runtime runs, and no licence note (`SandboxRuntimeLine showAvailable={false}`).
 
 **How to switch.**
 

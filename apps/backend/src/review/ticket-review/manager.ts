@@ -289,6 +289,11 @@ function launch(job: TicketJob): void {
     emit(runId, { type: 'progress', status: 'running', ticketReviewId: runId, progress: p });
   };
   progress({ phase: 'preparing' });
+  // THE WORK SUMMARY (review/work-summary/): the run looks at the story, so its summary is made if
+  // none is current. Fire-and-forget; it never touches this run.
+  void import('../work-summary/manager.js')
+    .then((m) => m.noteStoryLooked(ctx, job.accountId, job.workspaceId, job.ident))
+    .catch(() => {});
 
   void runPipeline(job, controller, progress)
     .then(() => {

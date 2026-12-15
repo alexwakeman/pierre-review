@@ -30,25 +30,29 @@ export default function Page(): JSX.Element {
           One row with the ticket's key, type, a link to it in the tracker, <Ui>Open ticket tab</Ui>, its status and
           assignee; then its title.
         </li>
+        <li>A short paragraph on what the story delivers.</li>
         <li>
           The state of the story check: one mark for the criteria as a whole (all pass, partial coverage or not
           covered; a criterion you confirmed by hand passes), how many are met (for example{' '}
-          <Ui>2 of 4 criteria met</Ui>, then <Ui>· 1 confirmed by hand</Ui> when you confirmed one), the check's
-          summary, when it ran, and <Ui>Re-check</Ui>.
+          <Ui>2 of 4 criteria met</Ui>, then <Ui>· 1 confirmed by hand</Ui> when you confirmed one), when it ran,
+          an ⓘ on the automatic check, and <Ui>Re-check</Ui>.
         </li>
         <li>
           The acceptance criteria, each with what the story check found: <Ui>Met</Ui>, <Ui>Partly met</Ui>,{' '}
           <Ui>Not met</Ui>, <Ui>Can&rsquo;t tell</Ui> or <Ui>Not checked</Ui>. Every criterion starts closed. Open one
-          for the reason; <Ui>Where in the code</Ui> under it lists the pull requests and files. A long ticket beside
-          the criteria stops level with them, with <Ui>Show the whole ticket</Ui>.
+          for the reason; <Ui>Where in the code</Ui> under it lists the pull requests and files.
         </li>
         <li>
           <Ui>Also asked for</Ui>, <Ui>Not asked for</Ui>, the docs check, <Ui>Ask about this story</Ui> (closed until
           you open it), and every pull request for the ticket, open and merged, one line each.
         </li>
         <li>
-          Under the state of the check, <Ui>Ticket</Ui> and <Ui>Design</Ui>: press one to show the ticket's own text
-          and its comments (the ones new since the last check marked), or the design in full. Both start hidden.
+          <Ui>Ticket as written</Ui>, a narrow column on the right of the criteria, closed each time: press it to
+          show the ticket's own text and its comments (the ones new since the last check marked) above the criteria;
+          its arrow closes it. In a very narrow pane it is one line above the criteria instead.
+        </li>
+        <li>
+          Under the state of the check, <Ui>Design</Ui>: press it to show the design in full.
         </li>
         <li>
           When the check found gaps that are not posted yet, <Ui>Post 1 gap to this PR</Ui> (or{' '}

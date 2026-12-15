@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STORY_TWO_COLUMN_MIN_PX, storyTwoColumn } from '../src/lib/storyLayout.js';
+import { STORY_TICKET_RAIL_MIN_PX, STORY_TWO_COLUMN_MIN_PX, storyTicketRailFits, storyTwoColumn } from '../src/lib/storyLayout.js';
 import { FLOW_LANE_MIN_REM, FLOW_LANE_MIN_REM_PHONE } from '../src/lib/dataFlow.js';
 
 const src = (rel: string): string => readFileSync(join(__dirname, '..', 'src', rel), 'utf8');
@@ -25,6 +25,12 @@ describe('two columns', () => {
     expect(storyTwoColumn(STORY_TWO_COLUMN_MIN_PX)).toBe(true);
     // The This Sprint tray (~620–800px) never goes to two columns, however wide the window.
     expect(storyTwoColumn(800)).toBe(false);
+  });
+  it('the collapsed Ticket column fits from ~28rem: the tray and the PR drawer keep it', () => {
+    expect(storyTicketRailFits(STORY_TICKET_RAIL_MIN_PX - 1)).toBe(false);
+    expect(storyTicketRailFits(STORY_TICKET_RAIL_MIN_PX)).toBe(true);
+    expect(storyTicketRailFits(620)).toBe(true);
+    expect(storyTicketRailFits(360)).toBe(false);
   });
   it('measures the container, not the window', () => {
     // The measuring lives in the shared rail layout (the story view and the AI Review tab).
@@ -60,6 +66,15 @@ describe('wiring', () => {
     expect(body).toMatch(/!oneColumn && storyTwoColumn\(width\)/);
     // Two columns only while the Ticket panel is open: the ledger has the full width otherwise.
     expect(body).toMatch(/const beside = two && details\.open\.ticket;/);
+    // Collapsed (every mount), the Ticket panel is a narrow column on the right where it fits — the PR
+    // drawer too — else one compact row above the ledger.
+    expect(body).toMatch(/const rail = !details\.open\.ticket && storyTicketRailFits\(width\);/);
+    expect(body).toMatch(/<StoryTicketRail details=\{details\}/);
+    expect(body).toMatch(/<StoryTicketExpander details=\{details\}/);
+    const details = src('components/Ticket/StoryDetails.tsx');
+    // No Ticket show/hide toggle in the row under the state line; the Ticket panel is never remembered.
+    expect(details).not.toMatch(/testId="story-toggle-ticket"/);
+    expect(details).toMatch(/return \{ ticket: false, design: parseStoryDetails/);
     // The PR view's Ticket tab: embedded, the chat warms only once used.
     expect(src('components/pr/PrStoryTab.tsx')).toMatch(/<StoryViewBody[^>]*\bembedded\b/);
     expect(src('components/Ticket/TicketTabView.tsx')).not.toMatch(/max-w-5xl/);

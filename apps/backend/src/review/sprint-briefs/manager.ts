@@ -10,6 +10,7 @@ import { cheapUsage } from '../cheap-usage.js';
 import { labelCostUsd, type CompleteFn } from '../story-labels/manager.js';
 import { briefMaxTokens, SPRINT_BRIEF_SYSTEM, sprintBriefPrompt, sprintBriefUntrusted } from './prompt.js';
 import { validateSprintBrief } from './validate.js';
+import { noteStoryLooked } from '../work-summary/manager.js';
 
 // THE SPRINT BRIEF PASS (docs/CLAUDE-REVIEW.md § Sprint briefs). LOCAL ONLY and agentic: it is started
 // by the sprint read's after-read seam, which only `registerAgenticRoutes` sets (cloud: never).
@@ -46,7 +47,11 @@ export interface SprintBriefSeams {
   store?: (accountId: number, workspaceId: number, t: BriefTodo, b: StoredSprintBrief) => Promise<void>;
   expand?: (accountId: number, workspaceId: number) => Promise<number>;
   budgetUsd?: number;
+  /** An agent looked at this ticket (the work summary's trigger, review/work-summary/). */
+  looked?: (ctx: BriefCtx, accountId: number, workspaceId: number, ident: string) => void;
 }
+
+type BriefCtx = Pick<AgentContext, 'log' | 'llm' | 'recordAiUsage' | 'aiBudget'>;
 
 export interface SprintBriefPassResult {
   state: 'off' | 'no_credential' | 'not_entitled' | 'busy' | 'done' | 'failed';
@@ -96,7 +101,7 @@ const empty = (state: SprintBriefPassResult['state']): SprintBriefPassResult => 
  * otherwise runs the whole pass. Never throws.
  */
 export async function runSprintBriefPass(
-  ctx: Pick<AgentContext, 'log' | 'llm' | 'recordAiUsage'>,
+  ctx: BriefCtx,
   accountId: number,
   workspaceId: number,
   seams: SprintBriefSeams = {},
@@ -130,7 +135,7 @@ export async function runSprintBriefPass(
 }
 
 async function onePass(
-  ctx: Pick<AgentContext, 'log' | 'llm' | 'recordAiUsage'>,
+  ctx: BriefCtx,
   accountId: number,
   workspaceId: number,
   seams: SprintBriefSeams,
@@ -147,10 +152,13 @@ async function onePass(
   const store = seams.store ?? ((a, w, t, b) => storeSprintBrief(a, w, t.ident, t.input.textHash, b));
   const expand = seams.expand ?? expandGhostsAfterBriefs;
   const complete: CompleteFn | null = seams.complete ?? null;
+  const looked = seams.looked ?? noteStoryLooked;
   const tried = new Set<string>();
   try {
     const doComplete: CompleteFn = complete ?? (await import('../llm.js')).cheapComplete;
     const one = async (t: BriefTodo): Promise<void> => {
+      // THE WORK SUMMARY: the pass looks at this ticket. Fire-and-forget (never throws, never waits).
+      looked(ctx, accountId, workspaceId, t.ident);
       try {
         for (let attempt = 0; attempt < 2; attempt += 1) {
           if (res.costUsd >= budget) return;

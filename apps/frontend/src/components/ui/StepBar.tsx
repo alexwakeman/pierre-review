@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { CheckIcon } from '../Icons.js';
 import { cx, FOCUS_RING } from './cx.js';
 
-// THE STEP BAR (the AI Fix tab's "Choose · Plan · Fix · Check · Push"): one disc per step, its name
+// THE STEP BAR (the AI Fix tab's "Choose · Setup · Plan · Fix · Check · Push"): one disc per step, its name
 // and ONE short fact under it ("16 items", "2 turns", "14 tests pass"). A step is done (a tick), the
 // current one (a filled disc; `aria-current="step"`), waiting (an empty ring) or skipped (a dashed
 // ring). The state is said in words to a screen reader, so colour is never the only signal. A step

@@ -112,8 +112,8 @@ const SUBHEAD = 'mb-1.5 flex items-center gap-1.5 text-meta font-semibold text-u
 
 // THE AI FIX TAB (docs/FRONTEND.md § The AI Fix tab; docs/SANDBOX.md § AI Fix sessions). Every fix runs
 // as a WORKSPACE SESSION: a sandbox on this computer with every repository of the workspace, the PR's
-// repository checked out at the PR's head. A STEP BAR heads the tab in every state (Choose · Plan · Fix ·
-// Check · Push, `lib/aiFixView.ts` `fixSteps`), with the run's details behind ONE control and New fix
+// repository checked out at the PR's head. A STEP BAR heads the tab in every state (Choose · Setup · Plan ·
+// Fix · Check · Push, `lib/aiFixView.ts` `fixSteps`), with the run's details behind ONE control and New fix
 // beside it. Under it, one of: the FIX PICKER (AiFix/FixPicker.tsx: one row per item, the picked one read
 // in a pane, the run bar pinned under the list — or, with no container runtime, ONE line and How to set
 // up in place of Start); the RUN (a headline, what the agent did last, the terminal behind "Show
@@ -490,7 +490,7 @@ function FixerSection({
                                 </InfoButton>
                               </label>
                               <span className="ml-auto flex flex-wrap items-center gap-2">
-                                <SandboxRuntimeLine status={runtime.data} loading={runtime.isLoading} testId="ai-fix-runtime-line" />
+                                <SandboxRuntimeLine status={runtime.data} loading={runtime.isLoading} testId="ai-fix-runtime-line" showAvailable={false} />
                                 {fix?.status === 'succeeded' && (
                                   <button type="button" className={BTN_SECONDARY} onClick={() => setPickerOpen(false)}>
                                     Close

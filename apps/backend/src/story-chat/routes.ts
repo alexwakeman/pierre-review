@@ -107,6 +107,10 @@ export function registerStoryChatRoutes(app: FastifyInstance, ctx: AgentContext)
       reply.status(404);
       return { error: 'not_found', message: 'No such chat for this story.' };
     }
+    // THE WORK SUMMARY (review/work-summary/): the chat's agent looks at the story. Fire-and-forget.
+    void import('../review/work-summary/manager.js')
+      .then((m) => m.noteStoryLooked(ctx, accountId, scope.workspaceId, ident))
+      .catch(() => {});
     try {
       return await live.ask(ctx, accountId, scope.workspaceId, ident, chatId, question);
     } catch (err) {
