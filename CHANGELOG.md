@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.108] - 2026-12-15
+
 ### Changed
 
 - This Sprint → Releases: "Do these first" is now "Do this next" and shows only the best next step: the tickets
