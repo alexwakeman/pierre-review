@@ -97,7 +97,7 @@ export default function Page(): JSX.Element {
         <li>A teammate&rsquo;s Ensemble may already be reviewing that commit with the same provider.</li>
       </ul>
       <p>
-        If a review ran but did not post, the AI Review tab says why and keeps the <Ui>Post</Ui> button. When a post
+        If a review ran but did not post, the Review tab says why and keeps the <Ui>Post</Ui> button. When a post
         reports that it is on GitHub but not visible yet, wait: it will show up shortly. Do not post it again.
       </p>
 

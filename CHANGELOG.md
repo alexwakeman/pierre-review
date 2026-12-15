@@ -15,12 +15,19 @@ no internals.
 
 ### Changed
 
+- Pull request: the Threads tab is gone. Every review thread is now a row of the Review tab, with or without an
+  AI review and with the AI features off. Open one to reply, resolve it, show it in context or open it on
+  GitHub. A person's open thread with no AI judgement is under To fix; a bot's is under To fix when scored major
+  or critical, else Minor; a resolved one is Done. "Likely addressed" marks a thread whose file changed after its
+  last comment. A finding posted to GitHub is one row, with its thread under On GitHub. The tab's number counts
+  open findings and unresolved threads. Links that opened the Threads tab, and old `?prTab=threads` links, open
+  the Review tab with the thread selected. The row menu's Threads and AI Review are one item, Review.
 - Pull request, Review: the SonarCloud section under the list is gone. Its issues were already rows of the list;
   Refresh SonarCloud, Post SonarCloud findings and Open in SonarCloud now sit beside Check threads and Copy all,
   and one line under them gives the quality gate and the new-code figures (for example "SonarCloud · Quality
   gate failed · Coverage 61.4% · Duplicated lines 1.2% · New lines 214").
 - Pull request, AI Review: Your call is two groups, Question (findings that ask you something, a blue ring) and
-  Minor (nits, findings with no severity, threads that do not hold up or are not judged yet, minor SonarCloud
+  Minor (nits, findings with no severity, threads that do not hold up, minor SonarCloud
   issues, a short grey bar). The groups run Blocker, To fix, Question, Minor, Done, and the verdict reads, for
   example, "1 blocker, 9 to fix, 2 questions, 4 minor". AI Fix's Choose what to fix uses the same marks, and
   Blocker and To fix leaves Question and Minor unticked.

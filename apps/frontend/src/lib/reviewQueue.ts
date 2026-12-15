@@ -91,7 +91,7 @@ export function queueCountsSentence(counts: QueueCounts, opts: { includeDone?: b
 
 // ---- the exception mark (at most one per row) ----
 
-export type QueueMark = 'still_open' | 'partly_done' | 'not_posted' | 'needs_reply' | 'wont_fit';
+export type QueueMark = 'still_open' | 'partly_done' | 'not_posted' | 'needs_reply' | 'wont_fit' | 'likely_addressed';
 
 export const QUEUE_MARK_LABEL: Record<QueueMark, string> = {
   still_open: 'Still open',
@@ -99,6 +99,8 @@ export const QUEUE_MARK_LABEL: Record<QueueMark, string> = {
   not_posted: 'Not posted',
   needs_reply: 'Needs a reply',
   wont_fit: 'Won’t fit',
+  // A synced thread the sync heuristic thinks a later commit dealt with (never Done on its own).
+  likely_addressed: 'Likely addressed',
 };
 
 // ---- the sources ----

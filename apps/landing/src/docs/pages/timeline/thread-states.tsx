@@ -11,7 +11,7 @@ export default function Page(): JSX.Element {
     <>
       <p>
         Ensemble gives every review thread on a pull request one of four states, from what GitHub reports and from
-        the commits that came after the thread. The states show on the Threads tab, in the Feed, in the
+        the commits that came after the thread. The states show on the Review tab, in the Feed, in the
         sidebar's thread bars and in the Timeline's filters. They answer one question: does this comment still
         need someone?
       </p>
@@ -116,7 +116,7 @@ export default function Page(): JSX.Element {
           <DocLink to="pending/my-turn">My turn</DocLink>, so you can check the fix.
         </li>
         <li>
-          The <DocLink to="pull-request/threads">Threads tab</DocLink> groups threads by file with their states.
+          The <DocLink to="pull-request/ai-review-tab#threads">Review tab</DocLink> lists every thread with its state.
         </li>
         <li>
           The <DocLink to="timeline/filters">Threads filter</DocLink> narrows the Timeline by state.

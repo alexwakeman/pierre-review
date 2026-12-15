@@ -87,7 +87,7 @@ export default function Page(): JSX.Element {
           account.
         </li>
         <li>
-          <b>Reply to and resolve threads</b> in place, as on the <DocLink to="pull-request/threads">Threads tab</DocLink>.
+          <b>Reply to and resolve threads</b> in place, as on the <DocLink to="pull-request/ai-review-tab#threads">Review tab</DocLink>.
         </li>
         <li>
           <b>Copy file path</b>, or <b>view this file</b> on GitHub.

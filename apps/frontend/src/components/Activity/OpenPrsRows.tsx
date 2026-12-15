@@ -127,7 +127,7 @@ export interface OpenPrsRowsData {
   onOpenPr: (pr: TimelinePr) => void;
   onOpenReview: (pr: TimelinePr) => void;
   onOpenFix: (pr: TimelinePr) => void;
-  /** The PR's Changes tab, on its Threads tab (the drawer's threads link). */
+  /** The PR on its Review tab, where every thread is a row (the drawer's threads link). */
   onOpenThreads: (pr: TimelinePr) => void;
   /** The PR on its Overview or Changes tab (the row menu). */
   onOpenTab: (pr: TimelinePr, tab: RowMenuTab) => void;
@@ -1122,7 +1122,7 @@ function PrPanelBody({ entry, data, onJump }: { entry: Entry; data: OpenPrsRowsD
           {threads != null ? (
             <span className="inline-flex items-center gap-2 text-ui-ink">
               <ThreadStateBar counts={pr.threadCounts} compact className="!w-10" />
-              {/* The PR's threads, every one shown (the Threads tab). */}
+              {/* The PR's threads, every one listed (the Review tab). */}
               <button
                 type="button"
                 onClick={() => data.onOpenThreads(pr)}

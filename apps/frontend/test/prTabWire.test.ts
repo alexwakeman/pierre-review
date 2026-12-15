@@ -31,10 +31,10 @@ describe('prTab on the wire', () => {
     expect(prTabToUrl('claude_review')).toBe('ai_review');
     for (const t of PR_DETAIL_TABS.filter((x) => x !== 'claude_review')) expect(prTabToUrl(t)).toBe(t);
   });
-  it('reads ai_review, and the old claude_review as an alias', () => {
+  it('reads ai_review, and the old claude_review and threads as aliases', () => {
     expect(prTabFromUrl('ai_review')).toBe('claude_review');
     expect(prTabFromUrl('claude_review')).toBe('claude_review');
-    expect(prTabFromUrl('threads')).toBe('threads');
+    expect(prTabFromUrl('threads')).toBe('claude_review');
     expect(prTabFromUrl('comments')).toBe('activity');
     expect(prTabFromUrl('story')).toBe('story');
     expect(prTabFromUrl('nope')).toBeNull();

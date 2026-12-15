@@ -174,7 +174,7 @@ export function buildPrActivity(pr: PrDetailT): ActivityEntry[] {
     });
   }
   // A thread resolution, at the time Limn first SAW it resolved. A thread already resolved when it
-  // was first synced has no known time and is left out (it is still on the Threads tab).
+  // was first synced has no known time and is left out (it is still a row of the Review tab).
   for (const t of pr.threads) {
     if (!t.isResolved || !t.resolvedAt) continue;
     rows.push({
@@ -338,7 +338,7 @@ export function PrActivityTab({
   onCommentFocusConsumed: () => void;
   /** The selected PR comment keeps a permanent ring (mirrors a selected thread) and starts open. */
   selectedCommentId: number | null;
-  /** A resolved thread's "Show in Threads": the Threads tab with that thread selected. */
+  /** A resolved thread's "Show in Review": the Review tab with that thread's row open. */
   onShowInThreads?: (threadId: number) => void;
 }): JSX.Element {
   const all = useMemo(() => buildPrActivity(pr), [pr]);

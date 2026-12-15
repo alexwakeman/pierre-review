@@ -12,7 +12,7 @@ export default function Page(): JSX.Element {
       <p>
         If your team uses <ExtLink href="https://sonarcloud.io">SonarCloud</ExtLink>, Ensemble can read its analysis of each
         pull request: the quality gate, issues, security hotspots and SonarCloud’s advice on how to fix them. AI Review
-        uses them as evidence, the AI Review tab lists them, AI Fix can fix them, and Ensemble can post them to the pull
+        uses them as evidence, the Review tab lists them, AI Fix can fix them, and Ensemble can post them to the pull
         request as one GitHub review. Ensemble only reads from SonarCloud; it never changes anything there.
       </p>
 
@@ -104,7 +104,7 @@ export default function Page(): JSX.Element {
           finding only where it agrees, and does not copy the list.
         </li>
         <li>
-          <strong>The AI Review tab:</strong> each failed gate condition and issue for the pull request’s latest commit is
+          <strong>The Review tab:</strong> each failed gate condition and issue for the pull request’s latest commit is
           a row in the tab’s list (failed conditions and blocker, critical and major issues under <Ui>To fix</Ui>, minor
           and info ones under <Ui>Minor</Ui>); open one for its place (a link into Changes), its lines and <Ui>How to fix</Ui>. Under the
           list, beside <Ui>Check threads</Ui> and <Ui>Copy all</Ui>, are <Ui>Refresh SonarCloud</Ui>, <Ui>Post SonarCloud

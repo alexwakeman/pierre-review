@@ -1,5 +1,5 @@
-// THE THREADS TAB: the review threads without the code (it was the Changes tab's "Threads only"
-// view). Inline in the diff they still live in Changes; every thread link lands through ONE helper.
+// NO THREADS TAB (2026-12-15): every review thread is a row of the Review tab, its open item the full
+// thread card. Inline in the diff they still live in Changes; every thread link lands through ONE helper.
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend changesThreads
 import { readFileSync } from 'node:fs';
@@ -22,39 +22,39 @@ const read = (rel: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '');
 
-describe('the Threads tab', () => {
-  it('is a PR detail tab, after Changes and right before AI Review', () => {
-    expect([...PR_DETAIL_TABS].slice(0, 5)).toEqual(['overview', 'activity', 'changes', 'threads', 'claude_review']);
-    expect(read('PrDetail.tsx')).toMatch(/'overview',\s*'activity',\s*'changes',\s*'threads',\s*\.\.\.\(claudeReviewEnabled/);
+describe('the threads live in the Review tab', () => {
+  it('is no PR detail tab; Review follows Changes and always lists', () => {
+    expect(PR_DETAIL_TABS as readonly string[]).not.toContain('threads');
+    expect([...PR_DETAIL_TABS].slice(0, 4)).toEqual(['overview', 'activity', 'changes', 'claude_review']);
+    expect(read('PrDetail.tsx')).toMatch(/const tabIds: Tab\[\] = \[\s*'overview',\s*'activity',\s*'changes',\s*'claude_review',/);
   });
 
-  it('?prTab=threads opens it, keeping the named thread', () => {
+  it('?prTab=threads opens Review, keeping the named thread', () => {
     location.search = '?view=pr-detail:5&prTab=threads&thread=9';
     const out = readFromUrl();
-    expect(out.prDetailTab).toEqual({ prId: 5, tab: 'threads' });
+    expect(out.prDetailTab).toEqual({ prId: 5, tab: 'claude_review' });
     expect(out.selectedThreadId).toBe(9);
   });
 
-  it('every thread selection is shown through ONE helper; rung 4 lands on Threads', () => {
+  it('every thread selection is shown through ONE helper; rung 4 opens its Review row', () => {
     const src = read('PrDetail.tsx');
     // The selected-thread effect and the Pending comment-card jump both go through showThread.
     expect(src.match(/showThread\(selectedThreadId\)/g)).toHaveLength(1);
     expect(src).toMatch(/showThread\(thread\.id\)/);
-    // The Claude Review tab's thread rows too.
     expect(src).toMatch(/onOpenThread=\{showThread\}/);
     const show = src.slice(src.indexOf('const showThread = '), src.indexOf('const openPrFocused'));
-    expect(show).toMatch(/setPrDetailTab\(prId, 'threads'\)/);
+    expect(show).toMatch(/setReviewSelect\(\{ id: `thread:\$\{threadId\}`/);
+    expect(show).toMatch(/setPrDetailTab\(prId, 'claude_review'\)/);
   });
 
-  it('keeps the guarded filters, the rename-aware fold and "Show in context"', () => {
+  it('keeps the guarded presets and "Show in context"', () => {
     const detail = read('PrDetail.tsx');
     expect(detail).toMatch(/selectedPrId === prId \? rawThreadStateFilter : EMPTY_THREAD_STATE_FILTER/);
-    expect(detail).toMatch(/<PrThreadsTab[\s\S]*?stateFilter=\{threadStateFilter\}[\s\S]*?openInChangesFor=\{openInChangesFor\}/);
-    const tab = read('pr/PrThreadsTab.tsx');
-    expect(tab).toMatch(/indexThreadsByPath\(pr\.threads, files\)/);
-    expect(tab).toMatch(/pathFor=\{pathFor\}/);
-    // A cache read, never a fetch.
-    expect(tab).toMatch(/enabled: false/);
+    expect(detail).toMatch(/<ClaudeReviewTab[\s\S]*?openInChangesFor=\{openInChangesFor\}[\s\S]*?selectRequest=\{reviewSelect\}[\s\S]*?only=\{reviewOnly\}/);
+    const rows = read('ReviewTabThreads.tsx');
+    // The rows are the SYNCED threads, never a run's.
+    expect(rows).toMatch(/pr\.threads\s*\.filter\(\(t\) => !skip\.has\(t\.id\)\)/);
+    expect(rows).toMatch(/openInChanges=\{openInChangesFor\?\.\(t\) \?\? null\}/);
   });
 });
 

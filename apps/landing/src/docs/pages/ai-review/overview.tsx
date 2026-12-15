@@ -20,8 +20,8 @@ export const meta: DocMeta = {
 function ReviewPicture(): JSX.Element {
   return (
     <Illustration
-      label="The AI Review tab of pull request 612, Partial refunds. The verdict is Request changes. A review by Claude + Codex found one blocker, one warning and one nit."
-      caption="The AI Review tab after a review: the verdict, then everything to deal with, in groups."
+      label="The Review tab of pull request 612, Partial refunds. The verdict is Request changes. A review by Claude + Codex found one blocker, one warning and one nit."
+      caption="The Review tab after a review: the verdict, then everything to deal with, in groups."
       title="#612 Partial refunds"
       meta="acme/payments"
     >

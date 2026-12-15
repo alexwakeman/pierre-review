@@ -1,19 +1,20 @@
 import type { DocMeta } from '../../types';
-import { DocLink, FindingRow, H2, H3, Illustration, Note, Pill, Ui, Warning } from '../../kit';
+import { DocLink, FindingRow, H2, H3, Illustration, Note, Pill, Thread, Ui, Warning } from '../../kit';
 
 export const meta: DocMeta = {
-  title: 'AI Review tab',
-  summary: 'Run, read and post Ensemble\'s AI review of this pull request.',
+  title: 'Review tab',
+  summary: 'The review threads, and Ensemble\'s AI review: run it, read it, reply and post.',
 };
 
 export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        The <Ui>Review</Ui> tab is where you run an AI review of the pull request, read what it found, and
-        choose what to post to GitHub. The review runs on your own Claude or Codex sign-in. The number on the tab
-        counts the findings that are open now. This page describes the tab; the{' '}
-        <DocLink to="ai-review/overview">AI review</DocLink> section explains the review itself.
+        The <Ui>Review</Ui> tab holds every review thread on the pull request, and the AI review: run it, read
+        what it found, and choose what to post to GitHub. The review runs on your own Claude or Codex sign-in. The
+        number on the tab counts the open findings and the unresolved threads. This page describes the tab; the{' '}
+        <DocLink to="ai-review/overview">AI review</DocLink> section explains the review itself. There is no separate
+        Threads tab: an old link to it opens this tab.
       </p>
 
 
@@ -92,8 +93,8 @@ export default function Page(): JSX.Element {
           <Ui>Question</Ui> (a blue ring): a finding that asks you something.
         </li>
         <li>
-          <Ui>Minor</Ui> (a short grey bar): nits, findings with no severity, threads with no judgement yet, threads
-          the AI says do not hold up, and minor SonarCloud issues.
+          <Ui>Minor</Ui> (a short grey bar): nits, findings with no severity, a bot&rsquo;s threads that are not
+          major or critical, threads the AI says do not hold up, and minor SonarCloud issues.
         </li>
         <li>
           <Ui>Done</Ui> (a green tick): addressed or resolved. This group starts closed.
@@ -117,6 +118,60 @@ export default function Page(): JSX.Element {
         its own buttons, and the pull request's reviews and actions. SonarCloud has no section of its own: its issues
         are rows of the list, and its buttons and one line with the quality gate sit under the list.
       </p>
+
+      <H3 id="threads">Review threads</H3>
+      <p>
+        Every review thread on the pull request is a row of the list, from people and from bots, with or without an
+        AI review. Where an AI review or a thread check judged a thread, its judgement places the row. A thread with
+        no judgement goes by who wrote it: a person&rsquo;s open thread is in <Ui>To fix</Ui>; a bot&rsquo;s is in{' '}
+        <Ui>To fix</Ui> when Ensemble scored it major or critical, else in <Ui>Minor</Ui>. A resolved thread is{' '}
+        <Ui>Done</Ui>. <Ui>Likely addressed</Ui> on a row means a commit touched the file after the last comment;
+        it is a guess. See <DocLink to="timeline/thread-states">Thread states</DocLink>.
+      </p>
+      <p>Open a thread to see the whole conversation, without the code. From there you can:</p>
+      <ul>
+        <li>
+          <b>Reply.</b> The reply posts to GitHub under your account. Where the AI suggests a reply, it is under the
+          thread with <Ui>Copy</Ui>.
+        </li>
+        <li>
+          <Ui>Resolve</Ui> or <Ui>Unresolve</Ui> it on GitHub.
+        </li>
+        <li>
+          <Ui>Show in context</Ui>: the Changes tab at the thread&rsquo;s lines (or <Ui>Show file</Ui> when the lines
+          are no longer in the diff).
+        </li>
+        <li>
+          <Ui>View thread on GitHub</Ui>.
+        </li>
+      </ul>
+      <p>
+        When several bots flagged the same line, the thread says <Ui>Also flagged on this line by</Ui> with a button
+        per bot. A finding or a teammate&rsquo;s point that was posted to GitHub is one row, not two: its open item
+        shows the GitHub thread under <Ui>On GitHub</Ui>. <Ui>Check threads</Ui>, under the list, asks the AI to
+        judge every thread that has no current judgement. See <DocLink to="ai-review/check-threads">Check threads</DocLink>.
+      </p>
+      <p>
+        A thread link from elsewhere in Ensemble opens this tab with the thread open. A link for one bot&rsquo;s
+        threads, or for one state, shows only those, with <Ui>Show all</Ui> to see the rest. Under the list, the bot
+        summary counts the bots&rsquo; threads and resolves the addressed ones, after you confirm; it never touches a
+        person&rsquo;s thread.
+      </p>
+      <Illustration label="A thread on policy.py, Replied, with a reply from sam." caption="An open thread.">
+        <Thread
+          file="payments/refunds/policy.py:42"
+          state="Replied"
+          tone="amber"
+          comments={[
+            { who: 'priya', when: '2d', text: 'Refunds after 30 days should be refused.' },
+            { who: 'sam', when: '1d', text: 'Good catch, I will add a check today.' },
+          ]}
+        />
+      </Illustration>
+      <Warning>
+        Resolving is visible on GitHub to everyone on the pull request. Read the change before you resolve a Likely
+        addressed thread.
+      </Warning>
 
       <H3 id="same-issue">Same issue</H3>
       <p>
@@ -146,7 +201,7 @@ export default function Page(): JSX.Element {
       </ul>
 
       <Illustration
-        label="The AI Review tab for #612: Request changes, one blocker, one to fix and one minor. The blocker on paid_at is open beside the list. Sam's thread is the same issue, so the blocker's row says +1 same and the open item lists the thread under Same issue."
+        label="The Review tab for #612: Request changes, one blocker, one to fix and one minor. The blocker on paid_at is open beside the list. Sam's thread is the same issue, so the blocker's row says +1 same and the open item lists the thread under Same issue."
         caption="The verdict, the list in its groups, and the open item. The blocker and Sam's thread are one row."
       >
         <p style={{ margin: '0 0 6px' }}>
@@ -211,8 +266,9 @@ export default function Page(): JSX.Element {
       </p>
 
       <Note>
-        The tab shows only where the AI features are on. With no Claude or Codex sign-in, the run button is
-        replaced by one line that says what to set up. See <DocLink to="settings/ai">Settings → AI</DocLink>.
+        With the AI features off, the tab still lists the threads, SonarCloud issues and the pull request&rsquo;s
+        reviews, with no run button. With no Claude or Codex sign-in, the run button is replaced by one line that
+        says what to set up. See <DocLink to="settings/ai">Settings → AI</DocLink>.
       </Note>
     </>
   );

@@ -201,7 +201,10 @@ import {
   sonarKindLine,
   threadKindLine,
 } from '../lib/reviewTabQueue.js';
-import { ReviewQueueView, type ReviewQueueEntry } from './ClaudeReviewQueue.js';
+import { ReviewQueueView, type QueueOnly, type QueueSelectRequest, type ReviewQueueEntry } from './ClaudeReviewQueue.js';
+import { attachPostedThreads, useLiveThreads, type LiveThreads, type OpenThreadInChanges } from './ReviewTabThreads.js';
+import { postedThreadRows } from '../lib/prThreadQueue.js';
+import { BotTriageCard } from './BotTriageCard.js';
 import { ReviewVerdictBand } from './ClaudeReviewBand.js';
 import { AgentActivityLog } from './AgentActivityLog.js';
 
@@ -1373,6 +1376,43 @@ export interface ReviewTabSlots {
   checks?: ReactNode;
   // Under the queue, last: the PR's reviews and actions.
   foot?: ReactNode;
+  // THE PR'S SYNCED THREADS (ReviewTabThreads.tsx): every thread a row, on now. Absent on a past review,
+  // which lists the threads as that run judged them.
+  live?: LiveThreads;
+  // SonarCloud's rows and the props of its tools (the PR's latest commit; the same cached read).
+  sonar?: SonarQueue;
+  // A row to open from outside (a thread link), and "show only these" (a bot's threads).
+  select?: QueueSelectRequest | null;
+  only?: QueueOnly | null;
+}
+
+/** SonarCloud in the queue: its rows, and what its tools need. */
+interface SonarQueue {
+  entries: ReviewQueueEntry[];
+  tools: { prId: number; headSha: string | null; reviewedHeadSha: string | null; canPost: boolean };
+}
+
+/** SonarCloud's analysis of the PR's LATEST commit as queue rows (docs/SONARCLOUD.md § Claude Review). */
+function useSonarQueue(
+  prId: number,
+  headSha: string | null,
+  reviewedHeadSha: string | null,
+  canPost: boolean,
+  changedPaths: ReadonlySet<string>,
+  onOpenInChanges?: OpenInChanges,
+): SonarQueue {
+  const sonar = usePrSonar(prId, headSha);
+  const snap = sonar.data?.snapshot ?? null;
+  const entries: ReviewQueueEntry[] =
+    snap?.state === 'ok'
+      ? [...sonarGateItems(snap.qualityGate, snap.dashboardUrl), ...snap.issues].map((issue) => ({
+          ...sonarQueueItem(issue),
+          kindLine: sonarKindLine(issue),
+          body: () => <SonarIssueRow issue={issue} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} variant="pane" />,
+          chat: null,
+        }))
+      : [];
+  return { entries, tools: { prId, headSha, reviewedHeadSha, canPost } };
 }
 
 const SEVERITY_LABEL = (s: ClaudeFindingSeverity): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -1502,7 +1542,6 @@ export function ClaudesReview({
   // Praise is not a finding: an older run's stored praise is hidden everywhere below (counts,
   // list, follow-up), nothing deleted. The summary carries the one praise line now.
   const review = useMemo(() => withoutPraise(storedReview), [storedReview]);
-  const ai = useAiCapabilities();
   // Severity first; within a severity, the findings that raise an earlier comment again lead. EVERY
   // finding is in the queue (a story finding with its story chip): Story check is the Ticket tab's.
   const findings = sortFindingsForDisplay(review.findings);
@@ -1741,31 +1780,46 @@ export function ClaudesReview({
   // A later Check threads run may have judged them (its own provider): name this run's only when its
   // own assessments show. A pair's come from ONE half: that half's provider.
   const threadsBy = currentThreads == null ? threadsByName(storedReview) : undefined;
-  for (const t of threadItems) {
-    push({
-      ...threadQueueItem(t),
-      kindLine: threadKindLine(t),
-      body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
-      chat: null,
-    });
-  }
-  // SonarCloud's analysis of the PR's LATEST commit (docs/SONARCLOUD.md § Claude Review) — the commit
-  // AI Fix reads and the only one a post can land on; the reviewed commit only when the latest is not
-  // known. The same cached read the list's SonarCloud tools make.
-  const sonarHead = review.head?.currentHeadSha ?? prHeadSha ?? headSha;
-  const sonar = usePrSonar(review.prId, sonarHead);
-  const sonarTools = { prId: review.prId, headSha: sonarHead, reviewedHeadSha: headSha, canPost: ai.enabled };
-  const snap = sonar.data?.snapshot ?? null;
-  if (snap?.state === 'ok') {
-    for (const issue of [...sonarGateItems(snap.qualityGate, snap.dashboardUrl), ...snap.issues]) {
+  const live = slots.live;
+  if (live != null) {
+    // NOW: every synced thread is a row (lib/prThreadQueue.ts), the AI's judgement laid on top. A thread
+    // that is a finding row's posted copy is drawn under that finding instead.
+    const attached = attachPostedThreads(
+      entries,
+      postedThreadRows([
+        ...review.findings,
+        ...(team?.view.allFindings ?? []).map((p) => ({ id: p.findingId, threadId: p.threadId })),
+        ...(review.followUp?.items ?? []).map((it) => ({ id: it.priorFindingId, threadId: it.threadId })),
+      ]),
+      live,
+    );
+    entries.splice(0, entries.length, ...attached.entries);
+    const judgements = new Map(threadItems.map((t) => [t.threadId, t] as const));
+    for (const e of live.entries(judgements, attached.shown)) push(e);
+    // A judged thread the PR's synced list does not hold (not synced yet, or gone): never dropped,
+    // drawn as the run judged it.
+    for (const t of threadItems) {
+      if (live.has(t.threadId) || attached.shown.has(t.threadId)) continue;
       push({
-        ...sonarQueueItem(issue),
-        kindLine: sonarKindLine(issue),
-        body: () => <SonarIssueRow issue={issue} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} variant="pane" />,
+        ...threadQueueItem(t),
+        kindLine: threadKindLine(t),
+        body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
+        chat: null,
+      });
+    }
+  } else {
+    // A past review: the threads as that run judged them.
+    for (const t of threadItems) {
+      push({
+        ...threadQueueItem(t),
+        kindLine: threadKindLine(t),
+        body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
         chat: null,
       });
     }
   }
+  // SonarCloud's analysis of the PR's LATEST commit — the same cached read the list's tools make.
+  for (const e of slots.sonar?.entries ?? []) push(e);
   for (const e of slots.extraEntries ?? []) push(e);
   // SAME ISSUE: the run's own links (identity + the reviewer's) and each team point's merged findings.
   // A set counts ONCE in the band and the bar.
@@ -1863,17 +1917,21 @@ export function ClaudesReview({
         wide={wide}
         emptyLine={review.reviewMode === 'skip' ? 'Nothing to review in this change.' : 'Nothing found.'}
         chatPrId={chatReviewId != null ? review.prId : null}
+        select={slots.select}
+        only={slots.only}
         tools={
           <>
             <div className="flex flex-wrap items-center gap-2">
               <QueueInfo by={by} />
-              {checkThreadsPrId != null && threadItems.length > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
+              {checkThreadsPrId != null && (live != null ? live.openCount > 0 : threadItems.length > 0) && (
+                <CheckThreadsButton prId={checkThreadsPrId} />
+              )}
               <CopyAllFindingsButton findings={findings} editable={editable} />
-              <ClaudeReviewSonarTools part="actions" {...sonarTools} />
+              {slots.sonar != null && <ClaudeReviewSonarTools part="actions" {...slots.sonar.tools} />}
             </div>
             {/* SonarCloud's gate, measures and post state, one quiet line (its issues are rows above).
                 Absent when the workspace has no SonarCloud set up and nothing was stored. */}
-            <ClaudeReviewSonarTools part="line" {...sonarTools} />
+            {slots.sonar != null && <ClaudeReviewSonarTools part="line" {...slots.sonar.tools} />}
             {leftOutLine != null && (
               <p className="text-meta text-ui-mute" title={(review.followUp?.leftOut ?? []).map((l) => l.title).join('\n')}>
                 {leftOutLine}
@@ -1908,6 +1966,8 @@ interface TeamLayout {
   pairReviewIds: ReadonlySet<number>;
 }
 
+const NO_JUDGEMENTS: ReadonlyMap<number, ClaudeThreadAssessment> = new Map();
+
 /**
  * NOW, WITHOUT A FINISHED RUN OF THE READER'S (none yet, the latest failed, or one is running): the band
  * says so (a teammate's newer posted review leads it when there is one), and every review's findings
@@ -1919,12 +1979,18 @@ function NoRunReview({
   heading,
   wide,
   slots,
+  judgements = NO_JUDGEMENTS,
+  checkThreadsPrId = null,
 }: {
   team: TeamLayout | null;
   env: CardEnv;
   heading: string;
   wide: boolean;
   slots: ReviewTabSlots;
+  // The AI's current read of each thread (a later Check threads run's), by thread id. Empty with AI off.
+  judgements?: ReadonlyMap<number, ClaudeThreadAssessment>;
+  // Offer "Check threads" (AI on).
+  checkThreadsPrId?: number | null;
 }): JSX.Element {
   const lead = leadingTeammateReview(team?.view, team?.reviews);
   const points = team?.view.allFindings ?? [];
@@ -1942,7 +2008,17 @@ function NoRunReview({
   };
   for (const e of rows.open) if (e.kind === 'point') entries.push(pointEntry(e.point));
   for (const p of rows.closed) entries.push(pointEntry(p));
-  entries.push(...(slots.extraEntries ?? []));
+  // Every synced thread (a point's posted copy drawn under the point), then SonarCloud and CI.
+  let all: ReviewQueueEntry[] = entries;
+  if (slots.live != null) {
+    const attached = attachPostedThreads(
+      entries,
+      postedThreadRows(points.map((p) => ({ id: p.findingId, threadId: p.threadId }))),
+      slots.live,
+    );
+    all = [...attached.entries, ...slots.live.entries(judgements, attached.shown)];
+  }
+  all.push(...(slots.sonar?.entries ?? []), ...(slots.extraEntries ?? []));
   const sameIssue = points.flatMap(pointSameIssueEdges);
   const leadUrl = lead != null ? safeExternalUrl(lead.githubUrl) : null;
   return (
@@ -1950,7 +2026,7 @@ function NoRunReview({
       <ReviewVerdictBand
         verdict={lead?.verdict ?? null}
         heading={heading}
-        counts={queueCounts(foldSameIssue(entries, sameIssue))}
+        counts={queueCounts(foldSameIssue(all, sameIssue))}
         summary={lead != null && lead.summary.trim() !== '' ? lead.summary : null}
         actions={slots.actions}
         lines={slots.lines}
@@ -1970,7 +2046,26 @@ function NoRunReview({
       />
       {slots.status}
       {slots.below}
-      {entries.length > 0 && <ReviewQueueView entries={entries} sameIssue={sameIssue} wide={wide} />}
+      {(all.length > 0 || slots.only != null) && (
+        <ReviewQueueView
+          entries={all}
+          sameIssue={sameIssue}
+          wide={wide}
+          select={slots.select}
+          only={slots.only}
+          tools={
+            slots.sonar != null || checkThreadsPrId != null ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                  {checkThreadsPrId != null && (slots.live?.openCount ?? 0) > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
+                  {slots.sonar != null && <ClaudeReviewSonarTools part="actions" {...slots.sonar.tools} />}
+                </div>
+                {slots.sonar != null && <ClaudeReviewSonarTools part="line" {...slots.sonar.tools} />}
+              </>
+            ) : undefined
+          }
+        />
+      )}
       <div className="space-y-7 pt-3">
         {slots.checks}
         {slots.foot}
@@ -2272,10 +2367,18 @@ export function ClaudeReviewTab({
   usersById,
   onOpenInChanges,
   onOpenThread,
+  openInChangesFor,
+  selectRequest = null,
+  only = null,
   oneColumn = false,
 }: {
   pr: PrDetail;
   usersById: Map<number, User>;
+  // A thread's "Show in context" (PrDetail's ladder); absent ⇒ no such control on the thread cards.
+  openInChangesFor?: OpenThreadInChanges;
+  // A row to open (a thread link landing on this tab), and "show only these" (PrDetail's presets).
+  selectRequest?: QueueSelectRequest | null;
+  only?: QueueOnly | null;
   /** The PR drawer (a short strip under the timeline): always one column, whatever its width. */
   oneColumn?: boolean;
   // Provided by PrDetail (which owns the tab state). Absent ⇒ every code anchor keeps its
@@ -2285,7 +2388,9 @@ export function ClaudeReviewTab({
   onOpenThread?: (threadId: number) => void;
 }): JSX.Element {
   const ai = useAiCapabilities();
-  const { data, isLoading } = useClaudeReview(pr.id);
+  // AI off: the review route is not there (no request); the tab lists the threads, SonarCloud and the
+  // PR's reviews.
+  const { data, isLoading } = useClaudeReview(ai.enabled ? pr.id : null);
   // THE READER'S OWN PR (the App-root `['me']` cache, no fetch): no "Post reminder" anywhere here.
   const myLogin = useMe().data?.user?.login ?? null;
   const authorLogin = pr.authorId != null ? (usersById.get(pr.authorId)?.githubLogin ?? null) : null;
@@ -2435,13 +2540,68 @@ export function ClaudeReviewTab({
   // band's ticket link and its criteria count.
   const { data: ticketReviews } = useTicketReviews(pr.id, ai.enabled);
 
+  // THE PR'S THREADS (ReviewTabThreads.tsx) and SONARCLOUD (the latest commit), on now. A row opened from a
+  // thread card ("Also flagged on this line by …") is a request like a link's.
+  const [localSelect, setLocalSelect] = useState<QueueSelectRequest | null>(null);
+  const select =
+    selectRequest != null && (localSelect == null || selectRequest.nonce > localSelect.nonce) ? selectRequest : localSelect;
+  const live = useLiveThreads({
+    pr,
+    usersById,
+    openInChangesFor,
+    onSelect: (id) => setLocalSelect({ id, nonce: Date.now() }),
+  });
+  const sonar = useSonarQueue(
+    pr.id,
+    review?.head?.currentHeadSha ?? pr.headSha ?? null,
+    shownReview?.headSha ?? null,
+    ai.enabled,
+    changedPaths,
+    onOpenInChanges,
+  );
+
   if (isLoading) {
     return <div className="px-4 py-3 text-body text-ui-faint">Loading…</div>;
   }
 
-  // Off here: the kill switch (nothing to run, nothing to say — the tab is not even listed then;
-  // this covers a stale deep link).
-  if (!ai.enabled || data?.enabled === false) return <></>;
+  // AI OFF (the kill switch, no agent): the tab is still the PR's review — every thread, SonarCloud, the
+  // bots' triage and the PR's reviews and actions. Nothing names the AI.
+  if (!ai.enabled || data?.enabled === false) {
+    return (
+      <div className="px-5 pb-10 pt-3 max-md:px-3">
+        <div ref={setBoxEl} className="min-w-0 space-y-4">
+          <NoRunReview
+            team={null}
+            env={{
+              prId: pr.id,
+              prUrl: pr.githubUrl,
+              repoFullName: pr.repoFullName,
+              changedPaths,
+              postingFindingId: null,
+              postErrorFindingId: null,
+              postErrorMessage: null,
+              onOpenInChanges,
+              onPostReminder: null,
+            }}
+            heading="Review"
+            wide={wide}
+            slots={{
+              live,
+              sonar,
+              select,
+              only,
+              foot: (
+                <>
+                  <BotTriageCard pr={pr} usersById={usersById} variant="full" />
+                  <PrReviewActionsSection pr={pr} usersById={usersById} />
+                </>
+              ),
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   const alreadyReviewed =
     review?.status === 'succeeded' && review.headSha === pr.headSha;
@@ -2900,7 +3060,16 @@ export function ClaudeReviewTab({
         rowsInQueue
       />
     ),
-    foot: <PrReviewActionsSection pr={pr} usersById={usersById} />,
+    foot: (
+      <>
+        {/* The bots' triage on this PR (renders nothing below its threshold): their threads by state, and
+            "Resolve N addressed" for the ones a later commit likely dealt with. */}
+        {viewingLatest && <BotTriageCard pr={pr} usersById={usersById} variant="full" />}
+        <PrReviewActionsSection pr={pr} usersById={usersById} />
+      </>
+    ),
+    // Now: every synced thread is a row. A past review lists the threads as it judged them.
+    ...(viewingLatest ? { live, sonar, select, only } : { sonar }),
   };
 
   const noRunHeading = isRunning
@@ -2978,7 +3147,15 @@ export function ClaudeReviewTab({
           still leads it), and their findings and the CI check's rows still list (read-only). A past
           run of the reader's still loading or failed shows only its bar. */}
       {!(shownReview != null && shownReview.status === 'succeeded') && viewingLatest && (
-        <NoRunReview team={team} env={teamCardEnv} heading={noRunHeading} wide={wide} slots={slots} />
+        <NoRunReview
+          team={team}
+          env={teamCardEnv}
+          heading={noRunHeading}
+          wide={wide}
+          slots={slots}
+          judgements={new Map((data?.currentThreadAssessments ?? []).map((t) => [t.threadId, t] as const))}
+          checkThreadsPrId={pr.id}
+        />
       )}
       </div>
     </div>

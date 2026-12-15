@@ -43,7 +43,7 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           Choose <Ui>Open thread</Ui>, or go to the item, to open the thread in the pull request. Reply or
-          resolve it there. See <DocLink to="pull-request/threads">Threads tab</DocLink>.
+          resolve it there. See <DocLink to="pull-request/ai-review-tab#threads">Review threads</DocLink>.
         </li>
       </ul>
 

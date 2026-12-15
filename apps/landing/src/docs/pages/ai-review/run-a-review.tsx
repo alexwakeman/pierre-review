@@ -23,7 +23,7 @@ export const meta: DocMeta = {
 function RunControls(): JSX.Element {
   return (
     <Illustration
-      label="The top of the AI Review tab before any review: No AI review yet, then a Model menu set to Claude + Codex and a split button that reads Review only, with a caret that offers Review and post."
+      label="The top of the Review tab before any review: No AI review yet, then a Model menu set to Claude + Codex and a split button that reads Review only, with a caret that offers Review and post."
       caption="The run buttons: pick the model, then press Review only, or open the caret for Review and post."
     >
       <p>

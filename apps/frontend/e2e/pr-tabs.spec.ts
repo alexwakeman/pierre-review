@@ -3,7 +3,7 @@ import type { ClaudeReviewResponse, PrDetail, TicketPrsResponse } from '@pierre-
 import { fixtures, installMockApi, prDetailFor } from './mock-api.js';
 
 // THE PR VIEW'S TABS ON THE WIRE (docs/FRONTEND.md § PrDetail): the strip starts Overview · Activity
-// · Changes · Threads · AI Review; the retired `?prTab=comments` opens Activity and is rewritten; the AI Review
+// · Changes · Review (it holds the review threads; `?prTab=threads` opens it); the retired `?prTab=comments` opens Activity and is rewritten; the AI Review
 // tab is `?prTab=ai_review` (the old `?prTab=claude_review` still opens it and is rewritten), and the
 // Story tab (`?prTab=story`) is listed only while the PR names a story, rendering the story view
 // inside the PR. Each Ticket tab is the ticket's key alone ("ACME-7"), and carries the check's "2/3" and the verdict mark; the header carries the
@@ -81,7 +81,7 @@ test.describe('PR tabs on the wire', () => {
     expect(page.url()).not.toContain('claude_review');
   });
 
-  test('the strip starts Overview, Activity, Changes, Threads, AI Review; there is no Comments tab', async ({ page }) => {
+  test('the strip starts Overview, Activity, Changes, Review, Fix; there is no Threads or Comments tab', async ({ page }) => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}`);
     await expect(tabs(page).getByRole('tab', { name: /^Changes/ })).toBeVisible();
@@ -90,13 +90,15 @@ test.describe('PR tabs on the wire', () => {
       'Overview',
       'Activity',
       'Changes',
-      'Threads',
       'Review',
+      'Fix',
     ]);
     await expect(tabs(page).getByRole('tab', { name: /^Comments/ })).toHaveCount(0);
-    // The 1–9 keys follow the strip: Changes is 3, Threads 4.
+    // There is no Threads tab: the review threads live in the Review tab.
+    await expect(tabs(page).getByRole('tab', { name: /^Threads/ })).toHaveCount(0);
+    // The 1–9 keys follow the strip: Changes is 3, Review 4.
     await expect(tabs(page).getByRole('tab', { name: /^Changes/ })).toHaveAttribute('aria-keyshortcuts', '3');
-    await expect(tabs(page).getByRole('tab', { name: /^Threads/ })).toHaveAttribute('aria-keyshortcuts', '4');
+    await expect(tabs(page).getByRole('tab', { name: /^Review/ })).toHaveAttribute('aria-keyshortcuts', '4');
   });
 
   test('the old ?prTab=comments opens Activity, and the URL says activity', async ({ page }) => {
@@ -107,12 +109,32 @@ test.describe('PR tabs on the wire', () => {
     await expect(page).toHaveURL(/prTab=activity/);
   });
 
-  test('?prTab=threads opens the Threads tab, with no code', async ({ page }) => {
+  test('the old ?prTab=threads opens the Review tab, with no code', async ({ page }) => {
     await setup(page, { story: false });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=threads`);
-    await expect(tabs(page).getByRole('tab', { name: /^Threads/ })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('pr-threads-tab')).toBeVisible();
+    await expect(tabs(page).getByRole('tab', { name: /^Review/ })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'Review' })).toBeVisible();
+    await expect(page).toHaveURL(/prTab=ai_review/);
     await expect(page.locator('[data-file-block]')).toHaveCount(0);
+  });
+
+  test('with the AI features off the Review tab is still there, with no run button and no review read', async ({ page }) => {
+    await installMockApi(page);
+    const me = { ...fixtures.ME_RESPONSE, ai: { ...fixtures.ME_RESPONSE.ai, enabled: false } };
+    await page.route(
+      (u) => u.pathname.endsWith('/api/me'),
+      (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) }),
+    );
+    const reviewReads: string[] = [];
+    page.on('request', (r) => {
+      if (new URL(r.url()).pathname.endsWith('/claude-review')) reviewReads.push(r.url());
+    });
+    await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=threads`);
+    await expect(tabs(page).getByRole('tab', { name: /^Review/ })).toHaveAttribute('aria-selected', 'true');
+    const panel = page.getByRole('tabpanel', { name: 'Review' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('button', { name: /^Review only|^Re-review only|^Fix from this review/ })).toHaveCount(0);
+    expect(reviewReads).toEqual([]);
   });
 
   test('picking AI Review writes ai_review', async ({ page }) => {

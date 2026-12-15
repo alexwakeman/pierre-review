@@ -222,14 +222,15 @@ async function proShots() {
     await c.close();
   });
 
-  // The PR's Threads tab: every review thread with its derived state. The repository README
-  // embeds this one (it was dropped while threads lived in Changes; the tab is back).
+  // The PR's review threads, in the Review tab (there is no Threads tab): the list with a reviewer's
+  // thread open beside it. The repository README embeds this one.
   await shot('pr-threads.png', async () => {
-    const c = await ctx({ height: 1100 });
+    // Wide enough that the list and the open item sit side by side.
+    const c = await ctx({ width: 1600, height: 1100 });
     const p = await c.newPage();
-    await open(p, '?view=pr-detail:113', '[data-testid="pinned-pr-overlay"]');
+    await open(p, '?view=pr-detail:113&prTab=ai_review', '[data-testid="pinned-pr-overlay"]');
     const pane = p.getByTestId('pinned-pr-overlay');
-    await pane.getByRole('tab', { name: /^Threads/ }).first().click();
+    await pane.getByTestId('review-queue').first().getByText(/^Is the EXISTS subquery/).first().click();
     await p.waitForTimeout(2500);
     await crop(p, pane, 'pr-threads.png', { maxHeight: 1150 });
     await c.close();

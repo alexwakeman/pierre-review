@@ -169,7 +169,6 @@ const SECTION_DEFS: readonly SectionDef[] = [
       { slug: 'overview' },
       { slug: 'overview-tab' },
       { slug: 'activity' },
-      { slug: 'threads' },
       { slug: 'changes' },
       { slug: 'bot-activity' },
       { slug: 'ai-review-tab' },
@@ -442,7 +441,6 @@ export const APP_COVERAGE = {
   prTabs: {
     overview: 'pull-request/overview-tab',
     activity: 'pull-request/activity',
-    threads: 'pull-request/threads',
     changes: 'pull-request/changes',
     bot_activity: 'pull-request/bot-activity',
     claude_review: 'pull-request/ai-review-tab',

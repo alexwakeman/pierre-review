@@ -75,7 +75,7 @@ export default function Page(): JSX.Element {
         With the AI features on, a card shows the latest AI review: its verdict and commit, its findings, the
         earlier review's findings fixed or still open, the CI review, what was posted, when it ran, and the one
         action you need (<Ui>Review</Ui>, <Ui>Re-review</Ui> or <Ui>Open review</Ui>). It is the same card as the
-        side panel on Open pull requests. See <DocLink to="pull-request/ai-review-tab">AI Review tab</DocLink>.
+        side panel on Open pull requests. See <DocLink to="pull-request/ai-review-tab">Review tab</DocLink>.
       </p>
 
       <H2 id="checks">Checks</H2>

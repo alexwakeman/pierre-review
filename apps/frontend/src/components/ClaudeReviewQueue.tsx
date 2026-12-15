@@ -52,6 +52,22 @@ export interface ReviewQueueEntry extends QueueItem {
   body: () => ReactNode;
   // What "Add to chat" pins (a finding of the chat's run); null ⇒ no button (threads, SonarCloud, CI).
   chat: ChatPinTarget | null;
+  // Other ids a link may name this row by: a finding's posted thread ('thread:<id>'), which is not a row of
+  // its own (lib/prThreadQueue.ts).
+  alsoIds?: readonly string[];
+}
+
+/** A request from outside to open one row (a thread link landing here). `nonce` makes a repeat count. */
+export interface QueueSelectRequest {
+  id: string;
+  nonce: number;
+}
+
+/** "Show only these" from outside (a bot's threads, the likely-addressed threads), with the way back. */
+export interface QueueOnly {
+  label: string;
+  ids: ReadonlySet<string>;
+  onClear: () => void;
 }
 
 const NO_EDGES: readonly SameIssueEdge[] = [];
@@ -156,7 +172,13 @@ export function ReviewQueueView({
   chatPrId = null,
   tools,
   emptyLine = 'Nothing to review.',
+  select = null,
+  only = null,
 }: {
+  // Open this row (its set), whatever group or chip hides it now.
+  select?: QueueSelectRequest | null;
+  // Show only the sets with a member among these ids, under a line that says so.
+  only?: QueueOnly | null;
   entries: readonly ReviewQueueEntry[];
   // The links between entries (shared `reviewSameIssueEdges` / `pointSameIssueEdges`); none ⇒ a row each.
   sameIssue?: readonly SameIssueEdge[];
@@ -177,7 +199,11 @@ export function ReviewQueueView({
   const [open, setOpen] = useState<Record<QueueGroup, boolean>>(initialOpenGroups);
   const paneRef = useRef<HTMLDivElement | null>(null);
 
-  const sets = useMemo(() => foldSameIssue(entries, sameIssue), [entries, sameIssue]);
+  const allSets = useMemo(() => foldSameIssue(entries, sameIssue), [entries, sameIssue]);
+  const sets = useMemo(
+    () => (only == null ? allSets : allSets.filter((set) => set.members.some((m) => only.ids.has(m.id)))),
+    [allSets, only],
+  );
   const counts = useMemo(() => queueSetSourceCounts(sets), [sets]);
   const chips = QUEUE_SOURCE_FILTERS.filter((s) => (counts[s] ?? 0) > 0);
   // A chip whose source emptied reads as All (derived, never written back).
@@ -199,12 +225,48 @@ export function ReviewQueueView({
     if (!wide) requestAnimationFrame(() => paneRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
 
+  // A REQUEST FROM OUTSIDE (a thread link): open the set holding that id (a member's own id, or one it is
+  // also known by), show every source, open its group, and bring its row into view.
+  const selectNonce = select?.nonce ?? null;
+  useEffect(() => {
+    if (select == null) return;
+    const has = (m: ReviewQueueEntry): boolean => m.id === select.id || (m.alsoIds ?? []).includes(select.id);
+    const set = sets.find((x) => x.members.some(has));
+    if (set == null) return;
+    const member = set.members.find(has)!;
+    setSource('all');
+    setPicked(member.id);
+    setMember(member.id === set.lead.id ? null : member.id);
+    setOpen((o) => ({ ...o, [set.group]: true }));
+    requestAnimationFrame(() => {
+      document.getElementById(rowDomId(set.id))?.scrollIntoView({ block: 'nearest' });
+      if (!wide) paneRef.current?.scrollIntoView({ block: 'start' });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [selectNonce, sets.length > 0]);
+
   // The open item starts at its top whenever another item opens (wide: the pane scrolls on its own).
   const paneScrollRef = useRef<HTMLDivElement | null>(null);
   const shownId = selected?.id ?? null;
   useEffect(() => {
     if (paneScrollRef.current != null) paneScrollRef.current.scrollTop = 0;
   }, [shownId]);
+
+  // "Showing only …" from outside, with the way back to every row.
+  const onlyRow =
+    only != null ? (
+      <div className="flex flex-wrap items-center gap-2 px-3 text-meta" data-testid="review-queue-only">
+        <span className="font-medium text-ui-ink">{only.label}</span>
+        <span className="text-ui-mute">{sets.length}</span>
+        <button
+          type="button"
+          onClick={only.onClear}
+          className={cx('hit rounded-ui px-1.5 py-0.5 text-ui-mute underline-offset-2 hover:underline', FOCUS_RING)}
+        >
+          Show all
+        </button>
+      </div>
+    ) : null;
 
   // Source chips only when the queue mixes sources: one source needs no filter.
   const chipRow =
@@ -321,6 +383,7 @@ export function ReviewQueueView({
     return (
       <div className="space-y-4">
         <div className="min-w-0 space-y-2" data-testid="review-queue">
+          {onlyRow}
           {chipRow}
           {groupList}
           {toolRow}
@@ -346,6 +409,7 @@ export function ReviewQueueView({
         data-testid="review-queue-block"
       >
         <div className="flex min-h-0 min-w-0 flex-col gap-2 border-r border-ui-line pb-2 pr-2" data-testid="review-queue">
+          {onlyRow != null && <div className="shrink-0">{onlyRow}</div>}
           {chipRow != null && <div className="shrink-0">{chipRow}</div>}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="review-queue-scroll">
             {groupList}

@@ -33,7 +33,7 @@ export default function Page(): JSX.Element {
         <li>
           <b>A resolved thread</b> is an entry at the time Ensemble first saw it resolved, with who resolved it. A
           thread that was already resolved when Ensemble first synced it has no time, so it is listed only on the
-          Threads tab.
+          Review tab.
         </li>
         <li>
           <b>Ensemble's own reviews and findings</b> carry an <Ui>Ensemble</Ui> chip. The newest auto review adds{' '}
@@ -76,7 +76,7 @@ export default function Page(): JSX.Element {
         the Timeline) opens this tab with that comment open and marked.
       </Note>
       <p>
-        Review comments on code lines live on the <DocLink to="pull-request/threads">Threads tab</DocLink> and in
+        Review comments on code lines live on the <DocLink to="pull-request/ai-review-tab#threads">Review tab</DocLink> and in
         the <DocLink to="pull-request/changes">Changes tab</DocLink>.
       </p>
     </>

@@ -2100,7 +2100,7 @@ CODE, not by prompt:
 
 ### The judgement on the thread cards
 
-Wherever a thread wears a state pill — the Threads tab and every `ThreadCard` (Feed, Pending
+Wherever a thread wears a state pill — the Review tab and every `ThreadCard` (Feed, Pending
 expansions), the Timeline marker popover, the inline thread in the Changes diff — the LATEST judged
 run's verdict REPLACES the derived-state pill AND the "Likely addressed" confidence marker with ONE
 `--ai-*` marker: "Claude: addressed" / "partly addressed" / "not addressed" / "not valid" / "unsure"
@@ -2118,7 +2118,7 @@ non-skip run with `thread_assessments`, with any later Check threads run folded 
 FOLD above; the response adds `checkId`, and `reviewId` is null for a check-only PR); a run in
 flight, failed or skipped leaves the previous judgements standing. Each judgement now carries
 `reason` (one line) and `resolved`; the SPA's two pills (validity + state) read them. The removed Haiku "addressed" check panel was an explicit, separate output and is
-NOT replaced. ⚠ **The Threads tab's State chips count and filter what the CARDS show**
+NOT replaced. ⚠ **(The Threads tab and its State chips are gone, 2026-12-15 — docs/FRONTEND.md.) Its State chips counted and filtered what the CARDS show**
 (`threadStateBucket` / `threadStateBucketCounts`, same module): a thread wearing a Claude marker sits
 under its own "Claude judged" chip (shown only when one exists), never under the derived state its
 card no longer displays — a "Likely addressed" chip listing cards that read "Claude: not addressed"
@@ -4255,7 +4255,7 @@ Every comment Ensemble posts for a finding LEADS with the finding's severity as 
   which both shapes carry. Everything else matches on the marker or the stored comment id.
 - **In Ensemble:** the PR details pane shows the same word as a chip (`LimnSeverityChip`, the ML badge's
   shape, `vendorInk` colours) on a thread that is one of Ensemble's posted findings (the Changes tab's
-  collapsed pill, every `ThreadCard` header incl. the Threads tab) and on such a PR-level
+  collapsed pill, every `ThreadCard` header incl. the Review tab) and on such a PR-level
   comment (Activity tab). It reads `ThreadDetail.limnSeverity` / `PrCommentDetail.limnSeverity` from
   GET `/api/prs/:id` (`db/limn-finding-severity.ts`: the finding's stored comment id = the thread's
   ROOT comment or the PR comment, its latest reminder's comment, else `findFindingThread`; severity
@@ -4870,7 +4870,7 @@ author. And the prose may not name an open point that is not recorded.
   `teammateOnly: true` (validity/addressed read valid / not addressed). ⚠ `currentThreadAssessmentsForPrs`
   itself is NOT changed: it feeds the next run's carry and the check's plan, which must never adopt a
   teammate's word as the reader's own; the teammate layer is applied on read, for display.
-  - **Threads tab + Changes**: a teammate's still-open wears ONE pill "Robin’s Ensemble: still open"
+  - **Review tab + Changes**: a teammate's still-open wears ONE pill "Robin’s Ensemble: still open"
     (`claudeThreadMarker.ts` `stillOpenLabel`, `ClaudeThreadPills`) and its reason line reads "Robin’s
     Ensemble: still open — <reason>". The reader's own still-open reads in the existing pills.
   - **PR Overview → AI review card**: "Still open (N)" (`PrOverviewAiReview` `StillOpenList`,

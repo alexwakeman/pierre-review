@@ -312,11 +312,11 @@ Read docs/FRONTEND.md before touching any of:
   docs/BLAST-RADIUS.md.
 - **Timeline vertical scroll is GATED** — every programmatic scroll goes through
   `setVisScrollTop` and claims the gate; copy `centerShowTarget`.
-- **PR tabs: Overview · Activity · Changes · Threads · Review · Fix …** Activity (`pr/PrActivityTab.tsx`) is the
-  conversation + events, newest first; `?prTab=comments` reads as `activity`. THREADS has no code
-  ("Show in context" → Changes); every thread link lands through PrDetail `showThread`. The fold is
-  RENAME-AWARE (`indexThreadsByPath`); `threadStateFilter` is global — applied only when
-  `selectedPrId === prId`. `UserName`'s tree SHAPE must not depend on popover-open state.
+- **PR tabs: Overview · Activity · Changes · Review · Fix …** Activity (`pr/PrActivityTab.tsx`) is the
+  conversation + events, newest first; `?prTab=comments` reads as `activity`. NO Threads tab: the
+  threads are Review rows, with or without AI (`?prTab=threads` → Review); every thread link lands through
+  PrDetail `showThread`. `threadStateFilter` is global — applied only when `selectedPrId === prId`.
+  `UserName`'s tree SHAPE must not depend on popover-open state.
 - **EVERY ICON IS A COMPONENT IN `components/Icons.tsx`** (exception: `FileTypeIcons.tsx`); no
   icon emoji/library. `CaretIcon` = menu trigger, `ChevronIcon` = expand/collapse.
 - **The AI surface has EIGHT `--ai-*` tokens** with SPACE-separated channels; surviving

@@ -22,7 +22,7 @@ export default function Page(): JSX.Element {
         The heading is <Ui>Latest AI review on each pull request</Ui>. Each row shows:
       </p>
       <ul>
-        <li>the pull request (choose it to open its <DocLink to="pull-request/ai-review-tab">AI Review tab</DocLink>);</li>
+        <li>the pull request (choose it to open its <DocLink to="pull-request/ai-review-tab">Review tab</DocLink>);</li>
         <li>
           who ran the review: <Ui>Your Ensemble</Ui>, <Ui>Your Ensemble, auto review</Ui>, or a teammate's Ensemble with
           their name and picture;

@@ -19,14 +19,15 @@ const src = (rel: string): string =>
 const textOf = (html: string): string => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
 
 describe('PR detail tabs', () => {
-  it('lists Activity, Changes, Threads right after Overview, then AI Review; no Comments tab', () => {
+  it('lists Activity, Changes right after Overview, then Review; no Comments or Threads tab', () => {
     const s = src('components/PrDetail.tsx');
     // The redesign builds the strip from `tabIds` (fed to the Tabs primitive).
     const strip = s.slice(s.indexOf('const tabIds: Tab[] = [') + 'const tabIds: Tab[] = ['.length);
     expect(strip.length).toBeGreaterThan(0);
     const list = strip.slice(0, strip.indexOf(']'));
-    expect(list).toMatch(/'overview',\s*'activity',\s*'changes',\s*'threads',\s*\.\.\.\(claudeReviewEnabled \? \(\['claude_review'/);
+    expect(list).toMatch(/'overview',\s*'activity',\s*'changes',\s*'claude_review',/);
     expect(list).not.toContain("'comments'");
+    expect(list).not.toContain("'threads'");
     expect(PR_DETAIL_TABS as readonly string[]).not.toContain('comments');
   });
 

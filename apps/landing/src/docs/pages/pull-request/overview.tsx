@@ -70,9 +70,8 @@ export default function Page(): JSX.Element {
             { label: 'Overview', on: true },
             { label: 'Activity', count: 6 },
             { label: 'Changes', count: 7 },
-            { label: 'Threads', count: 2 },
-            { label: 'AI Review', count: 3 },
-            { label: 'AI Fix' },
+            { label: 'Review', count: 5 },
+            { label: 'Fix' },
             { label: 'PAY-142 2/4 ◐' },
           ]}
         />
@@ -127,19 +126,13 @@ export default function Page(): JSX.Element {
           </tr>
           <tr>
             <td>
-              <DocLink to="pull-request/threads">Threads</DocLink>
+              <DocLink to="pull-request/ai-review-tab">Review</DocLink>
             </td>
-            <td>Every review thread with its state. The number counts unresolved threads.</td>
+            <td>Every review thread, and the AI review to run, read and post. The number counts open findings and unresolved threads.</td>
           </tr>
           <tr>
             <td>
-              <DocLink to="pull-request/ai-review-tab">AI Review</DocLink>
-            </td>
-            <td>Run, read and post the AI review. The number counts open findings. With the AI features on.</td>
-          </tr>
-          <tr>
-            <td>
-              <DocLink to="pull-request/ai-fix-tab">AI Fix</DocLink>
+              <DocLink to="pull-request/ai-fix-tab">Fix</DocLink>
             </td>
             <td>Ask an agent to fix things, then push. With the AI features on.</td>
           </tr>
@@ -162,7 +155,7 @@ export default function Page(): JSX.Element {
       </table>
       <Tip>
         Press <Kbd>1</Kbd> to <Kbd>9</Kbd> to switch tabs, in the order above: <Kbd>3</Kbd> is Changes and{' '}
-        <Kbd>4</Kbd> is Threads.
+        <Kbd>4</Kbd> is Review.
       </Tip>
 
       <H2 id="show-actions">The actions</H2>

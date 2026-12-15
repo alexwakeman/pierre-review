@@ -148,7 +148,7 @@ export default function Page(): JSX.Element {
         <li>
           Go to the item itself with a double-click, <Kbd>⇧</Kbd> <Kbd>↵</Kbd>, or the arrow in the panel's
           header. A review request opens the pull request's Changes tab, a thread opens that thread, an AI
-          review opens the AI Review tab, and a failing build or a merge opens the Overview.
+          review opens the Review tab, and a failing build or a merge opens the Overview.
         </li>
       </Steps>
       <p>
@@ -160,7 +160,7 @@ export default function Page(): JSX.Element {
       <p>
         Right-click an item about a pull request (or press <Kbd>⇧</Kbd> <Kbd>F10</Kbd> on the selected item) for
         the same menu as on <DocLink to="open-pull-requests/overview">Open pull requests</DocLink>:{' '}
-        <Ui>Merge</Ui>, <Ui>Overview</Ui>, <Ui>Changes</Ui>, <Ui>Threads</Ui>, <Ui>AI Review</Ui>,{' '}
+        <Ui>Merge</Ui>, <Ui>Overview</Ui>, <Ui>Changes</Ui>, <Ui>Review</Ui>,{' '}
         <Ui>Start review</Ui>, <Ui>Copy GitHub URL</Ui>, and <Ui>Rebase on main</Ui> and <Ui>Merge main in</Ui>{' '}
         when the base branch has new commits. <Ui>Merge</Ui> shows only where the item's own Merge button would.
         An item about a person or a repository has no menu.

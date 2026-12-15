@@ -81,7 +81,7 @@ export default function Page(): JSX.Element {
       <H2 id="same-issue">Same issue</H2>
       <p>
         When the review links items as one defect (see{' '}
-        <DocLink to="pull-request/ai-review-tab#same-issue">Same issue</DocLink> on the AI Review tab), they are one row
+        <DocLink to="pull-request/ai-review-tab#same-issue">Same issue</DocLink> on the Review tab), they are one row
         in the section of the most urgent one, with <Ui>+1 same</Ui> beside its title. Its tick box ticks or clears
         every item in it, and shows a dash when only some are ticked. Pick the row to read it; the pane lists the
         others under <Ui>Same issue</Ui>, and pressing one shows it.
@@ -100,7 +100,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           The links come from the review the fix starts from. A later <DocLink to="ai-review/check-threads">Check
-          threads</DocLink> run can link more on the AI Review tab than this list shows.
+          threads</DocLink> run can link more on the Review tab than this list shows.
         </li>
       </ul>
 

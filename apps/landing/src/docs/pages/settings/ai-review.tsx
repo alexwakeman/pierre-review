@@ -88,7 +88,7 @@ export default function Page(): JSX.Element {
       </p>
       <ul>
         <li>
-          <Ui>Keep it in Ensemble</Ui>: read it in the AI Review tab and post it yourself if you want.
+          <Ui>Keep it in Ensemble</Ui>: read it in the Review tab and post it yourself if you want.
         </li>
         <li>
           <Ui>Post to GitHub</Ui> (on by default): as soon as it finishes. Reviews you start yourself post only when you

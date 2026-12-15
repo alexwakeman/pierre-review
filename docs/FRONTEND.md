@@ -672,7 +672,7 @@ One sidebar, one slim top bar, the page (`components/shell/`, docs/redesign/DESI
   on-click + the ⧉ button were removed; **feed isolation is reached from PrDetail's "Show in
   Activity feed" header button** (`FeedIcon`: `setRepoConsoleTab(repoId,'activity')`→`setActivityRepo`
   →`setFeedIsolatedPrId`→`showActivity`, order load-bearing). `bot-threads` rows open the PR's
-  Threads tab, with the `likely_addressed` pill preset. **Repo-scoped chips show the repo name**
+  Review tab, with the `likely_addressed` pill preset. **Repo-scoped chips show the repo name**
   (`PinnedTabsBar` `TabChip` reads the seed + `useRepos`). Each drill-down = a `TabKind` + key
   const + opener in `pinnedTabs.ts`, a transient read-not-consumed seed + `openXDetail()` action in
   `store/filters.ts` (`{fromActivity:true}` stamps the feed card to flash on a Back — the entry
@@ -1057,11 +1057,11 @@ order; `PR_DETAIL_TABS` follows it.
   - **A RESOLVED THREAD is an entry of its own** (`kind: 'resolved'`, `ResolveIcon`), at
     `ThreadDetail.resolvedAt` — when Ensemble first SAW it resolved (GitHub keeps no resolve time), by
     `resolvedByLogin` (matched to a user by login, else shown as `@login`). ⚠ A thread already resolved
-    when first synced has no time and is LEFT OUT (never placed at a guessed time); it stays on the
-    Threads tab. It draws `pr/ResolvedThreadCard.tsx`, deliberately light: collapsed it is PLAIN TEXT
+    when first synced has no time and is LEFT OUT (never placed at a guessed time); it stays in the
+    Review tab's list. It draws `pr/ResolvedThreadCard.tsx`, deliberately light: collapsed it is PLAIN TEXT
     only (`threadHeading`: an Ensemble finding's title, else the first comment's first line without markdown;
     `path:line`; the reply count) — the comments' Markdown mounts only when opened, with "Show in
-    Threads" (PrDetail `showThreadInList`, the Threads tab with it selected) and View on GitHub.
+    Review" (PrDetail `showThreadInList`, the Review tab with it selected) and View on GitHub.
   - A PR comment or a review with a body is a **card**: the header (avatar, name, state pill, chips,
     time, New, Ensemble severity, ML badge, Copy, the expand chevron) and the body as **Markdown clamped
     to ~6 lines** (`max-h-[7.5rem]`, a fade when it overflows; images such as SonarCloud's render
@@ -1075,14 +1075,9 @@ order; `PR_DETAIL_TABS` follows it.
     seats Activity filtered to what is new ("Showing N since you last looked · Show all").
   - Badge = PR comments + review bodies (`prConversationCount`). ⚠ `'comments'` is no longer a
     `PrDetailTab` member: `?prTab=comments` reads as `activity` (`prTabFromUrl`) and is rewritten.
-- **THREADS** (`?prTab=threads`, `components/pr/PrThreadsTab.tsx`): the review threads WITHOUT the
-  code — the full `BotTriageCard`, Check threads, and `ThreadList` (pills, reply, resolve, Claude's
-  judgements). Grouped by file through the SAME rename-aware fold as the diff (`indexThreadsByPath`,
-  passed to `ThreadList` as `pathFor`; the file list is `pr.files` + the CACHED `['pr-files']`, a
-  subscription with `enabled: false`, never a fetch). The state / severity filters arrive GUARDED
-  (`selectedPrId === prId`). **"Show in context"** moves to Changes through `openInChanges` (the one
-  helper that sets the tab THEN the focus). Badge = unresolved threads. The Changes tab no longer has
-  a "Threads only" toggle or a `t` key.
+- **THREADS: there is no Threads tab** (2026-12-15) — the review threads are rows of the Review tab
+  (§ The review threads live in the Review tab, below). `?prTab=threads` reads as `claude_review`.
+  The Changes tab has no "Threads only" toggle or `t` key.
 
 **REOPENING A PR LANDS WHERE THE READER LEFT IT** (2026-11-02; `lib/prViewMemory.ts`,
 `test/prViewMemory.test.ts`): per PR, the last tab and the tab panel's scroll position PER TAB, in a
@@ -1336,7 +1331,7 @@ late arrival never shifts the 1–9 keys of the tabs before it):
   `blocked` PR only (the ranked candidate causes from `deriveMergeBlockers`, ordered by a computed
   certainty — proven first — that is deliberately NOT narrated: the PROVEN/INFERRED chip and the
   note under each row were removed, and only the ordering survives; the `unresolved_threads` row is
-  clickable through to the Threads tab via `onOpenThreads`; ⚠ its thread count is `!isResolved` and therefore INCLUDES
+  clickable through to the Review tab via `onOpenThreads`; ⚠ its thread count is `!isResolved` and therefore INCLUDES
   `likely_addressed`, which is why the Bots chips inches away say "N need a look" rather than "N
   unresolved" — the full three-count table and the never-assert-a-cause rules are in
   **docs/MERGE-CI-TRUNK.md § Why a blocked PR is blocked**), **Reviewers** (all who
@@ -1379,55 +1374,41 @@ late arrival never shifts the 1–9 keys of the tabs before it):
   failing count is unchanged
   (`checksRowVisible` is DELETED with the old `CiAnalysisCard`: why CI failed is the CI review's
   job now — docs/CLAUDE-REVIEW.md § CI review).
-- **The Threads tab** (back 2026-11-04 as its own tab, after a spell as the Changes tab's "Threads
-  only" view; `pr/PrThreadsTab.tsx`). This bullet describes its list. `ThreadList`/`ThreadView`: review
-  threads grouped by file, **newest first**
-  (files by most-recent thread; within a file by `createdAt` desc), with code anchors +
-  new-comment highlights; each has a "Show" link. **Collapse is per THREAD, never per file**: a
-  resolved thread is one line (line, author, first words, "Resolved") until clicked; every other
-  state stays open; the file header is a label only. The open set is LOCAL `ThreadList` state keyed
-  by thread id and reset on a PR change — the old global `expandedFileGroups`/`collapsedFileGroups`
-  slice (by path, across every PR) is DELETED. A selected thread is open — until it is resolved.
-  ⚠ **A resolve COLLAPSES the thread AT ONCE, from any surface** (`lib/threadCollapse.ts`): every
-  resolve shares `RESOLVE_THREAD_MUTATION_KEY`, and `ThreadList` reads the SUCCESSFUL ones with
-  `useMutationState` (each applied once; those already cached at mount are history). It holds a
-  local resolved verdict until the refetch agrees (`pruneOverrides` — never longer, or a later
-  change on GitHub is masked), drops the thread from the opened set, and RELEASES the selected
-  thread's forced-open (a new selection forces open again; the reader can re-open it by clicking).
-  Unresolving re-opens it. A sticky header carries **derived-state filter
-  pills** (Untouched/Replied/Likely-addressed/Resolved, `store.threadStateFilter: Set<DerivedState>`)
-  ANDed with the vendor `threadBotFilter`; the pills' badge counts come from the full loaded set
-  (stable), and the bulk "Resolve N addressed" set is derived from the full list (independent of
-  the visible filter). (The per-thread "Check review" button and its output block are REMOVED
-  2026-10-18; a thread's AI judgement is Claude Review's or a later **Check threads** run's, read
-  through `useClaudeThreadJudgements`.) ⚠ **TWO PILLS AND ONE VOCABULARY** (`lib/claudeThreadMarker.ts`,
+- **The review threads live in the Review tab** (2026-12-15: the Threads tab, `PrThreadsTab` and
+  `ThreadList` are DELETED; `?prTab=threads` and a stored `'threads'` read as `claude_review`). The rows
+  are the SYNCED threads (`pr.threads`), with or without a run, built by `components/ReviewTabThreads.tsx`
+  `useLiveThreads` and grouped by the pure `lib/prThreadQueue.ts` `prThreadGroup`: resolved → done; a
+  judged thread → its judgement (`threadGroup`); unjudged → a PERSON's is to fix, a BOT's is to fix only
+  at ML major/critical, else minor (`test/prThreadQueue.test.ts`). The `likely_addressed` derived state is
+  the row mark "Likely addressed" (fuzzy, as everywhere). The open item is the full `ThreadCard` (reply,
+  resolve, Show in context → `openInChanges`), the bot-dedup "Also flagged on this line by" buttons and
+  the suggested reply. ⚠ **A thread that IS a posted finding / teammate point is NOT a row of its own**
+  (`attachPostedThreads`): the finding's row carries it in `alsoIds` and its pane appends the ThreadCard
+  under "On GitHub". With AI off the tab still renders (`NoRunReview`, no run button). A past review
+  (history) keeps its stored thread rows. **No by-file grouping, no state pills**: a deep link SELECTS
+  (`QueueSelectRequest {id: 'thread:<id>', nonce}`, from PrDetail `showThreadInList`), and the
+  vendor `threadBotFilter` / derived `threadStateFilter` presets become ONE `QueueOnly` row ("Showing
+  CodeRabbit threads · Show all"). ⚠ **Landmine:** `threadStateFilter` is a GLOBAL store field reset only
+  in the selection actions — PrDetail applies it only when `selectedPrId === prId`. The badge is
+  `useReviewTabCount` (open findings + unresolved threads that are not posted copies and not judged done).
+  The full `BotTriageCard` sits in the tab's foot; its bulk-resolve OFFER goes through
+  `ThreadList/resolvable.ts` (the unscoped `useDetectedReviewers` listing filtered to the PR's OWN
+  `repoId`, matching the server's re-derivation).
+  ⚠ **A resolve COLLAPSES the thread AT ONCE, from any surface** (`lib/threadCollapse.ts`,
+  `RESOLVE_THREAD_MUTATION_KEY`). ⚠ **TWO PILLS AND ONE VOCABULARY** (`lib/claudeThreadMarker.ts`,
   the only place the words live): a judged thread wears **validity** (Holds up / Partly / Doesn't hold
   / Unclear) and **state** (Resolved / Addressed / Partly addressed / Open, "· earlier commit" when the
-  head moved) in place of the derived pill + confidence marker, then Claude's ONE-LINE reason
-  (`ClaudeThreadReason`); the longer explanation opens only on "More". "Resolved" is read off the
-  thread NOW (a GitHub fact). No judgement ⇒ the derived pill, unchanged. A TEAMMATE'S Ensemble finding
-  (`teammateFinding`) whose point holds up wears ONE outcome pill from its state instead ("Addressed ·
-  Resolved"), like the reader's own findings (docs/TEAM-REVIEW.md § 6). Every surface — ThreadCard,
-  the Timeline popover, the Feed's collapsed row and the Changes tab's inline pill (both inside a
-  button, so `noInfo` drops the ⓘ), the Claude Review tab's Review threads rows — prints these words. ⚠ **STILL OPEN (2026-11-05):** a judgement may carry `stillOpen`; a TEAMMATE'S
-  Ensemble's adds ONE pill "Robin’s Ensemble: still open" and leads the reason line ("… — <reason>"); a thread
-  only a teammate's Ensemble judged (`teammateOnly`) wears that pill alone. The PR Overview's AI review card
-  lists them as "Still open (N)" (`StillOpenList`, links through `showThread`); the `own_thread` Pending
-  card says "Robin’s Ensemble: still open on <path>" with the reason (docs/CLAUDE-REVIEW.md § Still-open
-  points).
-  The state chips put an UNRESOLVED judged thread under "Claude judged"; a resolved one stays under
-  Resolved. **Check threads** (`CheckThreadsButton`, above the list and in the Claude Review tab's
-  Review threads header) starts the threads-only pass; ONE `['thread-check', prId]` status read polls
-  every 3s only while queued/running, and a finish it SAW invalidates `['claude-review', prId]` (the
-  judgements key sits under it). Gated like Claude Review: `ai.enabled` + `AiRunGate`. The Claude
-  Review tab renders its Review threads from `currentThreadAssessments` (latest run only). The bulk-resolve OFFER now goes through `ThreadList/resolvable.ts`,
-  which consults the unscoped `useDetectedReviewers` listing filtered to the PR's OWN `repoId` —
-  matching what the server re-derives (a bot is judged per repo), since classifying by vendor login
-  alone offered a count the server then refused, leaving a dead button with an unchanged count. Arriving from the
-  `bot-threads` tab presets `{likely_addressed}` via
-  `openPrThreadsFiltered`. **Landmine:** `threadStateFilter` is a GLOBAL store field reset only in
-  the selection actions — PrDetail applies it only when `selectedPrId === prId` (mirroring App's
-  `selectedThreadId` guard) so a PR opened via `openPrDetailTab` doesn't inherit a stale preset.
+  head moved) in place of the derived pill, then the ONE-LINE reason (`ClaudeThreadReason`); the longer
+  explanation opens only on "More". "Resolved" is read off the thread NOW. No judgement ⇒ the derived
+  pill. A TEAMMATE'S Ensemble finding (`teammateFinding`) whose point holds up wears ONE outcome pill
+  (docs/TEAM-REVIEW.md § 6). Every surface — ThreadCard, the Timeline popover, the Feed's collapsed
+  row, the Changes tab's inline pill (`noInfo` drops the ⓘ) — prints these words. ⚠ **STILL OPEN
+  (2026-11-05):** a judgement may carry `stillOpen`; a TEAMMATE'S adds ONE pill "Robin’s Ensemble: still
+  open" (`teammateOnly` wears it alone); the Overview's AI review card lists them as "Still open (N)"
+  (`StillOpenList`, through `showThread`) (docs/CLAUDE-REVIEW.md § Still-open points). **Check threads**
+  (`CheckThreadsButton`, the Review tab's list tools whenever an unresolved thread exists) starts the
+  threads-only pass; ONE `['thread-check', prId]` read polls every 3s only while queued/running, and a
+  finish it SAW invalidates `['claude-review', prId]`. Gated: `ai.enabled` + `AiRunGate`.
 - **Activity** — a chronological feed (**newest first**) of opens / commits / reviews /
   comments / merge-close, each with a "Show on timeline" action. Timestamps render RELATIVE
   ("3h ago", the shared `relativeTime`; date-only past 30 days) with the absolute `dateTime`
@@ -1781,7 +1762,7 @@ header.)
   scrolls the pane, before paint, by a chunk's height change when it mounts starting above the
   pane's top, and on any later resize while it lies wholly above. ONE owner: with anchoring on as
   well, a 300px wheel step jumped 719px. This also holds in Safari, which has no anchoring.
-- **The Threads tab is unaffected**: it renders from `pr.threads`, never from the diff, so it lists
+- **The Review tab is unaffected**: it renders from `pr.threads`, never from the diff, so it lists
   every thread whether or not its code has mounted.
 - **Caveat: the browser's find-in-page (⌘F) only finds code that has mounted** — a placeholder has
   no text. Scroll past it, or open the file on GitHub. Accepted for the first-paint win; the rail and
@@ -1808,11 +1789,11 @@ bounded by resolved staying shut, a one-click Hide remembered per thread, the fi
 lock files, which start collapsed whatever they hold. There is deliberately NO count cap (an
 invisible threshold is the rail's lesson). MEASURED on the dev DB's open PRs (2026-09-24): 2,777
 of 4,127 threads are unresolved; of 581 PRs with threads, 361 carry 1–5, 23 carry more than 20,
-and the most is 532 (29 files, one bot comment each). The Threads tab already mounts a full card
+and the most is 532 (29 files, one bot comment each). The Review tab already mounts a full card
 for every one of those (`FileGroup` opens any file holding an unresolved thread), so this default
 is bounded by a screen that already exists. An open pill fetches nothing of its own: ThreadCard's
 ML queries are one per PR, and its reaction bars batch per tick (`useReactions`, 60
-targets a request, a cache shared with the Threads tab — 532 threads is 9 lookups).
+targets a request, a cache shared with the Review tab — 532 threads is 9 lookups).
 
 - ⚠ **THE OPEN STATE IS THE READER'S, REMEMBERED PER THREAD ID — AND ONLY THEIR DECISIONS ARE.**
   - How it works: every open/close (the pill click, a thread reveal, the posted-comment
@@ -1823,7 +1804,7 @@ targets a request, a cache shared with the Threads tab — 532 threads is 9 look
   - A pill REMOUNTS far more often than it looks: collapsing and re-expanding its file; the Wrap
     toggle (`DiffTable`/`FullWidthCell` change the tree's shape); a push moving the anchor row or
     dropping the thread to file grain; and a tab switch, which remounts ChangesTab. Without the
-    memory, each of those undid the reader's choice (the Threads tab → "Show in context" round trip
+    memory, each of those undid the reader's choice (the Review tab → "Show in context" round trip
     remounts ChangesTab too).
   - A MOUNTED pill never moves on its own (`useState` latches), so the ~5s poll resolving a
     thread under the reader does not snap it shut.
@@ -1853,7 +1834,7 @@ targets a request, a cache shared with the Threads tab — 532 threads is 9 look
     (a CI check finishing, a merge-state move) returns a new `pr` even when `pr.threads` keeps its
     identity. So the memo missed on exactly the ticks that carry data: MEASURED 1.3–1.5s of long
     tasks on a 532-thread PR, for a change that touched nothing in the diff. That callback is gone
-    with the Threads tab, and no caller callback reaches `threadCtx` now.
+    with the Review tab, and no caller callback reaches `threadCtx` now.
     `test/inlineThreadOpen.test.ts` pins `threadCtx`'s dependencies as an ALLOW-list from source,
     so a new one fails a test instead of getting slow.
 
@@ -1927,8 +1908,8 @@ scrolled to the thread's pill, opened and ringed — never a Threads tab (there 
 them arrive as `selectThread(prId, id)`; PrDetail's selected-thread effect waits for the PR to
 load and shows each selection ONCE (`handledThreadRef`, so a refetch never yanks the reader back).
 When the ladder below returns null (the file has left the diff) or the pane does not hold the
-thread, it lands on the **Threads tab** with the thread selected, and `ThreadList` scrolls to
-it (`block: 'center'`, clear of the two sticky headers).
+thread, it lands on the **Review tab** with the thread's row selected and scrolled into view
+(`QueueSelectRequest`).
 
 **Thread → code.** `PrDetail.openInChangesFor(thread)` resolves the jump and hands `ThreadCard` an
 `openInChanges` object ("Show in context"); the control is a real `<button>` in the card header.
@@ -1971,7 +1952,7 @@ conversations are all settled no longer forces itself open.
 The old return leg ("In Threads", `ThreadCard.onOpenInThreads`) is DELETED with the tab.
 
 ⚠ `openInChanges` is **optional**, because only ONE of `ThreadCard`'s mounts can honour it: the
-Threads tab's `ThreadList`, which shows no code. The
+Review tab's thread pane, which shows no code. The
 mount inside `FileDiffView` (the `InlineThread` pill's expansion — both the table and binary
 branches route through it) is already in the code, and the Feed / search / attention / themes
 mounts have no Changes tab at all (they use `onOpenInPr`). The control is a real `<button>` so
@@ -1982,7 +1963,7 @@ ALSO fire `onOpenInPr` and navigate away from the PR the reader is already in.
 
 CORE, and **nothing is stored or synced** — no column, no migration, no sync step; state is
 read live from GitHub. Exactly **two mounts**: `ThreadView/CommentBlock` (which reaches all seven
-`ThreadCard` mount sites at once — the Threads tab, Feed, search results, attention cards, the
+`ThreadCard` mount sites at once — the Review tab, Feed, search results, attention cards, the
 themes drill-down, the diff's inline pill) and PrDetail's conversation list (PR comments + review bodies,
 the kind riding the same `isComment` discriminator as the ML badge). There is deliberately **no
 thread-level bar** (`PullRequestReviewThread` is not in GitHub's `Reactable` interface) and no
@@ -2742,14 +2723,14 @@ but broken deep links).
   issues" segment reads the latest Claude review's STORED thread judgements
   (`useClaudeThreadJudgements`; the card never runs one) — without them it renders
   "X awaiting a look" from the derived-state rollup in that slot instead. Mounted
-  TWICE (full atop the Threads tab, compact in the Overview attention area); renders ONLY at
+  TWICE (full atop the Review tab, compact in the Overview attention area); renders ONLY at
   ≥5 union-bot review comments and issues NO extra query below the threshold (the
   ThreadAssessment 60-empty-boxes lesson) — everything it reads is already shared (the
   workspace-reviewer listing, the per-PR ML label index, the batched thread-judgement read — the
   card can never bill). ⚠ Bot membership is the CLIENT MIRROR of the server's
   UNION set (workspace judgement wins both ways, the wire `User.isBot` fallback) — deliberately NOT the
   legacy login-string classification PrDetail's bot chips still use; and every figure comes from
-  the SAME folds the Threads tab uses (`rollupCounts`/`threadSeverities`/
+  the SAME folds the Review tab uses (`rollupCounts`/`threadSeverities`/
   `resolvableBotThreadIds`) restricted to the bot subset, so card and tab cannot disagree. Two
   exceptions (2026-12-09): "nit-flagged" counts UNRESOLVED threads only (a resolved nit is done), and
   "not judged" counts threads whose card wears NO AI pill (`threadPillFor`), so an Ensemble finding's
@@ -4388,7 +4369,7 @@ commits / your PR's new activity the PR's Activity (`tab: 'activity'` = Overview
 section open and scrolled to), a mention / comment-after-yours card THE
 COMMENT when it carries `comment` (`board.openComment`: a comment on a line of code → Changes via
 `openPrChangesAt` with `threadId` + `line`, which PrDetail runs through `openInChangesFor` — the
-thread → Changes ladder that opens its inline pill — falling back to the Threads tab when the
+thread → Changes ladder that opens its inline pill — falling back to the Review tab when the
 file left the diff; a comment with no file — a PR comment or review body — → the Activity tab via
 `showPrComment(prId, id, kind)`, keyed `comment:<id>` / `review:<id>` in `PrActivityTab`, which
 opens that card; without `comment`, the Activity tab too), a Claude card the
@@ -5754,7 +5735,7 @@ need a className branch, not a var in the hex table.
 
 ## ML severity badges + the Bots severity rollup
 
-Bot comments carry a severity/category badge, threads a worst-severity rollup, the Threads tab a
+Bot comments carry a severity/category badge, threads a worst-severity rollup, the Review tab a
 severity filter, and the Bots ROI tab a "What the bots are flagging" block. All of it reads ONE
 per-PR query (`['ml-labels', prId]`, `staleTime: Infinity`) — the badge never fetches, and a
 target with no label renders nothing. Gated on `MeResponse.mlSeverity` (a TOP-LEVEL field). `threadSeverityFilter` is a global store field and carries the same
@@ -6539,7 +6520,7 @@ text's own colour at 50% (`color-mix` on `currentColor`), full strength on hover
   list's own controls, "Show more" and scrollbars do not close it.
 - **The Open PRs drawer underlines at EVERY width** (`TEXT_LINK`): it is a panel of facts, so a
   link must read as one at a glance. Underlined there: the **Threads** fact ("2 untouched" /
-  "N open threads" / "N resolved" — a link to the PR's Threads tab, every thread
+  "N open threads" / "N resolved" — a link to the PR's Review tab, every thread
   shown), the linked ticket rows' words (story view or tracker), the "Also in" ticket keys, and
   the AI review section's links (verdict / "Reviewing…" / "Review failed", the "N threads to fix"
   line → the AI review, the AI Fix state). NOT underlined there: the footer's Buttons (**View PR**,

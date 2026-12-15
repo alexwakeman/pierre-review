@@ -113,7 +113,7 @@ export default function Page(): JSX.Element {
           <b>
             <Ui>Open review</Ui>
           </b>{' '}
-          (or the verdict) opens the pull request's <DocLink to="pull-request/ai-review-tab">AI Review tab</DocLink>.
+          (or the verdict) opens the pull request's <DocLink to="pull-request/ai-review-tab">Review tab</DocLink>.
         </li>
         <li>
           <b>
@@ -130,7 +130,7 @@ export default function Page(): JSX.Element {
         </li>
       </ul>
       <p>
-        A run started here follows the same rules as one started on the AI Review tab. See{' '}
+        A run started here follows the same rules as one started on the Review tab. See{' '}
         <DocLink to="ai-review/run-a-review">Run a review</DocLink>.
       </p>
 

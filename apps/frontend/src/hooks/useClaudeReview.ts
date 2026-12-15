@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useIsMutating,
   useMutation,
@@ -18,6 +18,7 @@ import type {
   ClaudeReviewStatusResponse,
   ClaudeReviewStreamEvent,
   ClaudeReviewVerdict,
+  ThreadDetail,
 } from '@pierre-review/shared';
 import { CLAUDE_REVIEW_STATES_MAX_IDS, DEFAULT_CLAUDE_REVIEW_MODEL } from '@pierre-review/shared';
 import { api, ApiError } from '../api/client.js';
@@ -28,6 +29,7 @@ import { invalidateAfterPrWrite } from './prCacheSync.js';
 import { CI_REVIEW_STATES_KEY, ciReviewKey } from './useCiReview.js';
 import { anyReviewInFlight, reviewTabPill, type ReviewTabPill } from '../lib/claudeReviewColumn.js';
 import { anyFixRunning } from '../lib/claudeAutoReview.js';
+import { reviewTabOpenCount } from '../lib/prThreadQueue.js';
 import { openAiReviewCount } from '../lib/teamReview.js';
 import {
   activeReviewSignatures,
@@ -115,6 +117,23 @@ export function useOpenAiReviewCount(prId: number, enabled: boolean): number {
     select: openAiReviewCount,
   });
   return enabled ? (data ?? 0) : 0;
+}
+
+/**
+ * THE REVIEW TAB'S COUNT (`reviewTabOpenCount`): open AI findings plus the open threads the list shows. With
+ * AI off, the open threads alone (no read).
+ */
+export function useReviewTabCount(
+  prId: number,
+  aiEnabled: boolean,
+  threads: ReadonlyArray<Pick<ThreadDetail, 'id' | 'isResolved'>> | undefined,
+): number {
+  const { data } = useQuery<ClaudeReviewResponse>({
+    queryKey: ['claude-review', prId],
+    queryFn: () => api.claudeReview(prId),
+    enabled: aiEnabled,
+  });
+  return useMemo(() => reviewTabOpenCount(aiEnabled ? data : undefined, threads ?? []), [aiEnabled, data, threads]);
 }
 
 /** The active-list cadence while a PR pane is open. The banner polls faster (2.5s) only after a

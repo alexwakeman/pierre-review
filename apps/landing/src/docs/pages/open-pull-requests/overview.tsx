@@ -117,7 +117,7 @@ export default function Page(): JSX.Element {
       <H3>Use the row menu</H3>
       <p>
         Right-click a row (or press <Kbd>⇧</Kbd> <Kbd>F10</Kbd> on the selected row) for its menu:{' '}
-        <Ui>Merge</Ui>, <Ui>Overview</Ui>, <Ui>Changes</Ui>, <Ui>Threads</Ui> and <Ui>AI Review</Ui>. Each one
+        <Ui>Merge</Ui>, <Ui>Overview</Ui>, <Ui>Changes</Ui> and <Ui>Review</Ui>. Each one
         opens the pull request on that tab. <Ui>Merge</Ui> shows only when the pull request can land now, is
         not a draft, is not in GitHub's merge queue, has no merge armed, and you can push to the repository.
         Choosing it opens the merge options; nothing merges until you confirm there.
