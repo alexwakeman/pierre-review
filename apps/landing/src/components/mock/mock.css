@@ -1041,21 +1041,12 @@
   color: #e0b860;
 }
 
-/* "Do these first" (Sprint/ReleasePath.tsx): the steps up the ticket list; a ticket opens the story drawer. */
-.lb .rp-releases .plan ol {
+/* "Do this next" (Sprint/ReleasePath.tsx): ONE card, the best next step; a ticket opens the story drawer. */
+.lb .rp-releases .plan .next {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.lb .rp-releases .plan li {
-  display: flex;
-  gap: 8px;
-  border: 1px solid #2e3036;
+  border: 2px solid var(--accent, #6b8afd);
   border-radius: 6px;
   padding: 8px;
-}
-.lb .rp-releases .plan li.best {
-  border: 2px solid var(--accent, #6b8afd);
   background: rgba(255, 255, 255, 0.05);
 }
 .lb .rp-releases .plan .cols {
@@ -1093,21 +1084,6 @@
 }
 .lb .rp-releases .plan .pr {
   color: #e0b860;
-}
-.lb .rp-releases .step {
-  flex: 0 0 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #26272c;
-  font-size: 11px;
-  font-weight: 600;
-}
-.lb .rp-releases .best .step {
-  background: var(--accent, #6b8afd);
-  color: #fff;
 }
 .lb .rp-releases .row {
   display: inline-flex;

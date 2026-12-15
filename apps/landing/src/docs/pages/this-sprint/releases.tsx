@@ -116,12 +116,10 @@ export default function Page(): JSX.Element {
         Below the ticket list, <Ui>Holding the release</Ui> shows the ticket that stops each repository&rsquo;s next tag, and
         names the repositories it holds back. It is always shown while a ticket holds one back.
       </p>
-      <H3 id="do-these-first">Do these first</H3>
+      <H3 id="do-this-next">Do this next</H3>
       <p>
-        <Ui>Do these first</Ui> follows the ticket list above, upwards from the ★. Each step names the tickets to finish
-        and the tickets in the list that can then be released, with the tags they are in. The first step is the best
-        next step. <Ui>Show all</Ui> lists the rest. Releasing a tag ships everything below it, so each step also needs
-        the steps before it.
+        <Ui>Do this next</Ui> shows the best next step. It names the tickets to finish, then the tickets above the ★ in
+        the list that can be released after that. Releasing a tag ships everything below it, so this step comes first.
       </p>
       <p>
         Every ticket shows its key, its title and its status in your tracker, for example &ldquo;PAY-150 Saved cards
@@ -130,13 +128,13 @@ export default function Page(): JSX.Element {
         blocked by. A pull request still open for a ticket follows it: select it to open it.
       </p>
       <p>
-        &ldquo;Still checking from PAY-160&rdquo; means that ticket is not read yet, so the steps stop there. In the
+        &ldquo;Still checking from PAY-160&rdquo; means that ticket is not read yet, so the next step is not known. In the
         ticket list, a ticket that holds a newer tag back says &ldquo;Unlocks api 0.330.0&rdquo; when finishing it alone
         makes that tag releasable, or &ldquo;Holds back api 0.330.0&rdquo; when more is needed.
       </p>
       <H3 id="repositories">Repositories with no candidate</H3>
       <p>
-        Below <Ui>Do these first</Ui>, a repository you release gets a line only when it has no candidate. Repositories with a
+        Below <Ui>Do this next</Ui>, a repository you release gets a line only when it has no candidate. Repositories with a
         candidate are named on the candidate ticket (see below).
       </p>
       <ul>

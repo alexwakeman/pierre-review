@@ -13,20 +13,17 @@ import {
 } from '@pierre-review/shared';
 import { ticketCardStatus, type TicketCardModel, type TicketList } from './releaseTicketsModel.js';
 
-// "DO THESE FIRST" AND THE CARD BADGE — the pure display half (docs/RELEASES.md § Releases tab). Everything
+// "DO THIS NEXT" AND THE CARD BADGE — the pure display half (docs/RELEASES.md § Releases tab). Everything
 // here reads the shared `releaseGraph(check)` fold, which the Releases tab folds ON READ from the check it
 // already has: nothing here fetches.
 //
-//   • `releaseSteps` — the "Do these first" strip, read off THE TICKET LIST: the cards above the ★, nearest
-//     first; each step the work that makes the next card(s) releasable.
+//   • `releaseSteps` — the steps read off THE TICKET LIST: the cards above the ★, nearest first; each step the
+//     work that makes the next card(s) releasable. "Do this next" shows only the first (the best) one.
 //   • `workChip`     — one work item as a chip: a ticket (key, title, status; the story tray), a new tag.
 //   • `ticketGraphBadges` — the ticket list's one-line badge: "Unlocks api 0.330.0" / "Holds back api 0.330.0".
 //
 // ⚠ UNKNOWN IS NEVER ZERO: a card still being read ends the steps ("Still reading FIN-9"); a partial stop says
 // its needs are a floor.
-
-/** How many moves the strip shows before "Show all n". */
-export const PLAN_CARDS_SHOWN = 3;
 
 /** "api 0.330.0 · web w1.1.0". */
 export function pointsWords(points: ReleasePointRef[]): string {
@@ -174,7 +171,7 @@ export function identForKey(check: Pick<ReleaseCheckResult, 'tickets'>, key: str
 }
 
 /**
- * "DO THESE FIRST", read off THE TICKET LIST (owner, 2026-12-04): the cards ABOVE the ★, walked upwards from
+ * THE STEPS behind "Do this next", read off THE TICKET LIST (owner, 2026-12-04): the cards ABOVE the ★, walked upwards from
  * it — the order the reader sees them. Each card's needs are the release graph's CUMULATIVE needs (the
  * tracker's links included) of the stop holding its latest tag, in every repository where its work is past
  * the candidate. A step is the work a card adds to what the steps below it already finish; a card that adds
@@ -253,12 +250,6 @@ export function releaseSteps(
     });
   }
   return { steps, stoppedAt };
-}
-
-/** The steps' window: the first `PLAN_CARDS_SHOWN`, or all; `hidden` = how many "Show all n" would add. */
-export function planWindow<T>(cards: T[], all: boolean): { shown: T[]; hidden: number } {
-  if (all || cards.length <= PLAN_CARDS_SHOWN) return { shown: cards, hidden: 0 };
-  return { shown: cards.slice(0, PLAN_CARDS_SHOWN), hidden: cards.length - PLAN_CARDS_SHOWN };
 }
 
 /** Every newer tag → the ladder stop that holds it (a stop covers a run of `tags` tags, named by the

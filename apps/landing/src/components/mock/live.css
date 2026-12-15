@@ -1467,6 +1467,48 @@
 .lb .mk-crit-word.t-red { color: #f08a95; }
 .lb .mk-crit-word.t-hand { color: #9db8ea; }
 .lb .mk-crit-clause { font-weight: 400; color: var(--muted); }
+/* The story view's work summary, above the state line, and the collapsed "Ticket as written" column on the
+   ledger's right (Ticket/StoryDetails.tsx StoryTicketRail): a narrow button, a chevron, a vertical label. */
+.lb .mk-story-summary { max-width: 75ch; margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; }
+.lb .mk-story-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: stretch; }
+.lb .mk-story-cols.open { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); align-items: start; }
+.lb .mk-story-main { min-width: 0; }
+.lb .mk-story-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 28px;
+  padding: 8px 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.lb .mk-story-rail:hover { color: inherit; background: #26272c; }
+.lb .mk-story-rail > span { writing-mode: vertical-rl; white-space: nowrap; }
+.lb .mk-story-ticket { padding: 10px; font-size: 12.5px; line-height: 1.45; background: var(--surface-2); border-radius: 6px; }
+.lb .mk-story-ticket small { color: var(--muted); }
+.lb .mk-story-ticket p { margin: 4px 0 0; }
+.lb .mk-story-ticket-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.lb .mk-story-ticket-h button {
+  display: inline-flex;
+  padding: 4px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.lb .mk-story-ticket-h button:hover { color: inherit; background: #26272c; }
+@media (max-width: 640px) {
+  .lb .mk-story-cols.open { grid-template-columns: minmax(0, 1fr); }
+  .lb .mk-story-cols.open .mk-story-ticket { order: -1; }
+}
 .lb .mk-crit-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .lb .mk-crit-why {
   flex-basis: 100%;

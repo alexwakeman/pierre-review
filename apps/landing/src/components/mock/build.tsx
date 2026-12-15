@@ -13,11 +13,12 @@ import { Act, Btn, FindingRow, Group, MockFrame } from './kit';
 //    request and what passes. Check = dotted line, Write = heavy line, Return = dashed line; the two
 //    keys under it are the app's own words (LINE_KEY, lib/designGrid.ts CHANGE_KEY_LABEL). Under
 //    961px the steps restack to one list and each says "from → to".
-//  - TicketCheckMock mirrors the story view's ledger (Ticket/StoryStateLine.tsx, Ticket/StoryLedger.tsx):
-//    the state line (ONE mark, the overall verdict: partial coverage here; "3 of 6 criteria met · 1 confirmed by hand"), "Acceptance criteria" (mark, id,
+//  - TicketCheckMock mirrors the story view's ledger (Ticket/StoryViewBody.tsx, StoryStateLine.tsx, StoryLedger.tsx):
+//    the work summary on top (not in `short`), the state line (ONE mark, the overall verdict: partial coverage here; "3 of 6 criteria met · 1 confirmed by hand"), "Acceptance criteria" (mark, id,
 //    text, state word; a row that is not Met shows its reason), "Also asked for" ("Not done"), "Not asked
-//    for", and a docs check point with its quote. `short` (the home hero): the state line, the criteria
-//    and the docs check only.
+//    for", and a docs check point with its quote; on its right the collapsed "Ticket as written" column,
+//    which opens the ticket's text beside the ledger (StoryDetails.tsx StoryTicketRail). `short` (the home
+//    hero): the state line, the criteria and the docs check only.
 //  - CriteriaMapMock mirrors the ledger's "Acceptance criteria" rows as they open (Ticket/StoryLedger.tsx):
 //    a row that is not Met starts open; opening a row shows how the code meets it, per pull request
 //    (Merged or Open, the description's "how", the files) and, for one not met, the reason. A criterion
@@ -193,28 +194,23 @@ function CritHead({ c, after }: { c: { n: number; text: string; status: string }
   );
 }
 
+/** The app's ChevronIcon, drawn for the mock (components/Icons.tsx). */
+function Chevron({ dir }: { dir: 'left' | 'right' }): JSX.Element {
+  return (
+    <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <path d={dir === 'left' ? 'M7.5 2.5 4 6l3.5 3.5' : 'M4.5 2.5 8 6 4.5 9.5'} />
+    </svg>
+  );
+}
+
 /** `short` (the home hero): the state line, the acceptance criteria and the docs check only. The two
  *  lists between them are left out, never reworded, and the label says what is on show. */
 export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JSX.Element {
+  const [ticketOpen, setTicketOpen] = useState(false);
   const criteria = `The story check for ${ticket.key}: ${VERDICT_WORD[VERDICT].toLowerCase()}, ${MET} of ${ALL.length} criteria met, and 1 confirmed by hand. Criteria 1 and 4 met in pull request 612; criterion 2 partly met, the retry path still sends two emails; criterion 3 not met, it belongs in 612; criterion 5 met already in acme/statements, with no pull request on this ticket; criterion 6, which the code cannot show, confirmed by hand by dana.`;
   const docs = 'The docs check finds criterion 3 matches the refund policy, and quotes it.';
-  return (
-    <MockFrame
-      title={`${ticket.key} ${ticket.title}`}
-      label={
-        short
-          ? `${criteria} ${docs}`
-          : `${criteria} Also asked for: an audit log entry, not done. Not asked for: one thing. ${docs}`
-      }
-    >
-      <p className="mk-crit-state">
-        <span className="mk-crit-marks" title={VERDICT_WORD[VERDICT]}>
-          <Mark status={VERDICT} />
-        </span>
-        <b>
-          {MET} of {ALL.length} criteria met <span className="mk-crit-clause">· {HAND.clause}</span>
-        </b>
-      </p>
+  const ledger = (
+    <>
       <Group first>Acceptance criteria</Group>
       <ul className="mk-crit">
         {ticket.criteria.map((c, i) => (
@@ -248,6 +244,50 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
       <FindingRow chip="Matches" tone="green">
         AC3 · Refund policy › Time limits: “Refunds are accepted within 30 days of payment.”
       </FindingRow>
+    </>
+  );
+  return (
+    <MockFrame
+      title={`${ticket.key} ${ticket.title}`}
+      label={
+        short
+          ? `${criteria} ${docs}`
+          : `${BUILD.workSummary} ${criteria} Also asked for: an audit log entry, not done. Not asked for: one thing. ${docs} On the right, a narrow Ticket as written column opens the ticket's text; press it to open or close it.`
+      }
+    >
+      {short ? null : <p className="mk-story-summary">{BUILD.workSummary}</p>}
+      <p className="mk-crit-state">
+        <span className="mk-crit-marks" title={VERDICT_WORD[VERDICT]}>
+          <Mark status={VERDICT} />
+        </span>
+        <b>
+          {MET} of {ALL.length} criteria met <span className="mk-crit-clause">· {HAND.clause}</span>
+        </b>
+      </p>
+      {short ? (
+        ledger
+      ) : (
+        <div className={ticketOpen ? 'mk-story-cols open' : 'mk-story-cols'}>
+          <div className="mk-story-main">{ledger}</div>
+          {ticketOpen ? (
+            <aside className="mk-story-ticket" aria-label="The ticket as written">
+              <div className="mk-story-ticket-h">
+                <b>Ticket</b>
+                <button type="button" aria-expanded="true" aria-label="Hide the ticket as written" onClick={() => setTicketOpen(false)}>
+                  <Chevron dir="right" />
+                </button>
+              </div>
+              <small>As written in Jira</small>
+              <p>{BUILD.asWritten}</p>
+            </aside>
+          ) : (
+            <button type="button" className="mk-story-rail" aria-expanded="false" aria-label="Show the ticket as written" onClick={() => setTicketOpen(true)}>
+              <Chevron dir="left" />
+              <span>Ticket as written</span>
+            </button>
+          )}
+        </div>
+      )}
     </MockFrame>
   );
 }

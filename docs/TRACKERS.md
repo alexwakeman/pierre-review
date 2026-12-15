@@ -278,6 +278,13 @@ are given it as discussion — never as the story.
   `isBot` by its own rule, `undefined` when its answer did not carry them. Nothing else changes: the
   worker stores them under the ticket's `(provider, api_root, issue_key)`.
 
+## The story's work summary — made from the STORED text, never a tracker read
+
+`GET /api/ticket-story`'s `workSummary` (docs/CLAUDE-REVIEW.md § Work summaries) is keyed on the
+ticket text AS STORED: the sprint row the story view reads, else the newest successfully read
+`tracker_tickets` row. Making one never reads the tracker; a text change the worker or the sprint read
+stores turns it null until an agent next looks at the story. Comments are NOT in its hash.
+
 ## The sprint list read — the ONE read not triggered by a received PR (`tracker/sprint/`)
 
 ⚠ **A deliberate exception to "read when received".** This Sprint needs the tickets of the

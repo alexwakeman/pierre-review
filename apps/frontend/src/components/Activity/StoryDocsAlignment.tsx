@@ -182,7 +182,7 @@ export function StoryDocsAlignmentBlock({
   starting: boolean;
   /** The per-criterion notes sit under the section's own criteria rows (else they are drawn here). */
   attached: boolean;
-  /** Beside the heading: the run button (`StoryDocsButton`) — the story view draws it by what it acts on. */
+  /** Right after the heading and its ⓘ: the run button (`StoryDocsButton`) — the story view draws it by what it acts on. */
   action?: ReactNode;
   /** The heading's look where the host sets its own (the story view's ledger headings). */
   headingClassName?: string;
@@ -214,6 +214,8 @@ export function StoryDocsAlignmentBlock({
       <div className="flex flex-wrap items-center gap-1.5">
         <h4 className={headingClassName ?? look?.heading ?? 'text-body font-medium text-ui-ink'}>Docs check</h4>
         <StoryDocsInfo />
+        {/* The run button sits right after the heading and its ⓘ, never pushed to the row's far end. */}
+        {action != null && <span className="ml-1.5">{action}</span>}
         {shown != null && <AiRunLabel provider={shown.provider} model={shown.model} />}
         {shown != null && !shown.current && !checking && (
           <span className={`${REVIEW_CHIP} ${OUTDATED_CLASS}`}>
@@ -221,7 +223,6 @@ export function StoryDocsAlignmentBlock({
             Out of date
           </span>
         )}
-        {action != null && <span className="ml-auto">{action}</span>}
       </div>
       {/* The bar: each stored step has its share, eased by the time since the run began, so a reload
           draws it again where it was. It fills and fades when the check ends. */}

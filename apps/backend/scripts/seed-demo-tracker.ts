@@ -689,6 +689,18 @@ export const fakeAgentCtx = {
   recordAiUsage: async () => {},
 };
 
+// ── THE WORK SUMMARIES (what the one-shot work-summary call would write) ─────────────────────────
+// docs/CLAUDE-REVIEW.md § Work summaries. Every briefed ticket gets one, keyed on its stored text; these
+// read better than the brief's summary, which is the fallback for the rest.
+
+const WORK_SUMMARIES: Record<string, string> = {
+  'PLAT-292': 'Each pull request is saved in one step, with its threads and events. A crash mid-sync no longer leaves half a pull request behind. People see complete review data after any restart.',
+  'PLAT-301': 'Review requests show up within seconds of being made. The app listens to GitHub instead of waiting for the next sync. Reviewers see what is waiting for them sooner.',
+  'PLAT-305': 'The page shows what a long first sync is doing while it runs. It names the current step and how far along it is. People no longer stare at a spinner.',
+  'PLAT-288': 'Repository syncs move onto the job queue, one job per repository. Two servers never sync the same repository twice. A slow repository ties up one worker only.',
+  'PLAT-296': 'Merged pull requests from the last 90 days get the name of the person who merged them. The fill-in can run again safely. History reports can then say who merged what.',
+};
+
 export async function seedDemoTracker(c: TrackerSeedCtx): Promise<{ sprintTickets: number; ghosts: number; briefs: number; themes: number; paths: number }> {
   const { db, schema, now, workspaceId } = c;
   const { eq } = await import('drizzle-orm');
@@ -736,6 +748,7 @@ export async function seedDemoTracker(c: TrackerSeedCtx): Promise<{ sprintTicket
   const { storeSprintBrief } = await import('../src/db/sprint-briefs.js');
   const { validateSprintBrief } = await import('../src/review/sprint-briefs/validate.js');
   let briefs = 0;
+  const briefed = new Map<string, string>(); // ident → key
   for (let round = 0; round < 4; round++) {
     const todo = await sprintBriefTodo(1, workspaceId, 60);
     for (const t of todo) {
@@ -763,9 +776,30 @@ export async function seedDemoTracker(c: TrackerSeedCtx): Promise<{ sprintTicket
         outputTokens: 210,
       }, new Date(nowMs - 3 * 3_600_000));
       briefs++;
+      briefed.set(t.ident, key);
     }
     const stored = await expandSprintGhosts(ctx, 1, workspaceId, { transport });
     if (todo.length === 0 && stored === 0) break;
+  }
+
+  // 5b. The work summaries: one per briefed ticket, keyed on the text the story view reads (the same rule
+  //     the real maker uses), through the real validator.
+  const { getTicketStory } = await import('../src/db/sprint-graph.js');
+  const workSummaryStore = await import('../src/db/work-summaries.js');
+  const { validateWorkSummary } = await import('../src/review/work-summary/validate.js');
+  for (const [ident, key] of briefed) {
+    const story = await getTicketStory(1, workspaceId, ident, { aiEnabled: false });
+    const text =
+      story.found && story.story != null
+        ? { title: story.ticket?.title ?? '', description: story.story.description, acceptanceCriteria: story.story.acceptanceCriteria }
+        : await workSummaryStore.trackerTicketText(1, ident);
+    if (text == null || workSummaryStore.workSummaryTextEmpty(text)) continue;
+    const v = validateWorkSummary(WORK_SUMMARIES[key] ?? BRIEFS[key]?.summary ?? '');
+    if (!v.ok) {
+      if (WORK_SUMMARIES[key] != null) throw new Error(`demo work summary for ${key} refused: ${v.reason}`);
+      continue;
+    }
+    await workSummaryStore.storeWorkSummary(1, ident, workSummaryStore.workSummaryTextHash(text), { summary: v.summary, provider: 'claude', model: 'claude-haiku-5-5' });
   }
 
   // 6. Themes (one Haiku answer in the product, here a written one through the real pass).

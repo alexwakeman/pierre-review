@@ -50,8 +50,12 @@ let userId = 0;
 const DAY = 86_400_000;
 const H = 3_600_000;
 
+// ONE clock for every PR: `updatedAt` is stored in whole seconds, so a per-call Date.now() on a slow runner
+// let PR 2's "n seconds ago" catch up with PR 1's and the id tie-break reorder them.
+const T0 = Date.now();
+
 async function mkPr(accountId: number, rid: number, n: number, over: Record<string, unknown> = {}): Promise<number> {
-  const now = Date.now();
+  const now = T0;
   const [pr] = await db
     .insert(schema.pullRequests)
     .values({

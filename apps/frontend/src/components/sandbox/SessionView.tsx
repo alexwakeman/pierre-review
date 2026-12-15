@@ -751,7 +751,8 @@ function SpendPanel({ session, c }: { session: StoryBuildSession; c: Ctx }): JSX
         {session.spend.turns} turn{session.spend.turns === 1 ? '' : 's'}
         {tokens > 0 && ` · ${tokens.toLocaleString('en-GB')} tokens`}
       </p>
-      {session.runtimeNote != null && <p className="mt-1 text-meta text-ui-mute">{session.runtimeNote}</p>}
+      {/* The runtime's licence note: Implement only — AI Fix says nothing about a runtime that runs. */}
+      {session.runtimeNote != null && c.actionAttr !== 'data-ai-fix-action' && <p className="mt-1 text-meta text-ui-mute">{session.runtimeNote}</p>}
     </RailSection>
   );
 }

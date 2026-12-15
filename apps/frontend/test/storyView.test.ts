@@ -35,6 +35,7 @@ const story = (o: Partial<TicketStoryResponse> = {}): TicketStoryResponse => ({
   briefState: 'current',
   brief: BRIEF,
   story: { description: 'As a shopper…', acceptanceCriteria: '' },
+  workSummary: null,
   ...o,
 });
 
@@ -193,7 +194,7 @@ describe('what was removed stays removed', () => {
     const body = readFileSync(join(root, 'components/Ticket/StoryViewBody.tsx'), 'utf8');
     // The 2026-12 redesign: criteria first, one line per PR — no longer the Open PRs stack.
     expect(body).not.toMatch(/<OpenPrsCards\b/);
-    for (const part of ['<StoryHeader', '<StoryStateLine', '<CriteriaLedger', '<AlsoAskedFor', '<StoryPrList', '<StoryDetailToggles', '<StoryTicketPanel', '<StoryDesignPanel', '<StoryChat']) {
+    for (const part of ['<StoryHeader', '<StoryStateLine', '<CriteriaLedger', '<AlsoAskedFor', '<StoryPrList', '<StoryDetailToggles', '<StoryTicketPanel', '<StoryTicketRail', '<StoryDesignPanel', '<StoryChat']) {
       expect(body).toContain(part);
     }
     // TWO hosts — the story tab and This Sprint's tray — mount the ONE body, never a copy.

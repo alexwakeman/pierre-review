@@ -6538,3 +6538,32 @@ export const criterionConfirmations = sqliteTable(
     }).onDelete('cascade'),
   }),
 );
+
+// ticket_work_summaries — THE STORY'S WORK SUMMARY (migration 0225; docs/DATA-MODEL.md
+// § ticket_work_summaries). One short paragraph (≤ 3 sentences, plain English, no repo or PR named)
+// saying what a story delivers. ONE row per (account, ticket ident): written by
+// review/work-summary/manager.ts the first time an agent looks at the story's CURRENT text (ticket
+// review, the sprint brief pass, the docs check, the story chat); read by `GET /api/ticket-story`
+// only while `text_hash` equals today's hash of the stored text (db/work-summaries.ts).
+// ⚠ Every `onConflictDoUpdate` on this table targets exactly [accountId, ident].
+export const ticketWorkSummaries = sqliteTable(
+  'ticket_work_summaries',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    ident: text('ident').notNull(),
+    textHash: text('text_hash').notNull(),
+    summary: text('summary').notNull(),
+    // Which provider answered; `model` is the model that RAN.
+    provider: text('provider'),
+    model: text('model').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => ({
+    accountIdentUx: uniqueIndex('ticket_work_summaries_account_ident').on(t.accountId, t.ident),
+  }),
+);

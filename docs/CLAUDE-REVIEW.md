@@ -5779,6 +5779,37 @@ Started by a sprint refresh).
 - **EDGES** (`db/sprint-graph-fold.ts`): a reference `depends_on` / `concurrent` / `builds_on` /
   `supersedes` draws an edge from the ticket to the named one; `out_of_scope` / `context` draw none. A blocking tracker link draws `depends_on` with `source: 'tracker'`.
 
+## Work summaries (one paragraph per story)
+
+A short, stored description of what a story delivers, so it is knowable at a glance: ONE paragraph of
+at most three short sentences, plain English, never naming a repository or a pull request. Served on
+`GET /api/ticket-story` as `workSummary` (docs/API.md).
+
+- **Where**: `src/review/work-summary/` — `prompt.ts`, `validate.ts`, `manager.ts`; the store is core
+  `db/work-summaries.ts`. Table `ticket_work_summaries` (migration `0225`), ONE row per (account, ticket
+  ident) — not per workspace — replaced when the text changes (docs/DATA-MODEL.md).
+- **WHEN**: whenever an agent LOOKS AT a story — the ticket review (manual or automatic, at launch), the
+  sprint brief pass (each ticket it briefs), the docs check (at its start) and the story chat (each
+  question) call `noteStoryLooked`. Never on a view. ⚠ It is NOT part of those agents' prompts or
+  schemas (their prompts stay byte-identical): it is a SEPARATE one-shot call.
+- **CURRENCY**: a summary counts while its `text_hash` = the sha256 of today's text (`workSummaryTextHash`
+  over the trimmed title, description and acceptance criteria, as stored) — the story view's sprint row
+  (`getTicketStory`'s rule), else, with no sprint text, the newest successfully read `tracker_tickets`
+  row. Writer and reader use the same rule, so a text edit makes it null until an agent next looks.
+- **THE CALL**: `ctx.llm.complete` → `cheapComplete` → `ai/provider.ts` (the provider adds the WRITING
+  RULES), the brief model (Haiku 5.5 or Codex's fast model), ≤ 400 output tokens, the ticket inside a
+  per-call NONCE fence. Spend recorded under feature `story_work_summary` (Usage: "Summaries").
+- **GATES**: AI on, a credential for `complete`, text to read, no current summary, then THE ONE BUDGET
+  GATE (`automaticRunAllowed`, "story work summary"): over ⇒ SKIPPED, never queued — the next look after
+  it recovers makes it. A context with no `llm.complete` (a test's fake) does nothing.
+- **FIRE-AND-FORGET**: `noteStoryLooked` is synchronous and never throws; the agent that looked never
+  waits for it or fails with it. One per ticket at a time (`${accountId}:${ident}`, queued or running),
+  2 calls at once, ≤ 200 queued (past that a look is dropped; the next look tries again).
+- **VALIDATION** (`validateWorkSummary`): quotes, markdown and a "Summary:" label stripped, whitespace
+  folded, cut to three sentences, ≤ 600 characters; REFUSED when it names a PR (`#123`, "PR 12"), a
+  repository (`owner/name` — any slash pair, so the prompt forbids slashes) or a URL. ONE retry on a
+  refused answer, both billed; a refused or failed answer is not stored.
+
 ## Sprint themes (This Sprint → Theme)
 
 ONE sprint-wide Haiku 5.5 call that names 3–8 short shared THEMES for the sprint, writes each a one-to-two
@@ -5997,7 +6028,7 @@ calls per download. The model is `SPRINT_BRIEF_MODEL` on Claude (Haiku 5.5) thro
 
 ## Release blockers (This Sprint → Releases) — REMOVED 2026-12-04
 
-"Explain what's blocking" (`POST /api/releases/blockers`, `review/release-blockers/`) is gone; "Do these first"
+"Explain what's blocking" (`POST /api/releases/blockers`, `review/release-blockers/`) is gone; "Do this next"
 says what to finish, from code ([RELEASES.md](RELEASES.md) § Releases tab 3b). Its table
 `release_blocker_reports` is dormant.
 

@@ -63,7 +63,7 @@ function releasesCheck(): ReleasesResponse {
   };
 }
 
-test('Releases: holders first, "Do these first" names titles and statuses, a ticket opens the story tray', async ({ page }) => {
+test('Releases: holders first, "Do this next" names titles and statuses, a ticket opens the story tray', async ({ page }) => {
   await installMockApi(page);
   const body = releasesCheck();
   // Registered after the mock, so it wins.
@@ -75,7 +75,7 @@ test('Releases: holders first, "Do these first" names titles and statuses, a tic
   const view = page.getByTestId('releases-view');
   await expect(view).toBeVisible();
 
-  // The ticket list (★) comes first, then Holding the release, then "Do these first".
+  // The ticket list (★) comes first, then Holding the release, then "Do this next".
   const holders = view.getByTestId('release-holders');
   const plan = view.getByTestId('release-plan');
   const list = view.getByTestId('release-tickets');
@@ -88,13 +88,14 @@ test('Releases: holders first, "Do these first" names titles and statuses, a tic
   await expect(view.getByTestId('release-ladders')).toHaveCount(0);
   await expect(view.getByTestId('release-blockers')).toHaveCount(0);
 
-  // One step: finish ACME-2, then ACME-2 and ACME-3 (the cards above the ★) can be released.
+  // One card, the best step: finish ACME-2, then ACME-2 and ACME-3 (the cards above the ★) can be released.
   const step = plan.getByTestId('release-move');
   await expect(step).toHaveCount(1);
   const work = step.getByTestId('release-work-chip');
   await expect(work).toHaveText(/ACME-2\s*Refund reasons in the export\s*· In Progress/);
   await expect(step.getByTestId('release-step-ticket')).toHaveText([/ACME-2.*In Progress/, /ACME-3\s*Export column order\s*· Done/]);
-  await expect(step).toContainText('api v2 · api v3');
+  // The card names no tags.
+  await expect(step).not.toContainText('api v2');
 
   // A ticket opens the drawer, not a tab.
   await work.click();

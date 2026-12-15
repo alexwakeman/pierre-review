@@ -100,6 +100,12 @@ export interface TicketStoryResponse {
    *  left out), OLDEST first, ≤ TICKET_COMMENTS_KEPT. Read per ticket, so present even when `found` is
    *  false (a ticket with PRs but no sprint text). [] when none are stored. Absent from an older server. */
   comments: TicketComment[];
+  /** The story's WORK SUMMARY (`ticket_work_summaries`, docs/CLAUDE-REVIEW.md § Work summaries): one
+   *  short paragraph, at most three sentences, saying what the story delivers — no repo or PR named.
+   *  Made the first time an agent looks at the ticket's current text; null when none is stored for
+   *  TODAY's text (never made yet, or the text changed since). Read even when `found` is false (the
+   *  text then comes from the PR's stored ticket). */
+  workSummary: string | null;
 }
 
 // ── The story view's status picker — A TRACKER WRITE (Jira only) ───────────────────────────

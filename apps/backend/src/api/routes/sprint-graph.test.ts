@@ -518,6 +518,33 @@ describe('GET /api/ticket-story', () => {
     for (const k of ['prs', 'references', 'repos', 'assessment']) expect(k in body).toBe(false);
   });
 
+  it('carries the stored WORK SUMMARY only while its text hash matches today\'s text — this account only, found:false from the PR ticket row', async () => {
+    const ws = await import('../../db/work-summaries.js');
+    const { and, eq } = await import('drizzle-orm');
+    const first = (await get(id('ENG-1'))).json() as any;
+    expect(first.workSummary).toBeNull();
+    const text = { title: first.ticket.title, description: first.story.description, acceptanceCriteria: first.story.acceptanceCriteria };
+    await ws.storeWorkSummary(1, id('ENG-1'), ws.workSummaryTextHash(text), { summary: 'Shoppers can save a basket and finish later.', provider: 'claude', model: 'm' });
+    // Another tenant's summary of the same ident is never read.
+    await ws.storeWorkSummary(2, id('ENG-1'), ws.workSummaryTextHash(text), { summary: 'Not yours.', provider: 'claude', model: 'm' });
+    expect(((await get(id('ENG-1'))).json() as any).workSummary).toBe('Shoppers can save a basket and finish later.');
+    // Written for other text: null.
+    const t = schema.ticketWorkSummaries;
+    await db.update(t).set({ textHash: 'stale' }).where(and(eq(t.accountId, 1), eq(t.ident, id('ENG-1')))).execute();
+    expect(((await get(id('ENG-1'))).json() as any).workSummary).toBeNull();
+    // No sprint text: keyed on the newest stored PR ticket row.
+    const pr = { title: 'Story ENG-6', description: 'From the PR ticket', acceptanceCriteria: '' };
+    await db
+      .insert(schema.trackerTickets)
+      .values({ accountId: 1, workspaceId: ownWs, prId: 999_001, provider: 'jira', issueKey: 'ENG-6', detectedFrom: 'title', detectOrder: 0, apiRoot: ROOT, url: 'https://acme.atlassian.net/browse/ENG-6', state: 'ok', ...pr, fetchedAt: new Date(), checkedAt: new Date(), nextCheckAt: new Date() })
+      .execute();
+    await ws.storeWorkSummary(1, id('ENG-6'), ws.workSummaryTextHash(pr), { summary: 'Adds the export.', provider: null, model: 'm' });
+    expect((await get(id('ENG-6'))).json()).toMatchObject({ found: false, workSummary: 'Adds the export.' });
+    await db.delete(schema.trackerTickets).where(and(eq(schema.trackerTickets.accountId, 1), eq(schema.trackerTickets.issueKey, 'ENG-6'))).execute();
+    expect(((await get(id('ENG-6'))).json() as any).workSummary).toBeNull();
+    await db.delete(t).execute();
+  });
+
   it('a ghost is pending; a ticket that left the sprint says nothing will brief it; the rest is found:false', async () => {
     const ghost = (await get(id('ENG-70'))).json() as any;
     expect(ghost).toMatchObject({ found: true, briefState: 'pending', brief: null });

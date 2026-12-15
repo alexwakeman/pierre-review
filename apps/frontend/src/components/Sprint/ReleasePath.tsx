@@ -1,15 +1,14 @@
-import { useState } from 'react';
 import { useStoryLinkOpener } from '../../lib/ticketTab.js';
 import { safeExternalUrl } from '../../lib/ui.js';
 import { usePinnedTabs } from '../../store/pinnedTabs.js';
 import { ExternalLinkIcon, PartialCircleIcon } from '../Icons.js';
 import { InfoButton } from '../InfoModal.js';
 import { FOCUS_RING } from '../ui/cx.js';
-import { PLAN_CARDS_SHOWN, planWindow, type ReleaseSteps, type StepTicketModel, type WorkChipModel, type WorkPrChip } from './releaseGraphModel.js';
+import { type ReleaseSteps, type StepTicketModel, type WorkChipModel, type WorkPrChip } from './releaseGraphModel.js';
 
-// "DO THESE FIRST" (docs/RELEASES.md § Releases tab): the steps read off the ticket list (`releaseSteps`,
-// folded in ReleasesView — nothing here fetches). Each step: the tickets to finish, then the list's cards
-// that become releasable. Every ticket names its key, title and the tracker's status, and opens the story
+// "DO THIS NEXT" (docs/RELEASES.md § Releases tab): THE best next step, the first of the steps read off the
+// ticket list (`releaseSteps`, folded in ReleasesView — nothing here fetches). One card: the tickets to
+// finish, then the list's cards that become releasable. Every ticket names its key, title and the tracker's status, and opens the story
 // TRAY (the page's `StoryOpenOverride`, the same drawer as the rest of This Sprint).
 
 /** A ticket as one line: key, title, status. A button that opens the story tray. */
@@ -118,94 +117,63 @@ function WorkPr({ pr }: { pr: WorkPrChip }): JSX.Element {
   );
 }
 
-function StepDisc({ step, best }: { step: number; best: boolean }): JSX.Element {
-  return (
-    <span
-      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-meta font-semibold ${best ? 'bg-ui-accent-fill text-ui-on-accent' : 'bg-ui-raise text-ui-ink ring-1 ring-ui-line'}`}
-      title={best ? 'The best next step' : `Step ${step}`}
-    >
-      {step}
-    </span>
-  );
-}
-
 function ReleasedTicket({ t }: { t: StepTicketModel }): JSX.Element {
   return <TicketLine ident={t.ident} ticketKey={t.key} title={t.title} status={t.status} testId="release-step-ticket" />;
 }
 
-/** "Do these first": the steps up the ticket list from the ★ (3, then "Show all n"); the first is THE best
- *  next move. */
+/** "Do this next": THE best next step only — the first step up the ticket list from the ★ (`releaseSteps`).
+ *  With no step, a walk that stopped at a card still being read says so. */
 export function ReleasePlanStrip({ plan, trackerName }: { plan: ReleaseSteps; trackerName: string | null }): JSX.Element | null {
-  const [all, setAll] = useState(false);
   const { steps, stoppedAt } = plan;
-  if (steps.length === 0 && stoppedAt == null) return null;
-  const { shown } = planWindow(steps, all);
+  const c = steps[0] ?? null;
+  if (c == null && stoppedAt == null) return null;
   const tracker = trackerName ?? 'the tracker';
   return (
-    <section aria-label="Do these first" className="space-y-1.5" data-testid="release-plan">
+    <section aria-label="Do this next" className="space-y-1.5" data-testid="release-plan">
       <div className="flex items-center gap-2">
-        <h3 className="text-meta font-medium text-ui-mute">Do these first</h3>
-        <InfoButton title="Do these first">
+        <h3 className="text-meta font-medium text-ui-mute">Do this next</h3>
+        <InfoButton title="Do this next">
           <p>
-            The steps follow the ticket list below, upwards from the ★. Each step is the work that makes the next tickets above the ★
-            releasable. Releasing a tag ships everything below it, so a step also needs the steps before it.
+            The work to finish first. It makes the next tickets above the ★ in the list below releasable. A release ships
+            everything below its tag, so this step comes before any other.
           </p>
           <p>A ticket marked “a tracker link” is work {tracker} says a ticket is blocked by.</p>
           <p>Select a ticket to see its story.</p>
         </InfoButton>
       </div>
-      <ol className="space-y-2">
-        {shown.map((c) => (
-          <li
-            key={c.step}
-            data-testid="release-move"
-            data-best={c.best || undefined}
-            className={`flex min-w-0 gap-2 rounded-ui border p-2.5 ${c.best ? 'border-2 border-ui-accent bg-ui-raise' : 'border-ui-line bg-ui-surface'}`}
-          >
-            <StepDisc step={c.step} best={c.best} />
-            <div className="grid min-w-0 flex-1 gap-y-1.5">
-              <div className="min-w-0 space-y-0.5">
-                <p className={`text-meta ${c.best ? 'font-semibold text-ui-ink' : 'text-ui-mute'}`}>{c.best ? 'Best next step: finish' : 'Finish'}</p>
-                <ul className="min-w-0 space-y-0.5">
-                  {c.work.map((w) => (
-                    <li key={w.id} className="min-w-0">
-                      <WorkChip chip={w} />
-                    </li>
-                  ))}
-                </ul>
-                {c.partial && (
-                  <p className="flex items-center gap-1 text-meta text-ui-mute">
-                    <PartialCircleIcon size={11} className="shrink-0" />
-                    Still reading some tickets: there may be more
-                  </p>
-                )}
-              </div>
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-meta text-ui-mute">Then releasable</p>
-                <ul className="min-w-0 space-y-0.5">
-                  {c.releases.map((t) => (
-                    <li key={t.ident} className="min-w-0">
-                      <ReleasedTicket t={t} />
-                    </li>
-                  ))}
-                </ul>
-                {c.tags.length > 0 && <p className="px-1 text-meta text-ui-mute">{c.tags.join(' · ')}</p>}
-              </div>
+      {c != null && (
+        <div data-testid="release-move" data-best className="min-w-0 rounded-ui border-2 border-ui-accent bg-ui-raise p-2.5">
+          <div className="grid min-w-0 gap-y-1.5">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-meta font-semibold text-ui-ink">Finish</p>
+              <ul className="min-w-0 space-y-0.5">
+                {c.work.map((w) => (
+                  <li key={w.id} className="min-w-0">
+                    <WorkChip chip={w} />
+                  </li>
+                ))}
+              </ul>
+              {c.partial && (
+                <p className="flex items-center gap-1 text-meta text-ui-mute">
+                  <PartialCircleIcon size={11} className="shrink-0" />
+                  Still reading some tickets: there may be more
+                </p>
+              )}
             </div>
-          </li>
-        ))}
-      </ol>
-      {steps.length > PLAN_CARDS_SHOWN && (
-        <button
-          type="button"
-          onClick={() => setAll((a) => !a)}
-          data-testid="release-plan-all"
-          className={`inline-flex h-7 items-center rounded-ui px-2 text-meta font-medium text-ui-mute hover:bg-ui-hover hover:text-ui-ink touch:h-9 ${FOCUS_RING}`}
-        >
-          {all ? 'Show fewer' : `Show all ${steps.length}`}
-        </button>
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-meta text-ui-mute">Then releasable</p>
+              <ul className="min-w-0 space-y-0.5">
+                {c.releases.map((t) => (
+                  <li key={t.ident} className="min-w-0">
+                    <ReleasedTicket t={t} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       )}
-      {stoppedAt != null && (all || steps.length <= PLAN_CARDS_SHOWN) && (
+      {c == null && stoppedAt != null && (
         <p className="flex flex-wrap items-center gap-1 text-meta text-ui-mute" data-testid="release-plan-stopped">
           <PartialCircleIcon size={11} className="shrink-0" />
           Still checking from

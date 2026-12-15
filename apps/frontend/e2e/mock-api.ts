@@ -3250,15 +3250,21 @@ export async function installMockApi(
         } satisfies TicketPrsResponse);
       }
       if (path.endsWith('/api/ticket-story')) {
+        const ident = new URL(route.request().url()).searchParams.get('ident') ?? '';
         return json(route, {
           workspaceId: WORKSPACE.id,
-          ident: new URL(route.request().url()).searchParams.get('ident') ?? '',
+          ident,
           found: false,
           ticket: null,
           briefState: 'none',
           brief: null,
           story: null,
           comments: [],
+          // The story's work summary (one stored paragraph): ACME-1 has one, the others none yet.
+          workSummary:
+            ident === ACME_1
+              ? 'Managers can download any report as a CSV file. The file keeps the columns and filters shown on screen. Large reports download in the background and arrive by email.'
+              : null,
         } satisfies TicketStoryResponse);
       }
       // Story chat (the story view mounts it): no saved chat, the agent cold; prepare keeps it cold.

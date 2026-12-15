@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { StoryChatDetailResponse, StoryChatListResponse, StoryChatLive, StoryChatSummary, TicketPrsResponse } from '@pierre-review/shared';
+import type { StoryChatDetailResponse, StoryChatListResponse, StoryChatLive, StoryChatSummary, TicketPrsResponse, TicketStoryResponse } from '@pierre-review/shared';
 import { fixtures, installMockApi } from './mock-api.js';
 
 // THE STORY VIEW'S PANELS AND ITS CHAT (docs/FRONTEND.md § The story view, items 4 and 5):
-//   - "Ticket" and "Design" are show/hide buttons under the state line, both closed from the start; what the
-//     reader leaves open is remembered in this browser. The tracker's text is read only while Ticket is open.
+//   - The Ticket panel starts COLLAPSED on every mount: a narrow column on the right of the ledger that opens
+//     it beside the ledger; its own button collapses it. The tracker's text is read only while it is open.
+//     "Design" is a show/hide button under the state line.
 //   - "Ask about this story" is a section of the ledger, under Docs check and above Pull requests, closed
 //     until opened; the agent is prepared only once it is open.
 //   - ⚠ A long chat title in the chat picker never widens the page.
@@ -28,7 +29,7 @@ const CHAT: StoryChatSummary = {
 };
 const LIVE: StoryChatLive = { state: 'cold', chatId: null, note: null, activity: [], partial: '', checkouts: [], repos: [] };
 
-async function open(page: Page, opts: { chats?: StoryChatSummary[] } = {}): Promise<{ trackerReads: () => number; prepares: () => number }> {
+async function open(page: Page, opts: { chats?: StoryChatSummary[]; workSummary?: string } = {}): Promise<{ trackerReads: () => number; prepares: () => number }> {
   await installMockApi(page);
   const me = { ...fixtures.ME_RESPONSE, ai: { ...fixtures.ME_RESPONSE.ai, enabled: true } };
   await page.route((u) => u.pathname.endsWith('/api/me'), (r) => r.fulfill(json(me)));
@@ -45,6 +46,20 @@ async function open(page: Page, opts: { chats?: StoryChatSummary[] } = {}): Prom
     truncated: false,
   };
   await page.route((u) => u.pathname.endsWith('/api/ticket-prs'), (r) => r.fulfill(json(prs)));
+  if (opts.workSummary != null) {
+    const story: TicketStoryResponse = {
+      workspaceId: fixtures.WORKSPACE.id,
+      ident: IDENT,
+      found: false,
+      ticket: null,
+      briefState: 'none',
+      brief: null,
+      story: null,
+      comments: [],
+      workSummary: opts.workSummary,
+    };
+    await page.route((u) => u.pathname.endsWith('/api/ticket-story'), (r) => r.fulfill(json(story)));
+  }
   let trackerReads = 0;
   let prepares = 0;
   page.on('request', (r) => {
@@ -90,31 +105,55 @@ async function open(page: Page, opts: { chats?: StoryChatSummary[] } = {}): Prom
 
 const overflow = (page: Page): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('Ticket is closed from the start, opens beside the ledger, and is remembered', async ({ page }) => {
+test('the work summary heads the view, above the state line', async ({ page }) => {
+  const words = 'Managers can download any report as a CSV file. Large reports arrive by email.';
+  await open(page, { workSummary: words });
+  const summary = page.getByTestId('story-work-summary');
+  await expect(summary).toHaveText(words);
+  const line = page.getByTestId('story-state-line');
+  await expect(line).toBeVisible();
+  expect((await summary.boundingBox())!.y).toBeLessThan((await line.boundingBox())!.y);
+  // The check's own sentence is gone from the state line.
+  await expect(page.getByTestId('story-state-sentence')).toHaveCount(0);
+});
+
+test('Ticket is a collapsed column on the right from the start, opens beside the ledger, and is never remembered', async ({ page }) => {
   // Wide enough for two columns (the body measures its own width, not the window's).
   await page.setViewportSize({ width: 1600, height: 900 });
   const net = await open(page);
   const body = page.getByTestId('story-view-body');
-  const toggle = page.getByTestId('story-toggle-ticket');
-  // Closed: the ledger has the full width, and the tracker's text was not read.
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const rail = page.getByTestId('story-ticket-rail');
+  // No Ticket show/hide button under the state line any more.
+  await expect(page.getByTestId('story-toggle-ticket')).toHaveCount(0);
+  // Collapsed: a narrow column right of the ledger, and the tracker's text was not read.
+  await expect(rail).toBeVisible();
+  await expect(rail).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByTestId('story-ticket-panel')).toHaveCount(0);
   await expect(body).toHaveAttribute('data-columns', '1');
+  await expect(body).toHaveAttribute('data-ticket', 'rail');
+  const ledgerBox = (await page.getByTestId('story-ledger').boundingBox())!;
+  const railBox = (await rail.boundingBox())!;
+  expect(railBox.x).toBeGreaterThan(ledgerBox.x + ledgerBox.width - 1);
+  expect(railBox.width).toBeLessThan(48);
   expect(net.trackerReads()).toBe(0);
 
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await rail.click();
   await expect(page.getByTestId('story-ticket-panel')).toBeVisible();
   await expect(body).toHaveAttribute('data-columns', '2');
+  await expect(rail).toHaveCount(0);
 
-  // Remembered in this browser.
-  await page.reload();
-  await expect(page.getByTestId('story-ticket-panel')).toBeVisible();
-  await page.getByTestId('story-toggle-ticket').click();
+  // Its own collapse control puts the column back.
+  await page.getByTestId('story-ticket-collapse').click();
   await expect(page.getByTestId('story-ticket-panel')).toHaveCount(0);
+  await expect(page.getByTestId('story-ticket-rail')).toBeVisible();
+
+  // Collapsed again on every mount: an open panel is not remembered.
+  await page.getByTestId('story-ticket-rail').click();
+  await expect(page.getByTestId('story-ticket-panel')).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('story-view-body')).toBeVisible();
   await expect(page.getByTestId('story-ticket-panel')).toHaveCount(0);
+  await expect(page.getByTestId('story-ticket-rail')).toBeVisible();
 });
 
 test('"Ask about this story" is a closed section under Docs check; opening it gets the agent ready', async ({ page }) => {

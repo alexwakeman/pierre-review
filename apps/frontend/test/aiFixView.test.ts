@@ -204,13 +204,13 @@ describe('nextFixKeys — "Fix the N next" matches picker keys from existing dat
   });
 });
 
-describe('fixSteps — Choose · Plan · Fix · Check · Push', () => {
+describe('fixSteps — Choose · Setup · Plan · Fix · Check · Push', () => {
   const states = (s: ReturnType<typeof fixSteps>): string => s.map((x) => `${x.id}:${x.state}:${x.fact}`).join(' ');
   it('choosing: Choose current with the ticks; Plan skipped unless Plan first is ticked', () => {
     expect(states(fixSteps({ choosing: true, picked: 3, listed: 17, planFirst: false, fix: null, session: null, starting: false, pushable: false }))).toBe(
-      'choose:current:3 of 17 ticked plan:skipped:skipped fix:waiting:waiting check:waiting:waiting push:waiting:waiting',
+      'choose:current:3 of 17 ticked setup:waiting:waiting plan:skipped:skipped fix:waiting:waiting check:waiting:waiting push:waiting:waiting',
     );
-    expect(fixSteps({ choosing: true, picked: 3, listed: 17, planFirst: true, fix: null, session: null, starting: false, pushable: false })[1]).toMatchObject({ state: 'waiting', fact: 'next' });
+    expect(fixSteps({ choosing: true, picked: 3, listed: 17, planFirst: true, fix: null, session: null, starting: false, pushable: false })[2]).toMatchObject({ state: 'waiting', fact: 'next' });
   });
   const base = {
     status: 'succeeded' as const,
@@ -231,21 +231,62 @@ describe('fixSteps — Choose · Plan · Fix · Check · Push', () => {
   ];
   it('finished: every step done, the plan read off the chat turns, Push ready when there is something to push', () => {
     const s = fixSteps({ choosing: false, fix: base, session: { phase: 'built', live: false, mode: 'build', conversation: conv }, starting: false, pushable: true });
-    expect(states(s)).toBe('choose:done:9 items plan:done:1 turn fix:done:1 turn check:done:in the log push:current:ready');
+    expect(states(s)).toBe('choose:done:9 items setup:done:done plan:done:1 turn fix:done:1 turn check:done:in the log push:current:ready');
     const nothing = fixSteps({ choosing: false, fix: base, session: null, starting: false, pushable: false });
-    expect(nothing[1]).toMatchObject({ state: 'skipped', fact: 'skipped' });
-    expect(nothing[4]).toMatchObject({ state: 'skipped', fact: 'nothing to push' });
-    expect(fixSteps({ choosing: false, fix: base, session: null, starting: false, pushable: true, checksLine: 'Tests: 3 passed' })[3]).toMatchObject({ state: 'done', fact: '3 passed' });
+    expect(nothing[2]).toMatchObject({ state: 'skipped', fact: 'skipped' });
+    expect(nothing[5]).toMatchObject({ state: 'skipped', fact: 'nothing to push' });
+    expect(fixSteps({ choosing: false, fix: base, session: null, starting: false, pushable: true, checksLine: 'Tests: 3 passed' })[4]).toMatchObject({ state: 'done', fact: '3 passed' });
   });
   it('running: Fix current with the turn; planning: Plan current; pushed: Push done', () => {
     const running = fixSteps({ choosing: false, fix: { ...base, status: 'running' }, session: { phase: 'building', live: true, mode: 'build', conversation: conv }, starting: false, pushable: false });
-    expect(running[2]).toMatchObject({ state: 'current', fact: 'turn 2' });
-    expect(running[4]).toMatchObject({ state: 'waiting' });
+    expect(running[3]).toMatchObject({ state: 'current', fact: 'turn 2' });
+    expect(running[5]).toMatchObject({ state: 'waiting' });
     const planning = fixSteps({ choosing: false, fix: { ...base, status: 'running' }, session: { phase: 'ready', live: true, mode: 'chat', conversation: conv.slice(0, 3) }, starting: false, pushable: false });
-    expect(planning[1]).toMatchObject({ state: 'current', fact: '1 turn' });
-    expect(planning[2]).toMatchObject({ state: 'waiting' });
-    expect(fixSteps({ choosing: false, fix: { ...base, pushedAt: 'x' }, session: null, starting: false, pushable: true })[4]).toMatchObject({ state: 'done', fact: 'pushed' });
-    expect(fixSteps({ choosing: false, fix: { ...base, status: 'failed' }, session: null, starting: false, pushable: false })[2]).toMatchObject({ state: 'current', fact: 'failed' });
+    expect(planning[2]).toMatchObject({ state: 'current', fact: '1 turn' });
+    expect(planning[3]).toMatchObject({ state: 'waiting' });
+    expect(fixSteps({ choosing: false, fix: { ...base, pushedAt: 'x' }, session: null, starting: false, pushable: true })[5]).toMatchObject({ state: 'done', fact: 'pushed' });
+    expect(fixSteps({ choosing: false, fix: { ...base, status: 'failed' }, session: null, starting: false, pushable: false })[3]).toMatchObject({ state: 'current', fact: 'failed' });
+  });
+  it('Setup is current while the sandbox is made; Plan first off: Plan skipped throughout, Fix current only when building', () => {
+    const running = { ...base, status: 'running' as const };
+    const boot = { phase: 'booting' as const, live: true, mode: 'chat' as const, conversation: [] };
+    // A start on its way, no row yet.
+    expect(states(fixSteps({ choosing: false, planFirst: false, fix: null, session: null, starting: true, pushable: false }))).toBe(
+      'choose:done:chosen setup:current:setting up plan:skipped:skipped fix:waiting:waiting check:waiting:waiting push:waiting:waiting',
+    );
+    // Booting: a fresh session is in chat mode, but Plan is not current.
+    const booting = fixSteps({ choosing: false, planFirst: false, fix: running, session: boot, starting: false, pushable: false });
+    expect(booting.slice(1, 4).map((x) => `${x.id}:${x.state}:${x.fact}`)).toEqual(['setup:current:setting up', 'plan:skipped:skipped', 'fix:waiting:waiting']);
+    // Booted, before the first build turn: still not planning.
+    const ready = fixSteps({ choosing: false, planFirst: false, fix: running, session: { ...boot, phase: 'ready' }, starting: false, pushable: false });
+    expect(ready.slice(1, 4).map((x) => `${x.id}:${x.state}`)).toEqual(['setup:done', 'plan:skipped', 'fix:waiting']);
+    // Building: Fix current.
+    const building = fixSteps({ choosing: false, planFirst: false, fix: running, session: { ...boot, phase: 'building', mode: 'build' }, starting: false, pushable: false });
+    expect(building.slice(1, 4).map((x) => `${x.id}:${x.state}:${x.fact}`)).toEqual(['setup:done:done', 'plan:skipped:skipped', 'fix:current:turn 1']);
+    // Waiting for a free sandbox (no session yet).
+    expect(fixSteps({ choosing: false, fix: { ...base, status: 'queued' }, session: null, starting: true, pushable: false })[1]).toMatchObject({ state: 'current', fact: 'setting up' });
+    // The boot failed: Setup says so, Fix never ran.
+    const failed = fixSteps({
+      choosing: false,
+      fix: { ...base, status: 'failed' },
+      session: { ...boot, phase: 'failed', live: false, boot: [{ key: 'sandbox', label: 'Starting the sandbox', state: 'failed', detail: null }] },
+      starting: false,
+      pushable: false,
+    });
+    expect(failed.slice(1, 4).map((x) => `${x.id}:${x.state}:${x.fact}`)).toEqual(['setup:current:failed', 'plan:skipped:skipped', 'fix:waiting:waiting']);
+  });
+  it('Plan first on: Plan waits during Setup, then is current once the session plans', () => {
+    const running = { ...base, status: 'running' as const };
+    const boot = { phase: 'booting' as const, live: true, mode: 'chat' as const, conversation: [] };
+    const booting = fixSteps({ choosing: false, planFirst: true, fix: running, session: boot, starting: false, pushable: false });
+    expect(booting.slice(1, 4).map((x) => `${x.id}:${x.state}`)).toEqual(['setup:current', 'plan:waiting', 'fix:waiting']);
+    const planning = fixSteps({ choosing: false, planFirst: true, fix: running, session: { ...boot, phase: 'planning' }, starting: false, pushable: false });
+    expect(planning.slice(1, 4).map((x) => `${x.id}:${x.state}:${x.fact}`)).toEqual(['setup:done:done', 'plan:current:making a plan', 'fix:waiting:waiting']);
+    // After a reload the tick is gone: the session's plan phase says it.
+    expect(fixSteps({ choosing: false, fix: running, session: { ...boot, phase: 'plan_ready' }, starting: false, pushable: false })[2]).toMatchObject({ state: 'current' });
+    // After a reload while the sandbox is still made: the row's 'planned' status says Plan first is on.
+    const planned = fixSteps({ choosing: false, fix: { ...base, status: 'planned' as const }, session: boot, starting: false, pushable: false });
+    expect(planned.slice(1, 3).map((x) => `${x.id}:${x.state}`)).toEqual(['setup:current', 'plan:waiting']);
   });
 });
 

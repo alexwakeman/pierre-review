@@ -1869,3 +1869,14 @@ workspace calls the actor automated.
 (question, answer, `status` running|done|failed|stopped, provider, model, cost, tokens), the
 turns FK'd by `(chat_id, account_id)`. Ensemble's own record of the reader's questions — never an import of
 their agent sessions. Erased and exported with the account. [STORY-CHAT.md](STORY-CHAT.md).
+
+## `ticket_work_summaries` (migration 0225)
+
+The story's WORK SUMMARY: one paragraph (≤ 3 sentences, no repo or PR named) saying what a ticket
+delivers. ONE row per `(account_id, ident)` — the ticket ident (`trackerTicketIdent`), not per
+workspace — with `text_hash` (sha256 of the trimmed title + description + acceptance criteria it was
+made from), `summary`, `provider`, `model`, `created_at`. CURRENT only while `text_hash` matches today's
+stored text; a newer text overwrites the row the next time an agent looks (⚠ every `onConflictDoUpdate`
+targets `[accountId, ident]`). Written ONLY by `review/work-summary/manager.ts`; read ONLY by
+`GET /api/ticket-story` (`db/work-summaries.ts`). Derived and regenerable: erased with the account
+(`accountScopedTables()`), not exported. [CLAUDE-REVIEW.md § Work summaries](CLAUDE-REVIEW.md).

@@ -236,6 +236,10 @@ export function shortlistDocsOf(lib: LibrarySnapshot): ShortlistDoc[] {
 
 async function runPipeline(job: StoryDocsJob, controller: AbortController): Promise<void> {
   const { ctx, accountId, workspaceId, ident, runId } = job;
+  // THE WORK SUMMARY (review/work-summary/): the check looks at the story. Fire-and-forget.
+  void import('../work-summary/manager.js')
+    .then((m) => m.noteStoryLooked(ctx, accountId, workspaceId, ident))
+    .catch(() => {});
   const live = await liveStoryDocs(ctx, accountId, workspaceId, ident);
   const inputs = live.inputs;
   if (inputs == null || inputs.empty) {

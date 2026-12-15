@@ -61,11 +61,23 @@ export function SandboxSetupLink({ className }: { className?: string }): JSX.Ele
   );
 }
 
-/** ONE line about the runtime: what runs (and its licence line), or what is wrong + How to set up. */
-export function SandboxRuntimeLine({ status, loading, testId = 'sandbox-runtime-line' }: { status: SandboxRuntimeStatus | undefined; loading: boolean; testId?: string }): JSX.Element | null {
-  if (loading) return <p className="text-meta text-ui-mute">Checking for a container runtime…</p>;
+/** ONE line about the runtime: what runs (and its licence line), or what is wrong + How to set up.
+ *  `showAvailable={false}` (AI Fix) says nothing while checking or when the runtime runs: only a problem. */
+export function SandboxRuntimeLine({
+  status,
+  loading,
+  testId = 'sandbox-runtime-line',
+  showAvailable = true,
+}: {
+  status: SandboxRuntimeStatus | undefined;
+  loading: boolean;
+  testId?: string;
+  showAvailable?: boolean;
+}): JSX.Element | null {
+  if (loading) return showAvailable ? <p className="text-meta text-ui-mute">Checking for a container runtime…</p> : null;
   if (status == null) return null;
   if (status.available) {
+    if (!showAvailable) return null;
     return (
       <p data-testid={testId} data-available="true" className="text-meta text-ui-mute">
         Runs in {status.label ?? 'a container'} on this computer.

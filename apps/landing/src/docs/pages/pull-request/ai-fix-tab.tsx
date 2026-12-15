@@ -20,8 +20,9 @@ export default function Page(): JSX.Element {
 
       <H2 id="what-you-see">What you see</H2>
       <p>
-        A bar of five steps heads the tab in every state: <Ui>Choose</Ui>, <Ui>Plan</Ui>, <Ui>Fix</Ui>,{' '}
-        <Ui>Check</Ui> and <Ui>Push</Ui>, each done, under way or waiting, with one short fact. The model, the cost,
+        A bar of six steps heads the tab in every state: <Ui>Choose</Ui>, <Ui>Setup</Ui> (the sandbox is made),{' '}
+        <Ui>Plan</Ui>, <Ui>Fix</Ui>, <Ui>Check</Ui> and <Ui>Push</Ui>, each done, under way or waiting, with one short
+        fact. The model, the cost,
         the repositories, services and network sit behind one control beside it, with <Ui>Resume</Ui>,{' '}
         <Ui>Discard</Ui> and <Ui>New fix</Ui> when they apply.
       </p>

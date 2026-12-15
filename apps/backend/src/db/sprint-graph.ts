@@ -53,6 +53,7 @@ import {
   type SprintTiming,
 } from './sprint-paths.js';
 import { sprintBuildsFor } from './sprint-builds.js';
+import { workSummaryFor, type WorkSummaryText } from './work-summaries.js';
 import { sprintSignalsFor } from './sprint-signals.js';
 import { currentSprintThemes, sprintThemeInput, type SprintThemeInput } from './sprint-themes.js';
 import {
@@ -631,11 +632,24 @@ export async function getTicketStory(
   // The people's comments are stored per TICKET (not per sprint row), so they ride every answer —
   // `found: false` too (a ticket with PRs but no sprint text still has its discussion).
   const comments = await storedTicketComments(accountId, ident);
-  const none: TicketStoryResponse = { workspaceId, ident, found: false, ticket: null, briefState: 'none', brief: null, story: null, comments };
-  if (parseTicketIdent(ident) == null) return none;
+  // THE WORK SUMMARY (db/work-summaries.ts): stored per ticket, current only for today's text. With no
+  // sprint text it is keyed on the PR's stored ticket text (`text` null). A failed read answers null.
+  const summaryOf = (text: WorkSummaryText | null): Promise<string | null> => workSummaryFor(accountId, ident, text).catch(() => null);
+  const none = async (): Promise<TicketStoryResponse> => ({
+    workspaceId,
+    ident,
+    found: false,
+    ticket: null,
+    briefState: 'none',
+    brief: null,
+    story: null,
+    comments,
+    workSummary: await summaryOf(null),
+  });
+  if (parseTicketIdent(ident) == null) return none();
   const { workspaceSite } = await import('./stories.js');
   const site = await workspaceSite(accountId, workspaceId);
-  if (site == null) return none;
+  if (site == null) return none();
   const st = schema.sprintTickets;
   const own = (
     (await db
@@ -661,7 +675,7 @@ export async function getTicketStory(
   const inSprint = own?.inSprint === true;
   const sprintRow = inSprint ? own : undefined;
   const row = sprintRow ?? ref ?? own;
-  if (row == null) return none;
+  if (row == null) return none();
   const status = row.statusName != null ? { name: row.statusName, category: categoryOf(row.statusCategory) } : null;
   const ticket: TicketStoryTicket = {
     key: row.issueKey,
@@ -675,13 +689,14 @@ export async function getTicketStory(
     inSprint,
   };
   const story = { description: row.description ?? '', acceptanceCriteria: row.acceptanceCriteria ?? '' };
-  if (!opts.aiEnabled) return { workspaceId, ident, found: true, ticket, briefState: 'off', brief: null, story, comments };
+  const workSummary = await summaryOf({ title: ticket.title ?? '', ...story });
+  if (!opts.aiEnabled) return { workspaceId, ident, found: true, ticket, briefState: 'off', brief: null, story, comments, workSummary };
   const input = sprintBriefInput(row, site.provider);
   const brief = (await currentSprintBriefs(accountId, workspaceId, [{ ident, input }])).get(ident) ?? null;
   // The brief pass reads the graph: a sprint ticket and the tickets it leads to (ref rows). An old
   // out-of-sprint row is not read again, so "pending" would wait for ever — it says nothing instead.
   const briefState: TicketStoryResponse['briefState'] = brief != null ? 'current' : row === own && !inSprint ? 'none' : 'pending';
-  return { workspaceId, ident, found: true, ticket, briefState, brief, story, comments };
+  return { workspaceId, ident, found: true, ticket, briefState, brief, story, comments, workSummary };
 }
 
 /** One ticket's stored PEOPLE comments (docs/TRACKERS.md § Ticket comments), oldest first, this

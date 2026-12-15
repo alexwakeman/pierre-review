@@ -69,12 +69,13 @@ import {
 //
 //   • Header: "Latest release: none" / "Latest release: 12 Nov", the ⓘ with the rules, "View notes" for
 //     the newest release made here, Refresh.
-//   • PANEL ORDER (owner, 2026-12-04): the ticket list (★) first, then "Holding the release", "Do these first",
+//   • PANEL ORDER (owner, 2026-12-04): the ticket list (★) first, then "Holding the release", "Do this next",
 //     the repositories with no candidate, "Not in a tag yet".
 //   • "Holding the release" (always shown): the ticket stopping the tag just above each repository's candidate.
-//   • "Do these first" (ReleasePath.tsx, releaseGraphModel.ts `releaseSteps`): read off THE TICKET LIST — the
-//     cards above the ★, nearest first; each step the work (key, title, tracker status) that makes the next
-//     card(s) releasable, folded on read from the shared `releaseGraph(check)` (no fetch).
+//   • "Do this next" (ReleasePath.tsx, releaseGraphModel.ts `releaseSteps`): ONE card, the best next step —
+//     the first step read off THE TICKET LIST upwards from the ★: the work (key, title, tracker status) that
+//     makes the next card(s) releasable, then those cards; folded on read from the shared `releaseGraph(check)`
+//     (no fetch). No step and a walk stopped at a card still being read: "Still checking from <ticket>".
 //   • A line per releasable repo with NO candidate (no version tags, nothing new, none can be released, or
 //     "Checking…" with a bar and ONE line). The candidates are on the candidate ticket.
 //   • THE TICKET LIST (releaseTicketsModel.ts), in its own bordered box: ONE list of ticket cards in tag order,
@@ -88,7 +89,7 @@ import {
 //     latest tag per repository and ONE line; its PRs and tags open behind the arrow.
 //     A card badge ("Unlocks api 0.330.0" / "Holds back api 0.330.0") on every ticket that is work in the graph.
 //   • At the bottom, in its own bordered box: "Not in a tag yet" (tickets with only open work).
-//   • THE STORY TRAY (SprintStoryTray.tsx, `?sprintStory=`): a ticket in "Do these first" or "Holding the
+//   • THE STORY TRAY (SprintStoryTray.tsx, `?sprintStory=`): a ticket in "Do this next" or "Holding the
 //     release" opens its story in the same drawer as the sprint boards (`StoryOpenOverride`).
 //
 // ⚠ ONE FETCH ON MOUNT: GET /api/releases (DB + memory only); it POLLS that same GET every ~3 s only
@@ -109,7 +110,7 @@ export function ReleasesView(): JSX.Element | null {
   const [viewRelease, setViewRelease] = useState<number | null>(null);
   const onRefresh = useCallback(() => refresh.mutate(), [refresh]);
   // THE TICKET LIST and THE RELEASE GRAPH, folded on read from the check already here (docs/RELEASES.md
-  // § The path to newer releases): "Do these first" walks the list the reader sees.
+  // § The path to newer releases): "Do this next" walks the list the reader sees.
   const graphCheck = q.data?.check ?? null;
   const path = useMemo(() => {
     if (graphCheck == null) return null;

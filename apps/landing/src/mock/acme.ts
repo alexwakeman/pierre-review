@@ -651,7 +651,7 @@ export interface ReleaseMockCard {
   graph?: string;
 }
 
-/** A ticket "Do these first" names (Sprint/releaseGraphModel.ts `workChip` / `releaseSteps`): key, title and
+/** A ticket "Do this next" names (Sprint/releaseGraphModel.ts `workChip` / `releaseSteps`): key, title and
  *  the tracker's status; a ticket to finish carries its open PRs. */
 export interface ReleaseMockWork {
   key: string;
@@ -662,12 +662,10 @@ export interface ReleaseMockWork {
   link?: boolean;
 }
 
-/** One "Do these first" step (`releaseSteps`): finish these, then these cards of the list are releasable. */
+/** "Do this next" (`releaseSteps`, the first step only): finish these, then these cards of the list are releasable. */
 export interface ReleaseMockStep {
-  step: number;
   work: ReleaseMockWork[];
   releases: ReleaseMockWork[];
-  tags: string;
 }
 
 export interface ReleaseMockNoTicket {
@@ -680,7 +678,7 @@ export interface ReleaseMockNoTicket {
 
 /** This Sprint → Releases (Sprint/ReleasesView.tsx; the words of Sprint/releaseTicketsModel.ts). Release suffix
  *  `-rc`. ONE list of ticket cards first, newest tag first, opened on the candidate ticket (★) with one either side
- *  (PRs with no ticket as narrow rows between the cards); then "Holding the release", "Do these first", a line per
+ *  (PRs with no ticket as narrow rows between the cards); then "Holding the release", "Do this next", a line per
  *  repository with no candidate, and "Not in a tag yet". */
 export const SPRINT_RELEASES = {
   latest: 'Latest release: 14 Oct',
@@ -693,25 +691,15 @@ export const SPRINT_RELEASES = {
     { name: REPOS.payments, text: 'v3.2.0 → v3.2.0-rc', sha: '9f8e7d6', day: '15 Oct' },
     { name: REPOS.web, text: 'v1.8.2 → v1.8.2-rc', sha: '3e2d1c0', day: '13 Oct', latest: 'Latest v1.9.1' },
   ] as Array<{ name: string; text: string; sha: string; day: string; latest?: string }>,
-  /** "Do these first" (Sprint/ReleasePath.tsx): read off the list, upwards from the ★ — step 1 releases PAY-152,
-   *  the card just above it; step 2 the next cards up (behind "Show next 3 of 4"). */
-  plan: [
-    {
-      step: 1,
-      work: [
-        { key: 'PAY-150', title: 'Saved cards on mobile', status: 'In review' },
-        { key: 'DES-12', title: 'Card form spacing', status: 'In Progress', link: true },
-      ],
-      releases: [{ key: 'PAY-152', title: 'Card form labels', status: 'Done' }],
-      tags: 'acme/web v1.9.1',
-    },
-    {
-      step: 2,
-      work: [{ key: 'PAY-146', title: 'Rename ledger tables', status: 'Done · PR open', prs: ['payments #611'] }],
-      releases: [{ key: 'PAY-155', title: 'Ledger totals by day', status: 'Done' }],
-      tags: 'acme/payments v3.3.0 · acme/ledger v0.9.0',
-    },
-  ] as ReleaseMockStep[],
+  /** "Do this next" (Sprint/ReleasePath.tsx): the best next step, read off the list upwards from the ★ — it
+   *  releases PAY-152, the card just above it. */
+  next: {
+    work: [
+      { key: 'PAY-150', title: 'Saved cards on mobile', status: 'In review' },
+      { key: 'DES-12', title: 'Card form spacing', status: 'In Progress', link: true },
+    ],
+    releases: [{ key: 'PAY-152', title: 'Card form labels', status: 'Done' }],
+  } as ReleaseMockStep,
   showBots: 'Show bot PRs',
   showNoTicket: 'Show PRs with no ticket',
   /** Only the repositories with NO candidate get a line above the list. */
@@ -877,6 +865,12 @@ export const TEAM = {
  */
 export const BUILD = {
   ticket: STORY,
+  /** The story's work summary: what it delivers, at most three sentences, no repo or PR named. It heads
+   *  the story view, above the state line. */
+  workSummary:
+    'A customer can refund part of an order, and the order stays open. The customer gets one email, and the refund reaches the daily ledger. Refunds stop 30 days after payment.',
+  /** "As written in Jira": the ticket's own text, behind the collapsed column on the ledger's right. */
+  asWritten: 'As a support agent, I want to refund part of an order, so that a customer who returns one item gets that money back.',
   prs: [PRS.refunds, { num: 1196, title: 'Refund form', repo: REPOS.web }] as Pr[],
   flow: {
     lanes: [

@@ -1,4 +1,4 @@
-// This Sprint → Releases, "Do these first" and the card badge: the pure display half (components/Sprint/releaseGraphModel.ts)
+// This Sprint → Releases, "Do this next" (the first step) and the card badge: the pure display half (components/Sprint/releaseGraphModel.ts)
 // over REAL results of the shared folds (`foldReleaseCheck` → `releaseGraph`). docs/RELEASES.md § Releases tab.
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend test/releaseGraphModel.test.ts
@@ -16,10 +16,8 @@ import {
   type TicketLinkBlocker,
 } from '@pierre-review/shared';
 import {
-  PLAN_CARDS_SHOWN,
   identForKey,
   newTagWords,
-  planWindow,
   releaseSteps,
   ticketGraphBadges,
   unlocksWords,
@@ -78,7 +76,7 @@ const stepsOf = (check: ReleaseCheckResult) => releaseSteps(ticketList(check), r
 const brief = (r: ReturnType<typeof stepsOf>) =>
   r.steps.map((c) => [c.step, c.best, c.work.map((w) => w.label), c.releases.map((t) => t.key), c.tags]);
 
-describe('Do these first — read off the ticket list, upwards from the ★', () => {
+describe('The steps behind Do this next — read off the ticket list, upwards from the ★', () => {
   const check = run({ repos: [fiveTags()], prs: fivePrs(), openPrs: [openPr(50, 1, 'api', ['T5'])], tickets: fiveTickets() });
   const plan = stepsOf(check);
 
@@ -104,14 +102,6 @@ describe('Do these first — read off the ticket list, upwards from the ★', ()
     const t5 = plan.steps[2]!.work[0]!;
     expect(t5).toMatchObject({ status: 'Done · PR open' });
     expect(t5.prs).toEqual([{ key: '1#50', label: 'api #50', prId: 950, repoId: 1, repoFullName: 'acme/api', number: 50, url: 'https://github.com/acme/api/pull/50' }]);
-  });
-
-  it(`shows ${PLAN_CARDS_SHOWN}, then all`, () => {
-    const many = [...plan.steps, { ...plan.steps[0]!, step: 4, best: false }, { ...plan.steps[0]!, step: 5, best: false }];
-    expect(planWindow(many, false)).toMatchObject({ hidden: 2 });
-    expect(planWindow(many, false).shown.map((c) => c.step)).toEqual([1, 2, 3]);
-    expect(planWindow(many, true)).toMatchObject({ hidden: 0 });
-    expect(planWindow(plan.steps, false)).toMatchObject({ hidden: 0 });
   });
 
   it('nothing above the ★: no steps', () => {

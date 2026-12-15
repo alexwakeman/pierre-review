@@ -2,7 +2,9 @@
 // React-free so test/aiFixView.test.ts pins them. Each one READS fields the tab already has (the fix row,
 // its session, the picker's preview, the head info); none decides a state the server owns.
 //
-//   fixSteps         the step bar: Choose · Plan · Fix · Check · Push, each done / current / waiting / skipped
+//   fixSteps         the step bar: Choose · Setup · Plan · Fix · Check · Push, each done / current / waiting /
+//                    skipped. Setup is the sandbox being made (session phase 'booting', a start on its way, a
+//                    fix waiting for a free sandbox); Fix is current only while a build turn runs
 //   fixLedger        every asked item in ONE outcome group: Fixed · Left on purpose · Nothing reported · Left out;
 //                    while the fix runs: Working on · Fixed · Left on purpose · Waiting · Left out, from what the
 //                    agent says per item (`session.fixProgress`)
@@ -276,7 +278,7 @@ function pickerKeyOf(it: AiFixReviewItem, preview: Pick<AiFixPickerPreview, 'ite
 
 // ---- the step bar ----
 
-export type FixStepId = 'choose' | 'plan' | 'fix' | 'check' | 'push';
+export type FixStepId = 'choose' | 'setup' | 'plan' | 'fix' | 'check' | 'push';
 export type FixStepState = 'done' | 'current' | 'waiting' | 'skipped';
 export interface FixStep {
   id: FixStepId;
@@ -297,10 +299,10 @@ export interface FixStepsInput {
   /** Choosing: ticked items, and how many the picker lists. */
   picked?: number;
   listed?: number;
-  /** Choosing: Plan first is ticked. */
+  /** Plan first is ticked in the picker (choosing, and — until the session says — while the sandbox is made). */
   planFirst?: boolean;
   fix: Pick<AiFix, 'status' | 'seed' | 'reviewItems' | 'plan' | 'loop' | 'pushedAt' | 'pushing' | 'filesChanged'> | null;
-  session: Pick<StoryBuildSession, 'phase' | 'live' | 'mode' | 'conversation'> | null;
+  session: (Pick<StoryBuildSession, 'phase' | 'live' | 'mode' | 'conversation'> & Partial<Pick<StoryBuildSession, 'boot'>>) | null;
   /** A start is on its way, or the fix waits in line for a sandbox. */
   starting: boolean;
   /** Push would send something (`fixPushable`). */
@@ -309,10 +311,24 @@ export interface FixStepsInput {
   checksLine?: string | null;
 }
 
+/** The chat phases of a Plan first session (the agent makes or revises the plan). */
+const PLAN_PHASES: ReadonlySet<StoryBuildSession['phase']> = new Set(['chatting', 'planning', 'plan_ready', 'revising']);
+
 /**
- * Choose · Plan · Fix · Check · Push. Derived on every render from fields the tab has; a skipped Plan
- * (Plan first was off) reads "skipped". The Check step says what the row recorded: the old tests'
- * line, the review rounds, else "in the log" (the agent runs the checks in its session and says so there).
+ * Choose · Setup · Plan · Fix · Check · Push. Derived on every render from fields the tab has.
+ *
+ * SETUP is the sandbox being made: current while the session boots, a start is on its way or the fix waits
+ * for a free sandbox; done once the session is past booting. A failed session whose boot failed keeps it current,
+ * "failed".
+ *
+ * PLAN: with Plan first off it reads "skipped" THROUGHOUT — never current, also not while the sandbox is made
+ * (a fresh session is in chat mode before its first build turn). With Plan first on it waits during Setup, then
+ * is current while the live session is in a plan phase (or has chat turns). Plan first is known from the
+ * row (status 'planned'), the session (a plan phase, chat turns, a stored plan) or, before it says, from the picker's tick (`planFirst`).
+ *
+ * FIX is current only while a build turn runs (or the fix failed / was stopped after Setup). The Check step
+ * says what the row recorded: the old tests' line, the review rounds, else "in the log" (the agent runs the
+ * checks in its session and says so there).
  */
 export function fixSteps(o: FixStepsInput): FixStep[] {
   const s = (id: FixStepId, label: string, state: FixStepState, fact: string): FixStep => ({ id, label, state, fact });
@@ -320,6 +336,7 @@ export function fixSteps(o: FixStepsInput): FixStep[] {
     const picked = o.picked ?? 0;
     return [
       s('choose', 'Choose', 'current', o.listed != null ? `${picked} of ${o.listed} ticked` : 'pick items'),
+      s('setup', 'Setup', 'waiting', 'waiting'),
       o.planFirst ? s('plan', 'Plan', 'waiting', 'next') : s('plan', 'Plan', 'skipped', 'skipped'),
       s('fix', 'Fix', 'waiting', 'waiting'),
       s('check', 'Check', 'waiting', 'waiting'),
@@ -331,8 +348,9 @@ export function fixSteps(o: FixStepsInput): FixStep[] {
   if (fix == null) {
     return [
       s('choose', 'Choose', o.starting ? 'done' : 'current', o.starting ? 'chosen' : 'pick items'),
-      s('plan', 'Plan', 'waiting', 'waiting'),
-      o.starting ? s('fix', 'Fix', 'current', 'starting') : s('fix', 'Fix', 'waiting', 'waiting'),
+      o.starting ? s('setup', 'Setup', 'current', 'setting up') : s('setup', 'Setup', 'waiting', 'waiting'),
+      o.planFirst ? s('plan', 'Plan', 'waiting', 'waiting') : s('plan', 'Plan', 'skipped', 'skipped'),
+      s('fix', 'Fix', 'waiting', 'waiting'),
       s('check', 'Check', 'waiting', 'waiting'),
       s('push', 'Push', 'waiting', 'waiting'),
     ];
@@ -342,25 +360,40 @@ export function fixSteps(o: FixStepsInput): FixStep[] {
 
   const chatTurns = turnsOf(ses?.conversation, 'chat');
   const buildTurns = turnsOf(ses?.conversation, 'build');
-  const planning = ses != null && ses.live && ses.mode === 'chat';
+  const succeeded = fix.status === 'succeeded';
+
+  // SETUP: the sandbox being made.
+  const bootFailed = ses?.phase === 'failed' && ses.boot?.some((b) => b.state === 'failed') === true;
+  const settingUp = ses?.phase === 'booting' || (o.starting && !succeeded);
+  let setup: FixStep;
+  if (bootFailed && !settingUp) setup = s('setup', 'Setup', 'current', 'failed');
+  else if (settingUp) setup = s('setup', 'Setup', 'current', 'setting up');
+  else if (ses != null || succeeded || fix.status === 'failed' || fix.status === 'cancelled') setup = s('setup', 'Setup', 'done', 'done');
+  else setup = s('setup', 'Setup', 'current', 'setting up');
+  const setupOpen = setup.state !== 'done';
+
+  // PLAN: Plan first is known from the session once it says, else from the picker's tick.
+  const planFirst = chatTurns > 0 || fix.plan != null || fix.status === 'planned' || (ses != null && PLAN_PHASES.has(ses.phase)) || o.planFirst === true;
+  const planning = !setupOpen && ses != null && ses.live && ses.mode === 'chat' && (chatTurns > 0 || PLAN_PHASES.has(ses.phase));
   const plan = planning
     ? s('plan', 'Plan', 'current', chatTurns > 0 ? plural(chatTurns, 'turn') : 'making a plan')
     : chatTurns > 0
       ? s('plan', 'Plan', 'done', plural(chatTurns, 'turn'))
       : fix.plan?.plan != null
         ? s('plan', 'Plan', 'done', 'planned')
-        : s('plan', 'Plan', 'skipped', 'skipped');
+        : planFirst && (setupOpen || (ses?.live === true && buildTurns === 0 && ses.phase !== 'building'))
+          ? s('plan', 'Plan', 'waiting', 'waiting')
+          : s('plan', 'Plan', 'skipped', 'skipped');
 
-  const succeeded = fix.status === 'succeeded';
   // AI Fix's own review loop: the row reads 'running' while it reviews the finished fix.
   const loopRunning = fix.loop != null && aiFixLoopRunning(fix.loop);
   let fixStep: FixStep;
-  if (planning) fixStep = s('fix', 'Fix', 'waiting', 'waiting');
-  else if (ses?.phase === 'booting' || (o.starting && !succeeded)) fixStep = s('fix', 'Fix', 'current', 'setting up');
+  if (planning || setupOpen) fixStep = s('fix', 'Fix', 'waiting', 'waiting');
   else if (ses?.live === true && ses.phase === 'building') fixStep = s('fix', 'Fix', 'current', `turn ${buildTurns + 1}`);
   else if (succeeded || loopRunning) fixStep = s('fix', 'Fix', 'done', buildTurns > 0 ? plural(buildTurns, 'turn') : plural(fix.filesChanged.length, 'file') + ' changed');
   else if (fix.status === 'failed') fixStep = s('fix', 'Fix', 'current', 'failed');
   else if (fix.status === 'cancelled') fixStep = s('fix', 'Fix', 'current', 'stopped');
+  else if (ses?.live === true && ses.phase === 'ready' && buildTurns === 0) fixStep = s('fix', 'Fix', 'waiting', 'next');
   else fixStep = s('fix', 'Fix', 'current', 'working');
 
   let check: FixStep;
@@ -376,7 +409,7 @@ export function fixSteps(o: FixStepsInput): FixStep[] {
   else if (succeeded && fixStep.state === 'done' && check.state !== 'current') push = o.pushable ? s('push', 'Push', 'current', 'ready') : s('push', 'Push', 'skipped', 'nothing to push');
   else push = s('push', 'Push', 'waiting', 'waiting');
 
-  return [choose, plan, fixStep, check, push];
+  return [choose, setup, plan, fixStep, check, push];
 }
 
 // ---- the push bar ----
