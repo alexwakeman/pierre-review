@@ -193,9 +193,6 @@ import {
   ownFindingQueueItem,
   reviewPostedLine,
   reviewSwitcherLabel,
-  REVIEW_HISTORY_KEY,
-  formatReviewRailOpen,
-  parseReviewRailOpen,
   sonarKindLine,
   threadKindLine,
 } from '../lib/reviewTabQueue.js';
@@ -2398,23 +2395,10 @@ export function ClaudeReviewTab({
 
   // THE BAND'S PANELS, each opened on demand and closed by default: the reviews list (the switcher),
   // the design and the on-demand story check.
-  // THE REVIEW HISTORY RAIL: closed from the start; it stays as the reader left it (this browser).
-  const [railOpen, setRailOpenState] = useState<boolean>(() => {
-    try {
-      return parseReviewRailOpen(window.localStorage.getItem(REVIEW_HISTORY_KEY));
-    } catch {
-      return false;
-    }
-  });
-  const toggleRail = (): void =>
-    setRailOpenState((o) => {
-      try {
-        window.localStorage.setItem(REVIEW_HISTORY_KEY, formatReviewRailOpen(!o));
-      } catch {
-        // Private mode / quota: the choice lasts this mount.
-      }
-      return !o;
-    });
+  // THE REVIEW HISTORY RAIL: CLOSED every time the tab opens (2026-12-15); nothing remembers it. It stays
+  // open while the reader works in this mount.
+  const [railOpen, setRailOpenState] = useState(false);
+  const toggleRail = (): void => setRailOpenState((o) => !o);
   const [designOpen, setDesignOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
 

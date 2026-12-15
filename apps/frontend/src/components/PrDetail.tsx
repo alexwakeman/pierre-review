@@ -85,7 +85,7 @@ import {
   OctocatIcon,
   OverviewIcon,
   RefreshIcon,
-  SparkleIcon,
+  ReviewLensIcon,
   TicketIcon,
   TimelineIcon,
   TimerIcon,
@@ -170,7 +170,9 @@ const TAB_ICONS: Record<Tab, JSX.Element> = {
   activity: <ActivityIcon size={14} />,
   changes: <DiffIcon size={14} />,
   bot_activity: <BotIcon size={14} />,
-  claude_review: <SparkleIcon size={14} className="text-ai-signal" />,
+  // A page under a magnifying glass (2026-12-15): the tab is every review, people's and the AI's, so its
+  // mark is neutral ink, not the AI sparkle.
+  claude_review: <ReviewLensIcon size={14} />,
   ai_fix: <WrenchIcon size={14} className="text-ai-signal" />,
   story: <TicketIcon size={14} />,
 };
@@ -813,14 +815,15 @@ export function PrDetail({
   // can stay mounted under another PR's overlay). The handlers are read through a ref so the list
   // is rebuilt only when what it SAYS changes, never on every render.
   const cmdLive = useRef<{ tab: (t: Tab, story?: number) => void; act: (id: string) => void }>({ tab: () => {}, act: () => {} });
-  // In step with `tabIds` (so the 1–9 keys and ⌘K agree): Threads sits beside AI Review.
+  // In step with `tabIds` (so the 1–9 keys and ⌘K agree).
   const cmdTabs = [
     'overview',
     'activity',
     'changes',
     'claude_review',
-    ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     ...(storyTabVisible ? (['story'] as Tab[]) : []),
+    // Fix sits after the Ticket tab(s) (2026-12-15).
+    ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     // Last, in step with `tabIds`.
     ...(botTabVisible ? (['bot_activity'] as Tab[]) : []),
   ] as Tab[];
@@ -947,15 +950,15 @@ export function PrDetail({
     (c) => !c.limnOwned && (c.state === 'failure' || c.state === 'error'),
   ).length;
   const stateLabel = pr.isDraft ? 'Draft' : stateMeta.label;
-  // Overview · Activity · Changes · Threads · AI Review · AI Fix · Ticket … — Threads beside AI Review, the
-  // two lists of review findings together (2026-12-14).
+  // Overview · Activity · Changes · Review · Ticket … · Fix · Bot activity.
   const tabIds: Tab[] = [
     'overview',
     'activity',
     'changes',
     'claude_review',
-    ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     ...(storyTabVisible ? (['story'] as Tab[]) : []),
+    // Fix sits after the Ticket tab(s) (2026-12-15).
+    ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     // LAST: it appears only once its data loads (and only when a bot touched the PR), so at
     // the end it never shifts the 1–9 keys of the tabs before it. Also listed while the bot
     // data is still in flight for a reader who ARRIVED on this tab (a deep link / a refresh),

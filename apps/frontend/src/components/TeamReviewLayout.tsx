@@ -215,8 +215,8 @@ export function TeamFindingsSection({
  *                       force flagged under its row. It reads the same whichever review is on screen. THEN
  *                       "Reviews on this PR": each point with who, the outcome, when, the commit and what ran it.
  *
- * ⚠ IT STAYS OPEN UNTIL THE READER CLOSES IT: picking a review never closes it, and the choice is remembered
- * in this browser (the tab owns that; lib/reviewTabQueue.ts `REVIEW_HISTORY_KEY`). The newest REVIEWS_LIST_MAX
+ * ⚠ IT STAYS OPEN UNTIL THE READER CLOSES IT: picking a review never closes it. It starts
+ * closed on every mount of the tab (the tab owns that). The newest REVIEWS_LIST_MAX
  * show; "Show all n" opens the rest. The now row is the reader's latest review (`nowKey`, by identity — a
  * newer replies pass sits above it and opens as a past run); any other opens that review read-only. A
  * DECISION-ONLY row (a teammate's replies pass) opens nothing here: it links to GitHub.

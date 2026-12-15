@@ -13,7 +13,7 @@ import { branchUpdateLabel, branchUpdateOffer } from '../../lib/branchUpdate.js'
 import { githubPrUrl } from '../../lib/prLink.js';
 import { defaultReviewChoice, startReviewMenuItem, type DefaultReviewChoice } from '../../lib/startReviewMenu.js';
 import { mergeVerdict } from '../../lib/ui.js';
-import { CloseIcon, CoinIcon, CopyIcon, DiffIcon, MergeIcon, OverviewIcon, RebaseIcon, ReviewIcon, SparkleIcon, ThreadsIcon } from '../Icons.js';
+import { CloseIcon, CoinIcon, CopyIcon, DiffIcon, MergeIcon, OverviewIcon, RebaseIcon, ReviewIcon, ReviewLensIcon, SparkleIcon, ThreadsIcon } from '../Icons.js';
 import { writeClipboard } from '../CopyButton.js';
 import { MergeControl } from '../MergeControl.js';
 import { ContextMenu, cx, FOCUS_RING, type MenuEntry } from '../ui/index.js';
@@ -158,8 +158,8 @@ export function OpenPrsRowMenu({
     { id: 'changes', label: 'Changes', icon: <DiffIcon size={14} />, onSelect: () => onOpenTab('changes') },
     // ONE entry for the Review tab: it holds the threads and the AI review (there is no Threads tab).
     claudeOn
-      ? { id: 'review', label: 'Review', icon: <SparkleIcon size={14} className="text-ai-signal" />, onSelect: onOpenReview }
-      : { id: 'review', label: 'Review', icon: <ThreadsIcon size={14} />, onSelect: onOpenThreads },
+      ? { id: 'review', label: 'Review', icon: <ReviewLensIcon size={14} />, onSelect: onOpenReview }
+      : { id: 'review', label: 'Review', icon: <ReviewLensIcon size={14} />, onSelect: onOpenThreads },
     ...(start.show
       ? [
           {

@@ -170,19 +170,6 @@ export function reviewSwitcherLabel(
   return `Review ${openable.length - at} of ${openable.length}`;
 }
 
-// ---- the review history rail ----
-
-/** Whether the reader left the review history rail open, in this browser (localStorage). It starts closed. */
-export const REVIEW_HISTORY_KEY = 'ensemble.reviewHistoryRail';
-
-export function parseReviewRailOpen(v: string | null | undefined): boolean {
-  return v === 'open';
-}
-
-export function formatReviewRailOpen(open: boolean): string {
-  return open ? 'open' : 'closed';
-}
-
 // ---- the posted state, said once ----
 
 /**

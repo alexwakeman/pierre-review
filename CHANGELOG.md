@@ -13,6 +13,15 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Pull request, Changes tab: the thread counts show a coloured dot and its own number for each state, so
+  "3" resolved reads green, not as a grey total.
+- Pull request, Overview tab: the whole bot comments banner opens the Review tab, not only its button.
+- Pull request, Review tab: the review history down the left is closed each time you come back to the tab.
+- Pull request: the Fix tab sits after the Ticket tab.
+- Pull request: the Review tab has a new icon, a page under a magnifying glass.
+
 ## [1.0.106] - 2026-12-15
 
 ### Changed

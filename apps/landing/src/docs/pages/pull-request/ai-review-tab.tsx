@@ -238,8 +238,7 @@ export default function Page(): JSX.Element {
       </p>
       <ul>
         <li>
-          The history stays open while you move between reviews. It closes only when you close it, and Ensemble
-          remembers that.
+          The history stays open while you move between reviews. It is closed each time you come back to the tab.
         </li>
         <li>
           Pick a review to open it read-only; <Ui>Back to now</Ui> returns to the newest.

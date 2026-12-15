@@ -146,12 +146,16 @@ test.describe('PR tabs on the wire', () => {
 });
 
 test.describe('the Story tab', () => {
-  test('is listed when the PR names a story, last, and renders the story view', async ({ page }) => {
+  test('is listed when the PR names a story, right before Fix, and renders the story view', async ({ page }) => {
     await setup(page, { story: true });
     await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=story`);
     const story = tabs(page).getByRole('tab', { name: /^ACME-/ });
     await expect(story).toHaveAttribute('aria-selected', 'true');
-    await expect(tabs(page).getByRole('tab').last()).toHaveText('ACME-7');
+    // Fix sits right after the Ticket tab (2026-12-15).
+    const names = await tabs(page).getByRole('tab').allInnerTexts();
+    const at = names.findIndex((n) => n.startsWith('ACME-7'));
+    expect(at).toBeGreaterThan(0);
+    expect(names[at + 1]).toMatch(/^Fix/);
     const pane = page.getByTestId('pr-story-tab');
     await expect(pane.getByTestId('story-view-body')).toBeVisible();
     await expect(pane.getByRole('button', { name: 'Open ticket tab' })).toBeVisible();
