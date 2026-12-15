@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.103] - 2026-12-15
+
 ### Changed
 
 - Pull request: the Threads tab is gone. Every review thread is now a row of the Review tab, with or without an
