@@ -196,6 +196,8 @@ function CriterionLedgerRow({
 }): JSX.Element {
   const [open, setOpen] = useState(() => criterionStartsOpen(c.status));
   const detailId = useId();
+  const [refsOpen, setRefsOpen] = useState(false);
+  const refsId = useId();
   const done = criterionIsDone(c.status);
   const text = criterionTextOnly(c.text, c.ref);
   const doneIn = criterionDoneIn(c, review.members);
@@ -280,18 +282,36 @@ function CriterionLedgerRow({
               </button>
             </p>
           )}
-          {links.length > 0 && (
-            <ul className="space-y-1.5" aria-label={`How the code meets ${c.ref}`}>
-              {links.map((l) => (
-                <MapLine key={l.prId} link={l} member={review.members.find((m) => m.prId === l.prId)} />
-              ))}
-            </ul>
+          {/* THE CODE REFERENCES fold (2026-12-15): the summary above stays, the per-PR lines open on demand. */}
+          {(links.length > 0 || evidence.length > 0) && (
+            <button
+              type="button"
+              aria-expanded={refsOpen}
+              aria-controls={refsId}
+              onClick={() => setRefsOpen((v) => !v)}
+              className="hit inline-flex items-center gap-1 rounded-ui px-1 text-meta font-medium text-ui-ink hover:bg-ui-hover"
+              data-testid="criterion-refs-toggle"
+            >
+              <ChevronIcon dir={refsOpen ? 'down' : 'right'} size={10} />
+              Where in the code
+            </button>
           )}
-          {evidence.length > 0 && (
-            <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-              {evidence.map((ev, i) => (
-                <EvidenceRef key={i} ev={ev} viewedPrId={null} members={review.members} changedPaths={NO_PATHS} />
-              ))}
+          {refsOpen && (links.length > 0 || evidence.length > 0) && (
+            <div id={refsId} className="space-y-2 pl-4" data-testid="criterion-refs">
+              {links.length > 0 && (
+                <ul className="space-y-1.5" aria-label={`How the code meets ${c.ref}`}>
+                  {links.map((l) => (
+                    <MapLine key={l.prId} link={l} member={review.members.find((m) => m.prId === l.prId)} />
+                  ))}
+                </ul>
+              )}
+              {evidence.length > 0 && (
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                  {evidence.map((ev, i) => (
+                    <EvidenceRef key={i} ev={ev} viewedPrId={null} members={review.members} changedPaths={NO_PATHS} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {(doneIn.length > 0 || belongs != null) && (

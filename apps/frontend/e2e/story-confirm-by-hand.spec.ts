@@ -135,9 +135,11 @@ test('a "Can’t tell" criterion is confirmed by hand, counted apart, then withd
   const ac3 = ledger.locator('[data-ledger-criterion="AC3"]');
   await expect(ac3.getByTestId('criterion-confirm-by-hand')).toHaveCount(0);
 
-  // "Can't tell" (open from the start) offers it beside "Ask how to test".
+  // "Can't tell" (closed until opened, like every row) offers it beside "Ask how to test".
   const ac2 = ledger.locator('[data-ledger-criterion="AC2"]');
   await expect(ac2).toContainText('Can’t tell');
+  await expect(ac2.getByTestId('criterion-detail')).toHaveCount(0);
+  await ac2.getByRole('button', { expanded: false }).first().click();
   await expect(ac2.getByRole('button', { name: 'Ask how to test' })).toBeVisible();
   // The ⓘ beside it says it stays on this computer.
   await ac2.getByRole('button', { name: 'About “Confirm by hand”' }).click();

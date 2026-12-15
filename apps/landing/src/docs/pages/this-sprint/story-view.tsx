@@ -97,8 +97,8 @@ export default function Page(): JSX.Element {
       <ol>
         <li>
           <strong>Acceptance criteria</strong>: one row per criterion, with its mark, its number, its text and its
-          state. Open a row to see how the code meets it: the pull requests that move it forward, merged or open, how
-          each does it, and the files. A row that is not met starts open, with the reason. A criterion that only{' '}
+          state. Every row starts closed. Open one to see the reason, then <Ui>Where in the code</Ui> for the pull
+          requests that move it forward, merged or open, how each does it, and the files. A criterion that only{' '}
           <Ui>Can&rsquo;t tell</Ui> offers <Ui>Ask how to test</Ui>, which puts that question in the chat below, and{' '}
           <Ui>Confirm by hand</Ui>, for when you have checked it yourself (see{' '}
           <DocLink to="story-checks/acceptance-criteria#confirm-by-hand">Confirm a criterion by hand</DocLink>).
@@ -138,7 +138,8 @@ export default function Page(): JSX.Element {
         <li>
           <Ui>Ticket</Ui> (with the number of comments, for example <Ui>Ticket · 2 comments</Ui>):{' '}
           <Ui>As written in Jira</Ui> (or your tracker), then the comments, with &ldquo;New since the check&rdquo; on
-          the ones written after it. On a wide screen it sits beside the criteria. See{' '}
+          the ones written after it. On a wide screen it sits beside the criteria. A long ticket stops level with the
+          rest of the page, with <Ui>Show the whole ticket</Ui> to read the rest. See{' '}
           <DocLink to="story-checks/ticket-comments">Ticket comments</DocLink>.
         </li>
         <li>

@@ -235,47 +235,28 @@ interface SonarToolsProps {
  * SonarCloud set up and nothing was ever stored.
  */
 export function ClaudeReviewSonarTools({
-  part,
   prId,
   headSha,
   reviewedHeadSha = null,
   canPost,
-}: SonarToolsProps & { part: 'actions' | 'line' }): JSX.Element | null {
+}: SonarToolsProps): JSX.Element | null {
   const q = usePrSonar(prId, headSha);
   const refresh = useRefreshPrSonar(prId, headSha);
   const post = usePostPrSonar(prId, headSha);
-  // Shared across mounts: both parts (and AI Fix) show the same "Posting…".
+  // Shared across mounts (and AI Fix): the same "Posting…".
   const posting = useIsMutating({ mutationKey: ['pr-sonar-post', prId, headSha ?? 'head'] }) > 0;
   const refreshing = useIsMutating({ mutationKey: ['pr-sonar-refresh', prId, headSha ?? 'head'] }) > 0;
+  // COLLAPSED BY DEFAULT (2026-12-15): the status line always shows; its buttons open under it.
+  const [open, setOpen] = useState(false);
+  const actionsId = useId();
   const data = q.data;
   const snap = data?.snapshot ?? null;
   if (!data || (!data.configured && snap == null)) return null;
 
-  if (part === 'actions') {
-    const canPostNow =
-      canPost && snap != null && snap.state === 'ok' && snap.post == null && (snap.issues.length > 0 || snap.qualityGate?.status === 'ERROR');
-    const dash = snap?.dashboardUrl != null ? safeExternalUrl(snap.dashboardUrl) : null;
-    return (
-      <>
-        {data.configured && (
-          <button type="button" className={BTN} disabled={refreshing} onClick={() => refresh.mutate()} data-sonar-refresh>
-            {refreshing ? 'Reading SonarCloud…' : 'Refresh SonarCloud'}
-          </button>
-        )}
-        {canPostNow && (
-          <button type="button" className={BTN} disabled={posting} onClick={() => post.mutate()} data-sonar-post>
-            {posting ? 'Posting…' : 'Post SonarCloud findings'}
-          </button>
-        )}
-        {dash != null && (
-          <a href={dash} target="_blank" rel="noreferrer noopener" className={BTN}>
-            Open in SonarCloud
-            <ExternalLinkIcon size={11} className="ml-1" />
-          </a>
-        )}
-      </>
-    );
-  }
+  const canPostNow =
+    canPost && snap != null && snap.state === 'ok' && snap.post == null && (snap.issues.length > 0 || snap.qualityGate?.status === 'ERROR');
+  const dash = snap?.dashboardUrl != null ? safeExternalUrl(snap.dashboardUrl) : null;
+  const hasActions = data.configured || canPostNow || dash != null;
 
   const parts: ReactNode[] = [];
   if (snap == null) parts.push('not read for this commit yet');
@@ -289,15 +270,33 @@ export function ClaudeReviewSonarTools({
   }
   const posted = snap ? postLine(snap, post.data?.visible ?? null) : null;
   const older = headSha != null && reviewedHeadSha != null && headSha !== reviewedHeadSha;
+  const label = (
+    <span>
+      <span className="font-medium text-ui-ink">SonarCloud</span>
+      {older ? ` (latest commit, ${headSha!.slice(0, 7)})` : ''}
+      {parts.length > 0 ? ' ·' : ''}
+    </span>
+  );
   return (
-    <div className="space-y-0.5" data-sonar-line>
-      <p className={`flex flex-wrap items-center gap-x-1 ${REVIEW_META}`}>
+    <div className="space-y-1.5" data-sonar-line>
+      <div className={`flex flex-wrap items-center gap-x-1 ${REVIEW_META}`}>
+        {hasActions ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={actionsId}
+            onClick={() => setOpen((v) => !v)}
+            className="hit -ml-1 inline-flex items-center gap-1 rounded-ui px-1 hover:bg-ui-hover"
+            title={open ? 'Hide the SonarCloud buttons' : 'Show the SonarCloud buttons'}
+            data-sonar-toggle
+          >
+            <ChevronIcon size={10} dir={open ? 'down' : 'right'} />
+            {label}
+          </button>
+        ) : (
+          label
+        )}
         {/* The separator TRAILS its item, so a wrapped line never starts with one. */}
-        <span>
-          <span className="font-medium text-ui-ink">SonarCloud</span>
-          {older ? ` (latest commit, ${headSha!.slice(0, 7)})` : ''}
-          {parts.length > 0 ? ' ·' : ''}
-        </span>
         {parts.map((p, i) => (
           <span key={i} className="whitespace-nowrap">
             {p}
@@ -305,7 +304,27 @@ export function ClaudeReviewSonarTools({
           </span>
         ))}
         <SonarInfo />
-      </p>
+      </div>
+      {open && hasActions && (
+        <div id={actionsId} className="flex flex-wrap items-center gap-2 pl-4">
+          {data.configured && (
+            <button type="button" className={BTN} disabled={refreshing} onClick={() => refresh.mutate()} data-sonar-refresh>
+              {refreshing ? 'Reading SonarCloud…' : 'Refresh SonarCloud'}
+            </button>
+          )}
+          {canPostNow && (
+            <button type="button" className={BTN} disabled={posting} onClick={() => post.mutate()} data-sonar-post>
+              {posting ? 'Posting…' : 'Post SonarCloud findings'}
+            </button>
+          )}
+          {dash != null && (
+            <a href={dash} target="_blank" rel="noreferrer noopener" className={BTN}>
+              Open in SonarCloud
+              <ExternalLinkIcon size={11} className="ml-1" />
+            </a>
+          )}
+        </div>
+      )}
       {posted != null && <p className={REVIEW_META}>{posted}</p>}
       {refresh.isError && <p className="text-meta text-ui-danger">{refresh.error.message}</p>}
       {post.isError && <p className="text-meta text-ui-danger">{post.error.message}</p>}

@@ -156,17 +156,20 @@ describe('the Review tab wiring', () => {
     expect(view).toMatch(/<SendToChatButton\s+prId=\{chatPrId\}/);
   });
 
-  it('folds SonarCloud into the list tools: no section, its actions beside Copy all, one quiet line', () => {
+  it('folds SonarCloud into the list tools: no section, ONE folded line under Copy all, the status always shown', () => {
     expect(tab).not.toContain('ClaudeReviewSonarSection');
     const copy = tab.indexOf('<CopyAllFindingsButton');
-    const actions = tab.indexOf('<ClaudeReviewSonarTools part="actions"');
-    const line = tab.indexOf('<ClaudeReviewSonarTools part="line"');
+    const line = tab.indexOf('<ClaudeReviewSonarTools');
     expect(copy).toBeGreaterThan(0);
-    expect(actions).toBeGreaterThan(copy);
-    expect(line).toBeGreaterThan(actions);
+    expect(line).toBeGreaterThan(copy);
     expect(line).toBeLessThan(tab.indexOf('<ReviewChatSection'));
     const sonar = src('components/ClaudeReviewSonar.tsx');
     expect(sonar).not.toMatch(/<ReviewSection/);
+    // Closed by default: the buttons sit behind the toggle, the status beside it.
+    const tools = sonar.slice(sonar.indexOf('export function ClaudeReviewSonarTools'));
+    expect(tools).toMatch(/useState\(false\)/);
+    expect(tools).toMatch(/data-sonar-toggle/);
+    expect(tools.indexOf('data-sonar-refresh')).toBeGreaterThan(tools.indexOf('{open && '));
   });
 
   it('starts the review chat collapsed, its heading the show/hide button, and reads only once expanded', () => {
