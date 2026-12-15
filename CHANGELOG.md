@@ -13,6 +13,12 @@ no internals.
 
 ## [Unreleased]
 
+### Fixed
+
+- AI Review and its chat now read the pull request's description as it is on GitHub. Before, a review on a
+  default install saw no description, said "The PR description is empty", and kept open any point the author
+  had answered there, so it never approved.
+
 ## [1.0.103] - 2026-12-15
 
 ### Changed

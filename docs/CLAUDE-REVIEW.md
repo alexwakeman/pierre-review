@@ -1302,6 +1302,21 @@ contracts only. So (both providers — Codex renders the same text):
 
 `prompt-golden.json` pins the USER message only, so it did not change.
 
+## The PR description is read live (2026-12-15)
+
+Every prompt that shows the reviewed PR's description (the review's `## PR description`, the review
+chat's PULL REQUEST block, and peer discovery's scan for linked PRs) takes it from GitHub at run time
+through `review/live-pr-body.ts` (`livePrBody` / `withLivePrBody`), via the host's peer read
+(`ctx.github.peerGithub(...).pr`, the reader's token, rate limit pre-empted). A failed or skipped read
+falls back to the stored `pullRequests.body`; an empty description on GitHub is an answer ('').
+Nothing is written back.
+
+Why: under lean storage (the default; docs/BACKEND.md § Lean storage) the stored column is NULL, so a
+teammate's review read "(no description provided)" and told the author "The PR description is empty".
+A finding answered in the description could then never close on their machine, and their review never
+approved (DEFRA/bng-metric-harness#302). Even with `PERSIST_BODIES=true` the stored copy is only as
+fresh as the last walk.
+
 ## No praise findings
 
 A review posts only what the author should act on or answer. `praise` is OUT of `submit_review`'s
