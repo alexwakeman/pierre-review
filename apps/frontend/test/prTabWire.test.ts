@@ -56,13 +56,13 @@ describe('prTab on the wire', () => {
 
 describe('the Story tab', () => {
   const pd = read('components/PrDetail.tsx');
-  it('is listed only while the PR names a story, after AI Fix; only Bot activity comes after it', () => {
+  it('is listed only while the PR names a story, before Fix; only Fix and Bot activity come after it', () => {
     expect(pd).toMatch(/const storyTabVisible = storyTickets\.length > 0;/);
-    expect(pd).toMatch(/\.\.\.\(aiFixTabEnabled \? \(\['ai_fix'\] as Tab\[\]\) : \[\]\),\s*\.\.\.\(storyTabVisible \? \(\['story'\] as Tab\[\]\) : \[\]\),/);
+    expect(pd).toMatch(/\.\.\.\(storyTabVisible \? \(\['story'\] as Tab\[\]\) : \[\]\),\s*(\/\/[^\n]*\n\s*)*\.\.\.\(aiFixTabEnabled \? \(\['ai_fix'\] as Tab\[\]\) : \[\]\),/);
     // Bot activity is LAST in the strip and in the ⌘K list: it appears only once its data loads,
     // so at the end it never shifts the 1–9 keys of the tabs before it.
-    expect(pd).toMatch(/\.\.\.\(storyTabVisible \? \(\['story'\] as Tab\[\]\) : \[\]\),\s*(\/\/[^\n]*\n\s*)*\.\.\.\(botTabVisible \|\| effectiveTab === 'bot_activity' \? \(\['bot_activity'\] as Tab\[\]\) : \[\]\),\s*\];/);
-    expect(pd).toMatch(/\.\.\.\(storyTabVisible \? \(\['story'\] as Tab\[\]\) : \[\]\),\s*(\/\/[^\n]*\n\s*)*\.\.\.\(botTabVisible \? \(\['bot_activity'\] as Tab\[\]\) : \[\]\),\s*\] as Tab\[\];/);
+    expect(pd).toMatch(/\.\.\.\(aiFixTabEnabled \? \(\['ai_fix'\] as Tab\[\]\) : \[\]\),\s*(\/\/[^\n]*\n\s*)*\.\.\.\(botTabVisible \|\| effectiveTab === 'bot_activity' \? \(\['bot_activity'\] as Tab\[\]\) : \[\]\),\s*\];/);
+    expect(pd).toMatch(/\.\.\.\(aiFixTabEnabled \? \(\['ai_fix'\] as Tab\[\]\) : \[\]\),\s*(\/\/[^\n]*\n\s*)*\.\.\.\(botTabVisible \? \(\['bot_activity'\] as Tab\[\]\) : \[\]\),\s*\] as Tab\[\];/);
     // A stale ?prTab=story on a PR with no story reads as Overview, derived.
     expect(pd).toMatch(/tab === 'story' && pr != null && !storyTabVisible/);
   });
@@ -94,12 +94,13 @@ describe('the AI Review tab: verdict band, one queue, one open item', () => {
     // ONE rail holds every review and each person's latest; the old panel under the band is gone.
     expect(tab).toMatch(/<ReviewHistoryRail\b/);
     expect(tab).not.toMatch(/reviewsPanel|<ReviewsOnPrSection\b|<StandingsSection\b|review-switcher-panel/);
-    // ⚠ It stays open until the reader closes it: picking a review only shows it (`onShow={showPick}`),
-    // and the choice is remembered in this browser.
+    // ⚠ It stays open until the reader closes it: picking a review only shows it (`onShow={showPick}`).
+    // It starts CLOSED on every mount: nothing remembers it.
     expect(tab).toMatch(/onShow=\{showPick\}/);
     // The latest outcomes head the rail and do not change with the review on screen.
     expect(tab).toMatch(/standings=\{data\?\.teamView\?\.standings\}/);
-    expect(tab).toMatch(/parseReviewRailOpen\(window\.localStorage\.getItem\(REVIEW_HISTORY_KEY\)\)/);
+    expect(tab).toMatch(/const \[railOpen, setRailOpenState\] = useState\(false\);/);
+    expect(tab).not.toMatch(/REVIEW_HISTORY_KEY|parseReviewRailOpen/);
     // The band's "Review 2 of 2" opens and closes the same rail.
     expect(tab).toMatch(/<MetaButton onClick=\{toggleRail\} expanded=\{railOpen\}/);
     // The review's own box is measured, not the rail beside it.

@@ -132,17 +132,22 @@ test('⚠ open, it lists every review and stays open while the reader moves betw
   await expect(rail).toHaveAttribute('data-open', 'true');
 });
 
-test('open or closed is remembered in this browser, until the reader changes it', async ({ page }) => {
+test('it is closed again whenever the reader comes back to the tab, or reloads', async ({ page }) => {
   await openReview(page);
+  const rail = page.getByTestId('review-history-rail');
   await page.getByTestId('review-history-toggle').click();
-  await expect(page.getByTestId('review-history-rail')).toHaveAttribute('data-open', 'true');
-  await page.reload();
-  await expect(page.getByTestId('review-history-rail')).toHaveAttribute('data-open', 'true');
+  await expect(rail).toHaveAttribute('data-open', 'true');
+  // Away to the Overview and back: closed.
+  await page.getByRole('tab', { name: /^Overview/ }).first().click();
+  await page.getByRole('tab', { name: /^Review/ }).first().click();
+  await expect(page.getByTestId('review-verdict-band')).toBeVisible();
+  await expect(rail).toHaveAttribute('data-open', 'false');
+  // Open, then a reload: closed.
   await page.getByTestId('review-history-toggle').click();
-  await expect(page.getByTestId('review-history-rail')).toHaveAttribute('data-open', 'false');
+  await expect(rail).toHaveAttribute('data-open', 'true');
   await page.reload();
   await expect(page.getByTestId('review-verdict-band')).toBeVisible();
-  await expect(page.getByTestId('review-history-rail')).toHaveAttribute('data-open', 'false');
+  await expect(rail).toHaveAttribute('data-open', 'false');
 });
 
 test('the band’s "Review 2 of 2" opens and closes the same rail; no sideways scroll on a phone', async ({ page }) => {

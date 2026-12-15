@@ -243,31 +243,39 @@ export function BotTriageCard({
   );
 
   if (variant === 'compact') {
+    const action =
+      resolvableIds.length > 0
+        ? `Resolve the ${resolvableIds.length} addressed →`
+        : hasProFold && proFold.unjudged > 0
+          ? 'Judge the rest →'
+          : 'View threads →';
+    const box =
+      'mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-ui bg-ui-surface px-3 py-1.5 text-meta text-ui-mute md:mx-5';
+    // THE WHOLE BANNER opens the Review tab (2026-12-15), not only its trailing words.
+    if (!onOpenThreads) {
+      return (
+        <div data-testid="bot-triage-card" className={box}>
+          {headline}
+        </div>
+      );
+    }
     return (
-      <div
+      <button
+        type="button"
         data-testid="bot-triage-card"
-        className="mx-4 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-ui bg-ui-surface px-3 py-1.5 text-meta text-ui-mute md:mx-5"
+        onClick={onOpenThreads}
+        className={`${box} group w-[calc(100%-2rem)] text-left hover:bg-ui-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent md:w-[calc(100%-2.5rem)]`}
+        title={
+          resolvableIds.length > 0
+            ? 'See the threads. The likely-addressed ones can be resolved there.'
+            : 'See the threads.'
+        }
       >
         {headline}
-        {onOpenThreads && (
-          <button
-            type="button"
-            onClick={onOpenThreads}
-            className="hit ml-auto rounded-ui px-1.5 py-0.5 font-medium text-ui-ink underline-offset-2 hover:underline"
-            title={
-              resolvableIds.length > 0
-                ? 'See the threads. The likely-addressed ones can be resolved there.'
-                : 'See the threads.'
-            }
-          >
-            {resolvableIds.length > 0
-              ? `Resolve the ${resolvableIds.length} addressed →`
-              : hasProFold && proFold.unjudged > 0
-                ? 'Judge the rest →'
-                : 'View threads →'}
-          </button>
-        )}
-      </div>
+        <span className="ml-auto px-1.5 py-0.5 font-medium text-ui-ink underline-offset-2 group-hover:underline">
+          {action}
+        </span>
+      </button>
     );
   }
 

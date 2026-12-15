@@ -1887,12 +1887,12 @@ targets a request, a cache shared with the Review tab — 532 threads is 9 looku
   whole card put the header above the fold.
 - **Per-file and per-directory state rollups.** `ThreadCountChips` is now THE one renderer of the
   `DERIVED_STATE_META` palette (the byte-identical `ThreadDots` in `StateBadge.tsx` was deleted —
-  rationale recorded at `ThreadCountChips.tsx`), and gained a `compact` dots-only mode for the
-  224px tree rail (4 × dot+number cannot compete with a file name; the file header two inches
-  right has the numbers, and resolved is dimmed at dot grain so a settled PR does not shout).
+  rationale recorded at `ThreadCountChips.tsx`), and has a `compact` mode for the tree rail
+  and the sticky bar: a SMALL dot and a grey number PER STATE (2026-12-15 — the old one grey total
+  with a red dot only for untouched left "3" with no colour to say they were resolved).
   `FileTreeEntry.threadCounts` is optional (the AI-Fix changeset has no threads) and
   `FileTreeNode.threadCounts` sums per directory exactly like `additions`/`deletions`, so a
-  collapsed `▸` row with a red dot says an untouched thread hides inside it. The file header
+  collapsed `▸` row with a red dot and its number says an untouched thread hides inside it. The file header
   shows the full 4-state mix, replacing the old binary amber-`N 💬` + grey-`✓N` split which
   blended untouched / replied / likely-addressed into one number; the `unresolvedCount > 0`
   auto-expand heuristic keeps its `isResolved` definition, so that change is display-only.
@@ -2252,8 +2252,8 @@ reappears.
     `REVIEWS_LIST_MAX`). **OPEN**: FIRST "Latest review by each person" (where the PR stands now; it reads
     the same whichever review is on screen), THEN "Reviews on this PR" (each point: avatar · who ·
     outcome, then day and time · commit · what ran it). ⚠ **IT STAYS OPEN UNTIL THE READER
-    CLOSES IT**: picking a review only shows it (`onShow={showPick}`), and the choice is remembered in
-    this browser (localStorage `ensemble.reviewHistoryRail`, `parseReviewRailOpen`; lib/reviewTabQueue.ts).
+    CLOSES IT**: picking a review only shows it (`onShow={showPick}`). It starts CLOSED on every mount of the
+    tab (2026-12-15): nothing remembers it (the old `ensemble.reviewHistoryRail` key is no longer read).
     The band's "Review 2 of 2" toggles the same rail. The tab measures the REVIEW's own box
     (`setBoxEl` on the column beside the rail), so the queue's two columns follow the room left. Under
     `md` nothing fits beside the tab: closed draws nothing and open draws the same list as a block above

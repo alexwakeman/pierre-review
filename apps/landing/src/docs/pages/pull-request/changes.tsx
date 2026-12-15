@@ -22,7 +22,8 @@ export default function Page(): JSX.Element {
           <b>
             <Ui>Changed files</Ui>
           </b>
-          : the files as a tree, each with its thread states. Choose one to jump to it. Drag its edge to resize it.
+          : the files as a tree, each with its threads: a coloured dot and a number for each state (for
+          example a green dot and 3 for three resolved). Choose one to jump to it. Drag its edge to resize it.
         </li>
         <li>
           <b>The diff</b>, with added and removed lines. Lock files and large files (over about 400 changed lines)

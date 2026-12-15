@@ -530,6 +530,21 @@ export function DiffIcon({ size = 13, ...rest }: IconProps): JSX.Element {
   );
 }
 
+// A page under a magnifying glass — REVIEW: reading the change closely (PR detail's Review tab). The page
+// stops short of the lens so the two never cross; two text lines on the page, the lens at the lower right.
+export function ReviewLensIcon({ size = 13, ...rest }: IconProps): JSX.Element {
+  return (
+    <IconShell size={size} strokeWidth={1.9} {...rest}>
+      <path d="M10 20H6a1.5 1.5 0 0 1-1.5-1.5v-14A1.5 1.5 0 0 1 6 3h6.5l4 4v2.6" />
+      <polyline points="12.5 3 12.5 7 16.5 7" />
+      <line x1="7.6" y1="10.6" x2="11.2" y2="10.6" />
+      <line x1="7.6" y1="14.2" x2="9.6" y2="14.2" />
+      <circle cx="15.6" cy="15.4" r="3.6" />
+      <line x1="18.2" y1="18" x2="21" y2="20.8" />
+    </IconShell>
+  );
+}
+
 // Circled i — an inline footnote/explanation marker.
 export function InfoIcon({ size = 12, ...rest }: IconProps): JSX.Element {
   return (

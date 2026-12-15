@@ -71,8 +71,8 @@ export default function Page(): JSX.Element {
             { label: 'Activity', count: 6 },
             { label: 'Changes', count: 7 },
             { label: 'Review', count: 5 },
-            { label: 'Fix' },
             { label: 'PAY-142 2/4 ◐' },
+            { label: 'Fix' },
           ]}
         />
       </Illustration>
@@ -132,18 +132,18 @@ export default function Page(): JSX.Element {
           </tr>
           <tr>
             <td>
-              <DocLink to="pull-request/ai-fix-tab">Fix</DocLink>
-            </td>
-            <td>Ask an agent to fix things, then push. With the AI features on.</td>
-          </tr>
-          <tr>
-            <td>
               <DocLink to="pull-request/ticket">Ticket</DocLink>
             </td>
             <td>
               The linked ticket's story, one tab per ticket. Only when the pull request names one. Once the ticket is
               checked, the tab shows how many criteria are met (<Ui>2/4</Ui>) and one mark for the check as a whole.
             </td>
+          </tr>
+          <tr>
+            <td>
+              <DocLink to="pull-request/ai-fix-tab">Fix</DocLink>
+            </td>
+            <td>Ask an agent to fix things, then push. With the AI features on.</td>
           </tr>
           <tr>
             <td>
