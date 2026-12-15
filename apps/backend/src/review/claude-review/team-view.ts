@@ -111,6 +111,8 @@ const ms = (iso: string): number => new Date(iso).getTime();
 export interface TeamThreadJudgement {
   threadId: number;
   addressed: ClaudeThreadAddressed;
+  // An accepted deferral (threads.ts `deferralAllowed`): settled like `addressed`. Absent = false.
+  deferred?: boolean;
   at?: number;
   reviewId?: number;
 }
@@ -209,7 +211,10 @@ export function foldTeamReview(input: TeamFoldInput): ClaudeTeamReviewView {
     own.headSha !== r.headSha &&
     own.at > ms(r.postedAt) &&
     !ownRaises(f);
-  const threadAddressed = new Map((input.threadJudgements ?? []).map((t) => [t.threadId, t.addressed]));
+  // An accepted deferral settles the point as `addressed` does (docs/CLAUDE-REVIEW.md § A deferral on a thread).
+  const threadAddressed = new Map(
+    (input.threadJudgements ?? []).map((t) => [t.threadId, t.deferred === true ? 'addressed' : t.addressed]),
+  );
   const open = (f: { id: number; threadId: number | null }): boolean => {
     if (f.threadId != null && input.resolvedThreads.has(f.threadId)) return false;
     const status = judged.get(f.id);

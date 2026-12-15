@@ -240,8 +240,14 @@ export function isStillOpenFollowUp(status: string | null | undefined): boolean 
 }
 
 /** A thread judgement that holds a point open: the comment holds up (or partly) and the code does
- *  not deal with it (or only partly). A comment judged wrong, or a judgement with no reading of the
- *  code, holds nothing open. */
-export function isStillOpenThread(a: { validity: string | null | undefined; addressed: string | null | undefined }): boolean {
+ *  not deal with it (or only partly). A comment judged wrong, a judgement with no reading of the
+ *  code, or an ACCEPTED DEFERRAL (`deferred`: a person's reply promises the fix later, and the
+ *  reviewer accepted it) holds nothing open. */
+export function isStillOpenThread(a: {
+  validity: string | null | undefined;
+  addressed: string | null | undefined;
+  deferred?: boolean | null;
+}): boolean {
+  if (a.deferred === true) return false;
   return (a.validity === 'valid' || a.validity === 'partly_valid') && (a.addressed === 'not_addressed' || a.addressed === 'partly_addressed');
 }

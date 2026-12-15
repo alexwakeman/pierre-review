@@ -48,6 +48,7 @@ import { followUpProvider, preflightFor } from '../../ai/run-choice.js';
 import { activeProviderId } from '../../ai/provider-setting.js';
 import { withWorktreeOwner } from '../worktree-owner.js';
 import { ownRunsOnly } from '../../db/teammate-reviews.js';
+import { withLivePrBody } from '../live-pr-body.js';
 
 // CLAUDE REVIEW CHAT (CORE, free, local-only like the rest of Claude Review). Questions about ONE
 // succeeded review: a general thread (findingId null) and one thread per finding. The answer comes
@@ -651,7 +652,8 @@ export async function answerReviewChat(
     const storeId = chatStoreId(review);
     const stored = await listChatMessages(ctx, accountId, chatThreadIds(review), findingId);
     const fit = fitTranscript(pairTurns(stored));
-    const base = { review, pr, mode, headMoved, prepared, findingId, turns: fit.turns, question, pins };
+    // The description as GitHub has it now (live-pr-body.ts), never the stored copy lean storage leaves NULL.
+    const base = { review, pr: await withLivePrBody(ctx, accountId, pr), mode, headMoved, prepared, findingId, turns: fit.turns, question, pins };
     const nonce = pickReviewNonce(chatUntrustedTexts(base));
     const prompt = buildChatPrompt({ ...base, nonce });
     const model = chatModelFor(review.model);

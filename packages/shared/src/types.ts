@@ -7298,6 +7298,12 @@ export interface ClaudeThreadAssessment {
   reason?: string | null;
   // Claude's suggested reply to the thread, when it offered one. Never posted by the server.
   draftReply: string | null;
+  // ACCEPTED DEFERRAL (docs/CLAUDE-REVIEW.md § A deferral on a thread): the comment holds up and is not
+  // (or only partly) dealt with, a PERSON'S reply promises the fix later (a ticket, a follow-up PR), and
+  // the reviewer accepts that. Kept only when the server's gate allows it (threads.ts
+  // `reconcileThreads`: never on a blocker, never without a person's reply). A deferred judgement
+  // holds nothing open (`isStillOpenThread`) and is not "to fix" (`isThreadToFix`). Absent = false.
+  deferred?: boolean;
   // The head the judgement was made at. A carried item keeps the head it was judged at.
   assessedAtHead: string;
   // SAME ISSUE (shared same-issue.ts): the other threads of this run the reviewer said describe the
@@ -8528,6 +8534,9 @@ export interface ClaudeThreadJudgement {
   assessedAtHead: string;
   /** Copied from an earlier run unchanged (no new commits, no new comments since). */
   carried: boolean;
+  /** An ACCEPTED DEFERRAL (`ClaudeThreadAssessment.deferred`): a person's reply promises the fix later
+   *  and the reviewer accepted it, so it holds nothing open. Absent = false. */
+  deferred?: boolean;
   /** Who made this judgement as it stands (Phase 4): the provider of the run whose judgement won the
    *  fold (a later Check threads run, else the review). Absent on a finding outcome and from an older
    *  server. Mixed providers fold like any two runs: the newer wins. */

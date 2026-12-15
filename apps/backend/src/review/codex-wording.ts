@@ -178,8 +178,8 @@ const THREAD_CHECK_SWAPS: readonly Swap[] = [
     t.render('- You may use {Read}, {Glob} and {Grep}. There is NO shell, and you have NO write tools and NO network tools.'),
   ],
   [
-    'Call submit_threads EXACTLY ONCE with { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), and an optional draftReply. Do not write prose outside the tool call.',
-    'Give your final answer as ONE JSON object { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), and draftReply (null when you have none). Nothing outside that object.',
+    'Call submit_threads EXACTLY ONCE with { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), an optional draftReply, and an optional deferred. Do not write prose outside the tool call.',
+    'Give your final answer as ONE JSON object { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), draftReply (null when you have none), and deferred (false unless you accept a deferral). Nothing outside that object.',
   ],
   ['Call submit_threads once with { threads }.', 'Answer with ONE JSON object { threads }.'],
 ];

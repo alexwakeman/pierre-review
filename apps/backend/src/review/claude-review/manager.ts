@@ -25,6 +25,7 @@ import type { AgentContext } from '../agent-context.js';
 import { getTicketSource } from '../../tracker/ticket-source.js';
 import { agenticRunReady, singleReviewProvider } from './ai-ready.js';
 import { automaticRunAllowed } from '../budget-gate.js';
+import { livePrBody } from '../live-pr-body.js';
 import { detectWake, FORCE_RELEASE_MS, runsToInterrupt, WATCHDOG_TICK_MS } from './run-watchdog.js';
 import {
   automaticRunProviders,
@@ -1615,11 +1616,14 @@ async function runPipeline(
   // A deep review offers the lead its specialist sub-agents (specialists.ts); a diff-only one none.
   const specialists = mode === 'worktree' ? offeredSpecialists(prep.changedFiles) : [];
   const systemPrompt = systemPromptForMode(mode, specialists, docs?.dir ?? null, lookup != null);
+  // The description as GitHub has it NOW (live-pr-body.ts): the stored copy is NULL on a default
+  // install, and the model would read "(no description provided)".
+  const prBody = await livePrBody(ctx, item.accountId, prCtx);
   const basePrompt = buildUserPrompt({
     repoFullName: prCtx.repoFullName,
     prNumber: prCtx.number,
     title: prCtx.title,
-    body: prCtx.body,
+    body: prBody,
     headSha: item.headSha,
     baseRef: prCtx.baseRefName,
     changedFiles: prep.changedFiles,

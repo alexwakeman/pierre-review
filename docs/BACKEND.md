@@ -127,7 +127,8 @@ incremental, fetch loop, cancel, rate limits). In brief:
 consolidated Feed can render full markdown (and review bodies still drive
 substantive-review detection). Only the truly bulky, regenerable text stays
 **lean-gated** — under lean, sync neither persists nor fetches the **PR description**
-(`pullRequests.body`), the review-comment **`diffHunk`**, and the
+(`pullRequests.body`; ⚠ a model prompt never reads it stored, it reads GitHub's live — docs/CLAUDE-REVIEW.md
+§ The PR description is read live), the review-comment **`diffHunk`**, and the
 **`checkRuns` JSON** (the `ciStatus` enum is kept); `reviewComments.excerpt` is always
 kept too. The commit **`message`** is lean-STORED but no longer lean-FETCHED (migration 0219): the
 walk reads it, with the git author/committer name and email, so the AI vendor detector can scan its

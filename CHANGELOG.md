@@ -13,6 +13,14 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.106] - 2026-12-15
+
+### Changed
+
+- Maintenance release: no changes you would notice.
+
+## [1.0.105] - 2026-12-15
+
 ### Changed
 
 - Pull request, Review tab: the SonarCloud line shows only the result (for example "Quality gate failed").
@@ -41,6 +49,12 @@ no internals.
 ### Fixed
 
 - Pull request, Review tab: the page scrolls again with the pointer over the list of findings.
+- AI Review and its chat now read the pull request's description as it is on GitHub. Before, a review on a
+  default install saw no description, said "The PR description is empty", and kept open any point the author
+  had answered there, so it never approved.
+- AI Review: a deferral on any thread now settles it, not only on your own findings. When a person replies that a
+  point will be fixed in later work and the review accepts that, the thread shows Fix later, gets no Still open
+  reply, and no longer stops the review from approving. A blocker is never deferred.
 
 ## [1.0.103] - 2026-12-15
 

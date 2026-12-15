@@ -8,6 +8,7 @@
 // is exactly as before. Never throw.
 import { and, eq } from 'drizzle-orm';
 import type { AgentContext } from '../agent-context.js';
+import { livePrBody } from '../live-pr-body.js';
 import { parseProjectKeys } from '../../tracker/detect.js';
 import { ticketKeysOf } from '../claude-review/related-repos.js';
 import type { ReviewedPr } from './discover.js';
@@ -76,7 +77,16 @@ export async function peerContextForPr(ctx: AgentContext, accountId: number, prI
       allowKeys = [];
     }
     return {
-      reviewed: { owner: row.owner, name: row.name, number: row.number, branch: row.headRefName, title: row.title ?? '', body: row.body },
+      // The description as GitHub has it now: the stored copy is NULL under lean storage (live-pr-body.ts),
+      // and discovery scans it for linked PRs.
+      reviewed: {
+        owner: row.owner,
+        name: row.name,
+        number: row.number,
+        branch: row.headRefName,
+        title: row.title ?? '',
+        body: await livePrBody(ctx, accountId, { owner: row.owner, name: row.name, number: row.number, body: row.body }),
+      },
       headSha: row.headSha,
       ticketKeys: ticketKeysOf(row.title, row.headRefName, allowKeys),
       allows: peerAllowList(row.owner, synced.map((r) => `${r.owner}/${r.name}`)),

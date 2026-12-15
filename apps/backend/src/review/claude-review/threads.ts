@@ -24,10 +24,11 @@
 // The thread text is written by whoever commented on an attacker-influenced pull request, so the
 // prompt fences every thread with the run's nonce like every other untrusted block.
 import { resolveSameIssueRefs, sameIssueRefMap } from './same-issue.js';
-import type {
-  ClaudeThreadAddressed,
-  ClaudeThreadAssessment,
-  ClaudeThreadValidity,
+import {
+  limnFindingPost,
+  type ClaudeThreadAddressed,
+  type ClaudeThreadAssessment,
+  type ClaudeThreadValidity,
 } from '@pierre-review/shared';
 import type { ReviewThreadForReview } from '../../db/review-threads-for-review.js';
 import type { ReviewThreadReport } from '../../platform/contract.js';
@@ -200,6 +201,35 @@ const ADDRESSED: ReadonlySet<string> = new Set([
   'unclear',
 ]);
 
+// Any of Ensemble's hidden markers: a reply carrying one is the review's words, never a person's.
+const ENSEMBLE_MARKER = '<!-- pierre:claude-review';
+
+/**
+ * THE DEFERRAL GATE (docs/CLAUDE-REVIEW.md § A deferral on a thread) — the thread twin of the
+ * follow-up's `judgeReplyReport`. The model's `deferred: true` stands only when ALL hold:
+ *   • the judgement would otherwise hold the point open (valid or partly, not or partly addressed);
+ *   • a PERSON replied after the first comment (not automation, not one of Ensemble's marked replies):
+ *     a deferral answers a promise, and nobody promised anything on a thread with no reply;
+ *   • the first comment is not an Ensemble BLOCKER (`limnFindingPost`): a blocker is never deferred.
+ * Anything else ⇒ not deferred, so the judgement holds the point open as before.
+ */
+export function deferralAllowed(
+  thread: Pick<ReviewThreadForReview, 'comments'>,
+  validity: ClaudeThreadValidity,
+  addressed: ClaudeThreadAddressed,
+): boolean {
+  if (validity !== 'valid' && validity !== 'partly_valid') return false;
+  if (addressed !== 'not_addressed' && addressed !== 'partly_addressed') return false;
+  const [root, ...replies] = thread.comments;
+  if (root == null) return false;
+  if (limnFindingPost(root.body, { threadRoot: true })?.severity === 'blocker') return false;
+  return replies.some((c) => !c.authorIsBot && c.body.trim() !== '' && !c.body.includes(ENSEMBLE_MARKER));
+}
+
+/** `{ deferred: true }` when a kept judgement was an accepted deferral, else nothing (absent = false). */
+const keptDeferral = (p: Pick<ClaudeThreadAssessment, 'deferred'>): Pick<ClaudeThreadAssessment, 'deferred'> =>
+  p.deferred === true ? { deferred: true } : {};
+
 /**
  * Reconcile the model's thread report against the plan. Unknown refs and malformed entries are
  * dropped; a duplicate ref keeps its FIRST report; a sent ref never reported is 'not_checked' —
@@ -229,11 +259,14 @@ export function reconcileThreads(
     const hit = byRef.get(s.ref);
     const base = baseItem(plan, s.thread, s.ref, true);
     if (hit) {
+      const validity = hit.validity as ClaudeThreadValidity;
+      const addressed = s.addressedLocked ?? (hit.addressed as ClaudeThreadAddressed);
       out.push({
         ...base,
         carried: false,
-        validity: hit.validity as ClaudeThreadValidity,
-        addressed: s.addressedLocked ?? (hit.addressed as ClaudeThreadAddressed),
+        validity,
+        addressed,
+        ...(hit.deferred === true && deferralAllowed(s.thread, validity, addressed) ? { deferred: true } : {}),
         explanation: clip(hit.explanation, THREAD_EXPLANATION_CHARS),
         reason: oneLineReason(hit.reason),
         draftReply: clip(hit.draftReply, THREAD_REPLY_CHARS),
@@ -251,6 +284,7 @@ export function reconcileThreads(
         explanation: s.prior.explanation,
         reason: s.prior.reason ?? null,
         draftReply: s.prior.draftReply,
+        ...keptDeferral(s.prior),
         ...keptLinks(s.prior),
       });
     } else {
@@ -278,6 +312,7 @@ export function reconcileThreads(
             explanation: prior.explanation,
             reason: prior.reason ?? null,
             draftReply: prior.draftReply,
+            ...keptDeferral(prior),
             ...keptLinks(prior),
           }
         : {
@@ -339,6 +374,9 @@ export function pushReviewThreadsSection(
   );
   lines.push(
     '- draftReply (optional): a short reply the author could post, such as a polite, specific pushback on a not_valid comment.',
+  );
+  lines.push(
+    '- deferred (optional): true only when the comment holds up, it is not_addressed or partly_addressed, a person\'s reply on the thread promises to fix it later (a named ticket or a follow-up pull request), and you accept that. A later fix is reasonable only for a non-critical issue: never for a real bug, a security problem or possible data loss. In every other case it is false. A deferral you accept is not an open point.',
   );
   lines.push(
     '- sameAs (optional): the refs of the other threads here that describe the same defect, such as two reviewers making the same point. Name only a thread about the same problem in the same code.',
