@@ -29,9 +29,10 @@ export function criterionIsDone(status: ClaudeTicketCriterionStatus): boolean {
   return status === 'met' || status === 'met_outside_code';
 }
 
-/** A criterion row starts OPEN when it is not done: the reader comes for what is left. */
-export function criterionStartsOpen(status: ClaudeTicketCriterionStatus): boolean {
-  return !criterionIsDone(status);
+/** EVERY criterion row starts CLOSED (2026-12-15), whatever its state: the row's mark and state word say
+ *  what is left, and a long ticket stays short. The reader opens the ones they want. */
+export function criterionStartsOpen(_status: ClaudeTicketCriterionStatus): boolean {
+  return false;
 }
 
 /** Only "Can't tell" offers "Ask how to test" (the code cannot show it; a person can). */

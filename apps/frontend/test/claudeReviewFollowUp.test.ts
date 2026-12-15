@@ -449,7 +449,6 @@ describe('source guards', () => {
         // the show/hide button). The Post… composer is gone.
         'CI check',
         'Chat about this review',
-        'Reviews and actions',
       ].sort(),
     );
     // The run's own section is "Summary": no run name ("Codex's review", "Claude + Codex review",

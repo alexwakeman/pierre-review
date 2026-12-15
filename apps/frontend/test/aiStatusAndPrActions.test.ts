@@ -108,9 +108,9 @@ describe('PR actions are hidden by default', () => {
     expect(row).toContain('openFor === pr.id');
     expect(row).not.toMatch(/sessionStorage|localStorage/);
   });
-  it('both places share the one control', () => {
+  it('the Overview holds the one control; the Review tab has none (its "Reviews and actions" went 2026-12-15)', () => {
     expect(src('components/ChecksTab.tsx')).toContain('<PrActionControls');
-    expect(src('components/ClaudeReviewTab.tsx')).toContain('<PrActionControls');
+    expect(src('components/ClaudeReviewTab.tsx')).not.toContain('PrActionControls');
     const row = src('components/pr/PrActionsRow.tsx');
     expect(row).toContain("{open ? 'Hide actions' : 'Show actions'}");
     expect(row).toContain('if (!open) {');

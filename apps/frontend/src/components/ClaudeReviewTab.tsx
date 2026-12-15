@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMe } from '../hooks/useTriage.js';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
@@ -89,8 +89,6 @@ import {
 } from '../lib/reviewPostMode.js';
 import { PastReviewBar, ReviewHistoryRail, TeammateVersionNotes, pointIds } from './TeamReviewLayout.js';
 import { useFilters } from '../store/filters.js';
-import { PrActionControls, usePrActionsVisible } from './pr/PrActionsRow.js';
-import { ReviewsChips, reviewsRowVisible } from './pr/ReviewsRow.js';
 import {
   useCancelReview,
   useClaudeReview,
@@ -144,7 +142,7 @@ import { alsoRaisedByFinding, alsoRaisedLabel, followUpItemWritable, leadingTeam
 import { useRunAutoReviewSweep, useWorkspaceAutoReview } from '../hooks/useWorkspaceAutoReview.js';
 import { CiCheckSection, useCiCheckRows } from './CiCheckSection.js';
 import { CiFailureRow } from './ClaudeReviewCiFailures.js';
-import { QuietReviewSections, ReviewSection } from './ReviewSection.js';
+import { QuietReviewSections } from './ReviewSection.js';
 import { ClaudeReviewSonarTools, SonarIssueRow } from './ClaudeReviewSonar.js';
 import { ClaudeReviewOpenPointsSection } from './ClaudeReviewOpenPoints.js';
 import { ClaudeReviewDiagramsSection } from './ClaudeReviewDiagrams.js';
@@ -202,9 +200,8 @@ import {
   threadKindLine,
 } from '../lib/reviewTabQueue.js';
 import { ReviewQueueView, type QueueOnly, type QueueSelectRequest, type ReviewQueueEntry } from './ClaudeReviewQueue.js';
-import { attachPostedThreads, useLiveThreads, type LiveThreads, type OpenThreadInChanges } from './ReviewTabThreads.js';
+import { attachPostedThreads, PostedThreadSlot, useLiveThreads, type LiveThreads, type OpenThreadInChanges } from './ReviewTabThreads.js';
 import { postedThreadRows } from '../lib/prThreadQueue.js';
-import { BotTriageCard } from './BotTriageCard.js';
 import { ReviewVerdictBand } from './ClaudeReviewBand.js';
 import { AgentActivityLog } from './AgentActivityLog.js';
 
@@ -940,6 +937,10 @@ export function FindingRow({
   const detailsHidden = ignored && !ignoredExpanded;
   const pane = variant === 'pane';
   const Root = pane ? 'div' : 'li';
+  // POSTED AS A SYNCED THREAD (the Review tab's open item): the thread says what this finding said, so it
+  // is drawn in place of the text, file and code, and the "On GitHub" link goes (the thread has it).
+  const postedThread = useContext(PostedThreadSlot);
+  const asThread = pane && postedThread != null;
 
   return (
     <Root
@@ -1011,7 +1012,7 @@ export function FindingRow({
                 {ALREADY_POSTED_CHIP.label}
               </span>
             )}
-            {pane && isPosted && commentUrl != null && (
+            {pane && !asThread && isPosted && commentUrl != null && (
               <a
                 href={safeExternalUrl(commentUrl)}
                 target="_blank"
@@ -1100,7 +1101,8 @@ export function FindingRow({
 
           {/* Detail (anchor / hunk / body / suggestion / reword). Hidden while an
               ignored finding is collapsed; the action bar can re-expand it. */}
-          {!detailsHidden && (
+          {asThread && postedThread}
+          {!detailsHidden && !asThread && (
           <>
           {/* The reference-library sections this finding rests on (server-checked). */}
           <DocCitationLinks citations={finding.docCitations} references={docReferences} />
@@ -1313,9 +1315,12 @@ export function FindingRow({
                 {hasReword ? 'Edit wording' : 'Reword'}
               </button>
             )}
-            <button type="button" onClick={copy} className={BTN_SECONDARY}>
-              {copied ? 'Copied' : 'Copy'}
-            </button>
+            {/* A posted finding is a thread on GitHub: no Copy (2026-12-15). Kept until it is posted. */}
+            {!(pane && isPosted) && (
+              <button type="button" onClick={copy} className={BTN_SECONDARY}>
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            )}
             {/* Pins this finding to the Review chat (shown only while that chat is on screen). The
                 chat is the latest run's: a card from another review has nothing to pin to. */}
             {!pane && card == null && (
@@ -1683,6 +1688,7 @@ export function ClaudesReview({
       by: raised != null ? raised.label : modelOf(f),
       kindLine: findingKindLine(f),
       body: () => findingCard(f, raised, ids),
+      threadInCard: true,
       chat: findingChat(f),
     };
   };
@@ -1705,6 +1711,7 @@ export function ClaudesReview({
           by: others != null ? others.label : modelOf(own),
           kindLine: findingKindLine(own),
           body: () => findingCard(own, others, ids),
+          threadInCard: true,
           chat: findingChat(own),
         });
       } else {
@@ -1716,6 +1723,7 @@ export function ClaudesReview({
           body: () => (
             <PointFindingCard card={c} raisedBy={raised} env={cardEnv} variant="pane" note={noteFor(ids, { reraisedChip: false, closedReason: c.reason != null })} />
           ),
+          threadInCard: true,
           chat: findingChat(c.finding),
         });
       }
@@ -1731,6 +1739,7 @@ export function ClaudesReview({
         body: () => (
           <PointFindingCard card={c} raisedBy={raised} env={cardEnv} variant="pane" note={noteFor(ids, { reraisedChip: false, closedReason: c.reason != null })} />
         ),
+        threadInCard: true,
         chat: findingChat(c.finding),
       });
     }
@@ -1919,11 +1928,10 @@ export function ClaudesReview({
                 <CheckThreadsButton prId={checkThreadsPrId} />
               )}
               <CopyAllFindingsButton findings={findings} editable={editable} />
-              {slots.sonar != null && <ClaudeReviewSonarTools part="actions" {...slots.sonar.tools} />}
             </div>
-            {/* SonarCloud's gate, measures and post state, one quiet line (its issues are rows above).
-                Absent when the workspace has no SonarCloud set up and nothing was stored. */}
-            {slots.sonar != null && <ClaudeReviewSonarTools part="line" {...slots.sonar.tools} />}
+            {/* SonarCloud, on its own line: the gate and measures always, its buttons folded (its issues are
+                rows above). Absent when the workspace has no SonarCloud set up and nothing was stored. */}
+            {slots.sonar != null && <ClaudeReviewSonarTools {...slots.sonar.tools} />}
             {leftOutLine != null && (
               <p className="text-meta text-ui-mute" title={(review.followUp?.leftOut ?? []).map((l) => l.title).join('\n')}>
                 {leftOutLine}
@@ -1995,6 +2003,7 @@ function NoRunReview({
       ...pointQueueItem(p, { who: pointWho(raised) }),
       kindLine: findingKindLine({ ...c.finding, unlabelled: c.unlabelled }, [closedReason(p.state)]),
       body: () => <PointFindingCard card={c} raisedBy={raised} env={env} variant="pane" />,
+      threadInCard: true,
       chat: null,
     };
   };
@@ -2050,9 +2059,8 @@ function NoRunReview({
               <>
                 <div className="flex flex-wrap items-center gap-2 empty:hidden">
                   {checkThreadsPrId != null && (slots.live?.openCount ?? 0) > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
-                  {slots.sonar != null && <ClaudeReviewSonarTools part="actions" {...slots.sonar.tools} />}
                 </div>
-                {slots.sonar != null && <ClaudeReviewSonarTools part="line" {...slots.sonar.tools} />}
+                {slots.sonar != null && <ClaudeReviewSonarTools {...slots.sonar.tools} />}
               </>
             ) : undefined
           }
@@ -2098,6 +2106,7 @@ function PastTeammateReview({
       kindLine: findingKindLine({ ...card.finding, unlabelled: card.unlabelled }),
       // A past review is never acted on: no reminder from here.
       body: () => <PointFindingCard card={card} raisedBy={raised} env={{ ...env, onPostReminder: null }} variant="pane" />,
+      threadInCard: true,
       chat: null,
     });
   }
@@ -2287,51 +2296,6 @@ function FixFromReviewButton({
         </p>
       </InfoButton>
     </span>
-  );
-}
-
-// One labelled line of the PR's reviews and actions — the Overview's label column, at this pane's sizes.
-function TopRow({ label, children }: { label: string; children: ReactNode }): JSX.Element {
-  return (
-    <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
-      <span className="shrink-0 text-meta text-ui-faint sm:w-20 sm:pt-1">
-        {label}
-      </span>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  );
-}
-
-/**
- * THE PR'S REVIEWS AND ACTIONS, at the foot of the tab: the Overview's Reviews and Actions rows (the SAME
- * components, components/pr/). Here so the reader can act on the review without leaving it. A new
- * Approve / Request changes from the reader simply replaces Claude's earlier auto verdict on GitHub (a
- * reviewer's latest verdict is the one that counts); nothing else is dismissed. Renders nothing when no
- * row has anything to show.
- */
-function PrReviewActionsSection({
-  pr,
-  usersById,
-}: {
-  pr: PrDetail;
-  usersById: Map<number, User>;
-}): JSX.Element | null {
-  const showReviews = reviewsRowVisible(pr);
-  const showActions = usePrActionsVisible(pr);
-  if (!showReviews && !showActions) return null;
-  return (
-    <ReviewSection title="Reviews and actions">
-      {showReviews && (
-        <TopRow label="Reviews">
-          <ReviewsChips pr={pr} usersById={usersById} />
-        </TopRow>
-      )}
-      {showActions && (
-        <TopRow label="Actions">
-          <PrActionControls pr={pr} />
-        </TopRow>
-      )}
-    </ReviewSection>
   );
 }
 
@@ -2582,12 +2546,6 @@ export function ClaudeReviewTab({
               sonar,
               select,
               only,
-              foot: (
-                <>
-                  <BotTriageCard pr={pr} usersById={usersById} variant="full" />
-                  <PrReviewActionsSection pr={pr} usersById={usersById} />
-                </>
-              ),
             }}
           />
         </div>
@@ -3051,14 +3009,6 @@ export function ClaudeReviewTab({
         onOpenInChanges={onOpenInChanges}
         rowsInQueue
       />
-    ),
-    foot: (
-      <>
-        {/* The bots' triage on this PR (renders nothing below its threshold): their threads by state, and
-            "Resolve N addressed" for the ones a later commit likely dealt with. */}
-        {viewingLatest && <BotTriageCard pr={pr} usersById={usersById} variant="full" />}
-        <PrReviewActionsSection pr={pr} usersById={usersById} />
-      </>
     ),
     // Now: every synced thread is a row. A past review lists the threads as it judged them.
     ...(viewingLatest ? { live, sonar, select, only } : { sonar }),

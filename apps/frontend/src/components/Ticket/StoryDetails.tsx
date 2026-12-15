@@ -32,6 +32,7 @@ import { DesignLegend, DiagramSlotView, useOpenMemberFile } from '../ClaudeRevie
 import { InfoButton } from '../InfoModal.js';
 import { StoryComments } from '../TicketComments.js';
 import { MetaToggle } from '../ui/index.js';
+import { ChevronIcon } from '../Icons.js';
 
 const MUTED = 'text-ui-mute';
 
@@ -188,19 +189,61 @@ export function StoryTicketPanel({
   asWritten,
   comments,
   newIds,
+  maxHeight = null,
 }: {
   details: StoryDetailsState;
   /** "As written in Jira" (StoryAsWritten), or null when there is no text. */
   asWritten: ReactNode;
   comments: readonly TicketComment[] | undefined;
   newIds: ReadonlySet<string>;
+  /** THE LONG-TICKET FOLD (2026-12-15): taller than this (px), the panel shows this much and "Show the whole
+   *  ticket". Beside the ledger it is the ledger's own height, so a big ticket never makes the page long.
+   *  null ⇒ never folded. */
+  maxHeight?: number | null;
 }): JSX.Element | null {
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (content == null) return;
+    const read = (): void => setHeight(content.scrollHeight);
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, [content]);
   if (!details.open.ticket) return null;
+  // Fold only when it saves something worth a click (a few lines past the limit).
+  const foldable = maxHeight != null && height > maxHeight + 48;
+  const folded = foldable && !expanded;
   return (
-    <div id={details.ticketPanelId} className="space-y-4 rounded-ui bg-ui-surface p-3" data-testid="story-ticket-panel">
-      {asWritten}
-      <StoryComments comments={comments} newIds={newIds} />
-      {asWritten == null && (comments ?? []).length === 0 && <p className={`text-meta ${MUTED}`}>The tracker has no text for this ticket.</p>}
+    <div id={details.ticketPanelId} className="space-y-2 rounded-ui bg-ui-surface p-3" data-testid="story-ticket-panel">
+      <div className="relative">
+        <div
+          ref={setContent}
+          className={`space-y-4${folded ? ' overflow-hidden' : ''}`}
+          style={folded ? { maxHeight } : undefined}
+          data-folded={folded ? 'true' : undefined}
+        >
+          {asWritten}
+          <StoryComments comments={comments} newIds={newIds} />
+          {asWritten == null && (comments ?? []).length === 0 && <p className={`text-meta ${MUTED}`}>The tracker has no text for this ticket.</p>}
+        </div>
+        {folded && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-ui-surface to-transparent" />}
+      </div>
+      {foldable && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+          className="hit inline-flex items-center gap-1 rounded-ui px-1 text-meta font-medium text-ui-ink hover:bg-ui-hover"
+          data-testid="story-ticket-more"
+        >
+          <ChevronIcon size={10} dir={expanded ? 'up' : 'down'} />
+          {expanded ? 'Show less' : 'Show the whole ticket'}
+        </button>
+      )}
     </div>
   );
 }

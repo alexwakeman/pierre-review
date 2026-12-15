@@ -13,8 +13,27 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Pull request, Review tab: the SonarCloud line sits on its own line under Check threads and Copy all, closed.
+  It shows the quality gate and measures; press SonarCloud for Refresh, Post and Open in SonarCloud.
+- Pull request, Review tab: a finding posted to GitHub shows only its GitHub thread, not its own text again.
+  Copy goes from posted findings; Post reminder stays. The "On GitHub" heading above the thread is gone.
+- Review threads: the line number chip is gone, and the header wraps on a narrow screen, so Resolve stays inside
+  the card.
+- Ticket tab and story view: every acceptance criterion starts closed, whatever its state. An opened criterion
+  shows its reason; the pull requests and files are under "Where in the code".
+- Ticket tab and story view: a long ticket beside the criteria stops level with them, with "Show the whole
+  ticket" to read the rest.
+
+### Removed
+
+- Pull request, Review tab: the bot comments bar and the "Reviews and actions" section under the list. Reviews
+  and the action buttons are on the Overview tab.
+
 ### Fixed
 
+- Pull request, Review tab: the page scrolls again with the pointer over the list of findings.
 - AI Review and its chat now read the pull request's description as it is on GitHub. Before, a review on a
   default install saw no description, said "The PR description is empty", and kept open any point the author
   had answered there, so it never approved.

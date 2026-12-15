@@ -55,6 +55,9 @@ export interface ReviewQueueEntry extends QueueItem {
   // Other ids a link may name this row by: a finding's posted thread ('thread:<id>'), which is not a row of
   // its own (lib/prThreadQueue.ts).
   alsoIds?: readonly string[];
+  // The body is a finding card that draws its posted thread IN PLACE of its own text (`PostedThreadSlot`).
+  // Absent ⇒ the thread is drawn under the body.
+  threadInCard?: boolean;
 }
 
 /** A request from outside to open one row (a thread link landing here). `nonce` makes a repeat count. */
@@ -402,6 +405,8 @@ export function ReviewQueueView({
   }
   // Wide: the list and the open item share ONE FIXED HEIGHT (`QUEUE_BLOCK_HEIGHT`), each scrolling on its
   // own, so what sits under them never moves when another item opens. An empty queue keeps its own height.
+  // ⚠ NO `overscroll-contain` on either: it traps the wheel, so the page could not scroll with the pointer
+  // over the rows (a list that fits, or one at its end, hands the scroll on to the page).
   return (
     <div className="space-y-4">
       <div
@@ -411,7 +416,7 @@ export function ReviewQueueView({
         <div className="flex min-h-0 min-w-0 flex-col gap-2 border-r border-ui-line pb-2 pr-2" data-testid="review-queue">
           {onlyRow != null && <div className="shrink-0">{onlyRow}</div>}
           {chipRow != null && <div className="shrink-0">{chipRow}</div>}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="review-queue-scroll">
+          <div className="min-h-0 flex-1 overflow-y-auto" data-testid="review-queue-scroll">
             {groupList}
           </div>
           {toolRow != null && <div className="shrink-0">{toolRow}</div>}
@@ -423,7 +428,7 @@ export function ReviewQueueView({
           }}
           role="region"
           aria-label="Open item"
-          className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pr-1 pt-1"
+          className="min-h-0 min-w-0 overflow-y-auto pr-1 pt-1"
           data-testid="review-open-item"
         >
           {openItem}

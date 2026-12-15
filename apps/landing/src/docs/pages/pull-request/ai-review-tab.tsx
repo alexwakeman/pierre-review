@@ -114,9 +114,11 @@ export default function Page(): JSX.Element {
       <p>
         An open AI finding has <Ui>Add to chat</Ui> under its title: it pins the finding to the review chat and opens
         the chat. Under the list, at the full width of the tab, is <Ui>Chat about this review</Ui>, closed until you
-        open it. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>. Under the chat are the CI check, with
-        its own buttons, and the pull request's reviews and actions. SonarCloud has no section of its own: its issues
-        are rows of the list, and its buttons and one line with the quality gate sit under the list.
+        open it. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>. Under the chat is the CI check, with
+        its own buttons. SonarCloud has no section of its own: its issues are rows of the list, and one line under{' '}
+        <Ui>Check threads</Ui> and <Ui>Copy all</Ui> shows its quality gate and measures. Press{' '}
+        <Ui>SonarCloud</Ui> on that line for its buttons. The pull request&rsquo;s reviews and actions are on the{' '}
+        <Ui>Overview</Ui> tab.
       </p>
 
       <H3 id="threads">Review threads</H3>
@@ -148,14 +150,13 @@ export default function Page(): JSX.Element {
       <p>
         When several bots flagged the same line, the thread says <Ui>Also flagged on this line by</Ui> with a button
         per bot. A finding or a teammate&rsquo;s point that was posted to GitHub is one row, not two: its open item
-        shows the GitHub thread under <Ui>On GitHub</Ui>. <Ui>Check threads</Ui>, under the list, asks the AI to
+        shows the GitHub thread in place of its own text, with <Ui>Post reminder</Ui> under it. Copy is only for a
+        finding not yet posted. <Ui>Check threads</Ui>, under the list, asks the AI to
         judge every thread that has no current judgement. See <DocLink to="ai-review/check-threads">Check threads</DocLink>.
       </p>
       <p>
         A thread link from elsewhere in Ensemble opens this tab with the thread open. A link for one bot&rsquo;s
-        threads, or for one state, shows only those, with <Ui>Show all</Ui> to see the rest. Under the list, the bot
-        summary counts the bots&rsquo; threads and resolves the addressed ones, after you confirm; it never touches a
-        person&rsquo;s thread.
+        threads, or for one state, shows only those, with <Ui>Show all</Ui> to see the rest.
       </p>
       <Illustration label="A thread on policy.py, Replied, with a reply from sam." caption="An open thread.">
         <Thread

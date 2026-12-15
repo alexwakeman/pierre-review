@@ -154,6 +154,18 @@ export function StoryViewBody({
   const headingId = useId();
   const [measure, width] = useOwnWidth();
   const [prefill, setPrefill] = useState<StoryChatPrefill | null>(null);
+  // The ledger column's height: the Ticket panel beside it folds to it.
+  const [mainEl, setMainEl] = useState<HTMLDivElement | null>(null);
+  const [mainHeight, setMainHeight] = useState(0);
+  useEffect(() => {
+    if (mainEl == null) return;
+    const read = (): void => setMainHeight(Math.round(mainEl.getBoundingClientRect().height));
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    ro.observe(mainEl);
+    return () => ro.disconnect();
+  }, [mainEl]);
 
   const { data: users } = useUsers();
   const { data: repos } = useRepos();
@@ -321,12 +333,16 @@ export function StoryViewBody({
   );
   const two = !oneColumn && storyTwoColumn(width);
   const beside = two && details.open.ticket;
-  const ticketPanel = <StoryTicketPanel details={details} asWritten={asWritten} comments={comments} newIds={newIds} />;
+  // A long ticket folds: beside the ledger, to the ledger's own height (never under 15rem); above it, to 22rem.
+  const ticketMax = beside ? Math.max(240, mainHeight) : 352;
+  const ticketPanel = (
+    <StoryTicketPanel details={details} asWritten={asWritten} comments={comments} newIds={newIds} maxHeight={ticketMax} />
+  );
   const askHowToTest = ai.enabled ? (question: string) => setPrefill((p) => ({ text: question, n: (p?.n ?? 0) + 1 })) : null;
   const docsOn = ai.enabled;
 
   const main = (
-    <div className="min-w-0 space-y-7" data-testid="story-ledger">
+    <div ref={setMainEl} className="min-w-0 space-y-7" data-testid="story-ledger">
       {summary.kind === 'review' && reviewQ.isLoading && <p className={`text-meta ${MUTED}`}>Loading the check…</p>}
       {summary.kind === 'review' && (reviewQ.isError || (review != null && succeeded == null)) && (
         <p className={`text-meta ${reviewQ.isError ? 'text-ui-danger' : MUTED}`}>{reviewQ.isError ? 'Could not load the check.' : 'No result stored.'}</p>
