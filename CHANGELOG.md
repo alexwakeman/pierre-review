@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.105] - 2026-12-15
+
 ### Changed
 
 - Pull request, Review tab: the SonarCloud line shows only the result (for example "Quality gate failed").
