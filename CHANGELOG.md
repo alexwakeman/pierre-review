@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.104] - 2026-12-15
+
 ### Changed
 
 - Pull request, Review tab: the SonarCloud line sits on its own line under Check threads and Copy all, closed.
