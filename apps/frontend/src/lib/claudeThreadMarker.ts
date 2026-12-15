@@ -263,6 +263,29 @@ export function threadPillFor(
     };
   }
   if (j.validity === 'not_checked' && j.addressed === 'not_checked') return { kind: 'derived' };
+  // AN ACCEPTED DEFERRAL (docs/CLAUDE-REVIEW.md § A deferral on a thread): a person's reply promised
+  // the fix later and the review accepted it. ONE pill, "Fix later", as a deferred own finding wears.
+  if (j.deferred === true) {
+    const state: ClaudeStatePill | null = thread.derivedState === 'resolved' ? 'resolved' : null;
+    return {
+      kind: 'claude',
+      marker: {
+        finding: 'fix_later',
+        validity: null,
+        state,
+        label: claudeMarkerLabel({ finding: 'fix_later', validity: null, state }),
+        stale,
+        reason: j.reason?.trim() ? j.reason.trim() : null,
+        explanation: j.explanation,
+        reviewId: pr.reviewId,
+        checkId: pr.checkId,
+        finishedAt: pr.finishedAt,
+        assessedAtHead: j.assessedAtHead,
+        provider,
+        stillOpen: teammateStillOpen(j),
+      },
+    };
+  }
   // A TEAMMATE'S LIMN FINDING judged as holding up (or not judged for validity): ONE outcome pill
   // from the code's state, as the reader's own findings wear ("Addressed · Resolved"), never
   // "Holds up". A point judged wrong, partly right or unclear keeps the two pills: that is news.

@@ -140,6 +140,11 @@ export default function Page(): JSX.Element {
         once, ever. If it is resolved again, a warning or blocker gets one new thread that links the old one; a nit,
         a question or a person's comment is left alone.
       </p>
+      <p>
+        <Chip>Fix later</Chip> works on any thread, a teammate's Ensemble point or a person's comment too: when a person
+        replies that it will be fixed in later work, such as a named ticket, and the review accepts that, the point is
+        no longer open. It does not stop an approval and gets no <Ui>Still open:</Ui> reply. A blocker is never deferred.
+      </p>
       <Note>
         On your own pull request, Ensemble only replies. It never reopens a thread or starts a new one there. On a thread
         you resolved yourself, Ensemble writes nothing: it shows <Ui>Not addressed · Resolved</Ui> and what is still
