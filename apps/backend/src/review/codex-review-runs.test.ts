@@ -431,7 +431,7 @@ describe('Check threads on Codex', () => {
     model: 'claude-sonnet-5' as const,
     cwd: T.root,
     worktrees: [] as string[],
-    systemPrompt: 'Call submit_threads EXACTLY ONCE with { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), and an optional draftReply. Do not write prose outside the tool call.',
+    systemPrompt: 'Call submit_threads EXACTLY ONCE with { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), an optional draftReply, and an optional deferred. Do not write prose outside the tool call.',
     prompt: `${prompt}\nCall submit_threads once with { threads }.`,
     applyAuthEnv: false,
     abortController: new AbortController(),

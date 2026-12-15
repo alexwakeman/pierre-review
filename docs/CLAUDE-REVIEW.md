@@ -1317,6 +1317,30 @@ A finding answered in the description could then never close on their machine, a
 approved (DEFRA/bng-metric-harness#302). Even with `PERSIST_BODIES=true` the stored copy is only as
 fresh as the last walk.
 
+## A deferral on a thread (2026-12-15)
+
+The thread twin of the follow-up's `reply_accepted` + `acceptKind: 'deferred'` (§ Replies to Ensemble's
+findings). A thread judgement (`ClaudeThreadAssessment`, the review's `threads` and the Check threads
+pass's `submit_threads`, one item builder `buildThreadReportItem`) may carry `deferred: true`: the point
+holds up and is not (or partly) addressed, a person's reply promises the fix later (a ticket, a follow-up
+PR), and the reviewer accepts that.
+
+- ⚠ **THE GATE IS IN CODE** (`threads.ts` `deferralAllowed`, applied in `reconcileThreads`): kept only on
+  valid / partly_valid + not_addressed / partly_addressed, with a reply by a PERSON after the first comment
+  (not automation, not a body with Ensemble's marker), and never when the first comment is an Ensemble
+  BLOCKER (`limnFindingPost`). Anything else drops the flag and the judgement holds the point open as
+  before. A carried judgement keeps it.
+- **It settles the point everywhere the ONE rule is read**: `isStillOpenThread` and `isThreadToFix` are
+  false, so it holds no verdict (`earlier-open.ts`), gets no "Still open:" reply (`still-open.ts`), is no
+  AI Fix item, posts as `j=a` (`judgedOutcomeOfFollowUp`'s twin, `judgedOutcomeOfThread`), settles a
+  teammate's finding in the team view, and shows **Fix later** in the app (`claudeThreadMarker.ts`), in
+  the Done group.
+- Why (DEFRA/bng-metric-frontend#611): a teammate's Ensemble warning was answered "this is BMD-1145, which
+  this ticket blocks". The finding's own Ensemble accepted the deferral; every other reviewer's agreed in
+  words but could only say valid + not_addressed, which held an earlier WARNING open, so none approved
+  and each posted "Still open" at every head.
+- Codex: the field is in the same zod shape, so the strict schema has it (false unless accepted).
+
 ## No praise findings
 
 A review posts only what the author should act on or answer. `praise` is OUT of `submit_review`'s

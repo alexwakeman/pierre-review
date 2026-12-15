@@ -68,6 +68,7 @@ export function judgementsFromAssessments(
       resolved: a.resolved === true,
       assessedAtHead: a.assessedAtHead,
       carried: a.carried === true,
+      ...(a.deferred === true ? { deferred: true } : {}),
     });
   }
   return out;
@@ -410,7 +411,7 @@ export function shownThreadsWire(
  */
 export function teamThreadJudgements(
   current: Pick<CurrentThreadAssessments, 'assessments' | 'judgedAtByThread' | 'reviewId'> | null | undefined,
-): Array<{ threadId: number; addressed: ClaudeThreadAddressed; at?: number; reviewId?: number }> | null {
+): Array<{ threadId: number; addressed: ClaudeThreadAddressed; deferred?: boolean; at?: number; reviewId?: number }> | null {
   if (!current) return null;
   return current.assessments
     .filter((a) => a != null && typeof a.threadId === 'number')
@@ -419,6 +420,7 @@ export function teamThreadJudgements(
       return {
         threadId: a.threadId,
         addressed: a.addressed,
+        ...(a.deferred === true ? { deferred: true } : {}),
         ...(at != null ? { at: ms(at) } : {}),
         ...(current.reviewId != null ? { reviewId: current.reviewId } : {}),
       };

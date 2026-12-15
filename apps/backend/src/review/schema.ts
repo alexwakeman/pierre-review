@@ -215,6 +215,14 @@ export function buildThreadReportItem(z: ZodNs) {
       .nullable()
       .optional()
       .describe("Optional: a short reply the author could post on the thread."),
+    // ⚠ Not required, like `reason`: the server's gate decides whether it stands (threads.ts).
+    deferred: z
+      .boolean()
+      .nullable()
+      .optional()
+      .describe(
+        "Optional: true only when the comment is valid or partly_valid, it is not_addressed or partly_addressed, a person's reply on the thread promises to fix it later (a named ticket or a follow-up pull request), and you accept that. A later fix is reasonable only for a non-critical issue: never for a real bug, a security problem or possible data loss. In every other case it is false.",
+      ),
     sameAs: buildSameAsField(z).describe(
       "The refs of the other threads in the 'Review threads' section that describe the same defect as this one (e.g. two reviewers making the same point). An empty list when there are none.",
     ),

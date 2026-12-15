@@ -297,6 +297,9 @@ export interface ReviewThreadReport {
   // One line (≤ 120 chars): why. Optional here — the server clips it and stores null when absent.
   reason?: string | null;
   draftReply?: string | null;
+  // An accepted deferral, RAW from the model: threads.ts `reconcileThreads` keeps it only when its gate
+  // allows (docs/CLAUDE-REVIEW.md § A deferral on a thread).
+  deferred?: boolean | null;
   // SAME ISSUE: the refs of the other threads here that describe the same defect, RAW from the model
   // (threads.ts `reconcileThreads` keeps only refs it sent). Absent/null = none.
   sameAs?: unknown;

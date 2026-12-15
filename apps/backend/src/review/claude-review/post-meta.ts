@@ -59,7 +59,10 @@ export function judgedOutcomeOfFollowUp(status: ClaudeFollowUpStatus): LimnJudge
 export function judgedOutcomeOfThread(
   addressed: ClaudeThreadAddressed,
   validity: ClaudeThreadValidity = 'not_checked',
+  deferred = false,
 ): LimnJudgedOutcome | null {
+  // An accepted deferral settles the point, as the follow-up's `reply_accepted` does: `addressed`.
+  if (deferred && (validity === 'valid' || validity === 'partly_valid')) return 'addressed';
   if (isStillOpenThread({ validity, addressed })) return 'still_open';
   if (addressed === 'addressed') return 'addressed';
   if (addressed === 'not_addressed' || addressed === 'partly_addressed') return 'not_addressed';
@@ -76,6 +79,7 @@ export interface JudgingRun {
     addressed: ClaudeThreadAddressed;
     validity?: ClaudeThreadValidity;
     reason?: string | null;
+    deferred?: boolean;
   }> | null;
 }
 
@@ -128,7 +132,7 @@ export async function loadJudgedForPost(
     const byThread = new Map<number, Word>();
     for (const r of runs)
       for (const t of r.threadAssessments ?? []) {
-        const o = judgedOutcomeOfThread(t.addressed, t.validity ?? 'not_checked');
+        const o = judgedOutcomeOfThread(t.addressed, t.validity ?? 'not_checked', t.deferred === true);
         if (o != null) byThread.set(t.threadId, { outcome: o, reason: oneLineHow(t.reason) });
       }
     if (byThread.size > 0) {

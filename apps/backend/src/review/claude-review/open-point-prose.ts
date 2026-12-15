@@ -96,7 +96,7 @@ export function withoutUnbackedOpenPoints(summary: string | null, hasOpenPoints:
 export function runHasOpenPoints(r: {
   findings: ReadonlyArray<{ severity: string }>;
   followUpItems?: ReadonlyArray<Pick<ClaudeFollowUpItemRecord, 'status'>> | null;
-  threadAssessments?: ReadonlyArray<Pick<ClaudeThreadAssessment, 'validity' | 'addressed'>> | null;
+  threadAssessments?: ReadonlyArray<Pick<ClaudeThreadAssessment, 'validity' | 'addressed' | 'deferred'>> | null;
 }): boolean {
   if (r.findings.some((f) => f.severity !== 'praise')) return true;
   if ((r.followUpItems ?? []).some((it) => isStillOpenFollowUp(it.status))) return true;
@@ -111,7 +111,7 @@ export function runHasOpenPoints(r: {
 export function stillOpenCountOf(
   runs: ReadonlyArray<{
     followUpItems?: ReadonlyArray<Pick<ClaudeFollowUpItemRecord, 'status' | 'priorFindingId' | 'threadId'>> | null;
-    threadAssessments?: ReadonlyArray<Pick<ClaudeThreadAssessment, 'validity' | 'addressed' | 'threadId'>> | null;
+    threadAssessments?: ReadonlyArray<Pick<ClaudeThreadAssessment, 'validity' | 'addressed' | 'threadId' | 'deferred'>> | null;
   }>,
 ): number {
   const open = new Map<string, boolean>();

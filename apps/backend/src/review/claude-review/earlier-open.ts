@@ -52,7 +52,7 @@ const sevOf = (s: string | null | undefined): EarlierSeverity | null =>
 export interface EarlierOpenRun {
   findings?: ReadonlyArray<{ priorFindingId?: number | null }> | null;
   followUpItems?: ReadonlyArray<Pick<ClaudeFollowUpItemRecord, 'status' | 'priorFindingId' | 'severity' | 'threadId'>> | null;
-  threadAssessments?: ReadonlyArray<Pick<ClaudeThreadAssessment, 'validity' | 'addressed' | 'threadId'>> | null;
+  threadAssessments?: ReadonlyArray<Pick<ClaudeThreadAssessment, 'validity' | 'addressed' | 'threadId' | 'deferred'>> | null;
 }
 
 /**

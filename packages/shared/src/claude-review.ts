@@ -231,8 +231,10 @@ export function isThreadToFix(t: {
   validity: ClaudeThreadValidity;
   addressed: ClaudeThreadAddressed;
   resolved?: boolean | null;
+  // An accepted deferral is fixed later, elsewhere: never "to fix" here, never an AI Fix item.
+  deferred?: boolean | null;
 }): boolean {
-  if (t.resolved === true) return false;
+  if (t.resolved === true || t.deferred === true) return false;
   return (
     (t.validity === 'valid' || t.validity === 'partly_valid') &&
     (t.addressed === 'not_addressed' || t.addressed === 'partly_addressed')
@@ -245,6 +247,7 @@ export function threadAssessmentCounts(
     validity: ClaudeThreadValidity;
     addressed: ClaudeThreadAddressed;
     resolved?: boolean | null;
+    deferred?: boolean | null;
   }>,
 ): ClaudeThreadAssessmentCounts {
   const c: ClaudeThreadAssessmentCounts = {

@@ -179,7 +179,7 @@ export function followUpGroup(item: ClaudeFollowUpItem): QueueGroup | null {
   return findingSeverityGroup(item.severity);
 }
 
-type ThreadJudgement = { validity: ClaudeThreadValidity; addressed: ClaudeThreadAddressed; resolved?: boolean | null };
+type ThreadJudgement = { validity: ClaudeThreadValidity; addressed: ClaudeThreadAddressed; resolved?: boolean | null; deferred?: boolean | null };
 
 /**
  * A reviewer thread: resolved or addressed → done; "still to fix" (`isThreadToFix`) → to fix;
@@ -188,7 +188,8 @@ type ThreadJudgement = { validity: ClaudeThreadValidity; addressed: ClaudeThread
  * at all is passed as `not_checked` / `not_checked`.
  */
 export function threadGroup(t: ThreadJudgement): QueueGroup {
-  if (t.resolved === true) return 'done';
+  // An accepted deferral is settled here: the fix lands later, elsewhere.
+  if (t.resolved === true || t.deferred === true) return 'done';
   if (isThreadToFix(t)) return 'to_fix';
   if (t.addressed === 'addressed') return 'done';
   return 'minor';
