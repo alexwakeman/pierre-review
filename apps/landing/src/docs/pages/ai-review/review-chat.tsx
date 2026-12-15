@@ -1,4 +1,6 @@
 import type { DocMeta } from '../../types';
+
+const MAX_PINS = 10;
 import { Btn, Card, Chip, DocLink, H2, Illustration, Note, Steps, Thread, Ui } from '../../kit';
 
 export const meta: DocMeta = {
@@ -9,13 +11,13 @@ export const meta: DocMeta = {
 function ChatPicture(): JSX.Element {
   return (
     <Illustration
-      label="The Review chat of pull request 612, under the open finding. The finding goes with the question. The answer card for it has three parts: What it means, Why it matters, What would fix it."
-      caption="Review chat: the open finding goes with the question, and the card explains it."
-      title="Review chat"
-      meta="#612 Partial refunds"
+      label="Chat about this review on pull request 612, opened under the list, with one pinned finding: the blocker on paid_at. The answer card for it has three parts: What it means, Why it matters, What would fix it."
+      caption="Chat about this review: a pinned finding, and the card that explains it."
+      title="Chat about this review"
+      meta="1 pinned · 2 messages"
     >
       <p>
-        <Chip tone="red">Blocker · RefundPolicy.allows() never reads paid_at</Chip>
+        <Chip tone="red">Blocker · RefundPolicy.allows() never reads paid_at ×</Chip>
       </p>
       <Card title="What it means">allows() only looks at the order's status, so an old paid order still passes.</Card>
       <Card title="Why it matters">Refunds after the 30-day window go through, which PAY-142 forbids.</Card>
@@ -33,45 +35,50 @@ export default function Page(): JSX.Element {
     <>
       <p>
         A finding is short by design. When you want to know more (why it matters, whether it really applies, what a fix
-        would look like), ask in the <Ui>Review chat</Ui>. The chat knows the whole review and the code it read, so
-        you do not have to explain the context.
+        would look like), ask in <Ui>Chat about this review</Ui>. The chat knows the whole review and the code it read,
+        so you do not have to explain the context.
       </p>
 
       <H2 id="ask-a-question">Ask a question</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>AI Review</Ui> tab and pick a row. The <Ui>Review chat</Ui> is under the open
-          item, and open by default. <Ui>Hide</Ui> closes it; when it is closed, the button to open it reads, for
-          example, <Ui>Ask Claude about this review</Ui>.
+          Open the pull request's <Ui>Review</Ui> tab. <Ui>Chat about this review</Ui> is a section under the list,
+          at the full width of the tab. It starts closed: press its title to open it, and again to close it. When it
+          is closed, the title shows what it holds, for example <Ui>2 pinned · 4 messages</Ui>.
         </li>
-        <li>Type your question.</li>
+        <li>
+          Type your question in the box (<Ui>Ask about this review</Ui>).
+        </li>
         <li>
           Press <Ui>Ask</Ui>. The question shows at once and the answer follows. The button reads <Ui>Answering…</Ui>{' '}
           meanwhile.
         </li>
       </Steps>
       <p>
-        With a thread, a SonarCloud issue or a CI failure open, the box reads, for example,{' '}
-        <Ui>Ask about this thread</Ui>; say in your question which part you mean. There is one chat per review, and it
-        covers every finding. A new review of the same pull request starts with an
-        empty chat. One answer runs at a time.
+        There is one chat per review, and it covers every finding. A new review of the same pull request starts with an
+        empty chat. One answer runs at a time. Ensemble reads the chat only when you open it.
       </p>
 
       <H2 id="explain-findings">Explain findings</H2>
       <ChatPicture />
       <Steps>
         <li>
-          Pick the finding in the list. The chat under it now reads <Ui>Ask about this finding</Ui>, and the finding
-          goes with your question as a pill. Remove the pill to ask about the whole review instead.
+          Pick a finding in the list. Under its title, press <Ui>Add to chat</Ui>. The finding goes into the chat as a
+          pill, the chat opens, and the button reads <Ui>In chat</Ui>. Add more findings the same way, up to{' '}
+          {MAX_PINS}. Press a pill&rsquo;s × to take it out.
         </li>
         <li>
-          Add a question if you want, or just press <Ui>Ask</Ui> to explain it.
+          Add a question if you want, or just press <Ui>Ask</Ui> to explain them.
         </li>
         <li>
-          Read the card: <Ui>What it means</Ui>, <Ui>Why it matters</Ui>, where it is, and{' '}
+          Read the card for each: <Ui>What it means</Ui>, <Ui>Why it matters</Ui>, where it is, and{' '}
           <Ui>What would fix it</Ui>.
         </li>
       </Steps>
+      <p>
+        Only the AI findings of the review the chat belongs to have <Ui>Add to chat</Ui>. Reviewer threads, SonarCloud
+        issues and CI checks do not; to ask about one, say in your question which one you mean.
+      </p>
 
       <H2 id="what-it-can-read">What it can read</H2>
       <ul>

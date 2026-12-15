@@ -13,6 +13,60 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Pull request: the Threads tab is gone. Every review thread is now a row of the Review tab, with or without an
+  AI review and with the AI features off. Open one to reply, resolve it, show it in context or open it on
+  GitHub. A person's open thread with no AI judgement is under To fix; a bot's is under To fix when scored major
+  or critical, else Minor; a resolved one is Done. "Likely addressed" marks a thread whose file changed after its
+  last comment. A finding posted to GitHub is one row, with its thread under On GitHub. The tab's number counts
+  open findings and unresolved threads. Links that opened the Threads tab, and old `?prTab=threads` links, open
+  the Review tab with the thread selected. The row menu's Threads and AI Review are one item, Review.
+- Pull request, Ticket tab: a criterion you confirmed by hand now counts in the tab's number and its mark, as
+  it does on the story's state line ("3/3" with a tick when the last one was confirmed by hand). Pointing at the
+  tab says how many you confirmed. The command palette (Ctrl K) names the tab by its key alone, without
+  "Ticket".
+- Pull request, Review: the SonarCloud section under the list is gone. Its issues were already rows of the list;
+  Refresh SonarCloud, Post SonarCloud findings and Open in SonarCloud now sit beside Check threads and Copy all,
+  and one line under them gives the quality gate and the new-code figures (for example "SonarCloud · Quality
+  gate failed · Coverage 61.4% · Duplicated lines 1.2% · New lines 214").
+- Pull request, AI Review: Your call is two groups, Question (findings that ask you something, a blue ring) and
+  Minor (nits, findings with no severity, threads that do not hold up, minor SonarCloud
+  issues, a short grey bar). The groups run Blocker, To fix, Question, Minor, Done, and the verdict reads, for
+  example, "1 blocker, 9 to fix, 2 questions, 4 minor". AI Fix's Choose what to fix uses the same marks, and
+  Blocker and To fix leaves Question and Minor unticked.
+- Pull request, AI Review: the source chips (All, AI findings, Reviewer threads, SonarCloud, CI) show only when the
+  list holds more than one source. Rows sit indented under their group's heading.
+- Pull request, AI Review: a row in the list shows only its title. Everything else about the open item is a chip
+  under its title, each said once: what it is and its severity, who raised it (the model for your own review, such
+  as "Claude Opus 5.5" or "Claude + Codex"; a person or a bot otherwise; "You and Robin" when a teammate raised it
+  too), its state ("Still open") and "+1 same".
+- Pull request, Ticket tab: "Post 1 gap to this PR" sits beside Ticket and Design when the check found gaps not
+  posted yet.
+- Pull request, AI Review: on a wide screen the list and the open item have one fixed height and scroll on their
+  own, so what is under them stays put when you pick a row.
+- Pull request, AI Review: the review chat is one section under the list, at the full width of the tab, titled
+  Chat about this review and closed until you open it. Its title shows what it holds ("2 pinned · 4 messages").
+  An open AI finding has Add to chat, which pins it and opens the chat; the open finding no longer goes with
+  your question by itself. A ticket gap's Send to chat is now Add to chat.
+- Pull request, AI Review: Add tickets shows only when the pull request has no ticket. What auto-posting did
+  ("Approved automatically.", "Withdrew Ensemble's earlier approval." and the like) shows under the verdict.
+- Pull request: the header shows the head commit (7 characters, linked to the commit on GitHub) before the
+  number of files changed, and no longer shows the Criteria chip. A checked ticket's tab shows how many criteria
+  are met and one mark for the check ("PAY-142 2/4"); the tab is named by the ticket's key alone, counting only what the check found.
+- Pull request: the tabs run Overview, Activity, Changes, Threads, Review, Fix, the ticket's key, Bot activity.
+  AI Review's tab is now Review, since it holds every reviewer's points, and AI Fix's is Fix. The
+  number keys follow: 3 is Changes and 4 is Threads.
+
+### Removed
+
+- Pull request, AI Review: Post… and its Post to GitHub panel (summary, Save draft, Verdict, Preview). A review
+  reaches GitHub through Review and post, auto-posting, or one finding at a time with its own Post. Review only
+  no longer fills a summary.
+- Pull request, AI Review: the ticket and its count of met criteria in the line under the verdict. The pull
+  request's Ticket tab carries them.
+- Pull request, AI Fix: Open in AI Review, in Choose what to fix and on a finished fix.
+
 ## [1.0.102] - 2026-12-14
 
 ### Changed

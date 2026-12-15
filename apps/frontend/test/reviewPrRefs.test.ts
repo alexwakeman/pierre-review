@@ -143,18 +143,48 @@ describe('the Review tab wiring', () => {
     expect(tab).toContain('<Markdown prRefs>{finding.body}</Markdown>');
   });
 
-  it('docks Review chat under the open item of the queue', () => {
-    const chat = tab.indexOf('<ReviewChatSection');
+  it('puts the review chat under the queue block, full width, above the CI check', () => {
     const queue = tab.indexOf('<ReviewQueueView');
+    const chat = tab.indexOf('<ReviewChatSection');
+    const checks = tab.indexOf('{slots.checks}');
     expect(queue).toBeGreaterThan(0);
     expect(chat).toBeGreaterThan(queue);
-    expect(src('components/ClaudeReviewQueue.tsx')).toMatch(/\{chat != null && chat\(selected\?\.chat \?\? null\)\}/);
+    expect(checks).toBeGreaterThan(chat);
+    // Not inside the queue view any more: the open item only carries "Add to chat".
+    const view = src('components/ClaudeReviewQueue.tsx');
+    expect(view).not.toMatch(/chatEl|col-start-2/);
+    expect(view).toMatch(/<SendToChatButton\s+prId=\{chatPrId\}/);
   });
 
-  it('opens the review chat by default', () => {
-    expect(src('components/ClaudeReviewChat.tsx')).toMatch(
-      /export function ReviewChatSection[\s\S]*?useState\(true\)/,
-    );
+  it('folds SonarCloud into the list tools: no section, its actions beside Copy all, one quiet line', () => {
+    expect(tab).not.toContain('ClaudeReviewSonarSection');
+    const copy = tab.indexOf('<CopyAllFindingsButton');
+    const actions = tab.indexOf('<ClaudeReviewSonarTools part="actions"');
+    const line = tab.indexOf('<ClaudeReviewSonarTools part="line"');
+    expect(copy).toBeGreaterThan(0);
+    expect(actions).toBeGreaterThan(copy);
+    expect(line).toBeGreaterThan(actions);
+    expect(line).toBeLessThan(tab.indexOf('<ReviewChatSection'));
+    const sonar = src('components/ClaudeReviewSonar.tsx');
+    expect(sonar).not.toMatch(/<ReviewSection/);
+  });
+
+  it('starts the review chat collapsed, its heading the show/hide button, and reads only once expanded', () => {
+    const chat = src('components/ClaudeReviewChat.tsx');
+    const section = chat.slice(chat.indexOf('export function ReviewChatSection'));
+    expect(section).toMatch(/useState\(false\)/);
+    expect(section).not.toMatch(/useState\(true\)/);
+    // The ONE section shell, collapsible: its title is the show/hide button (shared chevron, aria-expanded).
+    expect(section).toMatch(/<ReviewSection\s+title="Chat about this review"[\s\S]*?toggle=\{\{ open, onToggle: \(\) => setOpen\(\(v\) => !v\), controls: bodyId \}\}/);
+    const shell = src('components/ReviewSection.tsx');
+    expect(shell).toMatch(/<h3 className=\{cls\}>\s*<button[\s\S]*?aria-expanded=\{toggle\.open\}[\s\S]*?<ChevronIcon dir=\{toggle\.open \? 'down' : 'right'\}/);
+    // The thread (its one DB read) mounts only while open; the heading's count only OBSERVES the cache.
+    expect(section).toMatch(/\{open && \(\s*<div id=\{bodyId\}[\s\S]*?<ReviewChatThread /);
+    expect(section).toMatch(/useClaudeReviewChat\(reviewId, null, false\)/);
+    // An item added to the chat expands it and scrolls it into view.
+    expect(section).toMatch(/setOpen\(true\);[\s\S]*?scrollIntoView/);
+    // No wording ties the chat to the open item.
+    expect(chat).not.toMatch(/about\.noun|Ask about this \$\{/);
   });
 
   it('renders the ticket summary as markdown and draws Story check with the shared type scale', () => {

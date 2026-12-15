@@ -47,7 +47,7 @@ export default function Page(): JSX.Element {
       </p>
       <p>
         On your own pull request, a teammate's Ensemble reviewing it with Claude is enough: your Ensemble runs nothing at that
-        commit, not even Codex. Their findings show in your <Ui>AI Review</Ui> tab, and your replies are still judged.
+        commit, not even Codex. Their findings show in your <Ui>Review</Ui> tab, and your replies are still judged.
         On a teammate's own pull request, their Ensemble never holds the commit, so your Claude still reviews it and does
         not post again what they already posted.
       </p>
@@ -103,7 +103,7 @@ export default function Page(): JSX.Element {
       <H2 id="what-you-see">What you see when your Ensemble steps aside</H2>
       <ul>
         <li>
-          On the <Ui>AI Review</Ui> tab: "Robin Dunn is reviewing this commit with Claude", or "…reviewed this commit
+          On the <Ui>Review</Ui> tab: "Robin Dunn is reviewing this commit with Claude", or "…reviewed this commit
           with Claude · 4 comments". A teammate's live claim has a <Ui>Clear</Ui> button, with a confirm, for a claim
           that looks stuck.
         </li>
@@ -117,9 +117,9 @@ export default function Page(): JSX.Element {
 
       <H2 id="a-teammates-review">A teammate's review in your Ensemble</H2>
       <p>
-        A teammate's posted Ensemble review is brought into your <Ui>AI Review</Ui> tab as their review, read-only. Each
-        finding is a row in the tab's one list and says who raised it: "You", "Robin", or "You and Robin" when both
-        found the same point, which is shown once. You cannot reword or ignore their finding. The one thing you can do is <Ui>Post reminder</Ui>, which
+        A teammate's posted Ensemble review is brought into your <Ui>Review</Ui> tab as their review, read-only. Each
+        finding is a row in the tab's one list and names who raised it: "Robin", or "You and Robin" when both
+        found the same point, which is shown once. A finding only your own review raised names no one. You cannot reword or ignore their finding. The one thing you can do is <Ui>Post reminder</Ui>, which
         posts the point again as you, linked to the first comment. On your own pull request, no finding offers it.
       </p>
       <p>
@@ -167,7 +167,7 @@ export default function Page(): JSX.Element {
           otherwise it says nothing.
         </li>
         <li>
-          On the teammate's side, the <Ui>AI Review</Ui> tab says, for example,{' '}
+          On the teammate's side, the <Ui>Review</Ui> tab says, for example,{' '}
           <Ui>Queued: needs a verdict (alex’s own review would approve)</Ui>.
         </li>
         <li>
@@ -239,7 +239,7 @@ export default function Page(): JSX.Element {
       <H3>Mixed versions</H3>
       <Note>
         Every rule is written so a teammate on an older Ensemble stays safe, but older versions behave as they did. Ask the
-        team to keep Ensemble up to date; the <Ui>AI Review</Ui> tab says when a teammate's review came from an old one.
+        team to keep Ensemble up to date; the <Ui>Review</Ui> tab says when a teammate's review came from an old one.
       </Note>
     </>
   );

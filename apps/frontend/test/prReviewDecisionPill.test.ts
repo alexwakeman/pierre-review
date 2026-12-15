@@ -84,6 +84,15 @@ describe('ReviewDecisionPill', () => {
   const pr = (over: Partial<PrDetail>): PrDetail =>
     ({ repoId: 1, reviews: [], ...base, ...over }) as unknown as PrDetail;
 
+  it('with no reviewer to lead, "+N" sits inside the decision chip', () => {
+    const html = renderToStaticMarkup(
+      createElement(ReviewDecisionPill, { pr: pr({ reviewDecision: 'review_required', reviewerCount: 2 }), usersById: new Map() }),
+    );
+    const chip = html.slice(0, html.indexOf('data-review-more'));
+    expect(chip.slice(chip.lastIndexOf('</span>'))).not.toContain('</span></span>');
+    expect(html.replace(/<[^>]*>/g, '')).toContain('+2');
+  });
+
   it('with nothing reviewed or asked it still says "No reviews yet"', () => {
     const html = renderToStaticMarkup(createElement(ReviewDecisionPill, { pr: pr({}), usersById: new Map() }));
     expect(html.replace(/<[^>]*>/g, '')).toContain('No reviews yet');
@@ -118,6 +127,10 @@ describe('ReviewDecisionPill', () => {
     expect(text).not.toContain('ann');
     expect(text).toContain('+1');
     expect(html).toContain('data-testid="pr-header-review"');
+    // ⚠ "+1" sits INSIDE the shown reviewer's chip: one chip, not a loose count beside it.
+    const bobChip = html.slice(html.lastIndexOf('<span', html.indexOf('>bob<')), html.indexOf('data-review-more'));
+    expect(bobChip).not.toContain('</span></span>');
+    expect(html.match(/data-review-more/g)?.length).toBe(1);
     expect(html).toContain('aria-haspopup="dialog"');
     // One control: no link or second button inside the trigger.
     expect(html.match(/<button/g)).toHaveLength(1);

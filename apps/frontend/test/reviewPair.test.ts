@@ -277,12 +277,18 @@ describe('the consolidated review (one view)', () => {
     expect(html.match(/The lookup can crash\./g)?.length).toBe(1);
     // One queue (never a grouped view per half): a row per finding, grouped by what the reader does.
     expect(html.match(/id="review-queue-finding-/g)?.length).toBe(3);
-    expect(html).toContain('1 blocker, 1 to fix, 1 for you to decide');
-    // The open item is the first open row: the blocker, with its source chip.
+    expect(html).toContain('1 blocker, 1 to fix, 1 minor');
+    // The open item is the first open row: the blocker. Who raised it is ONE chip in the open item's
+    // chips ("Claude + Codex"); the card below does not say it again.
     expect(html.match(/id="claude-finding-/g)?.length).toBe(1);
-    expect(html).toMatch(/data-finding-source="both"[^>]*>Claude \+ Codex</);
-    // The source label is the same neutral 11px chip as the lens: no colour per provider.
-    expect(html).toMatch(/class="rounded-ui bg-ui-raise px-1\.5 py-0\.5 text-meta text-ui-mute" data-finding-source/);
+    expect(html).toMatch(/data-open-item-by="true"[^>]*>Claude \+ Codex</);
+    expect(html).not.toMatch(/data-finding-source=/);
+    expect(html.match(/>Claude \+ Codex</g)?.length).toBe(1);
+    const queue = html.slice(html.indexOf('data-testid="review-queue"'), html.indexOf('data-testid="review-open-item"'));
+    expect(queue).toContain('Missing null guard');
+    expect(queue).not.toMatch(/>(Claude|Codex|Claude \+ Codex|You)</);
+    // The raised-by chip is the same neutral chip as the kind and severity chips: no colour per provider.
+    expect(html).toMatch(/class="inline-flex max-w-full items-center truncate rounded-ui bg-ui-raise px-1\.5 py-0\.5 text-meta text-ui-ink" data-open-item-by/);
     // The consolidation is not narrated.
     expect(html).not.toMatch(/consolidat|merged by/i);
     expect(html).not.toContain('data-pair-failed-half');

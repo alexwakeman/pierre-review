@@ -13,7 +13,7 @@ function StoryCheckSection(): JSX.Element {
       label="The Ticket PAY-142 tab on pull request 612: a partial coverage mark, 2 of 4 criteria met, the check's summary, checked 1 hour ago, Story check starts in 1m 40s, and Re-check; then the acceptance criteria, each with its state"
       caption="The story check at the top of a pull request's Ticket tab, then the criteria."
       title="#612 Partial refunds"
-      meta="Ticket PAY-142"
+      meta="PAY-142"
     >
       <Card title="2 of 4 criteria met" chip={<Btn>Re-check</Btn>}>
         <p>The two pull requests deliver partial refunds. The 30-day limit is still missing.</p>
@@ -68,10 +68,14 @@ export default function Page(): JSX.Element {
           its pull requests, criterion by criterion, and what each pull request adds.
         </li>
         <li>
-          In a pull request&rsquo;s <Ui>AI Review</Ui> tab, the line under the verdict names the ticket and how many
-          criteria are met, for example <Ui>Ticket PAY-142: 2 of 4 met</Ui>; it opens the Ticket tab.{' '}
-          <Ui>Add tickets</Ui> beside it opens the <Ui>Story check</Ui> panel: this pull request&rsquo;s share of the
-          ticket, what belongs in it, and the button that posts its gaps.
+          On the pull request&rsquo;s Ticket tab label: how many criteria are met and one mark for the check, for
+          example <Ui>PAY-142</Ui> <Ui>2/4</Ui>. See <DocLink to="pull-request/ticket">Ticket tab</DocLink>.
+        </li>
+        <li>
+          In a pull request&rsquo;s <Ui>Review</Ui> tab, the line under the verdict shows <Ui>Add tickets</Ui> when
+          the pull request has no ticket, or <Ui>Story check</Ui> when a checked ticket has no Ticket tab. Either opens
+          the <Ui>Story check</Ui> panel: this pull request&rsquo;s share of the ticket, what belongs in it, and the
+          button that posts its gaps.
         </li>
         <li>On This Sprint cards (&ldquo;3 of 4 criteria met&rdquo;) and on Open pull requests, as a coverage chip.</li>
       </ul>
@@ -118,7 +122,7 @@ export default function Page(): JSX.Element {
       </Steps>
       <p>
         To stop a check that is waiting in line or running, press <Ui>Stop</Ui> in the <Ui>Story check</Ui> panel
-        (open it from the <Ui>AI Review</Ui> tab). A
+        (open it from the <Ui>Review</Ui> tab). A
         stopped automatic check does not start again by itself until something changes: a push, a pull request
         joining or merging, a change to the ticket or a new comment. The line says &ldquo;No automatic story check
         — you stopped it&rdquo;.
@@ -131,7 +135,7 @@ export default function Page(): JSX.Element {
       </p>
       <Steps>
         <li>
-          On the <Ui>AI Review</Ui> tab, press <Ui>Add tickets</Ui> in the line under the verdict.
+          On the <Ui>Review</Ui> tab, press <Ui>Add tickets</Ui> in the line under the verdict.
         </li>
         <li>
           Paste one or more ticket links or keys, like <code>PROJ-123</code>. Ensemble shows a chip for each one it can
@@ -184,7 +188,8 @@ export default function Page(): JSX.Element {
       <p>
         The criteria that are not met, and the things also asked for, are &ldquo;gaps&rdquo;. Each gap belongs to one
         pull request: the one where the check says the code should go. On that pull request&rsquo;s{' '}
-        <Ui>AI Review</Ui> tab, press <Ui>Add tickets</Ui> to open the <Ui>Story check</Ui> panel, then{' '}
+        <Ui>Review</Ui> tab, press <Ui>Story check</Ui> or <Ui>Add tickets</Ui>, where the line under the verdict
+        shows one, to open the <Ui>Story check</Ui> panel, then{' '}
         <Ui>Post 1 gap to this PR</Ui> (the number changes) to post them as one comment. A gap is
         posted once; a later check posts only new gaps, in a new comment.
       </p>

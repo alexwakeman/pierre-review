@@ -235,11 +235,9 @@ describe('every thread surface goes through the one rule', () => {
     expect(s).toContain('<ThreadStatePill');
     expect(s).not.toContain('<StateBadge');
   });
-  it('the Threads tab filters and counts through threadStateBucket, never the bare derived state', () => {
-    const list = src('components/ThreadList/index.tsx');
-    expect(list).toContain('threadStateBucketCounts(threads, claudeJudgements)');
-    expect(list).toContain('activeStates.has(threadStateBucket(t, claudeJudgements))');
-    expect(list).not.toContain('activeStates.has(t.derivedState)');
+  it('the Review tab\'s thread rows draw the shared thread card (its pills read the same judgements)', () => {
+    expect(src('components/ReviewTabThreads.tsx')).toContain('<ThreadCard');
+    expect(src('components/ThreadView/ThreadCard.tsx')).toContain('threadPillFor(thread, useClaudeThreadJudgements(');
   });
 
   it('the inline diff thread reads the same judgements and pills', () => {

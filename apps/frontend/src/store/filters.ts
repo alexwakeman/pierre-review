@@ -132,8 +132,9 @@ export const BOTS_INNER_TABS: readonly BotsInnerTab[] = ['roi', 'themes', 'bench
 // data-gated) — the store holds the CHOICE, never a computed effective tab.
 // ⚠ ON THE WIRE `claude_review` IS `ai_review` (useUrlState.ts `prTabToUrl` / `prTabFromUrl`; the old
 // spelling is still read). `story` is the PR's linked story (PrStoryTab.tsx).
-// THREADS IS ITS OWN TAB again (2026-11-04): the review threads without the code. Inline in the diff
-// they still live in Changes; "Show in context" moves from Threads to Changes (`openInChanges`).
+// THERE IS NO THREADS TAB (2026-12-15): every review thread is a row of the Review tab ('claude_review'),
+// its open item the full thread card. Inline in the diff they still live in Changes. The URL layer
+// (`prTabFromUrl`) and the per-PR view memory read an old `threads` as 'claude_review'.
 //
 // ACTIVITY IS ITS OWN TAB: every comment, review, commit and lifecycle event, newest first, with
 // the composer. It replaced the Comments tab, so 'comments' is no longer a member: the URL layer
@@ -141,7 +142,6 @@ export const BOTS_INNER_TABS: readonly BotsInnerTab[] = ['roi', 'themes', 'bench
 export type PrDetailTab =
   | 'overview'
   | 'activity'
-  | 'threads'
   | 'changes'
   | 'claude_review'
   | 'ai_fix'
@@ -150,7 +150,6 @@ export type PrDetailTab =
 export const PR_DETAIL_TABS: readonly PrDetailTab[] = [
   'overview',
   'activity',
-  'threads',
   'changes',
   'claude_review',
   'ai_fix',

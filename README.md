@@ -39,9 +39,9 @@ review found, the checks and the people on it:
 
 ![Ensemble PR detail](apps/landing/public/shots/pr-detail.png)
 
-Threads lists every review thread by file, each tagged with its derived state
-(untouched · replied · likely addressed · resolved), with every bot comment graded
-for severity:
+The Review tab lists every review thread beside the AI review's findings, grouped by
+what is left to do; open one to read it, reply or resolve it, with every bot comment
+graded for severity:
 
 ![Ensemble review threads](apps/landing/public/shots/pr-threads.png)
 

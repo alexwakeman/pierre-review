@@ -1,5 +1,5 @@
 // PR detail: Overview + header layout.
-//   • The strip starts Overview · Activity · Threads · Changes. Activity holds the conversation (the
+//   • The strip starts Overview · Activity · Changes · Threads (Threads beside AI Review). Activity holds the conversation (the
 //     old Comments tab, whose `?prTab=comments` reads as Activity); Overview has no Activity section.
 //   • The Checks row is ONE collapsed summary line (the Default branches strip's pills).
 //   • Ticket and branch share one row.
@@ -19,14 +19,15 @@ const src = (rel: string): string =>
 const textOf = (html: string): string => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&');
 
 describe('PR detail tabs', () => {
-  it('lists Activity, Threads, Changes right after Overview; no Comments tab', () => {
+  it('lists Activity, Changes right after Overview, then Review; no Comments or Threads tab', () => {
     const s = src('components/PrDetail.tsx');
     // The redesign builds the strip from `tabIds` (fed to the Tabs primitive).
     const strip = s.slice(s.indexOf('const tabIds: Tab[] = [') + 'const tabIds: Tab[] = ['.length);
     expect(strip.length).toBeGreaterThan(0);
     const list = strip.slice(0, strip.indexOf(']'));
-    expect(list).toMatch(/'overview',\s*'activity',\s*'threads',\s*'changes'/);
+    expect(list).toMatch(/'overview',\s*'activity',\s*'changes',\s*'claude_review',/);
     expect(list).not.toContain("'comments'");
+    expect(list).not.toContain("'threads'");
     expect(PR_DETAIL_TABS as readonly string[]).not.toContain('comments');
   });
 

@@ -20,8 +20,8 @@ export const meta: DocMeta = {
 function ReviewPicture(): JSX.Element {
   return (
     <Illustration
-      label="The AI Review tab of pull request 612, Partial refunds. The verdict is Request changes. A review by Claude + Codex found one blocker, one warning and one nit."
-      caption="The AI Review tab after a review: the verdict, then everything to deal with, in groups."
+      label="The Review tab of pull request 612, Partial refunds. The verdict is Request changes. A review by Claude + Codex found one blocker, one warning and one nit."
+      caption="The Review tab after a review: the verdict, then everything to deal with, in groups."
       title="#612 Partial refunds"
       meta="acme/payments"
     >
@@ -29,15 +29,15 @@ function ReviewPicture(): JSX.Element {
         tabs={[
           { label: 'Overview' },
           { label: 'Activity' },
-          { label: 'Threads' },
           { label: 'Changes' },
+          { label: 'Threads' },
           { label: 'AI Review', count: 3, on: true },
           { label: 'AI Fix' },
         ]}
       />
       <p>
-        <Chip tone="red">Request changes</Chip> <b>1 blocker, 1 to fix, 1 for you to decide</b>{' '}
-        <Btn>Re-review only</Btn> <Btn>Post…</Btn> <Btn tone="go">Fix from this review</Btn>
+        <Chip tone="red">Request changes</Chip> <b>1 blocker, 1 to fix, 1 minor</b>{' '}
+        <Btn>Re-review only</Btn> <Btn tone="go">Fix from this review</Btn>
       </p>
       <FindingRow chip="Blocker" tone="red">
         RefundPolicy.allows() never reads paid_at, so refunds older than 30 days still go through.
@@ -45,7 +45,7 @@ function ReviewPicture(): JSX.Element {
       <FindingRow chip="To fix" tone="amber">
         A retried refund sends the customer a second email.
       </FindingRow>
-      <FindingRow chip="Your call" tone="blue">
+      <FindingRow chip="Minor">
         Unused import in refunds/policy.py.
       </FindingRow>
     </Illustration>
@@ -64,10 +64,10 @@ export default function Page(): JSX.Element {
 
       <H2 id="where-it-lives">Where it lives</H2>
       <p>
-        Open any pull request and choose the <Ui>AI Review</Ui> tab. Everything about AI review for that pull request
+        Open any pull request and choose the <Ui>Review</Ui> tab. Everything about AI review for that pull request
         is on this one tab: the run controls, the verdict, one list of everything to deal with (findings, review
         threads, SonarCloud issues and failing checks), earlier reviews, the <Ui>CI check</Ui>, the design diagram
-        and the <Ui>Review chat</Ui>. The story check is on the pull request's{' '}
+        and <Ui>Chat about this review</Ui>. The story check is on the pull request's{' '}
         <DocLink to="pull-request/ticket">Ticket tab</DocLink>. The{' '}
         <DocLink to="open-pull-requests/ai-review-column">AI review column on Open pull requests</DocLink> and the{' '}
         <DocLink to="pending/ai-reviews">AI reviews tab on Pending</DocLink> show the same reviews across the
@@ -141,7 +141,7 @@ export default function Page(): JSX.Element {
       <H2 id="nothing-posts-until-you-say-so">Nothing posts until you say so</H2>
       <p>
         A review you start with <Ui>Review only</Ui> stays in Ensemble. You read it, change the wording, set findings
-        aside and post when you are ready. A review you start with <Ui>Review and post</Ui> goes to GitHub, under your
+        aside and post the findings you choose, one at a time. A review you start with <Ui>Review and post</Ui> goes to GitHub, under your
         account, when it finishes.
       </p>
       <Warning title="The one exception: automatic reviews">

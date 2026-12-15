@@ -143,7 +143,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           <Ui>Design</Ui>: with two or more pull requests, how the pieces fit; with one, that pull request&rsquo;s own
-          design. It opens in full, at the width of the page, the same diagram the AI Review tab shows.{' '}
+          design. It opens in full, at the width of the page, the same diagram the Review tab shows.{' '}
           <Ui>Draw design</Ui> or <Ui>Redraw design</Ui> is in its heading. See{' '}
           <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>.
         </li>

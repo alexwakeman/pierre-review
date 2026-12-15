@@ -25,7 +25,7 @@ function PickerPicture(): JSX.Element {
       <Group>☑ Ticket gaps · 1 of 1</Group>
       <FindingRow chip="☑ To fix" tone="amber">S1-AC3 No refunds after 30 days</FindingRow>
       <Group>☐ Style bot comments · 0 of 1</Group>
-      <FindingRow chip="☐ Your call" tone="blue">Line too long (104 &gt; 100)</FindingRow>
+      <FindingRow chip="☐ Minor">Line too long (104 &gt; 100)</FindingRow>
       <p>
         <span className="muted">4 ticked · all fit in one fix</span> <Chip>Model: Claude Opus 5.5</Chip>{' '}
         <Chip>☐ Plan first</Chip> <Btn tone="go">Start fix</Btn>
@@ -38,11 +38,11 @@ export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        Before a fix starts, the <Ui>AI Fix</Ui> tab shows <Ui>Choose what to fix</Ui>: every item the agent could work
+        Before a fix starts, the <Ui>Fix</Ui> tab shows <Ui>Choose what to fix</Ui>: every item the agent could work
         on, one row each, in sections, each with a tick box. The agent is given exactly the items you tick, and nothing
-        else. Each row carries the same group mark as on the <Ui>AI Review</Ui> tab (<Ui>Blocker</Ui>,{' '}
-        <Ui>To fix</Ui>, <Ui>Your call</Ui>). Pick a row to read it on the right, drawn as on the AI Review tab, with{' '}
-        <Ui>Open in AI Review</Ui>.
+        else. Each row carries the same group mark as on the <Ui>Review</Ui> tab (<Ui>Blocker</Ui>,{' '}
+        <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui>). Pick a row to read it on the right, drawn as on the AI
+        Review tab.
       </p>
 
       <H2 id="the-sections">The sections</H2>
@@ -68,7 +68,7 @@ export default function Page(): JSX.Element {
       <p>
         A thread appears in one section only. A section is shown only when it has items. A section's heading ticks or
         clears the whole section and counts its ticks. Above the list, <Ui>All</Ui> ticks every item,{' '}
-        <Ui>Blocker and To fix</Ui> keeps only those two groups, and <Ui>None</Ui> clears every tick. The bar under the
+        <Ui>Blocker and To fix</Ui> keeps only those two groups (Question and Minor stay unticked), and <Ui>None</Ui> clears every tick. The bar under the
         list says how many are ticked and whether they fit in one fix.
       </p>
       <p>
@@ -81,7 +81,7 @@ export default function Page(): JSX.Element {
       <H2 id="same-issue">Same issue</H2>
       <p>
         When the review links items as one defect (see{' '}
-        <DocLink to="pull-request/ai-review-tab#same-issue">Same issue</DocLink> on the AI Review tab), they are one row
+        <DocLink to="pull-request/ai-review-tab#same-issue">Same issue</DocLink> on the Review tab), they are one row
         in the section of the most urgent one, with <Ui>+1 same</Ui> beside its title. Its tick box ticks or clears
         every item in it, and shows a dash when only some are ticked. Pick the row to read it; the pane lists the
         others under <Ui>Same issue</Ui>, and pressing one shows it.
@@ -100,7 +100,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           The links come from the review the fix starts from. A later <DocLink to="ai-review/check-threads">Check
-          threads</DocLink> run can link more on the AI Review tab than this list shows.
+          threads</DocLink> run can link more on the Review tab than this list shows.
         </li>
       </ul>
 
@@ -121,7 +121,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="fix-ci-failures-only">Fix CI failures only</H2>
       <p>
-        <Ui>Fix with AI</Ui>, in the <Ui>CI check</Ui> section of the <Ui>AI Review</Ui> tab, opens <Ui>AI Fix</Ui> with
+        <Ui>Fix with AI</Ui>, in the <Ui>CI check</Ui> section of the <Ui>Review</Ui> tab, opens <Ui>AI Fix</Ui> with
         only the CI failures ticked. You can tick more before you press <Ui>Start fix</Ui>. With no AI review at all, the
         tab says <Ui>No AI review yet. This fix works on the CI check’s failures.</Ui> A failure marked{' '}
         <Ui>Not from this change</Ui> is listed too, but when you open the tab yourself it is not ticked. Automatic

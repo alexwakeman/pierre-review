@@ -76,12 +76,13 @@ export function prTabToUrl(tab: PrDetailTab): string {
 
 /**
  * The URL's `prTab` → the store's tab id, or null. Aliases: the retired Comments tab lands on
- * Activity (which holds the conversation now), and the old `claude_review` spelling still opens AI
- * Review (old links and bookmarks); the reconcile write then rewrites either to the current id.
+ * Activity (which holds the conversation now), the retired Threads tab on Review (which lists every
+ * thread now), and the old `ai_review` spelling still opens Review (old links and bookmarks); the
+ * reconcile write then rewrites each to the current id.
  */
 export function prTabFromUrl(raw: string | null): PrDetailTab | null {
   if (raw == null || raw === '') return null;
-  const id = raw === 'comments' ? 'activity' : raw === 'ai_review' ? 'claude_review' : raw;
+  const id = raw === 'comments' ? 'activity' : raw === 'ai_review' || raw === 'threads' ? 'claude_review' : raw;
   return (PR_DETAIL_TABS as readonly string[]).includes(id) ? (id as PrDetailTab) : null;
 }
 

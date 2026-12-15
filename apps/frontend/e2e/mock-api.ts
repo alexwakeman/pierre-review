@@ -3001,7 +3001,7 @@ export async function installMockApi(
       }
       // SONARCLOUD (core, free; docs/SONARCLOUD.md). Not set up in e2e: the settings answer "no
       // organization, no token", and a PR's stored read answers "not configured, nothing stored" —
-      // so the review tab's SonarCloud section stays absent.
+      // so the review list's SonarCloud tools stay absent.
       if (/\/api\/workspaces\/\d+\/sonar$/.test(path)) {
         return json(route, {
           workspaceId: WORKSPACE.id,

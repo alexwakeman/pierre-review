@@ -156,10 +156,10 @@ export function OpenPrsRowMenu({
       : []),
     { id: 'overview', label: 'Overview', icon: <OverviewIcon size={14} />, onSelect: () => onOpenTab('overview') },
     { id: 'changes', label: 'Changes', icon: <DiffIcon size={14} />, onSelect: () => onOpenTab('changes') },
-    { id: 'threads', label: 'Threads', icon: <ThreadsIcon size={14} />, onSelect: onOpenThreads },
-    ...(claudeOn
-      ? [{ id: 'ai-review', label: 'AI Review', icon: <SparkleIcon size={14} className="text-ai-signal" />, onSelect: onOpenReview }]
-      : []),
+    // ONE entry for the Review tab: it holds the threads and the AI review (there is no Threads tab).
+    claudeOn
+      ? { id: 'review', label: 'Review', icon: <SparkleIcon size={14} className="text-ai-signal" />, onSelect: onOpenReview }
+      : { id: 'review', label: 'Review', icon: <ThreadsIcon size={14} />, onSelect: onOpenThreads },
     ...(start.show
       ? [
           {

@@ -445,10 +445,10 @@ describe('source guards', () => {
     expect(titles.sort()).toEqual(
       [
         // The verdict band and the queue are the tab's own (ClaudeReviewBand / ClaudeReviewQueue); the
-        // shells left are the checks that act on a whole source, the composer and the chat.
+        // shells left are the checks that act on a whole source and the chat (collapsible: its title is
+        // the show/hide button). The Post… composer is gone.
         'CI check',
-        'Post to GitHub',
-        'Review chat',
+        'Chat about this review',
         'Reviews and actions',
       ].sort(),
     );

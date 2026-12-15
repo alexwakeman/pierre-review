@@ -831,7 +831,7 @@ function FixRunning({
       </div>
       {ledger != null && n > 0 && (
         <section aria-label="Asked for" data-testid="fix-session-items" className="mt-4">
-          <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={null} />
+          <FixLedger fix={fix} ledger={ledger} diffFiles={null} />
         </section>
       )}
       {(fix.seed === 'plain' || n === 0) && <p className="mt-3 text-meta text-ui-mute">{fixSourceLine(fix)}</p>}
@@ -1079,7 +1079,7 @@ function FixResult({
   // A failed or stopped fix: what the agent said during the run stays visible (the list alone, no diff).
   const saidLedger = ledger != null && (progress?.items.length ?? 0) > 0 ? (
     <div className="mt-3">
-      <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={null} />
+      <FixLedger fix={fix} ledger={ledger} diffFiles={null} />
     </div>
   ) : null;
   const merge = fix.merge ?? null;
@@ -1183,7 +1183,7 @@ function FixResult({
       {/* THE RECEIPT beside THE DIFF. A fix with no item list (your instruction, an older row) shows the diff alone. */}
       {ledger != null ? (
         <div className="mt-2">
-          <FixLedger pr={pr} fix={fix} ledger={ledger} diffFiles={noFixChanges ? [] : diffFiles} diffTitle={noFixChanges ? (merge != null ? 'No other changes on top of the merge.' : 'No files changed.') : diffTitle} />
+          <FixLedger fix={fix} ledger={ledger} diffFiles={noFixChanges ? [] : diffFiles} diffTitle={noFixChanges ? (merge != null ? 'No other changes on top of the merge.' : 'No files changed.') : diffTitle} />
         </div>
       ) : noFixChanges ? (
         <>

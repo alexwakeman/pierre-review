@@ -17,8 +17,6 @@ import type {
   ClaudeReviewStatusResponse,
   ClaudeReviewVerdict,
   ReviewPostMode,
-  PostReviewPreview,
-  PostReviewResult,
   PrDetail,
   PrFilesResponse,
   ReviewDocReference,
@@ -81,14 +79,12 @@ import { unlockReviewSound } from '../lib/sound.js';
 import { useAiCapabilities, useAiProviderName } from '../hooks/useAiCapabilities.js';
 import { AiRunGate } from './AiSetup.js';
 import { ModelPicker } from './ModelPicker.js';
-import { cx, FOCUS_RING, Menu, MetaToggle, Select } from './ui/index.js';
+import { cx, FOCUS_RING, Menu, MetaToggle } from './ui/index.js';
 import {
-  nextSummaryPrefill,
   pressedPostLine,
   readReviewPostMode,
   REVIEW_POST_MODE_LABEL,
   reviewRunButtonLabel,
-  summaryPrefillOf,
   writeReviewPostMode,
 } from '../lib/reviewPostMode.js';
 import { PastReviewBar, ReviewHistoryRail, TeammateVersionNotes, pointIds } from './TeamReviewLayout.js';
@@ -104,9 +100,7 @@ import {
   useGenerateReview,
   isAutoReviewHoldError,
   usePostFinding,
-  usePostReview,
   useUpdateFinding,
-  useUpdateReview,
 } from '../hooks/useClaudeReview.js';
 import { useClaudeReviewSeen } from '../hooks/useClaudeReviewSeen.js';
 import { highlightBlock, languageForPath } from '../lib/hljsLines.js';
@@ -115,7 +109,7 @@ import { writeClipboard } from './CopyButton.js';
 import { copyFindingsLabel, copyableFindings, findingsMarkdown } from '../lib/findingsMarkdown.js';
 import { Markdown } from './Markdown.js';
 import { MentionTextarea } from './MentionTextarea.js';
-import { ReviewChatSection, SendToChatButton, type ChatAbout } from './ClaudeReviewChat.js';
+import { ReviewChatSection, SendToChatButton, type ChatPinTarget } from './ClaudeReviewChat.js';
 import { InfoButton } from './InfoModal.js';
 import {
   ArrowIcon,
@@ -151,7 +145,7 @@ import { useRunAutoReviewSweep, useWorkspaceAutoReview } from '../hooks/useWorks
 import { CiCheckSection, useCiCheckRows } from './CiCheckSection.js';
 import { CiFailureRow } from './ClaudeReviewCiFailures.js';
 import { QuietReviewSections, ReviewSection } from './ReviewSection.js';
-import { ClaudeReviewSonarSection, SonarIssueRow } from './ClaudeReviewSonar.js';
+import { ClaudeReviewSonarTools, SonarIssueRow } from './ClaudeReviewSonar.js';
 import { ClaudeReviewOpenPointsSection } from './ClaudeReviewOpenPoints.js';
 import { ClaudeReviewDiagramsSection } from './ClaudeReviewDiagrams.js';
 import { DocCitationLinks, DocReferencesSection } from './DocReferences.js';
@@ -164,8 +158,7 @@ import { useCiReview } from '../hooks/useCiReview.js';
 import { usePrSonar } from '../hooks/useSonar.js';
 import { useClaudeReviewChat } from '../hooks/useClaudeReviewChat.js';
 import { legacyOnlyEntries } from '../lib/ticketStory.js';
-import { coverageLabel } from '../lib/ticketReview.js';
-import { reviewCurrency, visibleReviewBody, type ReviewCurrency } from '../lib/claudeReviewColumn.js';
+import { reviewCurrency, type ReviewCurrency } from '../lib/claudeReviewColumn.js';
 import {
   ALREADY_POSTED_CHIP,
   RERAISED_CHIP,
@@ -208,7 +201,10 @@ import {
   sonarKindLine,
   threadKindLine,
 } from '../lib/reviewTabQueue.js';
-import { ReviewQueueView, type ReviewQueueEntry } from './ClaudeReviewQueue.js';
+import { ReviewQueueView, type QueueOnly, type QueueSelectRequest, type ReviewQueueEntry } from './ClaudeReviewQueue.js';
+import { attachPostedThreads, useLiveThreads, type LiveThreads, type OpenThreadInChanges } from './ReviewTabThreads.js';
+import { postedThreadRows } from '../lib/prThreadQueue.js';
+import { BotTriageCard } from './BotTriageCard.js';
 import { ReviewVerdictBand } from './ClaudeReviewBand.js';
 import { AgentActivityLog } from './AgentActivityLog.js';
 
@@ -458,57 +454,26 @@ const BTN_PRIMARY =
 const BTN_SECONDARY =
   'inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3';
 
-// THE REVIEW PREVIEW (Preview, a dry run): exactly what Post will send — the verdict, the
-// top-level summary, each inline comment at its file and line, and any finding that goes as its own
-// PR comment (its file is not in the diff). Bodies render as markdown, as on GitHub.
-function PostReviewPreviewPanel({ preview }: { preview: PostReviewPreview }): JSX.Element {
-  const body = visibleReviewBody(preview.body);
-  const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+// WHAT POSTING DID, under the band (latest run): a skip that still tells the reader something, what the
+// auto verdict did, and the requests for changes or approvals it lifted or withdrew. A failed one is warn.
+function AutoPostOutcomeLines({ review }: { review: ClaudeReview }): JSX.Element | null {
+  const lines: Array<{ text: string; failed: boolean }> = [];
+  const skip = autoPostSkipLine(review.autoPost);
+  if (skip != null) lines.push({ text: skip, failed: false });
+  const verdict = autoVerdictLine(review.autoPost, reviewByName(review));
+  if (verdict != null) lines.push({ text: verdict, failed: false });
+  const lift = autoLiftLine(review.autoPost, reviewByName(review));
+  if (lift != null) lines.push({ text: lift, failed: review.autoPost?.liftedBlock?.how === 'dismiss_failed' });
+  lines.push(...teammateLiftLines(review.autoPost), ...approvalWithdrawLines(review.autoPost));
+  if (lines.length === 0) return null;
   return (
-    <div className="space-y-2 rounded-ui bg-ui-surface px-3 py-2 text-body">
-      <div className="flex flex-wrap items-center gap-2">
-        <VerdictBadge verdict={preview.event} />
-        <span className={REVIEW_META}>
-          {plural(preview.comments.length, 'inline comment')}
-          {preview.prComments.length > 0 ? ` · ${plural(preview.prComments.length, 'PR comment')}` : ''}
-        </span>
-      </div>
-      {body !== '' ? (
-        <Markdown>{body}</Markdown>
-      ) : (
-        <p className={REVIEW_META}>No summary.</p>
-      )}
-      {preview.comments.length > 0 && (
-        <ul className="space-y-2">
-          {preview.comments.map((c, i) => (
-            <li key={`${c.path}:${c.line}:${i}`} className={`${REVIEW_ITEM_CARD} bg-ui-surface`}>
-              <div className="mb-1 break-all font-mono text-meta text-ui-mute">
-                {c.path}:{c.line}
-              </div>
-              <Markdown>{c.body}</Markdown>
-            </li>
-          ))}
-        </ul>
-      )}
-      {preview.prComments.length > 0 && (
-        <ul className="space-y-2">
-          {preview.prComments.map((c) => (
-            <li key={c.findingId} className={`${REVIEW_ITEM_CARD} bg-ui-surface`}>
-              <div className="mb-1 text-meta text-ui-mute">
-                PR comment
-                {c.path !== '' ? (
-                  <>
-                    {' · '}
-                    <span className="break-all font-mono">{c.path}</span>
-                  </>
-                ) : null}
-              </div>
-              <Markdown>{c.body}</Markdown>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <>
+      {lines.map((l) => (
+        <p key={l.text} className={l.failed ? 'text-meta text-ui-warn' : 'text-meta text-ui-mute'} data-auto-post-outcome>
+          {l.text}
+        </p>
+      ))}
+    </>
   );
 }
 
@@ -732,8 +697,8 @@ export function FindingRow({
   /** 'pane': THE AI REVIEW TAB'S OPEN ITEM. Its header (kind line, title, who) is the tab's, so the
    *  card drops the severity chip, the title, the lens, who-raised and why-closed chips; a posted
    *  finding shows one "On GitHub" link in place of "Posted automatically · 2 hours ago" (the band says
-   *  the review's posted state once); the hunk starts open; no "Send to chat" (the chat is docked
-   *  under the item). 'card' (default): as before — the AI Fix picker and the review loop draw it. */
+   *  the review's posted state once); the hunk starts open; no "Add to chat" in the card (the open
+   *  item's header carries it). 'card' (default): as before — the AI Fix picker and the review loop draw it. */
   variant?: 'card' | 'pane';
   prId: number;
   finding: ClaudeFinding;
@@ -1007,8 +972,9 @@ export function FindingRow({
               <TeammateChip by={raisedBy.posters} label={raisedBy.label} title={`Raised by ${raisedBy.label}`} />
             )}
             {!pane && card?.reason != null && <span className={REVIEW_META}>{card.reason}</span>}
-            {/* A Claude + Codex pair's finding: who raised it, quietly (one neutral chip). */}
-            {raisedBy == null && finding.source != null && (
+            {/* A Claude + Codex pair's finding: who raised it, quietly (one neutral chip). In the pane the
+                open item's own "raised by" chip says it. */}
+            {!pane && raisedBy == null && finding.source != null && (
               <span
                 className="rounded-ui bg-ui-raise px-1.5 py-0.5 text-meta text-ui-mute"
                 data-finding-source={finding.source}
@@ -1384,21 +1350,23 @@ export function FindingRow({
 
 // THE AI REVIEW TAB (docs/FRONTEND.md § The AI Review tab). Top to bottom: the VERDICT BAND (the verdict,
 // the queue's counts, the summary, the follow-up line, one quiet meta row — the review switcher, commit,
-// run label, posted state, ticket, Design — and the run buttons: Re-review, Post…, Fix from this review),
-// the thin segmented bar, then ONE QUEUE beside ONE OPEN ITEM (the review chat docked under it), then the
-// checks that act on a whole source (CI check, SonarCloud) and the PR's own actions.
+// run label, posted state, Add tickets / Story check, Design — and the run buttons: Re-review, Fix from
+// this review), the thin segmented bar, then ONE QUEUE beside ONE OPEN ITEM, then THE REVIEW CHAT (one
+// full-width section, collapsed), then the checks that act on a whole source (CI check, SonarCloud) and
+// the PR's own actions. There is NO "Post…" composer: a review is posted by "Review and post", by
+// auto-posting, or one finding at a time (its own Post).
 
 /** What the tab hands the band and the page around a review (all optional: a bare render shows the review). */
 export interface ReviewTabSlots {
-  // Right of the verdict: Re-review, Post…, Fix from this review.
+  // Right of the verdict: Re-review, Fix from this review.
   actions?: ReactNode;
   // Leading the meta row: the review switcher.
   switcher?: ReactNode;
-  // Trailing the meta row: the ticket, Design.
+  // Trailing the meta row: Add tickets / Story check, Design.
   meta?: ReactNode;
   // Lines under the summary the tab must say (an earlier Request changes in force, a teammate on an old Ensemble).
   lines?: ReactNode;
-  // The panels opened from the band (the reviews list, the post composer, the design, the story check).
+  // The panels opened from the band (the design, the story check).
   below?: ReactNode;
   // The run status (running, failed, queued), between the band and the queue.
   status?: ReactNode;
@@ -1408,6 +1376,43 @@ export interface ReviewTabSlots {
   checks?: ReactNode;
   // Under the queue, last: the PR's reviews and actions.
   foot?: ReactNode;
+  // THE PR'S SYNCED THREADS (ReviewTabThreads.tsx): every thread a row, on now. Absent on a past review,
+  // which lists the threads as that run judged them.
+  live?: LiveThreads;
+  // SonarCloud's rows and the props of its tools (the PR's latest commit; the same cached read).
+  sonar?: SonarQueue;
+  // A row to open from outside (a thread link), and "show only these" (a bot's threads).
+  select?: QueueSelectRequest | null;
+  only?: QueueOnly | null;
+}
+
+/** SonarCloud in the queue: its rows, and what its tools need. */
+interface SonarQueue {
+  entries: ReviewQueueEntry[];
+  tools: { prId: number; headSha: string | null; reviewedHeadSha: string | null; canPost: boolean };
+}
+
+/** SonarCloud's analysis of the PR's LATEST commit as queue rows (docs/SONARCLOUD.md § Claude Review). */
+function useSonarQueue(
+  prId: number,
+  headSha: string | null,
+  reviewedHeadSha: string | null,
+  canPost: boolean,
+  changedPaths: ReadonlySet<string>,
+  onOpenInChanges?: OpenInChanges,
+): SonarQueue {
+  const sonar = usePrSonar(prId, headSha);
+  const snap = sonar.data?.snapshot ?? null;
+  const entries: ReviewQueueEntry[] =
+    snap?.state === 'ok'
+      ? [...sonarGateItems(snap.qualityGate, snap.dashboardUrl), ...snap.issues].map((issue) => ({
+          ...sonarQueueItem(issue),
+          kindLine: sonarKindLine(issue),
+          body: () => <SonarIssueRow issue={issue} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} variant="pane" />,
+          chat: null,
+        }))
+      : [];
+  return { entries, tools: { prId, headSha, reviewedHeadSha, canPost } };
 }
 
 const SEVERITY_LABEL = (s: ClaudeFindingSeverity): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
@@ -1434,6 +1439,14 @@ function RunInfo({ review, storedReview, runCost }: { review: ClaudeReview; stor
   );
 }
 
+/**
+ * A queue row's "who" for a team point: the people who raised it ("Robin", "You and Robin"), never the
+ * reader's own run alone ("You", "Claude + Codex") — the band names the run, the row's title gets the room.
+ */
+function pointWho(raised: RaisedBy): string | null {
+  return raised.posters.length > 0 ? raised.label : null;
+}
+
 /** How the queue reads — behind the ⓘ at the foot of the list. */
 function QueueInfo({ by }: { by: string }): JSX.Element {
   return (
@@ -1445,9 +1458,10 @@ function QueueInfo({ by }: { by: string }): JSX.Element {
         </p>
         <p>
           <strong>Blocker</strong>: a finding that stops the merge. <strong>To fix</strong>: a warning, a thread
-          still to fix, a SonarCloud issue of major severity or worse, a failing check. <strong>Your call</strong>:
-          a question or a nit, a thread whose comment does not hold up, a thread not judged yet, a minor
-          SonarCloud issue. <strong>Done</strong>: found addressed or resolved.
+          still to fix, a SonarCloud issue of major severity or worse, a failing check. <strong>Question</strong>:
+          a finding that asks you something. <strong>Minor</strong>: a nit, a thread whose comment does not hold
+          up, a thread not judged yet, a minor SonarCloud issue. <strong>Done</strong>: found addressed or
+          resolved.
         </p>
         <p>
           For other reviewers’ threads, {by} checks each comment against the code: is the comment right, and is
@@ -1528,7 +1542,6 @@ export function ClaudesReview({
   // Praise is not a finding: an older run's stored praise is hidden everywhere below (counts,
   // list, follow-up), nothing deleted. The summary carries the one praise line now.
   const review = useMemo(() => withoutPraise(storedReview), [storedReview]);
-  const ai = useAiCapabilities();
   // Severity first; within a severity, the findings that raise an earlier comment again lead. EVERY
   // finding is in the queue (a story finding with its story chip): Story check is the Ticket tab's.
   const findings = sortFindingsForDisplay(review.findings);
@@ -1636,14 +1649,12 @@ export function ClaudesReview({
     onOpenInChanges,
     onPostReminder: editable && !ownPr ? (findingId) => onPostFinding(findingId, { reminder: true }) : null,
   };
-  // The docked chat: a finding of the chat's own run goes with the question; anything else names the box.
-  const findingChat = (f: Pick<ClaudeFinding, 'id' | 'reviewId' | 'severity' | 'title'>): ChatAbout => ({
-    noun: 'finding',
-    pin:
-      chatReviewId != null && f.reviewId === chatReviewId
-        ? { ref: { kind: 'finding', findingId: f.id }, label: `${SEVERITY_LABEL(f.severity)} · ${f.title}`, reviewId: f.reviewId }
-        : null,
-  });
+  // "Add to chat" on the open item: a finding of the chat's own run (the server pins only findings and
+  // story items, and only the chat's run's findings); anything else has no button.
+  const findingChat = (f: Pick<ClaudeFinding, 'id' | 'reviewId' | 'severity' | 'title'>): ChatPinTarget | null =>
+    chatReviewId != null && f.reviewId === chatReviewId
+      ? { ref: { kind: 'finding', findingId: f.id }, label: `${SEVERITY_LABEL(f.severity)} · ${f.title}`, reviewId: f.reviewId }
+      : null;
 
   // ---- THE QUEUE ----
   const entries: ReviewQueueEntry[] = [];
@@ -1653,20 +1664,24 @@ export function ClaudesReview({
     seen.add(e.id);
     entries.push(e);
   };
-  const reraisedWords = (id: number): string | null => {
-    const s = priorStatusById.get(id);
-    return s != null ? RERAISED_CHIP[s].label : null;
-  };
+  // WHO RAISED a finding of the reader's own run, for the open item's one chip: the half of a pair, else
+  // the run's model.
+  const runModel = aiRunLabel(storedReview.provider, storedReview.model);
+  const modelOf = (f: Pick<ClaudeFinding, 'source'>): string => (f.source != null ? findingSourceLabel(f.source) : runModel);
+  // A team point: the people who raised it; the reader's alone, the models that raised it.
+  const pointBy = (p: Pick<ClaudeTeamPoint, 'providers'>, raised: RaisedBy): string =>
+    raised.posters.length > 0 || p.providers.length === 0 ? raised.label : (providersLabel(p.providers) ?? raised.label);
   const ownEntry = (f: ClaudeFinding, raised: RaisedBy | null, ids: readonly number[]): ReviewQueueEntry | null => {
     const item = ownFindingQueueItem(f, {
       reraised: priorStatusById.get(f.id),
       posted: effectivePost(f) != null,
-      who: raised?.label ?? findingAuthorName(storedReview, f),
+      who: raised != null ? pointWho(raised) : null,
     });
     if (item == null) return null;
     return {
       ...item,
-      kindLine: findingKindLine(f, [reraisedWords(f.id)]),
+      by: raised != null ? raised.label : modelOf(f),
+      kindLine: findingKindLine(f),
       body: () => findingCard(f, raised, ids),
       chat: findingChat(f),
     };
@@ -1684,12 +1699,19 @@ export function ClaudesReview({
       const others = raised.posters.length > 0 ? raised : null;
       if (e.own != null) {
         const own = e.own;
-        const item = pointQueueItem(p, { reraised: priorStatusById.get(own.id), who: others?.label ?? findingAuthorName(storedReview, own) });
-        push({ ...item, kindLine: findingKindLine(own, [reraisedWords(own.id)]), body: () => findingCard(own, others, ids), chat: findingChat(own) });
+        const item = pointQueueItem(p, { reraised: priorStatusById.get(own.id), who: others != null ? pointWho(others) : null });
+        push({
+          ...item,
+          by: others != null ? others.label : modelOf(own),
+          kindLine: findingKindLine(own),
+          body: () => findingCard(own, others, ids),
+          chat: findingChat(own),
+        });
       } else {
         const c = pointCard(p);
         push({
-          ...pointQueueItem(p, { who: raised.label }),
+          ...pointQueueItem(p, { who: pointWho(raised) }),
+          by: pointBy(p, raised),
           kindLine: findingKindLine({ ...c.finding, unlabelled: c.unlabelled }, [closedReason(p.state)]),
           body: () => (
             <PointFindingCard card={c} raisedBy={raised} env={cardEnv} variant="pane" note={noteFor(ids, { reraisedChip: false, closedReason: c.reason != null })} />
@@ -1703,7 +1725,8 @@ export function ClaudesReview({
       const ids = pointIds(p);
       const c = pointCard(p);
       push({
-        ...pointQueueItem(p, { who: raised.label }),
+        ...pointQueueItem(p, { who: pointWho(raised) }),
+        by: pointBy(p, raised),
         kindLine: findingKindLine({ ...c.finding, unlabelled: c.unlabelled }, [closedReason(p.state)]),
         body: () => (
           <PointFindingCard card={c} raisedBy={raised} env={cardEnv} variant="pane" note={noteFor(ids, { reraisedChip: false, closedReason: c.reason != null })} />
@@ -1724,7 +1747,7 @@ export function ClaudesReview({
       source: 'ai',
       group,
       title: it.title,
-      who: by,
+      who: null,
       mark: muted ? null : followUpMark(it),
       kindLine: findingKindLine({ severity: it.severity, lens: null }, ['raised in an earlier review']),
       body: () => (
@@ -1732,7 +1755,7 @@ export function ClaudesReview({
           <FollowUpRow item={it} muted={muted} {...followUpRowProps} {...followUpWrite(it)} />
         </ul>
       ),
-      chat: { noun: 'finding', pin: null },
+      chat: null,
     });
   }
   for (const it of unplaced.settled) {
@@ -1741,7 +1764,7 @@ export function ClaudesReview({
       source: 'ai',
       group: 'done',
       title: it.title,
-      who: by,
+      who: null,
       mark: null,
       kindLine: findingKindLine({ severity: it.severity ?? 'nit', lens: null, unlabelled: it.severity == null }, ['settled by a reply']),
       body: () => (
@@ -1749,7 +1772,7 @@ export function ClaudesReview({
           <SettledEarlierRow item={it} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} />
         </ul>
       ),
-      chat: { noun: 'finding', pin: null },
+      chat: null,
     });
   }
   // Other reviewers' threads, as the run judged them (or as later Check threads runs judged them).
@@ -1757,30 +1780,38 @@ export function ClaudesReview({
   // A later Check threads run may have judged them (its own provider): name this run's only when its
   // own assessments show. A pair's come from ONE half: that half's provider.
   const threadsBy = currentThreads == null ? threadsByName(storedReview) : undefined;
-  for (const t of threadItems) {
-    push({
-      ...threadQueueItem(t),
-      kindLine: threadKindLine(t),
-      body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
-      chat: { noun: 'thread', pin: null },
-    });
+  const live = slots.live;
+  // A thread as the run judged it (a past review, or one the synced list does not hold).
+  const storedThread = (t: (typeof threadItems)[number]): ReviewQueueEntry => ({
+    ...threadQueueItem(t),
+    kindLine: threadKindLine(t),
+    body: () => <ThreadOpenItem t={t} onOpenThread={onOpenThread} by={threadsBy} />,
+    chat: null,
+  });
+  if (live != null) {
+    // NOW: every synced thread is a row (lib/prThreadQueue.ts), the AI's judgement laid on top. A thread
+    // that is a finding row's posted copy is drawn under that finding instead.
+    const attached = attachPostedThreads(
+      entries,
+      postedThreadRows([
+        ...review.findings,
+        ...(team?.view.allFindings ?? []).map((p) => ({ id: p.findingId, threadId: p.threadId })),
+        ...(review.followUp?.items ?? []).map((it) => ({ id: it.priorFindingId, threadId: it.threadId })),
+      ]),
+      live,
+    );
+    entries.splice(0, entries.length, ...attached.entries);
+    const judgements = new Map(threadItems.map((t) => [t.threadId, t] as const));
+    for (const e of live.entries(judgements, attached.shown)) push(e);
+    // A judged thread the PR's synced list does not hold (not synced yet, or gone): never dropped,
+    // drawn as the run judged it.
+    for (const t of threadItems) if (!live.has(t.threadId) && !attached.shown.has(t.threadId)) push(storedThread(t));
+  } else {
+    // A past review: the threads as that run judged them.
+    for (const t of threadItems) push(storedThread(t));
   }
-  // SonarCloud's analysis of the PR's LATEST commit (docs/SONARCLOUD.md § Claude Review) — the commit
-  // AI Fix reads and the only one a post can land on; the reviewed commit only when the latest is not
-  // known. The same cached read the SonarCloud section makes.
-  const sonarHead = review.head?.currentHeadSha ?? prHeadSha ?? headSha;
-  const sonar = usePrSonar(review.prId, sonarHead);
-  const snap = sonar.data?.snapshot ?? null;
-  if (snap?.state === 'ok') {
-    for (const issue of [...sonarGateItems(snap.qualityGate, snap.dashboardUrl), ...snap.issues]) {
-      push({
-        ...sonarQueueItem(issue),
-        kindLine: sonarKindLine(issue),
-        body: () => <SonarIssueRow issue={issue} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} variant="pane" />,
-        chat: { noun: 'issue', pin: null },
-      });
-    }
-  }
+  // SonarCloud's analysis of the PR's LATEST commit — the same cached read the list's tools make.
+  for (const e of slots.sonar?.entries ?? []) push(e);
   for (const e of slots.extraEntries ?? []) push(e);
   // SAME ISSUE: the run's own links (identity + the reviewer's) and each team point's merged findings.
   // A set counts ONCE in the band and the bar.
@@ -1877,18 +1908,22 @@ export function ClaudesReview({
         sameIssue={sameIssue}
         wide={wide}
         emptyLine={review.reviewMode === 'skip' ? 'Nothing to review in this change.' : 'Nothing found.'}
-        chat={
-          chatReviewId != null
-            ? (about) => <ReviewChatSection reviewId={chatReviewId} prId={review.prId} reviewProvider={chatProvider} about={about} />
-            : null
-        }
+        chatPrId={chatReviewId != null ? review.prId : null}
+        select={slots.select}
+        only={slots.only}
         tools={
           <>
             <div className="flex flex-wrap items-center gap-2">
               <QueueInfo by={by} />
-              {checkThreadsPrId != null && threadItems.length > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
+              {checkThreadsPrId != null && (live != null ? live.openCount > 0 : threadItems.length > 0) && (
+                <CheckThreadsButton prId={checkThreadsPrId} />
+              )}
               <CopyAllFindingsButton findings={findings} editable={editable} />
+              {slots.sonar != null && <ClaudeReviewSonarTools part="actions" {...slots.sonar.tools} />}
             </div>
+            {/* SonarCloud's gate, measures and post state, one quiet line (its issues are rows above).
+                Absent when the workspace has no SonarCloud set up and nothing was stored. */}
+            {slots.sonar != null && <ClaudeReviewSonarTools part="line" {...slots.sonar.tools} />}
             {leftOutLine != null && (
               <p className="text-meta text-ui-mute" title={(review.followUp?.leftOut ?? []).map((l) => l.title).join('\n')}>
                 {leftOutLine}
@@ -1898,18 +1933,10 @@ export function ClaudesReview({
         }
       />
       <div className="space-y-7 pt-3">
+        {/* THE REVIEW CHAT: one full-width section about the whole review, under the queue and above the
+            checks; collapsed until opened or until an item is added to it. */}
+        {chatReviewId != null && <ReviewChatSection reviewId={chatReviewId} prId={review.prId} reviewProvider={chatProvider} />}
         {slots.checks}
-        {/* SonarCloud's gate, measures, Refresh and "Post SonarCloud findings"; its issues are rows of the
-            queue above. Absent when the workspace has no SonarCloud set up and nothing was stored. */}
-        <ClaudeReviewSonarSection
-          prId={review.prId}
-          headSha={sonarHead}
-          reviewedHeadSha={headSha}
-          canPost={ai.enabled}
-          changedPaths={changedPaths}
-          onOpenInChanges={onOpenInChanges}
-          listIssues={false}
-        />
         {/* The tickets' open points and the code that depends on each — never blocking
             (docs/CLAUDE-REVIEW.md § Open points). Absent when the run was given none. */}
         <ClaudeReviewOpenPointsSection
@@ -1931,6 +1958,8 @@ interface TeamLayout {
   pairReviewIds: ReadonlySet<number>;
 }
 
+const NO_JUDGEMENTS: ReadonlyMap<number, ClaudeThreadAssessment> = new Map();
+
 /**
  * NOW, WITHOUT A FINISHED RUN OF THE READER'S (none yet, the latest failed, or one is running): the band
  * says so (a teammate's newer posted review leads it when there is one), and every review's findings
@@ -1942,12 +1971,18 @@ function NoRunReview({
   heading,
   wide,
   slots,
+  judgements = NO_JUDGEMENTS,
+  checkThreadsPrId = null,
 }: {
   team: TeamLayout | null;
   env: CardEnv;
   heading: string;
   wide: boolean;
   slots: ReviewTabSlots;
+  // The AI's current read of each thread (a later Check threads run's), by thread id. Empty with AI off.
+  judgements?: ReadonlyMap<number, ClaudeThreadAssessment>;
+  // Offer "Check threads" (AI on).
+  checkThreadsPrId?: number | null;
 }): JSX.Element {
   const lead = leadingTeammateReview(team?.view, team?.reviews);
   const points = team?.view.allFindings ?? [];
@@ -1957,7 +1992,7 @@ function NoRunReview({
     const raised = raisedByLabel(p, team?.pairReviewIds ?? new Set());
     const c = pointCard(p);
     return {
-      ...pointQueueItem(p, { who: raised.label }),
+      ...pointQueueItem(p, { who: pointWho(raised) }),
       kindLine: findingKindLine({ ...c.finding, unlabelled: c.unlabelled }, [closedReason(p.state)]),
       body: () => <PointFindingCard card={c} raisedBy={raised} env={env} variant="pane" />,
       chat: null,
@@ -1965,7 +2000,17 @@ function NoRunReview({
   };
   for (const e of rows.open) if (e.kind === 'point') entries.push(pointEntry(e.point));
   for (const p of rows.closed) entries.push(pointEntry(p));
-  entries.push(...(slots.extraEntries ?? []));
+  // Every synced thread (a point's posted copy drawn under the point), then SonarCloud and CI.
+  let all: ReviewQueueEntry[] = entries;
+  if (slots.live != null) {
+    const attached = attachPostedThreads(
+      entries,
+      postedThreadRows(points.map((p) => ({ id: p.findingId, threadId: p.threadId }))),
+      slots.live,
+    );
+    all = [...attached.entries, ...slots.live.entries(judgements, attached.shown)];
+  }
+  all.push(...(slots.sonar?.entries ?? []), ...(slots.extraEntries ?? []));
   const sameIssue = points.flatMap(pointSameIssueEdges);
   const leadUrl = lead != null ? safeExternalUrl(lead.githubUrl) : null;
   return (
@@ -1973,7 +2018,7 @@ function NoRunReview({
       <ReviewVerdictBand
         verdict={lead?.verdict ?? null}
         heading={heading}
-        counts={queueCounts(foldSameIssue(entries, sameIssue))}
+        counts={queueCounts(foldSameIssue(all, sameIssue))}
         summary={lead != null && lead.summary.trim() !== '' ? lead.summary : null}
         actions={slots.actions}
         lines={slots.lines}
@@ -1993,7 +2038,26 @@ function NoRunReview({
       />
       {slots.status}
       {slots.below}
-      {entries.length > 0 && <ReviewQueueView entries={entries} sameIssue={sameIssue} wide={wide} />}
+      {(all.length > 0 || slots.only != null) && (
+        <ReviewQueueView
+          entries={all}
+          sameIssue={sameIssue}
+          wide={wide}
+          select={slots.select}
+          only={slots.only}
+          tools={
+            slots.sonar != null || checkThreadsPrId != null ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                  {checkThreadsPrId != null && (slots.live?.openCount ?? 0) > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
+                  {slots.sonar != null && <ClaudeReviewSonarTools part="actions" {...slots.sonar.tools} />}
+                </div>
+                {slots.sonar != null && <ClaudeReviewSonarTools part="line" {...slots.sonar.tools} />}
+              </>
+            ) : undefined
+          }
+        />
+      )}
       <div className="space-y-7 pt-3">
         {slots.checks}
         {slots.foot}
@@ -2295,10 +2359,18 @@ export function ClaudeReviewTab({
   usersById,
   onOpenInChanges,
   onOpenThread,
+  openInChangesFor,
+  selectRequest = null,
+  only = null,
   oneColumn = false,
 }: {
   pr: PrDetail;
   usersById: Map<number, User>;
+  // A thread's "Show in context" (PrDetail's ladder); absent ⇒ no such control on the thread cards.
+  openInChangesFor?: OpenThreadInChanges;
+  // A row to open (a thread link landing on this tab), and "show only these" (PrDetail's presets).
+  selectRequest?: QueueSelectRequest | null;
+  only?: QueueOnly | null;
   /** The PR drawer (a short strip under the timeline): always one column, whatever its width. */
   oneColumn?: boolean;
   // Provided by PrDetail (which owns the tab state). Absent ⇒ every code anchor keeps its
@@ -2308,7 +2380,9 @@ export function ClaudeReviewTab({
   onOpenThread?: (threadId: number) => void;
 }): JSX.Element {
   const ai = useAiCapabilities();
-  const { data, isLoading } = useClaudeReview(pr.id);
+  // AI off: the review route is not there (no request); the tab lists the threads, SonarCloud and the
+  // PR's reviews.
+  const { data, isLoading } = useClaudeReview(ai.enabled ? pr.id : null);
   // THE READER'S OWN PR (the App-root `['me']` cache, no fetch): no "Post reminder" anywhere here.
   const myLogin = useMe().data?.user?.login ?? null;
   const authorLogin = pr.authorId != null ? (usersById.get(pr.authorId)?.githubLogin ?? null) : null;
@@ -2351,10 +2425,6 @@ export function ClaudeReviewTab({
   const [postMode, setPostMode] = useState<ReviewPostMode>(() => readReviewPostMode());
   const [rerunMode, setRerunMode] = useState<ReviewPostMode>('review_only');
 
-  // Authored draft (Section B) — seeded from the latest review, local until saved.
-  const [userBody, setUserBody] = useState('');
-  const [userVerdict, setUserVerdict] = useState<ClaudeReviewVerdict>('COMMENT');
-
   // WHAT THE TAB SHOWS (lib/teamReview.ts `nextShownReview`): null = NOW — the PR as it stands across
   // every review — or one past review the reader opened from the review switcher, read-only. NEWEST
   // ALWAYS SHOWS: the next review that starts or lands (the reader's, queued or running, auto or
@@ -2362,13 +2432,8 @@ export function ClaudeReviewTab({
   const [shown, setShown] = useState<ShownReview | null>(null);
   const previousNewestKey = useRef<string | null>(null);
 
-  // Post actions: dry-run preview + confirm-then-post + result/skip surfacing.
-  const [preview, setPreview] = useState<PostReviewPreview | null>(null);
-  const [postResult, setPostResult] = useState<PostReviewResult | null>(null);
-  const [confirmPost, setConfirmPost] = useState(false);
-
   // THE BAND'S PANELS, each opened on demand and closed by default: the reviews list (the switcher),
-  // the post composer (Post…), the design and the on-demand story check.
+  // the design and the on-demand story check.
   // THE REVIEW HISTORY RAIL: closed from the start; it stays as the reader left it (this browser).
   const [railOpen, setRailOpenState] = useState<boolean>(() => {
     try {
@@ -2386,10 +2451,8 @@ export function ClaudeReviewTab({
       }
       return !o;
     });
-  const [postOpen, setPostOpen] = useState(false);
   const [designOpen, setDesignOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
-  const setPrDetailTab = useFilters((s) => s.setPrDetailTab);
 
   // Side by side from the TAB's own width (the PR drawer is always one column).
   const [boxEl, setBoxEl] = useState<HTMLDivElement | null>(null);
@@ -2400,9 +2463,7 @@ export function ClaudeReviewTab({
   // A start in flight from ANY surface (this tab or the Open PRs table) — one shared mutation key.
   const starting = useClaudeReviewStarting(pr.id);
   const cancel = useCancelReview(pr.id);
-  const updateReview = useUpdateReview(pr.id);
   const updateFinding = useUpdateFinding(pr.id);
-  const postReview = usePostReview(pr.id);
   const postFinding = usePostFinding(pr.id);
 
   // Per-finding single-comment posting state (one shared mutation; disambiguate
@@ -2416,37 +2477,6 @@ export function ClaudeReviewTab({
   const postErrorMessage = postFinding.isError
     ? ((postFinding.error as Error)?.message ?? 'Failed to post comment')
     : null;
-
-  // Re-seed local state whenever the latest review changes (new run, refetch).
-  const seededReviewId = useRef<number | null>(null);
-  useEffect(() => {
-    if (review == null) {
-      seededReviewId.current = null;
-      return;
-    }
-    if (seededReviewId.current === review.id) return;
-    seededReviewId.current = review.id;
-    setUserBody(review.userBody ?? '');
-    setUserVerdict(review.userVerdict ?? 'COMMENT');
-    setPreview(null);
-    setPostResult(null);
-    setConfirmPost(false);
-  }, [review]);
-
-  // THE PRE-FILL ("Review only"; after the re-seed above, so it fills the seeded box): once the
-  // latest run succeeds, its summary goes into an empty box, or one still holding the earlier
-  // pre-fill — never over text the reader typed.
-  const lastPrefill = useRef<string | null>(null);
-  const prefill = summaryPrefillOf(review);
-  useEffect(() => {
-    if (prefill == null) return;
-    setUserBody((box) => {
-      const next = nextSummaryPrefill({ box, lastPrefill: lastPrefill.current, prefill });
-      if (next == null) return box;
-      lastPrefill.current = next;
-      return next;
-    });
-  }, [review?.id, prefill]);
 
   // Re-pick what is shown on every read (see `nextShownReview`).
   const newestKey = data != null ? newestReviewKey(review?.id ?? null, data.teammateReviews) : null;
@@ -2502,13 +2532,68 @@ export function ClaudeReviewTab({
   // band's ticket link and its criteria count.
   const { data: ticketReviews } = useTicketReviews(pr.id, ai.enabled);
 
+  // THE PR'S THREADS (ReviewTabThreads.tsx) and SONARCLOUD (the latest commit), on now. A row opened from a
+  // thread card ("Also flagged on this line by …") is a request like a link's.
+  const [localSelect, setLocalSelect] = useState<QueueSelectRequest | null>(null);
+  const select =
+    selectRequest != null && (localSelect == null || selectRequest.nonce > localSelect.nonce) ? selectRequest : localSelect;
+  const live = useLiveThreads({
+    pr,
+    usersById,
+    openInChangesFor,
+    onSelect: (id) => setLocalSelect({ id, nonce: Date.now() }),
+  });
+  const sonar = useSonarQueue(
+    pr.id,
+    review?.head?.currentHeadSha ?? pr.headSha ?? null,
+    shownReview?.headSha ?? null,
+    ai.enabled,
+    changedPaths,
+    onOpenInChanges,
+  );
+
   if (isLoading) {
     return <div className="px-4 py-3 text-body text-ui-faint">Loading…</div>;
   }
 
-  // Off here: the kill switch (nothing to run, nothing to say — the tab is not even listed then;
-  // this covers a stale deep link).
-  if (!ai.enabled || data?.enabled === false) return <></>;
+  // AI OFF (the kill switch, no agent): the tab is still the PR's review — every thread, SonarCloud, the
+  // bots' triage and the PR's reviews and actions. Nothing names the AI.
+  if (!ai.enabled || data?.enabled === false) {
+    return (
+      <div className="px-5 pb-10 pt-3 max-md:px-3">
+        <div ref={setBoxEl} className="min-w-0 space-y-4">
+          <NoRunReview
+            team={null}
+            env={{
+              prId: pr.id,
+              prUrl: pr.githubUrl,
+              repoFullName: pr.repoFullName,
+              changedPaths,
+              postingFindingId: null,
+              postErrorFindingId: null,
+              postErrorMessage: null,
+              onOpenInChanges,
+              onPostReminder: null,
+            }}
+            heading="Review"
+            wide={wide}
+            slots={{
+              live,
+              sonar,
+              select,
+              only,
+              foot: (
+                <>
+                  <BotTriageCard pr={pr} usersById={usersById} variant="full" />
+                  <PrReviewActionsSection pr={pr} usersById={usersById} />
+                </>
+              ),
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   const alreadyReviewed =
     review?.status === 'succeeded' && review.headSha === pr.headSha;
@@ -2523,8 +2608,6 @@ export function ClaudeReviewTab({
     // a gesture). No-op / swallowed if WebAudio is unavailable.
     unlockReviewSound();
     setConfirmRerun(false);
-    setPreview(null);
-    setPostResult(null);
     // No story: the PR review looks at the code. Stories are the Ticket tab's.
     // The run goes to the provider the menu picked (the server validates the pair). "Claude + Codex"
     // starts a pair: Claude first, then Codex.
@@ -2554,8 +2637,6 @@ export function ClaudeReviewTab({
 
   const showPick = (target: ShownReview | null): void => {
     setShown(target);
-    setPreview(null);
-    setPostResult(null);
   };
   // THE TEAM LAYOUT (now only): where the PR stands, and every review's findings by their state.
   const standings = standingRows(data?.teamView?.standings);
@@ -2567,7 +2648,6 @@ export function ClaudeReviewTab({
   // Editing + posting are only enabled for the latest review (a Claude + Codex pair is ONE review,
   // addressed by its latest half — the server's consolidated view).
   const canEdit = viewingLatest && review != null;
-  const canPostReview = canEdit && review != null && review.status === 'succeeded' && review.reviewMode !== 'skip';
   // The shared card's environment, for the points drawn outside ClaudesReview (no finished run of the
   // reader's, or a teammate's past review). Reminders only on now.
   const teamCardEnv: CardEnv = {
@@ -2590,39 +2670,6 @@ export function ClaudeReviewTab({
   const liveProvider: AiProviderId =
     status?.pair?.provider ?? (liveRow ? aiRunProvider(liveRow.provider, liveRow.model) : modelPick.chosen.provider);
   const phaseLabel = phase != null ? (PHASE_LABEL[phase] ?? phase) : 'Starting…';
-
-  // ⚠ The server posts the STORED draft body. Clicking Preview blurs the summary box, whose save
-  // then races the dry run — so the preview showed the previous body. Save first, then ask.
-  const saveDraftThen = (then: () => void): void => {
-    if (review == null) return;
-    updateReview.mutateAsync({ reviewId: review.id, userBody }).then(then, () => {
-      /* the save's own error state shows; nothing is previewed or posted on a failed save */
-    });
-  };
-
-  // A Claude + Codex pair is ONE review: Preview and Post send its consolidated findings.
-  const runPreview = (): void => {
-    if (review == null) return;
-    setPostResult(null);
-    setPreview(null);
-    saveDraftThen(() =>
-      postReview.mutate(
-        { reviewId: review.id, userVerdict, dryRun: true },
-        { onSuccess: (res) => setPreview(res as PostReviewPreview) },
-      ),
-    );
-  };
-
-  const runPost = (): void => {
-    if (review == null) return;
-    setConfirmPost(false);
-    saveDraftThen(() =>
-      postReview.mutate(
-        { reviewId: review.id, userVerdict },
-        { onSuccess: (res) => setPostResult(res as PostReviewResult) },
-      ),
-    );
-  };
 
   // ---- THE BAND'S RUN BUTTONS ----
   // The run controls are ALWAYS shown; a missing AI runtime or Claude credential replaces only the Run
@@ -2684,8 +2731,7 @@ export function ClaudeReviewTab({
       </AiRunGate>
       <InfoButton title="Review only, or review and post">
         <p>
-          <strong>Review only</strong> keeps the review in Ensemble. Its summary goes into the summary box, ready
-          to edit and post.
+          <strong>Review only</strong> keeps the review in Ensemble. You can still post any finding on its own.
         </p>
         <p>
           <strong>Review and post</strong> posts the review to GitHub when it is done, under your
@@ -2698,24 +2744,11 @@ export function ClaudeReviewTab({
   const bandActions = (
     <>
       {runButtons}
-      {canPostReview && (
-        <button
-          type="button"
-          onClick={() => setPostOpen((o) => !o)}
-          aria-expanded={postOpen}
-          className={cx(
-            'inline-flex h-8 items-center whitespace-nowrap rounded-ui bg-ui-raise px-3 text-body font-medium text-ui-ink hover:bg-ui-hover touch:h-11 touch:px-4',
-            FOCUS_RING,
-          )}
-        >
-          Post…
-        </button>
-      )}
       {canEdit && review?.status === 'succeeded' && <FixFromReviewButton prId={pr.id} review={review} primary={!runPrimary} />}
     </>
   );
 
-  // ---- THE META ROW: the review switcher, the ticket, Design ----
+  // ---- THE META ROW: the review switcher, Add tickets / Story check, Design ----
   const nowKey = nowReviewKey(reviewItems, review?.id ?? null);
   // Now is the newest review on the PR (a teammate's newer posted review leads it); a past pick is itself.
   const switcherLabel = reviewSwitcherLabel(
@@ -2729,36 +2762,23 @@ export function ClaudeReviewTab({
         {switcherLabel ?? 'Reviews'}
       </MetaButton>
     ) : null;
-  // THE TICKET: its story check lives on the Ticket tab (the PR's story tab); the link carries the
-  // criteria count. A PR with no Ticket tab (no story Ensemble can open) gets the story check here, on
-  // demand, which is also where tickets are added by link or key.
+  // THE TICKET is the PR header's Ticket tab button (it carries the criteria count); the band names no
+  // ticket. ADD TICKETS only while the PR has none: no ticket with an ident (no Ticket tab) and no
+  // ticket review. STORY CHECK (on demand, here) for a PR whose ticket review has no Ticket tab, and
+  // for an older review's stories that no ticket review covers.
   const ticketEntries = ticketReviews?.tickets ?? [];
   const storyTabVisible = (pr.tickets ?? []).some((t) => t.ident != null);
+  const hasTicket = storyTabVisible || ticketEntries.length > 0;
   const legacyStories = shownReview?.status === 'succeeded' ? legacyOnlyEntries(shownReview.tickets ?? [], ticketEntries) : [];
   const canAddTickets = pr.ticketsAddable ?? pr.tickets != null;
-  const storyPanelLabel = canAddTickets
-    ? 'Add tickets'
-    : (!storyTabVisible && ticketEntries.length > 0) || legacyStories.length > 0
-      ? 'Story check'
-      : null;
-  const ticketLinks = ticketEntries.map((t) => {
-    const counts = coverageLabel(t.state.counts);
-    const name = t.ticketKey ?? t.ticketTitle ?? 'Ticket';
-    const label = `Ticket ${name}${counts != null ? `: ${counts}` : ''}`;
-    return storyTabVisible ? (
-      <MetaButton key={t.ident} onClick={() => setPrDetailTab(pr.id, 'story')} title="Open the Ticket tab">
-        {label}
-        <ChevronIcon dir="right" size={10} className="text-ui-mute" />
-      </MetaButton>
-    ) : (
-      <span key={t.ident} className="text-ui-ink">
-        {label}
-      </span>
-    );
-  });
+  const storyPanelLabel =
+    canAddTickets && !hasTicket
+      ? 'Add tickets'
+      : (!storyTabVisible && ticketEntries.length > 0) || legacyStories.length > 0
+        ? 'Story check'
+        : null;
   const bandMeta = (
     <>
-      {ticketLinks}
       {storyPanelLabel != null && (
         <MetaButton onClick={() => setStoryOpen((o) => !o)} expanded={storyOpen}>
           {storyPanelLabel}
@@ -2783,6 +2803,9 @@ export function ClaudeReviewTab({
       {canEdit && review != null && autoPostFailureLine(review.autoPost) != null && (
         <p className="text-meta text-ui-warn">{autoPostFailureLine(review.autoPost)}</p>
       )}
+      {/* What auto-posting (or "Review and post") did beyond posting, on the latest run (these lived in the
+          removed Post… composer): a skip that still says something, the auto verdict, lifted blocks. */}
+      {canEdit && review != null && review.status === 'succeeded' && <AutoPostOutcomeLines review={review} />}
       {/* A teammate whose newest review here came from an older Ensemble: one plain "update" line. */}
       {versionNotes.length > 0 && <TeammateVersionNotes reviews={data?.teammateReviews} />}
     </>
@@ -2936,174 +2959,6 @@ export function ClaudeReviewTab({
     </div>
   );
 
-  // Section B — the authored review that gets posted (latest run only), opened from Post…, closed by
-  // default. Its posted state is said once, in the band's meta row.
-  const composer = postOpen && canPostReview && review != null && (
-    <ReviewSection
-      title="Post to GitHub"
-      info={
-        <InfoButton title="Post to GitHub">
-          <p>
-            Posts one review: your summary as its top-level comment, with your verdict. Every
-            finding in the list that you have not ignored or already posted goes with it, including a
-            story marked “Checked on this PR only”. Story check items are posted from the Ticket tab.
-          </p>
-        </InfoButton>
-      }
-      actions={
-        <button
-          type="button"
-          onClick={() => setPostOpen(false)}
-          className={cx('inline-flex h-7 items-center rounded-ui px-2 text-meta text-ui-mute hover:bg-ui-hover hover:text-ui-ink touch:h-10', FOCUS_RING)}
-        >
-          Close
-        </button>
-      }
-    >
-      <div className="text-meta font-medium text-ui-ink">Summary</div>
-      {autoPostSkipLine(review.autoPost) != null && (
-        <p className="text-meta text-ui-mute">{autoPostSkipLine(review.autoPost)}</p>
-      )}
-      {pressedPostLine(review) != null && (
-        <p className="text-meta text-ui-mute">{pressedPostLine(review)}</p>
-      )}
-      {autoVerdictLine(review.autoPost, reviewByName(review)) != null && (
-        <p className="text-meta text-ui-mute">{autoVerdictLine(review.autoPost, reviewByName(review))}</p>
-      )}
-      {autoLiftLine(review.autoPost, reviewByName(review)) != null && (
-        <p
-          className={
-            review.autoPost?.liftedBlock?.how === 'dismiss_failed'
-              ? 'text-meta text-ui-warn'
-              : 'text-meta text-ui-mute'
-          }
-        >
-          {autoLiftLine(review.autoPost, reviewByName(review))}
-        </p>
-      )}
-      {teammateLiftLines(review.autoPost).map((l) => (
-        <p key={l.text} className={l.failed ? 'text-meta text-ui-warn' : 'text-meta text-ui-mute'}>
-          {l.text}
-        </p>
-      ))}
-      {approvalWithdrawLines(review.autoPost).map((l) => (
-        <p key={l.text} className={l.failed ? 'text-meta text-ui-warn' : 'text-meta text-ui-mute'}>
-          {l.text}
-        </p>
-      ))}
-      <MentionTextarea
-        prId={pr.id}
-        value={userBody}
-        onChange={(v) => {
-          setUserBody(v);
-          setPreview(null);
-        }}
-        onBlur={() => updateReview.mutate({ reviewId: review.id, userBody })}
-        rows={6}
-        placeholder="Summary (markdown, @ to mention). Optional."
-        className="w-full rounded-ui bg-ui-surface px-2 py-1.5 font-mono text-body"
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() =>
-            updateReview.mutate({ reviewId: review.id, userBody })
-          }
-          disabled={updateReview.isPending}
-          title="Saves the draft. Nothing is posted yet."
-          className="inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3"
-        >
-          Save draft
-        </button>
-        <Select<ClaudeReviewVerdict>
-          label="Verdict"
-          value={userVerdict}
-          onChange={(v) => {
-            setUserVerdict(v);
-            setPreview(null);
-            updateReview.mutate({ reviewId: review.id, userVerdict: v });
-          }}
-          options={[
-            { value: 'COMMENT', label: 'Comment' },
-            { value: 'REQUEST_CHANGES', label: 'Request changes' },
-            { value: 'APPROVE', label: 'Approve' },
-          ]}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={runPreview}
-          disabled={postReview.isPending}
-          className="inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3"
-        >
-          Preview
-        </button>
-        {!confirmPost ? (
-          <button
-            type="button"
-            onClick={() => setConfirmPost(true)}
-            disabled={postReview.isPending}
-            className="inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3"
-          >
-            Post to GitHub
-          </button>
-        ) : (
-          <span className="inline-flex items-center gap-2">
-            <span className="text-meta text-ui-mute">
-              Post as <strong>{VERDICT_LABEL[userVerdict]}</strong>?
-            </span>
-            <button
-              type="button"
-              onClick={runPost}
-              disabled={postReview.isPending}
-              className="inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3"
-            >
-              Confirm post
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmPost(false)}
-              className="inline-flex h-7 items-center whitespace-nowrap rounded-ui bg-ui-raise px-2.5 text-meta font-medium text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50 touch:h-10 touch:px-3"
-            >
-              Cancel
-            </button>
-          </span>
-        )}
-        {postReview.isPending && (
-          <span className="text-meta text-ui-mute">Posting…</span>
-        )}
-      </div>
-
-      {/* Dry-run preview: exactly what Post will send. */}
-      {preview != null && <PostReviewPreviewPanel preview={preview} />}
-
-      {/* Post result. */}
-      {postResult != null && (
-        <div className="rounded-ui bg-ui-raise px-3 py-2 text-body text-ui-success">
-          <div>
-            Posted review #{postResult.postedReviewId ?? '?'} ·{' '}
-            {postResult.postedCommentCount} inline comment
-            {postResult.postedCommentCount === 1 ? '' : 's'}
-          </div>
-          {postResult.prCommentCount > 0 && (
-            <div className="mt-1 text-meta">
-              Plus {postResult.prCommentCount} PR comment
-              {postResult.prCommentCount === 1 ? '' : 's'}.
-            </div>
-          )}
-        </div>
-      )}
-
-      {postReview.isError && (
-        <div className="text-meta text-ui-danger">
-          {(postReview.error as Error)?.message ??
-            'Failed to post review to GitHub.'}
-        </div>
-      )}
-    </ReviewSection>
-  );
-
   // How this change is built — a separate Sonnet run after each review (docs/CLAUDE-REVIEW.md § Design
   // diagrams), drawn ON DEMAND at the tab's full width (its read runs only once Design is opened).
   const designPanel = designOpen && (
@@ -3163,14 +3018,14 @@ export function ClaudeReviewTab({
           body: () => (
             <CiFailureRow f={item} suggestion={item.suggestion} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} by={ciBy} variant="pane" />
           ),
-          chat: { noun: 'check', pin: null },
+          chat: null,
         }))
       : ciRows.show === 'legacy'
         ? ciRows.legacyItems.map((f) => ({
             ...legacyCiQueueItem(f),
             kindLine: `${ciKindLine(f)} · from an earlier AI review of this commit`,
             body: () => <CiFailureRow f={f} changedPaths={changedPaths} onOpenInChanges={onOpenInChanges} variant="pane" />,
-            chat: { noun: 'check', pin: null },
+            chat: null,
           }))
         : [];
 
@@ -3182,7 +3037,6 @@ export function ClaudeReviewTab({
     status: runStatus,
     below: (
       <>
-        {composer}
         {designPanel}
         {storyPanel}
       </>
@@ -3198,7 +3052,16 @@ export function ClaudeReviewTab({
         rowsInQueue
       />
     ),
-    foot: <PrReviewActionsSection pr={pr} usersById={usersById} />,
+    foot: (
+      <>
+        {/* The bots' triage on this PR (renders nothing below its threshold): their threads by state, and
+            "Resolve N addressed" for the ones a later commit likely dealt with. */}
+        {viewingLatest && <BotTriageCard pr={pr} usersById={usersById} variant="full" />}
+        <PrReviewActionsSection pr={pr} usersById={usersById} />
+      </>
+    ),
+    // Now: every synced thread is a row. A past review lists the threads as it judged them.
+    ...(viewingLatest ? { live, sonar, select, only } : { sonar }),
   };
 
   const noRunHeading = isRunning
@@ -3276,7 +3139,15 @@ export function ClaudeReviewTab({
           still leads it), and their findings and the CI check's rows still list (read-only). A past
           run of the reader's still loading or failed shows only its bar. */}
       {!(shownReview != null && shownReview.status === 'succeeded') && viewingLatest && (
-        <NoRunReview team={team} env={teamCardEnv} heading={noRunHeading} wide={wide} slots={slots} />
+        <NoRunReview
+          team={team}
+          env={teamCardEnv}
+          heading={noRunHeading}
+          wide={wide}
+          slots={slots}
+          judgements={new Map((data?.currentThreadAssessments ?? []).map((t) => [t.threadId, t] as const))}
+          checkThreadsPrId={pr.id}
+        />
       )}
       </div>
     </div>

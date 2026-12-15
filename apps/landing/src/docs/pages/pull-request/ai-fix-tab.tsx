@@ -10,7 +10,7 @@ export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        The <Ui>AI Fix</Ui> tab asks an AI agent to change the pull request's code for you. You choose what to
+        The <Ui>Fix</Ui> tab asks an AI agent to change the pull request's code for you. You choose what to
         fix: findings from the AI review, review threads, failing checks, unmet ticket criteria, or the branch's
         merge conflicts. The agent works on a copy of the branch inside a sandbox on your computer, runs the
         repository's own checks there, and shows you the diff. Nothing is pushed until you press Push. This page

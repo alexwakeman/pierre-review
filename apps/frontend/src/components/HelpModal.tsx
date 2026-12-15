@@ -137,8 +137,8 @@ export function HelpModal({ onClose }: { onClose: () => void }): JSX.Element {
 
           <Section title="PR detail & threads">
             Opening a PR shows <strong>Overview</strong> (checks, reviewers &amp; approvals,
-            summary, comments), <strong>Threads</strong> (grouped by file, with code
-            anchors), and <strong>Activity</strong>. Reply or resolve inline.
+            summary, comments), <strong>Activity</strong>, and <strong>Review</strong>: every
+            review thread, finding and check result in one list. Reply or resolve inline.
           </Section>
 
           <Section title="Timeline">

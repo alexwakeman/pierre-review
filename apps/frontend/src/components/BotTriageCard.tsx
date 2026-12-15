@@ -79,7 +79,7 @@ export function BotTriageCard({
   pr: PrDetailT;
   usersById: Map<number, User>;
   variant: 'full' | 'compact';
-  /** Compact (Overview) only: open the Threads tab. */
+  /** Compact (Overview) only: open the Review tab, where the threads are. */
   onOpenThreads?: () => void;
 }): JSX.Element | null {
   // ── hooks first, unconditionally (early returns come after) ──────────────────────────────

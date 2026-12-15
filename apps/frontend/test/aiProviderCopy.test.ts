@@ -274,7 +274,8 @@ describe('the wiring', () => {
 
   it('run buttons and status lines name the active provider', () => {
     expect(read('components', 'Activity', 'PendingClaude.tsx')).toMatch(/`Review with \$\{aiName\}`/);
-    expect(read('components', 'ClaudeReviewChat.tsx')).toMatch(/`Ask \$\{providerName\} about this review`/);
+    // The review chat's heading is about the whole review; the provider is named while it answers.
+    expect(read('components', 'ClaudeReviewChat.tsx')).toMatch(/answeringLine\(providerName\)/);
     expect(read('components', 'Activity', 'SprintView.tsx')).toMatch(/Ask \{aiName\}/);
     // A RUNNING review names the provider it runs on (the row's, stamped with the reader's pick),
     // never the default's.
@@ -287,7 +288,8 @@ describe('the wiring', () => {
     expect(read('components', 'AiSetup.tsx')).toMatch(/aiSignInLine\(ai\.provider\)/);
   });
 
-  it('the tab is the feature: "AI Review"', () => {
-    expect(read('components', 'PrDetail.tsx')).toMatch(/claude_review: 'AI Review'/);
+  it('the tab holds every review, so it is "Review"; its fix tab is "Fix"', () => {
+    expect(read('components', 'PrDetail.tsx')).toMatch(/claude_review: 'Review'/);
+    expect(read('components', 'PrDetail.tsx')).toMatch(/ai_fix: 'Fix'/);
   });
 });

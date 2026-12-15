@@ -21,7 +21,7 @@ import { FollowUpRow } from '../ClaudeReviewFollowUp.js';
 import { ThreadRow } from '../ClaudeReviewThreads.js';
 import { CiFailureRow } from '../ClaudeReviewCiFailures.js';
 import { SonarIssueRow } from '../ClaudeReviewSonar.js';
-import { ConflictIcon, ExternalLinkIcon } from '../Icons.js';
+import { ConflictIcon } from '../Icons.js';
 import { CriterionRow, MissingRow } from '../TicketReviewParts.js';
 import {
   PICKER_SECTION_LABEL,
@@ -35,7 +35,7 @@ import {
 
 // THE FIX PICKER — what a manual "Fix from review" will hand the fixer, before it starts
 // (docs/FRONTEND.md § The AI Fix tab → Choose). ONE ROW PER ITEM, grouped by the server's sections: a tick
-// box, the item's group mark (lib/reviewQueue.ts `pickerQueueItem`: Blocker, To fix, Your call), its
+// box, the item's group mark (lib/reviewQueue.ts `pickerQueueItem`: Blocker, To fix, Question, Minor), its
 // title, "Won't fit" when the budget cuts it, and who raised it. A section heading ticks or clears its
 // section and counts its ticks; three presets (All, Blocker and To fix, None) set every tick at once. The
 // folds (defaults, ticks, the budget) live in `fixPickerModel.ts`; the run bar is the caller's (`footer`,
@@ -75,7 +75,6 @@ import {
   type QueueSet,
 } from '../../lib/reviewQueue.js';
 import { SameIssueList } from '../ClaudeReviewQueue.js';
-import { reviewAnchorsForKey, useOpenInReview } from './FixReport.js';
 import { pickerRowTitle } from '../../lib/aiFixView.js';
 
 const SEVERITY_LABEL: Record<ClaudeFindingSeverity, string> = {
@@ -150,7 +149,6 @@ export function FixPicker({
   };
   const [picked, setPicked] = useState<string | null>(null);
   const paneId = useId();
-  const openInReview = useOpenInReview(pr);
 
   // The source review, as the Claude Review tab shows it: praise hidden, and the two re-raise chips
   // worked out by the same helpers.
@@ -298,8 +296,6 @@ export function FixPicker({
     return <PlainItem key={item.key} item={item} />;
   };
 
-  // A finding, an earlier finding, a thread, a SonarCloud or CI item lives in the AI Review tab too.
-  const inReview = preview.sourceReviewId != null && /^(finding|thread|sonar|ci):/.test(selected.key);
   const selItem = pickerQueueItem(selected, { wontFit: isPicked(selected, overrides) && cut.has(selected.key) });
 
   const list = (
@@ -398,16 +394,6 @@ export function FixPicker({
           {QUEUE_SOURCE_LABEL[selItem.source]} · {pickerSectionLabel(selected.section, by)}
         </span>
         {selItem.mark === 'wont_fit' && <span className="text-ui-warn">Won’t fit</span>}
-        {inReview && (
-          <button
-            type="button"
-            className={cx('hit ml-auto inline-flex items-center gap-1 font-medium text-ui-accent hover:underline', FOCUS_RING)}
-            onClick={() => openInReview(reviewAnchorsForKey(selected.key))}
-          >
-            Open in AI Review
-            <ExternalLinkIcon size={11} />
-          </button>
-        )}
       </div>
       {selectedSet.members.length > 1 && (
         <SameIssueList

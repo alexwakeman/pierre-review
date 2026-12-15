@@ -15,12 +15,22 @@
 // band; sections are separated by space and items by tone. Outside it (Settings) the boxed shell
 // stays until that screen is redesigned.
 import { createContext, useContext, type ReactNode } from 'react';
+import { ChevronIcon } from './Icons.js';
+import { cx, FOCUS_RING } from './ui/index.js';
 
 const QuietContext = createContext(false);
 
 /** Every ReviewSection under this draws quiet (title + content, no box). */
 export function QuietReviewSections({ children }: { children: ReactNode }): JSX.Element {
   return <QuietContext.Provider value>{children}</QuietContext.Provider>;
+}
+
+/** A COLLAPSIBLE section: the title IS the show/hide button (the shared chevron, `aria-expanded`). */
+export interface SectionToggle {
+  open: boolean;
+  onToggle: () => void;
+  // The id of the body it shows and hides.
+  controls?: string;
 }
 
 export function ReviewSection({
@@ -30,6 +40,7 @@ export function ReviewSection({
   actions,
   children,
   section,
+  toggle,
 }: {
   title: string;
   // Count pills / short status chips, right after the title.
@@ -42,9 +53,29 @@ export function ReviewSection({
   children?: ReactNode;
   // The AI Review tab's section nav reaches this section (`data-review-section`, RailLayout.tsx).
   section?: string;
+  // Collapsible: the title becomes the show/hide button (the caller renders the body only while open).
+  toggle?: SectionToggle;
 }): JSX.Element {
   const hasBody = children != null && children !== false;
   const quiet = useContext(QuietContext);
+  // The title: plain, or (collapsible) the button that shows and hides the body.
+  const heading = (cls: string): JSX.Element =>
+    toggle != null ? (
+      <h3 className={cls}>
+        <button
+          type="button"
+          onClick={toggle.onToggle}
+          aria-expanded={toggle.open}
+          aria-controls={toggle.controls}
+          className={cx('hit inline-flex items-center gap-2 rounded-ui bg-transparent p-0 text-left touch:min-h-10', FOCUS_RING)}
+        >
+          <ChevronIcon dir={toggle.open ? 'down' : 'right'} size={12} className="text-ui-mute" />
+          {title}
+        </button>
+      </h3>
+    ) : (
+      <h3 className={cls}>{title}</h3>
+    );
   if (quiet) {
     return (
       <section
@@ -53,7 +84,7 @@ export function ReviewSection({
         data-review-section={section}
       >
         <header className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 pb-2">
-          <h3 className="text-title text-ui-ink">{title}</h3>
+          {heading('text-title text-ui-ink')}
           {pills}
           {info}
           {actions != null && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
@@ -73,7 +104,7 @@ export function ReviewSection({
           hasBody ? 'rounded-t-ui border-b border-ui-line' : 'rounded-ui'
         }`}
       >
-        <h3 className="text-body font-semibold text-ui-ink">{title}</h3>
+        {heading('text-body font-semibold text-ui-ink')}
         {pills}
         {info}
         {actions != null && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}

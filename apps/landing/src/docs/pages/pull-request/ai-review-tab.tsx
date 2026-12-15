@@ -1,19 +1,20 @@
 import type { DocMeta } from '../../types';
-import { DocLink, FindingRow, H2, H3, Illustration, Note, Pill, Ui, Warning } from '../../kit';
+import { DocLink, FindingRow, H2, H3, Illustration, Note, Pill, Thread, Ui, Warning } from '../../kit';
 
 export const meta: DocMeta = {
-  title: 'AI Review tab',
-  summary: 'Run, read and post Ensemble\'s AI review of this pull request.',
+  title: 'Review tab',
+  summary: 'The review threads, and Ensemble\'s AI review: run it, read it, reply and post.',
 };
 
 export default function Page(): JSX.Element {
   return (
     <>
       <p>
-        The <Ui>AI Review</Ui> tab is where you run an AI review of the pull request, read what it found, and
-        choose what to post to GitHub. The review runs on your own Claude or Codex sign-in. The number on the tab
-        counts the findings that are open now. This page describes the tab; the{' '}
-        <DocLink to="ai-review/overview">AI review</DocLink> section explains the review itself.
+        The <Ui>Review</Ui> tab holds every review thread on the pull request, and the AI review: run it, read
+        what it found, and choose what to post to GitHub. The review runs on your own Claude or Codex sign-in. The
+        number on the tab counts the open findings and the unresolved threads. This page describes the tab; the{' '}
+        <DocLink to="ai-review/overview">AI review</DocLink> section explains the review itself. There is no separate
+        Threads tab: an old link to it opens this tab.
       </p>
 
 
@@ -27,7 +28,7 @@ export default function Page(): JSX.Element {
           <b>
             <Ui>Review only</Ui>
           </b>
-          : the review stays in Ensemble until you post it. This is the default.
+          : the review stays in Ensemble. You can still post any finding on its own. This is the default.
         </li>
         <li>
           <b>
@@ -53,7 +54,7 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           The verdict (<Ui>Comment</Ui>, <Ui>Request changes</Ui> or <Ui>Approve</Ui>) and what is left, for example{' '}
-          <Ui>1 blocker, 8 to fix, 7 for you to decide</Ui>.
+          <Ui>1 blocker, 8 to fix, 2 questions, 4 minor</Ui>.
         </li>
         <li>
           The review's own summary, cut to three lines behind <Ui>More</Ui>, and on a follow-up review one line on
@@ -61,19 +62,24 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           One line of facts: the review switcher (<Ui>Review 2 of 2</Ui>, below), the commit it read, the model, whether
-          it is posted (said once, for example <Ui>Posted automatically · 2 hours ago</Ui>), the ticket and how many of
-          its criteria are met (it opens the <DocLink to="pull-request/ticket">Ticket tab</DocLink>),{' '}
-          <Ui>Add tickets</Ui>, and <Ui>Design</Ui>, which opens the diagram of the change at full width. See{' '}
+          it is posted (said once, for example <Ui>Posted automatically · 2 hours ago</Ui>), and <Ui>Design</Ui>, which
+          opens the diagram of the change at full width. See{' '}
           <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>. The cost is behind the ⓘ beside the model.
+          The ticket is not in this line: the pull request&rsquo;s <DocLink to="pull-request/ticket">Ticket tab</DocLink>{' '}
+          carries it. <Ui>Add tickets</Ui> shows here only when the pull request has no ticket.
+        </li>
+        <li>
+          Under the verdict, lines on what auto-posting did, when it did something, for example{' '}
+          <Ui>Approved automatically.</Ui> or <Ui>Withdrew Ensemble&rsquo;s earlier approval.</Ui>
         </li>
         <li>A thin bar, one part per group, sized by how many items each holds.</li>
       </ul>
       <H3 id="the-list">The list and the open item</H3>
       <p>
         Every item to deal with is in one list: the AI's findings, the reviewers' threads, SonarCloud issues and
-        failing CI checks. Chips above it show one source at a time (<Ui>All</Ui>, <Ui>AI findings</Ui>,{' '}
-        <Ui>Reviewer threads</Ui>, <Ui>SonarCloud</Ui>, <Ui>CI</Ui>), each only when that source has items. The list
-        has four groups, named for what you do:
+        failing CI checks. When the list holds more than one source, chips above it show one source at a time (
+        <Ui>All</Ui>, <Ui>AI findings</Ui>, <Ui>Reviewer threads</Ui>, <Ui>SonarCloud</Ui>, <Ui>CI</Ui>), each only
+        when that source has items. With one source there are no chips. The list has five groups, in this order:
       </p>
       <ul>
         <li>
@@ -84,25 +90,88 @@ export default function Page(): JSX.Element {
           failing checks.
         </li>
         <li>
-          <Ui>Your call</Ui> (a blue ring): questions, nits, threads with no judgement yet, threads the AI says do not
-          hold up, and minor SonarCloud issues.
+          <Ui>Question</Ui> (a blue ring): a finding that asks you something.
+        </li>
+        <li>
+          <Ui>Minor</Ui> (a short grey bar): nits, findings with no severity, a bot&rsquo;s threads that are not
+          major or critical, threads the AI says do not hold up, and minor SonarCloud issues.
         </li>
         <li>
           <Ui>Done</Ui> (a green tick): addressed or resolved. This group starts closed.
         </li>
       </ul>
       <p>
-        Each row is one line: the title, who raised it and, only when one applies, a mark such as{' '}
-        <Ui>Still open</Ui>, <Ui>Partly done</Ui>, <Ui>Not posted</Ui> or <Ui>Needs a reply</Ui>. Pick a row to open
-        it beside the list (under it on a narrow screen): the file, the full text and the code. A thread shows the
+        Each row is one line, set in under its group&rsquo;s heading: the title, who raised it and, only when one
+        applies, a mark such as <Ui>Still open</Ui>, <Ui>Partly done</Ui>, <Ui>Not posted</Ui> or{' '}
+        <Ui>Needs a reply</Ui>. &ldquo;Who&rdquo; names people and bots (a teammate, SonarCloud, a check), never your own
+        AI review: a finding of yours has no name, and one a teammate also raised reads, for example,{' '}
+        <Ui>You and Priya</Ui>. Pick a row to open it beside the list (under it on a narrow screen): the file, the full
+        text and the code. On a wide screen the list and the open item are one block of fixed height, each scrolling
+        on its own, so what is under them does not move when you pick a row. A thread shows the
         reviewer's words and the AI's read apart, with <Ui>Is the comment right?</Ui> and <Ui>Is it done?</Ui>. The
         item's own buttons are under it: post, reword, copy, ignore, show it in <Ui>Changes</Ui>, open it on GitHub.
       </p>
       <p>
-        The <Ui>Review chat</Ui> sits under the open item and asks about it. See{' '}
-        <DocLink to="ai-review/review-chat">Review chat</DocLink>. Under the list are the CI check and SonarCloud
-        sections, with their own buttons, and the pull request's reviews and actions.
+        An open AI finding has <Ui>Add to chat</Ui> under its title: it pins the finding to the review chat and opens
+        the chat. Under the list, at the full width of the tab, is <Ui>Chat about this review</Ui>, closed until you
+        open it. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>. Under the chat are the CI check, with
+        its own buttons, and the pull request's reviews and actions. SonarCloud has no section of its own: its issues
+        are rows of the list, and its buttons and one line with the quality gate sit under the list.
       </p>
+
+      <H3 id="threads">Review threads</H3>
+      <p>
+        Every review thread on the pull request is a row of the list, from people and from bots, with or without an
+        AI review. Where an AI review or a thread check judged a thread, its judgement places the row. A thread with
+        no judgement goes by who wrote it: a person&rsquo;s open thread is in <Ui>To fix</Ui>; a bot&rsquo;s is in{' '}
+        <Ui>To fix</Ui> when Ensemble scored it major or critical, else in <Ui>Minor</Ui>. A resolved thread is{' '}
+        <Ui>Done</Ui>. <Ui>Likely addressed</Ui> on a row means a commit touched the file after the last comment;
+        it is a guess. See <DocLink to="timeline/thread-states">Thread states</DocLink>.
+      </p>
+      <p>Open a thread to see the whole conversation, without the code. From there you can:</p>
+      <ul>
+        <li>
+          <b>Reply.</b> The reply posts to GitHub under your account. Where the AI suggests a reply, it is under the
+          thread with <Ui>Copy</Ui>.
+        </li>
+        <li>
+          <Ui>Resolve</Ui> or <Ui>Unresolve</Ui> it on GitHub.
+        </li>
+        <li>
+          <Ui>Show in context</Ui>: the Changes tab at the thread&rsquo;s lines (or <Ui>Show file</Ui> when the lines
+          are no longer in the diff).
+        </li>
+        <li>
+          <Ui>View thread on GitHub</Ui>.
+        </li>
+      </ul>
+      <p>
+        When several bots flagged the same line, the thread says <Ui>Also flagged on this line by</Ui> with a button
+        per bot. A finding or a teammate&rsquo;s point that was posted to GitHub is one row, not two: its open item
+        shows the GitHub thread under <Ui>On GitHub</Ui>. <Ui>Check threads</Ui>, under the list, asks the AI to
+        judge every thread that has no current judgement. See <DocLink to="ai-review/check-threads">Check threads</DocLink>.
+      </p>
+      <p>
+        A thread link from elsewhere in Ensemble opens this tab with the thread open. A link for one bot&rsquo;s
+        threads, or for one state, shows only those, with <Ui>Show all</Ui> to see the rest. Under the list, the bot
+        summary counts the bots&rsquo; threads and resolves the addressed ones, after you confirm; it never touches a
+        person&rsquo;s thread.
+      </p>
+      <Illustration label="A thread on policy.py, Replied, with a reply from sam." caption="An open thread.">
+        <Thread
+          file="payments/refunds/policy.py:42"
+          state="Replied"
+          tone="amber"
+          comments={[
+            { who: 'priya', when: '2d', text: 'Refunds after 30 days should be refused.' },
+            { who: 'sam', when: '1d', text: 'Good catch, I will add a check today.' },
+          ]}
+        />
+      </Illustration>
+      <Warning>
+        Resolving is visible on GitHub to everyone on the pull request. Read the change before you resolve a Likely
+        addressed thread.
+      </Warning>
 
       <H3 id="same-issue">Same issue</H3>
       <p>
@@ -132,24 +201,22 @@ export default function Page(): JSX.Element {
       </ul>
 
       <Illustration
-        label="The AI Review tab for #612: Request changes, one blocker, one to fix and one for you to decide. The blocker on paid_at is open beside the list. Sam's thread is the same issue, so the blocker's row says +1 same and the open item lists the thread under Same issue."
+        label="The Review tab for #612: Request changes, one blocker, one to fix and one minor. The blocker on paid_at is open beside the list. Sam's thread is the same issue, so the blocker's row says +1 same and the open item lists the thread under Same issue."
         caption="The verdict, the list in its groups, and the open item. The blocker and Sam's thread are one row."
       >
         <p style={{ margin: '0 0 6px' }}>
-          <Pill tone="red">Request changes</Pill> <b>1 blocker, 1 to fix, 1 for you to decide</b>
+          <Pill tone="red">Request changes</Pill> <b>1 blocker, 1 to fix, 1 minor</b>
         </p>
         <p style={{ margin: '0 0 8px' }} className="muted">
-          Review 2 of 2 · a41c9e2 · Posted automatically · Ticket PAY-142: 2 of 4 met · Design
+          Review 2 of 2 · a41c9e2 · Posted automatically · Design
         </p>
         <FindingRow chip="Blocker" tone="red">
           RefundPolicy.allows() never reads paid_at <span className="muted">· +1 same · You and Priya</span>
         </FindingRow>
         <FindingRow chip="To fix" tone="amber">
-          Retried refund sends a second email <span className="muted">· Still open · You</span>
+          Retried refund sends a second email <span className="muted">· Still open</span>
         </FindingRow>
-        <FindingRow chip="Your call" tone="blue">
-          Unused import in policy.py <span className="muted">· You</span>
-        </FindingRow>
+        <FindingRow chip="Minor">Unused import in policy.py</FindingRow>
         <FindingRow chip="Done">2</FindingRow>
         <p style={{ margin: '8px 0 0' }}>
           <b>Same issue</b> ⓘ
@@ -188,9 +255,9 @@ export default function Page(): JSX.Element {
 
       <H2 id="post-to-github">Post to GitHub</H2>
       <p>
-        <Ui>Post…</Ui> opens the composer (it starts closed). Keep or reword the findings, write or edit the summary,
-        and choose the verdict. Use the preview, then post. Everything you post goes to GitHub as one review under
-        your account. See <DocLink to="ai-review/verdicts-and-posting">Verdicts and posting</DocLink>.
+        A review reaches GitHub in one of three ways: <Ui>Review and post</Ui>, auto-posting, or one finding at a
+        time with that finding&rsquo;s own <Ui>Post</Ui>. There is no composer for a whole review. See{' '}
+        <DocLink to="ai-review/verdicts-and-posting">Verdicts and posting</DocLink>.
       </p>
       <H3>Fix what it found</H3>
       <p>
@@ -199,8 +266,9 @@ export default function Page(): JSX.Element {
       </p>
 
       <Note>
-        The tab shows only where the AI features are on. With no Claude or Codex sign-in, the run button is
-        replaced by one line that says what to set up. See <DocLink to="settings/ai">Settings → AI</DocLink>.
+        With the AI features off, the tab still lists the threads, SonarCloud issues and the pull request&rsquo;s
+        reviews, with no run button. With no Claude or Codex sign-in, the run button is replaced by one line that
+        says what to set up. See <DocLink to="settings/ai">Settings → AI</DocLink>.
       </Note>
     </>
   );

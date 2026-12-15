@@ -15,10 +15,13 @@ describe('stickyRailTop', () => {
     // 900 tall in a 768 pane: top = 768 - 8 - 900.
     expect(stickyRailTop(900, 768)).toBe(-140);
   });
-  it('the story layout is not sticky; the AI Review tab no longer draws a rail (its queue column sticks instead)', () => {
+  it('the story layout is not sticky; the AI Review tab no longer draws a rail (its queue block has a fixed height instead)', () => {
     const read = (f: string): string => readFileSync(join(__dirname, '../src', f), 'utf8');
     expect(read('components/ClaudeReviewTab.tsx')).not.toMatch(/<RailLayout\b/);
-    expect(read('components/ClaudeReviewQueue.tsx')).toMatch(/sticky top-0/);
+    // Wide: the list and the open item share one fixed height, each scrolling on its own (no sticky column).
+    const queue = read('components/ClaudeReviewQueue.tsx');
+    expect(queue).toMatch(/QUEUE_BLOCK_HEIGHT = 'h-\[min\(640px,70vh\)\]'/);
+    expect(queue).not.toMatch(/sticky top-0/);
     expect(read('components/Ticket/StoryLayout.tsx')).not.toMatch(/sticky: true/);
   });
 });

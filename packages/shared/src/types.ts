@@ -10020,7 +10020,7 @@ export interface AiFixPickerItem {
 //                              carries a synthesized one (`inReview: false`, both verdicts
 //                              'not_checked') so it still draws as a review-thread card
 //   ci                         the CI review's item
-//   sonar                      the SonarCloud issue, as the review tab's SonarCloud section draws it
+//   sonar                      the SonarCloud issue, as the review queue draws it
 //   story                      joined by the SPA against the PR's ticket reviews (Story check's query)
 export type AiFixPickerCard =
   | { kind: 'finding'; findingId: number }

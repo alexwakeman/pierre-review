@@ -12,7 +12,7 @@ export default function Page(): JSX.Element {
       <p>
         If your team uses <ExtLink href="https://sonarcloud.io">SonarCloud</ExtLink>, Ensemble can read its analysis of each
         pull request: the quality gate, issues, security hotspots and SonarCloud’s advice on how to fix them. AI Review
-        uses them as evidence, the AI Review tab lists them, AI Fix can fix them, and Ensemble can post them to the pull
+        uses them as evidence, the Review tab lists them, AI Fix can fix them, and Ensemble can post them to the pull
         request as one GitHub review. Ensemble only reads from SonarCloud; it never changes anything there.
       </p>
 
@@ -83,8 +83,8 @@ export default function Page(): JSX.Element {
 
       <H2 id="where-you-see-it">Where you see it</H2>
       <Illustration
-        label="The SonarCloud section of the AI Review tab: Quality gate failed, 3 of 3 issues, with one Major code smell and one security hotspot"
-        caption="The AI Review tab’s SonarCloud section."
+        label="SonarCloud in the Review tab's list: a failed quality gate condition, one Major code smell and one security hotspot as rows, then the SonarCloud buttons and one line: Quality gate failed, Coverage 40%"
+        caption="SonarCloud in the Review tab’s list."
       >
         <FindingRow chip="Quality gate failed" tone="red">
           Coverage on new code is 40%. The quality gate needs at least 80%.
@@ -95,7 +95,8 @@ export default function Page(): JSX.Element {
         <FindingRow chip="Security hotspot" tone="blue">
           refunds/export.py:12 · Make sure this regular expression cannot run for a very long time.
         </FindingRow>
-        <Pill>Open in SonarCloud</Pill> <Pill>Refresh</Pill> <Pill>Post SonarCloud findings</Pill>
+        <Pill>Refresh SonarCloud</Pill> <Pill>Post SonarCloud findings</Pill> <Pill>Open in SonarCloud</Pill>
+        <p>SonarCloud · Quality gate failed · Coverage 40% · New lines 120</p>
       </Illustration>
       <ul>
         <li>
@@ -103,11 +104,12 @@ export default function Page(): JSX.Element {
           finding only where it agrees, and does not copy the list.
         </li>
         <li>
-          <strong>The AI Review tab:</strong> each failed gate condition and issue for the pull request’s latest commit is
+          <strong>The Review tab:</strong> each failed gate condition and issue for the pull request’s latest commit is
           a row in the tab’s list (failed conditions and blocker, critical and major issues under <Ui>To fix</Ui>, minor
-          and info ones under <Ui>Your call</Ui>); open one for its place (a link into Changes), its lines and <Ui>How to fix</Ui>. Under the
-          list, a <Ui>SonarCloud</Ui> section holds the gate, <Ui>Refresh</Ui> and <Ui>Post SonarCloud findings</Ui>.
-          When the review is of an older commit, the section says so.
+          and info ones under <Ui>Minor</Ui>); open one for its place (a link into Changes), its lines and <Ui>How to fix</Ui>. Under the
+          list, beside <Ui>Check threads</Ui> and <Ui>Copy all</Ui>, are <Ui>Refresh SonarCloud</Ui>, <Ui>Post SonarCloud
+          findings</Ui> and <Ui>Open in SonarCloud</Ui>, and one line gives the quality gate and the new-code figures.
+          When the review is of an older commit, that line names the latest commit.
         </li>
         <li>
           <strong>AI Fix:</strong> the failing gate conditions and the issues appear under <Ui>SonarCloud issues</Ui> in

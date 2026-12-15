@@ -12,7 +12,7 @@ import { ChevronIcon, ExternalLinkIcon } from '../Icons.js';
  * heading — where it is, its first line, how many replies — styled like the tab's comment card. It is
  * deliberately light: collapsed it renders plain text only (no Markdown, no reactions, no diff), and the
  * comments' Markdown mounts only when the reader opens it, so a PR with many resolved threads stays cheap.
- * The full thread (code, replies, actions) is one click away on the Threads tab.
+ * The full thread (code, replies, actions) is one click away: its row in the Review tab.
  */
 
 /** The thread's heading: a Limn finding's title, else the first line of its first comment, as plain text. Pure. */
@@ -126,7 +126,7 @@ export function ResolvedThreadCard({
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta">
             {onShowInThreads && (
               <button type="button" onClick={() => onShowInThreads(thread.id)} className="text-ui-ink hover:underline touch:min-h-10">
-                Show in Threads
+                Show in Review
               </button>
             )}
             {href != null && (

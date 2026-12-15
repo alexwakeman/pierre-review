@@ -1,18 +1,25 @@
 // THE AI REVIEW TAB'S QUEUE AND OPEN ITEM (docs/FRONTEND.md § The AI Review tab → One queue, one open
 // item). Every reviewable item — the AI's findings, other reviewers' threads, SonarCloud, CI — is ONE
-// row in ONE of four groups (`lib/reviewQueue.ts`: Blocker, To fix, Your call, Done); picking a row
-// opens it in the pane beside the list (under it when narrow), with the review chat docked under it.
+// row in ONE of five groups (`lib/reviewQueue.ts`: Blocker, To fix, Question, Minor, Done); picking a
+// row opens it in the pane beside the list (under it when narrow). The review chat is NOT here: it is
+// its own full-width section of the tab, under this block; an open AI finding carries "Add to chat".
 //
 // Rules:
 //  - This screen is for reading: NO tick boxes and NO per-row buttons. A row is one real button.
-//  - Source chips show only for a source with rows; "All" always.
+//  - Source chips show only when the queue holds TWO or more sources (then "All" and one per source
+//    with rows); one source has nothing to filter.
+//  - Rows sit indented under their group heading.
+//  - A row's "who" names a person or a bot, never the reader's own AI run (the tab passes null).
+//  - WIDE: the list and the open item share ONE FIXED HEIGHT (`QUEUE_BLOCK_HEIGHT`), each scrolling on
+//    its own, so what sits under them (the chat, CI, SonarCloud) never moves when another item opens. NARROW:
+//    no fixed height (stacked, the page scrolls).
 //  - Done starts closed; every other group starts open.
 //  - The open item's body is the item's existing card (`body`), drawn by the tab.
 //  - The pane is the picked row while it is listed, else the first open row (`queueSelection`).
 //  - SAME ISSUE (`foldSameIssue`): items linked as one defect are ONE row, drawn as the set's lead with a
 //    quiet "+2 same"; the open item lists the others under "Same issue", and pressing one shows THAT
 //    member's own card (every action it has). A chip counts members and keeps a set with such a member.
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SameIssueEdge } from '@pierre-review/shared';
 import {
   QUEUE_GROUP_LABEL,
@@ -30,21 +37,79 @@ import {
   type QueueSource,
 } from '../lib/reviewQueue.js';
 import { initialOpenGroups, plainTitle, queueSelection } from '../lib/reviewTabQueue.js';
-import type { ChatAbout } from './ClaudeReviewChat.js';
+import { SendToChatButton, type ChatPinTarget } from './ClaudeReviewChat.js';
 import { InfoButton } from './InfoModal.js';
 import { QueueGroupHeading, QueueGroupMark, QueueRow, cx, FOCUS_RING } from './ui/index.js';
 
 /** One row of the review queue, with what its open item shows. */
 export interface ReviewQueueEntry extends QueueItem {
-  // "AI finding · Blocker · Impact", "Reviewer thread · 3 comments".
+  // "AI finding · Blocker · Impact", "Reviewer thread · 3 comments": drawn as chips on the open item.
   kindLine: string;
+  // WHO RAISED IT, for the open item's one chip: the model for the reader's own run ("Claude Opus 5.5",
+  // "Claude + Codex"), else a person or a bot. Absent ⇒ `who`.
+  by?: string | null;
   // The open item's body: the item's existing card, in its pane form.
   body: () => ReactNode;
-  // What the docked chat is about (a finding of the chat's run can go with the question).
-  chat: ChatAbout | null;
+  // What "Add to chat" pins (a finding of the chat's run); null ⇒ no button (threads, SonarCloud, CI).
+  chat: ChatPinTarget | null;
+  // Other ids a link may name this row by: a finding's posted thread ('thread:<id>'), which is not a row of
+  // its own (lib/prThreadQueue.ts).
+  alsoIds?: readonly string[];
+}
+
+/** A request from outside to open one row (a thread link landing here). `nonce` makes a repeat count. */
+export interface QueueSelectRequest {
+  id: string;
+  nonce: number;
+}
+
+/** "Show only these" from outside (a bot's threads, the likely-addressed threads), with the way back. */
+export interface QueueOnly {
+  label: string;
+  ids: ReadonlySet<string>;
+  onClear: () => void;
 }
 
 const NO_EDGES: readonly SameIssueEdge[] = [];
+
+const CHIP = 'inline-flex max-w-full items-center truncate rounded-ui bg-ui-raise px-1.5 py-0.5 text-meta text-ui-ink';
+
+/** The open item's chips: what it is, who raised it, its state, its same-issue count — each said once. */
+export function OpenItemChips({
+  kind,
+  by,
+  mark,
+  same,
+}: {
+  kind: string;
+  by: string | null | undefined;
+  mark: string | null;
+  same: string | null;
+}): JSX.Element {
+  // Each word once: a SonarCloud issue's kind and its raiser are both "SonarCloud".
+  const parts = [...new Set(kind.split(' · ').filter((x) => x !== ''))];
+  if (by != null && parts.includes(by)) by = null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-open-item-chips>
+      {parts.map((p) => (
+        <span key={p} className={cx(CHIP, 'text-ui-mute')}>
+          {p}
+        </span>
+      ))}
+      {by != null && by !== '' && (
+        <span className={CHIP} data-open-item-by title={`Raised by ${by}`}>
+          {by}
+        </span>
+      )}
+      {mark != null && <span className={cx(CHIP, 'text-ui-warn')}>{mark}</span>}
+      {same != null && (
+        <span className={cx(CHIP, 'text-ui-mute')} data-same-issue-count>
+          {same}
+        </span>
+      )}
+    </div>
+  );
+}
 
 /**
  * The open item's "Same issue" list: every OTHER member of its set — what it is, its title, who raised
@@ -92,23 +157,35 @@ export function SameIssueList({
   );
 }
 
+/**
+ * THE QUEUE BLOCK'S FIXED HEIGHT (wide layout): the list and the open item each scroll inside it.
+ * 640px fits a laptop with the band above; 70vh keeps a short window's chat and checks in reach.
+ */
+export const QUEUE_BLOCK_HEIGHT = 'h-[min(640px,70vh)]';
+
 const rowDomId = (id: string): string => `review-queue-${id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
 
 export function ReviewQueueView({
   entries: rawEntries,
   sameIssue = NO_EDGES,
   wide,
-  chat,
+  chatPrId = null,
   tools,
   emptyLine = 'Nothing to review.',
+  select = null,
+  only = null,
 }: {
+  // Open this row (its set), whatever group or chip hides it now.
+  select?: QueueSelectRequest | null;
+  // Show only the sets with a member among these ids, under a line that says so.
+  only?: QueueOnly | null;
   entries: readonly ReviewQueueEntry[];
   // The links between entries (shared `reviewSameIssueEdges` / `pointSameIssueEdges`); none ⇒ a row each.
   sameIssue?: readonly SameIssueEdge[];
   // Side by side (the tab is wide enough); else the list, then the open item.
   wide: boolean;
-  // The review chat, docked under the open item (null ⇒ no chat: no finished run to ask about).
-  chat?: ((about: ChatAbout | null) => ReactNode) | null;
+  // The PR whose review chat the open item's "Add to chat" pins to (null ⇒ no chat, no button).
+  chatPrId?: number | null;
   // Under the list: the queue's own tools (Check threads, Copy all) and notes.
   tools?: ReactNode;
   emptyLine?: string;
@@ -122,7 +199,11 @@ export function ReviewQueueView({
   const [open, setOpen] = useState<Record<QueueGroup, boolean>>(initialOpenGroups);
   const paneRef = useRef<HTMLDivElement | null>(null);
 
-  const sets = useMemo(() => foldSameIssue(entries, sameIssue), [entries, sameIssue]);
+  const allSets = useMemo(() => foldSameIssue(entries, sameIssue), [entries, sameIssue]);
+  const sets = useMemo(
+    () => (only == null ? allSets : allSets.filter((set) => set.members.some((m) => only.ids.has(m.id)))),
+    [allSets, only],
+  );
   const counts = useMemo(() => queueSetSourceCounts(sets), [sets]);
   const chips = QUEUE_SOURCE_FILTERS.filter((s) => (counts[s] ?? 0) > 0);
   // A chip whose source emptied reads as All (derived, never written back).
@@ -136,7 +217,7 @@ export function ReviewQueueView({
   const selected = selectedSet?.members.find((m) => m.id === member) ?? selectedSet?.lead ?? null;
   const groups = groupQueue(shown).filter((g) => g.items.length > 0);
 
-  // `showMember`: open that member's own card (a "Same issue" press, or "Open in AI Review" from the fix).
+  // `showMember`: open that member's own card (a "Same issue" press).
   const pick = (id: string, showMember = false): void => {
     setPicked(id);
     setMember(showMember ? id : null);
@@ -144,129 +225,210 @@ export function ReviewQueueView({
     if (!wide) requestAnimationFrame(() => paneRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
 
-  const list = (
-    <div className="min-w-0 space-y-2" data-testid="review-queue">
-      {chips.length > 0 && (
-        <div role="group" aria-label="Show" className="flex flex-wrap items-center gap-1 px-3">
-          {(['all', ...chips] as const).map((s) => {
-            const on = effectiveSource === s;
-            const n = s === 'all' ? sets.length : (counts[s] ?? 0);
-            return (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setSource(s)}
-                className={cx(
-                  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-ui px-2 text-meta touch:h-9',
-                  on ? 'bg-ui-accent-fill text-ui-on-accent' : 'bg-ui-raise text-ui-ink hover:bg-ui-hover',
-                  FOCUS_RING,
-                )}
-              >
-                {s === 'all' ? 'All' : QUEUE_SOURCE_LABEL[s]}
-                <span className={on ? undefined : 'text-ui-mute'}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {groups.length === 0 ? (
-        <p className="px-3 text-meta text-ui-mute">{emptyLine}</p>
-      ) : (
-        <div className="space-y-1">
-          {groups.map((g) => {
-            const isOpen = open[g.group];
-            const listId = `review-queue-group-${g.group}`;
-            return (
-              <div key={g.group}>
-                <QueueGroupHeading
-                  group={g.group}
-                  count={g.items.length}
-                  open={isOpen}
-                  onToggle={() => setOpen((o) => ({ ...o, [g.group]: !o[g.group] }))}
-                  controls={listId}
-                />
-                {isOpen && (
-                  <ul id={listId} aria-label={QUEUE_GROUP_LABEL[g.group]} className="m-0 list-none p-0">
-                    {g.items.map((set) => (
-                      <li key={set.id}>
-                        <QueueRow
-                          id={rowDomId(set.id)}
-                          item={set.lead}
-                          sameLabel={sameIssueCountLabel(set)}
-                          selected={set.id === selectedId}
-                          onSelect={() => pick(set.id)}
-                        />
-                        {/* Each other member keeps its own anchor (`review-queue-<key>`), so "Open in AI Review"
-                            from the fix picker opens THAT member's card. Not a tab stop: the row is. */}
-                        {set.members.slice(1).map((m) => (
-                          <span key={m.id} id={rowDomId(m.id)} className="sr-only" aria-hidden="true">
-                            <button type="button" tabIndex={-1} onClick={() => pick(m.id, true)} />
-                          </span>
-                        ))}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {tools != null && <div className="space-y-1.5 border-t border-ui-line px-3 pt-2 empty:hidden">{tools}</div>}
-    </div>
-  );
+  // A REQUEST FROM OUTSIDE (a thread link): open the set holding that id (a member's own id, or one it is
+  // also known by), show every source, open its group, and bring its row into view.
+  const selectNonce = select?.nonce ?? null;
+  useEffect(() => {
+    if (select == null) return;
+    const has = (m: ReviewQueueEntry): boolean => m.id === select.id || (m.alsoIds ?? []).includes(select.id);
+    const set = sets.find((x) => x.members.some(has));
+    if (set == null) return;
+    const member = set.members.find(has)!;
+    setSource('all');
+    setPicked(member.id);
+    setMember(member.id === set.lead.id ? null : member.id);
+    setOpen((o) => ({ ...o, [set.group]: true }));
+    requestAnimationFrame(() => {
+      document.getElementById(rowDomId(set.id))?.scrollIntoView({ block: 'nearest' });
+      if (!wide) paneRef.current?.scrollIntoView({ block: 'start' });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per request
+  }, [selectNonce, sets.length > 0]);
 
-  const pane = (
-    <div
-      ref={paneRef}
-      role="region"
-      aria-label="Open item"
-      className={cx('min-w-0 space-y-4', wide ? 'pt-1' : 'border-t border-ui-line pt-4')}
-      data-testid="review-open-item"
-    >
-      {selected != null ? (
-        <div className="space-y-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta text-ui-mute">
-              <QueueGroupMark group={selected.group} />
-              <span>{selected.kindLine}</span>
+  // The open item starts at its top whenever another item opens (wide: the pane scrolls on its own).
+  const paneScrollRef = useRef<HTMLDivElement | null>(null);
+  const shownId = selected?.id ?? null;
+  useEffect(() => {
+    if (paneScrollRef.current != null) paneScrollRef.current.scrollTop = 0;
+  }, [shownId]);
+
+  // "Showing only …" from outside, with the way back to every row.
+  const onlyRow =
+    only != null ? (
+      <div className="flex flex-wrap items-center gap-2 px-3 text-meta" data-testid="review-queue-only">
+        <span className="font-medium text-ui-ink">{only.label}</span>
+        <span className="text-ui-mute">{sets.length}</span>
+        <button
+          type="button"
+          onClick={only.onClear}
+          className={cx('hit rounded-ui px-1.5 py-0.5 text-ui-mute underline-offset-2 hover:underline', FOCUS_RING)}
+        >
+          Show all
+        </button>
+      </div>
+    ) : null;
+
+  // Source chips only when the queue mixes sources: one source needs no filter.
+  const chipRow =
+    chips.length > 1 ? (
+      <div role="group" aria-label="Show" className="flex flex-wrap items-center gap-1 px-3">
+        {(['all', ...chips] as const).map((s) => {
+          const on = effectiveSource === s;
+          const n = s === 'all' ? sets.length : (counts[s] ?? 0);
+          return (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setSource(s)}
+              className={cx(
+                'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-ui px-2 text-meta touch:h-9',
+                on ? 'bg-ui-accent-fill text-ui-on-accent' : 'bg-ui-raise text-ui-ink hover:bg-ui-hover',
+                FOCUS_RING,
+              )}
+            >
+              {s === 'all' ? 'All' : QUEUE_SOURCE_LABEL[s]}
+              <span className={on ? undefined : 'text-ui-mute'}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
+
+  const groupList =
+    groups.length === 0 ? (
+      <p className="px-3 text-meta text-ui-mute">{emptyLine}</p>
+    ) : (
+      <div className="space-y-1">
+        {groups.map((g) => {
+          const isOpen = open[g.group];
+          const listId = `review-queue-group-${g.group}`;
+          return (
+            <div key={g.group}>
+              <QueueGroupHeading
+                group={g.group}
+                count={g.items.length}
+                open={isOpen}
+                onToggle={() => setOpen((o) => ({ ...o, [g.group]: !o[g.group] }))}
+                controls={listId}
+              />
+              {isOpen && (
+                <ul id={listId} aria-label={QUEUE_GROUP_LABEL[g.group]} className="m-0 list-none p-0">
+                  {g.items.map((set) => (
+                    <li key={set.id}>
+                      <QueueRow
+                        id={rowDomId(set.id)}
+                        // THE TITLE ONLY: who raised it, its state and its same-issue count are chips on
+                        // the open item, said once there.
+                        item={{ ...set.lead, who: null, mark: null }}
+                        selected={set.id === selectedId}
+                        onSelect={() => pick(set.id)}
+                        // Indented under the group heading: the row's mark sits under the heading's word.
+                        className="pl-8"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <h3 className="text-title font-semibold leading-snug text-ui-ink">{selected.title}</h3>
-            {(selected.who != null || selected.mark != null) && (
-              <div className="flex flex-wrap items-center gap-x-3 text-meta text-ui-mute">
-                {selected.who != null && selected.who !== '' && <span>{selected.who}</span>}
-                {selected.mark != null && <span className="text-ui-warn">{QUEUE_MARK_LABEL[selected.mark]}</span>}
-              </div>
-            )}
-          </div>
-          {selectedSet != null && selectedSet.members.length > 1 && (
-            <SameIssueList
-              members={selectedSet.members.filter((m) => m.id !== selected.id)}
-              onShow={(id) => pick(id, true)}
-            />
+          );
+        })}
+      </div>
+    );
+
+  const toolRow =
+    tools != null ? <div className="space-y-1.5 border-t border-ui-line px-3 pt-2 empty:hidden">{tools}</div> : null;
+
+  const openItem =
+    selected != null ? (
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <h3 className="flex items-start gap-2 text-title font-semibold leading-snug text-ui-ink">
+            <QueueGroupMark group={selected.group} className="mt-1.5 w-3 shrink-0" />
+            <span className="min-w-0">{selected.title}</span>
+          </h3>
+          {/* EVERYTHING ELSE ABOUT IT, ONCE, AS CHIPS: what it is and its severity, who raised it (the
+              model for the reader's own run, else a person or a bot), its state, its same-issue count.
+              The row shows the title only; the card below repeats none of these. */}
+          <OpenItemChips
+            kind={selected.kindLine}
+            by={selected.by ?? selected.who}
+            mark={selected.mark != null ? QUEUE_MARK_LABEL[selected.mark] : null}
+            same={selectedSet != null ? sameIssueCountLabel(selectedSet) : null}
+          />
+          {/* ADD TO CHAT: a finding of the chat's run (the button hides while no chat is mounted). */}
+          {chatPrId != null && selected.chat != null && (
+            <div className="pt-1 empty:hidden" data-open-item-chat>
+              <SendToChatButton
+                prId={chatPrId}
+                reviewId={selected.chat.reviewId}
+                pinRef={selected.chat.ref}
+                label={selected.chat.label}
+              />
+            </div>
           )}
-          {selected.body()}
         </div>
-      ) : null}
-      {chat != null && chat(selected?.chat ?? null)}
-    </div>
-  );
+        {selectedSet != null && selectedSet.members.length > 1 && (
+          <SameIssueList
+            members={selectedSet.members.filter((m) => m.id !== selected.id)}
+            onShow={(id) => pick(id, true)}
+          />
+        )}
+        {selected.body()}
+      </div>
+    ) : null;
 
   if (!wide) {
+    // Narrow (stacked): no fixed height — nested scroll boxes on a phone trap the thumb.
     return (
       <div className="space-y-4">
-        {list}
-        {pane}
+        <div className="min-w-0 space-y-2" data-testid="review-queue">
+          {onlyRow}
+          {chipRow}
+          {groupList}
+          {toolRow}
+        </div>
+        <div
+          ref={paneRef}
+          role="region"
+          aria-label="Open item"
+          className="min-w-0 space-y-4 border-t border-ui-line pt-4"
+          data-testid="review-open-item"
+        >
+          {openItem}
+        </div>
       </div>
     );
   }
+  // Wide: the list and the open item share ONE FIXED HEIGHT (`QUEUE_BLOCK_HEIGHT`), each scrolling on its
+  // own, so what sits under them never moves when another item opens. An empty queue keeps its own height.
   return (
-    <div className="grid grid-cols-[minmax(20rem,32rem)_minmax(0,1fr)] gap-6">
-      <div className="sticky top-0 max-h-[calc(100vh-4rem)] self-start overflow-y-auto border-r border-ui-line pb-2 pr-2">
-        {list}
+    <div className="space-y-4">
+      <div
+        className={cx('grid grid-cols-[minmax(20rem,32rem)_minmax(0,1fr)] gap-6', sets.length > 0 && QUEUE_BLOCK_HEIGHT)}
+        data-testid="review-queue-block"
+      >
+        <div className="flex min-h-0 min-w-0 flex-col gap-2 border-r border-ui-line pb-2 pr-2" data-testid="review-queue">
+          {onlyRow != null && <div className="shrink-0">{onlyRow}</div>}
+          {chipRow != null && <div className="shrink-0">{chipRow}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="review-queue-scroll">
+            {groupList}
+          </div>
+          {toolRow != null && <div className="shrink-0">{toolRow}</div>}
+        </div>
+        <div
+          ref={(el) => {
+            paneRef.current = el;
+            paneScrollRef.current = el;
+          }}
+          role="region"
+          aria-label="Open item"
+          className="min-h-0 min-w-0 overflow-y-auto overscroll-contain pr-1 pt-1"
+          data-testid="review-open-item"
+        >
+          {openItem}
+        </div>
       </div>
-      {pane}
     </div>
   );
 }

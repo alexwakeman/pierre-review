@@ -42,9 +42,9 @@ export default function Page(): JSX.Element {
       </p>
       <p>
         The earlier findings are rows in the tab's one list. Still-open ones sit in their group (<Ui>Blocker</Ui>,{' '}
-        <Ui>To fix</Ui> or <Ui>Your call</Ui>) with the new findings, because they count towards the verdict, marked{' '}
-        <Ui>Still open</Ui> or <Ui>Partly done</Ui>. The rest are under <Ui>Done</Ui>. Each row says who raised it;
-        open it to read what this review found.
+        <Ui>To fix</Ui>, <Ui>Question</Ui> or <Ui>Minor</Ui>) with the new findings, because they count towards the verdict, marked{' '}
+        <Ui>Still open</Ui> or <Ui>Partly done</Ui>. The rest are under <Ui>Done</Ui>. A row names who raised it when that was
+        a teammate; open it to read what this review found.
       </p>
 
       <H2 id="what-is-followed-up">What is followed up</H2>

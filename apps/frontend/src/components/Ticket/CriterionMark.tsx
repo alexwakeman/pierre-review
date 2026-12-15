@@ -85,15 +85,24 @@ const VERDICT_STATUS: Record<StoryVerdict, ClaudeTicketCriterionStatus> = {
   unknown: 'not_checked',
 };
 
-export function StoryVerdictMark({ verdict, label }: { verdict: StoryVerdict; label: string }): JSX.Element {
+export function StoryVerdictMark({
+  verdict,
+  label,
+  compact = false,
+}: {
+  verdict: StoryVerdict;
+  label: string;
+  /** The PR view's Ticket tab: a 16px square inside the tab button (the state line keeps 22px). */
+  compact?: boolean;
+}): JSX.Element {
   const status = VERDICT_STATUS[verdict];
   return (
     <span
       role="img"
       aria-label={label}
       title={label}
-      className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-ui ${TONE[status]}`}
-      data-testid="story-verdict-mark"
+      className={`inline-flex ${compact ? 'h-4 w-4' : 'h-[22px] w-[22px]'} shrink-0 items-center justify-center rounded-ui ${TONE[status]}`}
+      data-testid={compact ? 'ticket-tab-verdict' : 'story-verdict-mark'}
       data-verdict={verdict}
     >
       <Glyph status={status} />

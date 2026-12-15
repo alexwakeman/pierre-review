@@ -53,10 +53,11 @@ describe('the review preview', () => {
     expect(visibleReviewBody('Looks good.\n\n<!-- pierre:claude-review v=1 -->')).toBe('Looks good.');
     expect(visibleReviewBody('\n\n<!-- pierre:claude-review v=1 -->')).toBe('');
   });
-  it('renders the body and every comment, not just the count', () => {
+  it('is gone with the Post… composer (posting is Review and post, auto-posting, or one finding)', () => {
     const tab = src('components/ClaudeReviewTab.tsx');
-    expect(tab).toMatch(/<PostReviewPreviewPanel preview=\{preview\} \/>/);
-    expect(tab).toMatch(/preview\.comments\.map/);
-    expect(tab).toMatch(/preview\.prComments\.map/);
+    expect(tab).not.toMatch(/PostReviewPreviewPanel|usePostReview|useUpdateReview|postOpen|setUserBody|runPreview/);
+    expect(tab).not.toMatch(/>\s*Post…\s*</);
+    // Per-finding posting stays.
+    expect(tab).toMatch(/onPostComment=\{\(\) => onPostFinding\(f\.id\)\}/);
   });
 });

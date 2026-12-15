@@ -162,7 +162,7 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           It is your statement, not a check result. No count of met criteria includes it: not the story check&rsquo;s,
-          not the <Ui>Criteria</Ui> chip on a pull request, not the AI Review tab, This Sprint or Pending. It never
+          not the <Ui>Criteria</Ui> chip on a pull request, not the Review tab, This Sprint or Pending. It never
           stops the automatic story check.
         </li>
         <li>

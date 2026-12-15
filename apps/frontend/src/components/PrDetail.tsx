@@ -2,7 +2,6 @@ import { PrStoryTab } from './pr/PrStoryTab.js';
 import { PrOverviewAiReview } from './pr/PrOverviewAiReview.js';
 import { ReviewDecisionPill } from './pr/ReviewDecisionPill.js';
 import { PrActivityTab, prConversationCount } from './pr/PrActivityTab.js';
-import { PrThreadsTab } from './pr/PrThreadsTab.js';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invalidateSeenState } from '../hooks/useMarkRepoSeen.js';
@@ -20,7 +19,9 @@ import { usePrLiveRefresh } from '../hooks/usePrLiveRefresh.js';
 import { usePrArmedIntent } from '../hooks/useAutoMerge.js';
 import { useMe } from '../hooks/useTriage.js';
 import { useAiCapabilities } from '../hooks/useAiCapabilities.js';
-import { useClaudeReviewTabPill, useOpenAiReviewCount } from '../hooks/useClaudeReview.js';
+import { useClaudeReviewTabPill, useReviewTabCount } from '../hooks/useClaudeReview.js';
+import { threadBotKind } from './ThreadList/resolvable.js';
+import type { QueueOnly, QueueSelectRequest } from './ClaudeReviewQueue.js';
 import { useRepos } from '../hooks/useTimeline.js';
 import { usePrBotBehaviour } from '../hooks/useBotTriage.js';
 import { api } from '../api/client.js';
@@ -31,6 +32,8 @@ import {
   dateTime,
   indexUsers,
   PR_STATE_META,
+  BOT_VENDOR_META,
+  DERIVED_STATE_META,
   prHeaderCi,
   relativeTime,
   safeExternalUrl,
@@ -83,7 +86,6 @@ import {
   OverviewIcon,
   RefreshIcon,
   SparkleIcon,
-  ThreadsIcon,
   TicketIcon,
   TimelineIcon,
   TimerIcon,
@@ -93,9 +95,12 @@ import {
 import { BotTriageCard } from './BotTriageCard.js';
 import { LargePrFlag } from './Activity/LargePrFlag.js';
 import { PrChips } from './Activity/PrChips.js';
+import { PrHeadCommit } from './pr/PrHeadCommit.js';
+import { ticketTabCoverage } from '../lib/ticketTabCoverage.js';
+import { StoryVerdictMark } from './Ticket/CriterionMark.js';
 import { BlastRadiusChip } from './Activity/BlastRadiusChip.js';
 import { ChecksTab } from './ChecksTab.js';
-import type { MlSeverity } from '@pierre-review/shared';
+import type { DerivedState } from '@pierre-review/shared';
 import { ChangesTab } from './ChangesTab.js';
 import { anchorLineFromHunk } from '../lib/diff.js';
 import type { DiffFocusTarget } from './diff/FileDiffView.js';
@@ -140,17 +145,18 @@ function pinnedMetaOf(pr: PrDetailT, usersById: Map<number, User>): PinnedPr {
   };
 }
 
-// The tab button uses `capitalize`, which can't produce "AI Review" from a
-// key, so labels are mapped explicitly. "AI Review" names the feature: one tab holds every run,
-// whichever provider made it (each run names its own).
+// The tab button uses `capitalize`, which can't produce these from a key, so labels are mapped
+// explicitly. "Review" holds every run, whichever provider made it (each run names its own).
 const TAB_LABELS: Record<Tab, string> = {
   overview: 'Overview',
   activity: 'Activity',
-  threads: 'Threads',
   changes: 'Changes',
   bot_activity: 'Bot activity',
-  claude_review: 'AI Review',
-  ai_fix: 'AI Fix',
+  // Every review of the PR is on one tab (AI findings, every review thread, SonarCloud, CI), so it is
+  // "Review", not "AI Review"; and its fix tab is "Fix" (2026-12-14). There is no Threads tab: every thread
+  // is a row of Review (2026-12-15). The features keep their names.
+  claude_review: 'Review',
+  ai_fix: 'Fix',
   // The PR's linked story (the story view, inside the PR) — listed only while it names one.
   story: 'Ticket',
 };
@@ -162,7 +168,6 @@ const TAB_LABELS: Record<Tab, string> = {
 const TAB_ICONS: Record<Tab, JSX.Element> = {
   overview: <OverviewIcon size={14} />,
   activity: <ActivityIcon size={14} />,
-  threads: <ThreadsIcon size={14} />,
   changes: <DiffIcon size={14} />,
   bot_activity: <BotIcon size={14} />,
   claude_review: <SparkleIcon size={14} className="text-ai-signal" />,
@@ -208,7 +213,6 @@ function PrDetailSkeleton(): JSX.Element {
 // Stable empty filter for the guarded threadStateFilter (see the effect below) — a fresh Set
 // each render would churn the effect deps.
 const EMPTY_THREAD_STATE_FILTER: Set<ThreadStateBucket> = new Set();
-const EMPTY_THREAD_SEVERITY_FILTER: Set<MlSeverity> = new Set();
 
 export function PrDetail({
   prId,
@@ -237,13 +241,12 @@ export function PrDetail({
   const { data: repos } = useRepos();
   // The agentic tabs are local-only: `me.ai.enabled`. Locally they
   // always list; a missing runtime or credential is handled INSIDE the tab, in place of Run.
+  // THE REVIEW TAB ALWAYS LISTS (2026-12-15): it is where every review thread is, AI or not.
   const aiEnabled = useAiCapabilities().enabled;
   const claudeReviewEnabled = aiEnabled;
   // Keeps the PR's ['claude-review', prId] read alive (and polling while a run is in flight) for
   // the Overview's AI review card, which reads that cache and fetches nothing itself.
   useClaudeReviewTabPill(prId, claudeReviewEnabled);
-  // The AI Review tab's count: every finding open now, from that same cached read (no new fetch).
-  const openAiFindings = useOpenAiReviewCount(prId, claudeReviewEnabled);
   const aiFixTabEnabled = aiEnabled;
   // The inner tab is STORE state, paired with the PR it belongs to (see `prDetailTab`), so the
   // URL can name it. Read through the pair — a tab seated for ANOTHER PR is not ours, exactly
@@ -303,7 +306,7 @@ export function PrDetail({
   );
   /**
    * THE SAME MOVE, MADE BY THE APP RATHER THAN THE READER — used by every deep-link effect below
-   * (a Bots chip forces the Threads tab, a review banner forces Claude Review, …).
+   * (a Bots chip forces the Review tab, a review banner forces Claude Review, …).
    *
    * Identical to `goToTab` except that it tells the URL layer this write is a CORRECTION, so the
    * entry is REPLACED instead of pushed. Those effects fire one tick after the open that already
@@ -329,14 +332,14 @@ export function PrDetail({
   ): void => {
     // THE ONE DELIBERATE EXCEPTION to `goToTab`, and the ordering is the whole point: this path
     // exists to SET a focus, and `goToTab` clears it. Move the tab first, then arm the target, so
-    // no clearing sits between the two. It is also the Threads tab's "Show in context".
+    // no clearing sits between the two. It is also a thread card's "Show in context".
     cancelScrollRestore();
     setPrDetailTab(prId, 'changes');
     setChangesFocus({ path, line, side, threadId: threadId ?? null, nonce: Date.now() });
   };
-  /** The Threads tab — where every "see the threads" link lands. */
+  /** The Review tab — where every "see the threads" link lands (each thread is a row of its list). */
   const openThreadsView = useCallback((): void => {
-    goToTab('threads');
+    goToTab('claude_review');
   }, [goToTab]);
   /** The same, made by a deep-link effect rather than the reader: a URL correction. */
   const seedThreadsView = useCallback((): void => {
@@ -424,13 +427,15 @@ export function PrDetail({
    * the Feed, a timeline marker, the Claude Review tab's thread rows): the Changes tab with the
    * code, scrolled to the thread's pill, opened and ringed. It takes the thread → code ladder
    * (`openInChangesFor`); when the thread's file has left the diff (rung 4) it lands on the
-   * Threads tab instead, with the thread selected so the list scrolls to it. A thread this pane
-   * does not hold (a stale link) lands on the Threads tab too, never on nothing.
+   * Review tab instead, with the thread's row open. A thread this pane does not hold (a stale link)
+   * lands on the Review tab too, never on nothing.
    *
    * `handledThreadRef` is the selected-thread effect's record: a selection made HERE is already
    * shown, so the effect must not show it a second time.
    */
   const handledThreadRef = useRef<number | null>(null);
+  // A row the Review tab opens when it next shows (a thread link landing there).
+  const [reviewSelect, setReviewSelect] = useState<QueueSelectRequest | null>(null);
   const showThread = (threadId: number): void => {
     const thread = pr?.threads.find((t) => t.id === threadId);
     const jump = thread != null ? openInChangesFor(thread) : null;
@@ -440,13 +445,15 @@ export function PrDetail({
     }
     showThreadInList(threadId);
   };
-  /** The Threads tab with this thread selected (the Activity tab's resolved threads). */
+  /** The Review tab with this thread's row open (the Activity tab's resolved threads, a thread whose file
+   *  left the diff). */
   const showThreadInList = (threadId: number): void => {
     handledThreadRef.current = threadId;
     cancelScrollRestore();
-    // `selectThread` also clears the state/severity pill presets that could filter it out.
+    // `selectThread` also clears the state presets that could filter it out.
     useFilters.getState().selectThread(prId, threadId);
-    setPrDetailTab(prId, 'threads');
+    setReviewSelect({ id: `thread:${threadId}`, nonce: Date.now() });
+    setPrDetailTab(prId, 'claude_review');
   };
   const openPrFocused = useFilters((s) => s.openPrFocused);
   const openPrFocusTab = usePinnedTabs((s) => s.openPrFocusTab);
@@ -508,14 +515,14 @@ export function PrDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- showThread is a fresh closure each render
   }, [selectedThreadId, prLoaded]);
 
-  // Clicking a review-bot chip in Overview (ChecksTab) sets threadBotFilter → the Threads tab, which
-  // then shows only that vendor's threads.
+  // Clicking a review-bot chip in Overview (ChecksTab) sets threadBotFilter → the Review tab, whose list
+  // then shows only that vendor's threads ("Show all" clears it).
   const threadBotFilter = useFilters((s) => s.threadBotFilter);
   useEffect(() => {
     if (threadBotFilter != null) seedThreadsView();
   }, [threadBotFilter, seedThreadsView]);
 
-  // The Open PRs drawer's threads link: land on the Threads tab, every thread shown. A
+  // The Open PRs drawer's threads link: land on the Review tab, every thread listed. A
   // request for ANOTHER PR is left for that PR's pane; this one is consumed once.
   const threadsViewRequest = useFilters((s) => s.threadsViewRequest);
   useEffect(() => {
@@ -524,8 +531,8 @@ export function PrDetail({
     seedThreadsView();
   }, [threadsViewRequest, prId, seedThreadsView]);
 
-  // Arriving from the resolvable-bot-threads tab presets a derived-state pill (likely_addressed)
-  // → force the Threads tab so the relevant threads are visible immediately. The preset belongs
+  // Arriving from the resolvable-bot-threads tab presets a derived state (likely_addressed) → the Review
+  // tab, its list showing only those threads. The preset belongs
   // to the PR it was set FOR (openPrThreadsFiltered sets selectedPrId + the filter together);
   // guard on selectedPrId === prId — mirroring App's selectedThreadId guard — so opening ANOTHER
   // PR via openPrDetailTab (which never resets the filter) can't inherit it and force the wrong
@@ -534,10 +541,6 @@ export function PrDetail({
   const rawThreadStateFilter = useFilters((s) => s.threadStateFilter);
   const threadStateFilter =
     selectedPrId === prId ? rawThreadStateFilter : EMPTY_THREAD_STATE_FILTER;
-  // Same GLOBAL-store trap, same guard: an ML-severity preset belongs to the PR it was set for.
-  const rawThreadSeverityFilter = useFilters((s) => s.threadSeverityFilter);
-  const threadSeverityFilter =
-    selectedPrId === prId ? rawThreadSeverityFilter : EMPTY_THREAD_SEVERITY_FILTER;
   useEffect(() => {
     if (threadStateFilter.size > 0) seedThreadsView();
   }, [threadStateFilter, seedThreadsView]);
@@ -569,7 +572,7 @@ export function PrDetail({
       const { threadId } = prChangesFocus;
       // A Pending comment card names a THREAD: `showThread` takes the thread → code ladder (live
       // line, else the anchor hunk's, else the file), and when the file has left the diff, lands
-      // on the thread in the Threads tab instead.
+      // on the thread's row in the Review tab instead.
       const thread = threadId != null ? pr.threads.find((t) => t.id === threadId) : undefined;
       if (thread != null) {
         showThread(thread.id);
@@ -620,6 +623,26 @@ export function PrDetail({
   }, [pr, markViewed]);
 
   const usersById = useMemo(() => indexUsers(pr?.users), [pr]);
+
+  // THE REVIEW LIST'S "SHOW ONLY" (the old Threads tab's presets): one bot's threads (an Overview bot chip),
+  // or the threads in a derived state (likely addressed, from the Bots board). "Show all" clears it.
+  const reviewOnly = useMemo((): QueueOnly | null => {
+    if (pr == null) return null;
+    const f = useFilters.getState();
+    if (threadBotFilter != null) {
+      const ids = new Set(pr.threads.filter((t) => threadBotKind(t, usersById) === threadBotFilter).map((t) => `thread:${t.id}`));
+      return { label: `${BOT_VENDOR_META[threadBotFilter].label} threads`, ids, onClear: () => f.setThreadBotFilter(null) };
+    }
+    const states = [...threadStateFilter].filter((st): st is DerivedState => st !== 'claude');
+    if (states.length > 0) {
+      const ids = new Set(pr.threads.filter((t) => states.includes(t.derivedState)).map((t) => `thread:${t.id}`));
+      const label = `${states.map((st) => DERIVED_STATE_META[st].label).join(', ')} threads`;
+      return { label, ids, onClear: () => f.setThreadStateFilter(new Set()) };
+    }
+    return null;
+  }, [pr, usersById, threadBotFilter, threadStateFilter]);
+  // The Review tab's count: its open findings and threads (the tab's own cached read; none with AI off).
+  const reviewCount = useReviewTabCount(prId, aiEnabled, pr?.threads);
 
   // PR-scoped bot behaviour (EXPERIMENTAL): a CHEAP client gate that ENABLES the
   // fetch (the tab's actual visibility is the server's confirmed count, see botTabVisible below).
@@ -681,7 +704,10 @@ export function PrDetail({
   const currentStory = storyTickets[storyIndex] ?? storyTickets[0] ?? null;
   const botTabResolved = pr != null && (!hasBots || prBotBehaviour !== undefined);
   const effectiveTab: Tab =
-    tab === 'bot_activity' && botTabResolved && !botTabVisible
+    // A tab id from before the Threads tab was folded into Review (a restored tab, an old memory).
+    (tab as string) === 'threads'
+      ? 'claude_review'
+      : tab === 'bot_activity' && botTabResolved && !botTabVisible
       ? 'overview'
       : // A PR naming no story (a stale `?prTab=story`): Overview, derived — never written back.
         tab === 'story' && pr != null && !storyTabVisible
@@ -787,12 +813,12 @@ export function PrDetail({
   // can stay mounted under another PR's overlay). The handlers are read through a ref so the list
   // is rebuilt only when what it SAYS changes, never on every render.
   const cmdLive = useRef<{ tab: (t: Tab, story?: number) => void; act: (id: string) => void }>({ tab: () => {}, act: () => {} });
+  // In step with `tabIds` (so the 1–9 keys and ⌘K agree): Threads sits beside AI Review.
   const cmdTabs = [
     'overview',
     'activity',
-    'threads',
     'changes',
-    ...(claudeReviewEnabled ? (['claude_review'] as Tab[]) : []),
+    'claude_review',
     ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     ...(storyTabVisible ? (['story'] as Tab[]) : []),
     // Last, in step with `tabIds`.
@@ -814,7 +840,7 @@ export function PrDetail({
         .map(
           ({ t, story }, i): Command => ({
             id: story != null ? `pr-tab:story:${story}` : `pr-tab:${t}`,
-            title: `${story != null ? `Ticket ${storyTickets[story]?.key ?? ''}` : TAB_LABELS[t]} (this pull request)`,
+            title: `${story != null ? (storyTickets[story]?.key ?? 'Ticket') : TAB_LABELS[t]} (this pull request)`,
             group: 'Go to',
             hint: where,
             shortcut: i < 9 ? String(i + 1) : undefined,
@@ -869,11 +895,10 @@ export function PrDetail({
     pr.changedFilesCount > 0 ||
     blastFields.blast != null ||
     codeLocFields.codeLoc != null ||
-    pr.branchStack != null ||
-    (pr.criteria?.length ?? 0) > 0;
+    pr.headSha != null ||
+    pr.branchStack != null;
   const author = pr.authorId != null ? usersById.get(pr.authorId) : undefined;
   const conversationCount = prConversationCount(pr);
-  const unresolvedThreads = pr.threads.filter((t) => !t.isResolved).length;
 
   // "Show in Activity feed" — see the ORDER note by setWorkspace above (isolate LAST).
   const showInFeed = (): void => {
@@ -922,12 +947,13 @@ export function PrDetail({
     (c) => !c.limnOwned && (c.state === 'failure' || c.state === 'error'),
   ).length;
   const stateLabel = pr.isDraft ? 'Draft' : stateMeta.label;
+  // Overview · Activity · Changes · Threads · AI Review · AI Fix · Ticket … — Threads beside AI Review, the
+  // two lists of review findings together (2026-12-14).
   const tabIds: Tab[] = [
     'overview',
     'activity',
-    'threads',
     'changes',
-    ...(claudeReviewEnabled ? (['claude_review'] as Tab[]) : []),
+    'claude_review',
     ...(aiFixTabEnabled ? (['ai_fix'] as Tab[]) : []),
     ...(storyTabVisible ? (['story'] as Tab[]) : []),
     // LAST: it appears only once its data loads (and only when a bot touched the PR), so at
@@ -946,12 +972,29 @@ export function PrDetail({
       goToTab('story');
     } else goToTab(id as Tab);
   };
-  const storyItems: TabItem<StripId>[] = storyTickets.map((st, k) => ({
-    id: `story:${k}`,
-    label: `Ticket ${st.key}`,
-    title: `${st.key}: the ticket and its pull requests`,
-    icon: TAB_ICONS.story,
-  }));
+  // Each Ticket tab is the ticket's KEY alone (the ticket icon says what it is), then its criteria count and
+  // the ONE verdict mark ("PLAT-292 2/3 ✓"),
+  // from the check's counts on this PR's own payload — no fetch (lib/ticketTabCoverage.ts).
+  const storyItems: TabItem<StripId>[] = storyTickets.map((st, k) => {
+    const coverage = ticketTabCoverage(pr.criteria?.find((c) => c.ident === st.ident));
+    return {
+      id: `story:${k}`,
+      label:
+        coverage == null ? (
+          st.key
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            {st.key}
+            <span className="text-meta tabular-nums text-ui-mute" data-testid="ticket-tab-count">
+              {coverage.count}
+            </span>
+            <StoryVerdictMark verdict={coverage.verdict} label={coverage.verdictWord} compact />
+          </span>
+        ),
+      title: `${st.key}: the ticket and its pull requests${coverage != null ? `. ${coverage.title}` : ''}`,
+      icon: TAB_ICONS.story,
+    };
+  });
   const tabItems: TabItem<StripId>[] = tabIds.flatMap((t): TabItem<StripId>[] => t === 'story' ? storyItems : [{
     id: t,
     icon: TAB_ICONS[t],
@@ -980,25 +1023,19 @@ export function PrDetail({
         ? conversationCount > 0
           ? conversationCount
           : null
-        : t === 'threads'
-          ? unresolvedThreads > 0
-            ? unresolvedThreads
-            : null
-          : t === 'changes' && pr.changedFilesCount > 0
-            ? pr.changedFilesCount
-            : t === 'claude_review' && openAiFindings > 0
-              ? openAiFindings
-              : null,
+        : t === 'changes' && pr.changedFilesCount > 0
+          ? pr.changedFilesCount
+          : t === 'claude_review' && reviewCount > 0
+            ? reviewCount
+            : null,
     title:
       t === 'activity' && conversationCount > 0
         ? `${conversationCount} comments and reviews`
-        : t === 'threads' && unresolvedThreads > 0
-          ? `${unresolvedThreads} unresolved of ${pr.threads.length} threads`
-          : t === 'changes' && pr.changedFilesCount > 0
-            ? `${pr.changedFilesCount} files changed`
-            : t === 'claude_review' && openAiFindings > 0
-              ? `${openAiFindings} open ${openAiFindings === 1 ? 'finding' : 'findings'}`
-              : undefined,
+        : t === 'changes' && pr.changedFilesCount > 0
+          ? `${pr.changedFilesCount} files changed`
+          : t === 'claude_review' && reviewCount > 0
+            ? `${reviewCount} open: findings and threads`
+            : undefined,
   }]);
   // Everything the toolbar does, in words — the overflow menu (every width) and, below md, the
   // only way to the actions the icon row hides. Nothing here is unique to the menu.
@@ -1199,6 +1236,9 @@ export function PrDetail({
               headerDetailsOpen ? 'max-md:flex' : 'max-md:hidden',
             )}
           >
+          {/* THE HEAD COMMIT, short and linked (pr/PrHeadCommit.tsx), before the change it carries; nothing
+              until synced. */}
+          <PrHeadCommit sha={pr.headSha} prUrl={pr.githubUrl} />
           {pr.changedFilesCount > 0 && (
             <span className="inline-flex shrink-0 items-center gap-2">
                 <button
@@ -1228,8 +1268,9 @@ export function PrDetail({
               ⚠ It reads the SAME `codeLoc` the flag beside it reads, so the two can never quote
               different line counts for one pull request. */}
           <BlastRadiusChip pr={{ ...blastFields, ...codeLocFields }} />
-          {/* PR CHIPS — the stack and the criteria (PrChips.tsx), from this PR's own payload. */}
-          <PrChips pr={pr} />
+          {/* PR CHIPS — the stack only (PrChips.tsx). The criteria ride the Ticket tabs instead
+              (lib/ticketTabCoverage.ts), so the header carries no "Criteria 2/3" chip. */}
+          <PrChips pr={{ branchStack: pr.branchStack }} />
           </span>
           {pr.isStalled && (
             <span
@@ -1352,18 +1393,6 @@ export function PrDetail({
             selectedCommentId={selectedCommentId}
             onShowInThreads={showThreadInList}
           />
-        ) : effectiveTab === 'threads' ? (
-          // The review threads without the code; "Show in context" moves to Changes.
-          <PrThreadsTab
-            pr={pr}
-            usersById={usersById}
-            aiEnabled={aiEnabled}
-            selectedThreadId={selectedThreadId}
-            botFilter={threadBotFilter}
-            stateFilter={threadStateFilter}
-            severityFilter={threadSeverityFilter}
-            openInChangesFor={openInChangesFor}
-          />
         ) : effectiveTab === 'changes' ? (
           <ChangesTab
             pr={pr}
@@ -1376,13 +1405,16 @@ export function PrDetail({
         ) : effectiveTab === 'ai_fix' ? (
           <AiFixTab pr={pr} />
         ) : effectiveTab === 'story' ? (
-          currentStory != null && <PrStoryTab ticket={currentStory} oneColumn={placement === 'pane'} />
+          currentStory != null && <PrStoryTab ticket={currentStory} prId={pr.id} oneColumn={placement === 'pane'} />
         ) : (
           <ClaudeReviewTab
             pr={pr}
             usersById={usersById}
             onOpenInChanges={openInChanges}
             onOpenThread={showThread}
+            openInChangesFor={openInChangesFor}
+            selectRequest={reviewSelect}
+            only={reviewOnly}
             oneColumn={placement === 'pane'}
           />
         )}

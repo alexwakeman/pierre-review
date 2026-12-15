@@ -4024,7 +4024,7 @@ export function AttentionCards({
           onClose={() => setRowMenu(null)}
           onMerge={() => setMergeAt(rowMenu)}
           onOpenTab={(tab) => openPr(menuPr.ref, tab)}
-          onOpenThreads={() => openPr(menuPr.ref, 'threads')}
+          onOpenThreads={() => openPr(menuPr.ref, 'claude_review')}
           onOpenReview={() => board.openReview(menuPr.ref)}
           claudeState={claudeStates.get(menuPr.pr.id)}
           githubUrl={githubPrUrl(menuPr.ref.repoFullName, menuPr.ref.prNumber)}

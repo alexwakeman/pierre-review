@@ -1,4 +1,4 @@
-// "Send to chat" pins (store/reviewChatPins.ts): per PR, a second pin is a no-op, the cap counts what
+// "Add to chat" pins (store/reviewChatPins.ts): per PR, a second pin is a no-op, the cap counts what
 // THIS chat would send, and a finding pin shows only on its own review run's chat.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CLAUDE_REVIEW_CHAT_MAX_PINS } from '@pierre-review/shared';
@@ -65,5 +65,16 @@ describe('reviewChatPins', () => {
     expect(s().chats[1]).toBe(7);
     s().unregisterChat(1, 7);
     expect(s().chats[1]).toBeUndefined();
+  });
+});
+
+describe('the review chat heading count', () => {
+  it('counts pins and cached messages, and says nothing when there is nothing (or nothing read yet)', async () => {
+    const { chatHeadingCount } = await import('../src/components/ClaudeReviewChat.js');
+    expect(chatHeadingCount(0, null)).toBe('');
+    expect(chatHeadingCount(0, 0)).toBe('');
+    expect(chatHeadingCount(2, null)).toBe('2 pinned');
+    expect(chatHeadingCount(0, 1)).toBe('1 message');
+    expect(chatHeadingCount(1, 4)).toBe('1 pinned · 4 messages');
   });
 });

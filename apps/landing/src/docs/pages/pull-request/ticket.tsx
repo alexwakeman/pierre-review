@@ -11,9 +11,16 @@ export default function Page(): JSX.Element {
     <>
       <p>
         When a pull request names a ticket from the workspace's issue tracker, it gets a tab for that ticket,
-        labelled with the ticket's key, for example <Ui>Ticket PAY-142</Ui>. The tab is the ticket's story view,
+        labelled with the ticket's key alone, after a ticket icon, for example <Ui>PAY-142</Ui>. The tab is the ticket's story view,
         inside the pull request: the ticket, its acceptance criteria, its comments, the other pull requests for
         the same ticket, and the story check. A pull request that names two tickets gets two tabs.
+      </p>
+      <p>
+        Once the story check has run, the tab label also shows how many criteria are met and one mark for the check,
+        for example <Ui>PAY-142</Ui> <Ui>2/4</Ui> with a half-filled circle. The marks: a tick (all criteria
+        pass), a half-filled circle (partial coverage), a cross (not covered) and a ring (not checked). Point at the
+        tab to read the verdict in words. A criterion you confirmed by hand counts as met, as on the tab&rsquo;s own
+        page; pointing at the tab names them apart, for example <Ui>1 confirmed by hand</Ui>.
       </p>
 
 
@@ -41,6 +48,11 @@ export default function Page(): JSX.Element {
         <li>
           Under the state of the check, <Ui>Ticket</Ui> and <Ui>Design</Ui>: press one to show the ticket's own text
           and its comments (the ones new since the last check marked), or the design in full. Both start hidden.
+        </li>
+        <li>
+          When the check found gaps that are not posted yet, <Ui>Post 1 gap to this PR</Ui> (or{' '}
+          <Ui>Post 2 gaps to api#88</Ui>) sits at the end of that row. It posts them as one comment on that pull
+          request. Only the pull request&rsquo;s Ticket tab offers it.
         </li>
       </ul>
 

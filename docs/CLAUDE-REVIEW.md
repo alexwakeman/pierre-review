@@ -166,8 +166,8 @@ stored; the ladder is read at call time, so an env change takes effect on the ne
     chat thread covers every finding. A finding from a deep-review specialist wears a small lens chip
     (`CLAUDE_FINDING_LENS_LABELS`).
   - **"Fix from this review"** (`FixFromReviewButton`, once a review has succeeded) sits in the
-    tab's VERDICT BAND (`components/ClaudeReviewBand.tsx`), right of the verdict beside Re-review and
-    Post…, so it is at the top, never under the fixed bottom-right toast column. **"Reviews and
+    tab's VERDICT BAND (`components/ClaudeReviewBand.tsx`), right of the verdict beside Re-review (there
+    is no "Post…" since 2026-12-14), so it is at the top, never under the fixed bottom-right toast column. **"Reviews and
     actions"** — the Overview's Reviews and Actions rows (the SAME components,
     `components/pr/ReviewsRow.tsx` + `PrActionsRow.tsx`) — sits at the foot of the tab. A reader's own
     Approve / Request changes there simply replaces Claude's earlier auto verdict on GitHub; nothing
@@ -189,8 +189,8 @@ stored; the ladder is read at call time, so an env change takes effect on the ne
   - **In `ClaudesReview`** (latest AND historic runs): the templated `followUpSentence` sits above
     Claude's summary. There is NO "Previous review" section (removed 2026-11-10): every finding is ONE
     QUEUE ROW (`components/ClaudeReviewQueue.tsx`; the groups are `lib/reviewQueue.ts`, the tab's own
-    mapping `lib/reviewTabQueue.ts`) in one of four groups — **Blocker**, **To fix** and **Your call**
-    (the run's own and every still-open earlier one, by severity), then **Done** (found addressed or
+    mapping `lib/reviewTabQueue.ts`) in one of five groups — **Blocker**, **To fix**, **Question** and
+    **Minor** (the run's own and every still-open earlier one, by severity), then **Done** (found addressed or
     resolved; the group starts closed), whose open item says why it closed. Picking a row opens its
     card in the open item beside the list. What this run said about an EARLIER finding rides on that
     finding's own card (`EarlierFindingNote`, matched by its id, its re-raise's id
@@ -771,7 +771,8 @@ nothing of each other, and the pair is the DEFAULT wherever both providers can r
   one Post and one Preview: `POST /api/claude-reviews/:reviewId/post` with either half's id posts the
   consolidated findings (source on the severity lead, as above), the reader's draft (on the latest
   half) and verdict, and stamps each half's own findings; `409 PairIncomplete` while the pair runs.
-  "Post both" / "Preview both" are gone; `…/post-pair` is kept as the same post.
+  "Post both" / "Preview both" are gone; `…/post-pair` is kept as the same post. (Server side only: the
+  SPA's "Post…" composer that called it was removed 2026-12-14 — § Auto-posting, "Review only".)
 - **On screen** (`ClaudeReviewTab.tsx` `ClaudesReview`): ONE review under the header "Summary" (no
   run name since 2026-11-10; the reviews list names it "Claude + Codex", `PAIR_RUN_LABEL`); its ⓘ holds
   both models (`pairModelsLabel`) and each half's cost in its own provider's terms (`useRunCostText`: US$
@@ -1212,8 +1213,9 @@ byte-for-byte unchanged. Full contract: [REFERENCE-DOCS.md](REFERENCE-DOCS.md) �
 
 When the PR's workspace has SonarCloud set up, a run takes (or reuses) the head's stored snapshot before
 it builds the prompt and adds a fenced "SonarCloud analysis of this commit" block (the 25 most severe of
-up to 50 items, as evidence, never to be copied). The tab shows a **SonarCloud** section after CI check
-with a "Post SonarCloud findings" button: ONE separate GitHub review per (PR, head) — inline threads on
+up to 50 items, as evidence, never to be copied). The tab lists each item as a row of its queue, and the
+list's tools hold Refresh, Open in SonarCloud and a "Post SonarCloud findings" button (no section of
+its own since 2026-12-14): ONE separate GitHub review per (PR, head) — inline threads on
 changed lines, everything else in its summary body (docs/SONARCLOUD.md § Posting) — claimed before the write, never
 retried; an auto review posts it under auto-posting's `sonar` kind. AI Fix seeds the same items as
 `Q<n>`. Contract: [SONARCLOUD.md](SONARCLOUD.md).
@@ -2098,7 +2100,7 @@ CODE, not by prompt:
 
 ### The judgement on the thread cards
 
-Wherever a thread wears a state pill — the Threads tab and every `ThreadCard` (Feed, Pending
+Wherever a thread wears a state pill — the Review tab and every `ThreadCard` (Feed, Pending
 expansions), the Timeline marker popover, the inline thread in the Changes diff — the LATEST judged
 run's verdict REPLACES the derived-state pill AND the "Likely addressed" confidence marker with ONE
 `--ai-*` marker: "Claude: addressed" / "partly addressed" / "not addressed" / "not valid" / "unsure"
@@ -2116,7 +2118,7 @@ non-skip run with `thread_assessments`, with any later Check threads run folded 
 FOLD above; the response adds `checkId`, and `reviewId` is null for a check-only PR); a run in
 flight, failed or skipped leaves the previous judgements standing. Each judgement now carries
 `reason` (one line) and `resolved`; the SPA's two pills (validity + state) read them. The removed Haiku "addressed" check panel was an explicit, separate output and is
-NOT replaced. ⚠ **The Threads tab's State chips count and filter what the CARDS show**
+NOT replaced. ⚠ **(The Threads tab and its State chips are gone, 2026-12-15 — docs/FRONTEND.md.) Its State chips counted and filtered what the CARDS show**
 (`threadStateBucket` / `threadStateBucketCounts`, same module): a thread wearing a Claude marker sits
 under its own "Claude judged" chip (shown only when one exists), never under the derived state its
 card no longer displays — a "Likely addressed" chip listing cards that read "Claude: not addressed"
@@ -3857,12 +3859,13 @@ auto-posting: claim before any GitHub write, never retried.
     `auto_post`, so a later auto run may LIFT it like any of Ensemble's automatic blocks (decided: the
     verdict was Ensemble's rule, not the reader's own judgement). The tab says "Posts to GitHub when
     done." while it runs, and "Nothing new to post." (or why not) when it skipped.
-  - **"Review only"** is the old behaviour, kept in Ensemble. When such a run SUCCEEDS its summary
-    PRE-FILLS the summary box (`summaryPrefillOf` → `nextSummaryPrefill`), only when the box is empty
-    or still holds the earlier pre-fill unchanged — ⚠ never over text the reader typed, and never on a
-    run whose draft (`userBody`) was saved — an EMPTY saved draft included (the reader cleared the
-    summary on purpose) — or that was posted. The box is saved before Preview / Post as before, so the
-    manual Post sends what is shown.
+  - **"Review only"** is the old behaviour, kept in Ensemble. ⚠ **The SPA has NO whole-review manual
+    post since 2026-12-14** (owner decision: the "Post…" composer — summary box, Verdict, Preview, Post
+    — and its summary pre-fill are removed). A review reaches GitHub by "Review and post", by
+    auto-posting, or one finding at a time (the finding's own Post). The `POST
+    /api/claude-reviews/:id/post` route (and `userBody` / `userVerdict`) stay on the server, unmounted.
+    What posting did beyond posting (a skip that says something, the auto verdict, lifted / withdrawn
+    blocks and approvals) is said under the band's verdict (`AutoPostOutcomeLines`).
 - **WHICH PRs** (`autoPostEligibility`, pure): open, not a draft, not bot-authored (the workspace's
   bot union, `isWorkspaceAutomationUser` over `hiddenBotUserIds`; an unmapped author counts as a bot),
   and under the DEFAULT scope `'mine'` the PR is the reader's own OR the reader is — or WAS — a
@@ -4198,8 +4201,8 @@ auto-posting: claim before any GitHub write, never retried.
   (so the existing Post buttons read "Posted" and the manual route's `postedAt == null` filter never
   re-sends them), the record settles to `posted` / `partial` / `failed` + the FIRST error, then
   `settlePrAfterWrite` (no expectation — a comment changes no PR state). A failure is never retried:
-  the Claude Review tab prints "Couldn’t post automatically: …" above the summary box and the Post
-  button stays. While a run is `posting` (≤ `AUTO_POST_LOCK_MS`, 10 min, so a crash cannot lock it
+  the Claude Review tab prints "Couldn’t post automatically: …" under the band's verdict, and each
+  finding's own Post stays. While a run is `posting` (≤ `AUTO_POST_LOCK_MS`, 10 min, so a crash cannot lock it
   for good) both manual post routes answer `409 AutoPostInProgress`.
 - **STORY GAPS** (`ticket-review/auto-post.ts`): posted ONLY on the member PR the run names as the
   owner (`owner_pr_id`, Claude's `expectedIn` — the manual button's target); NO owner ⇒ not posted.
@@ -4215,8 +4218,8 @@ auto-posting: claim before any GitHub write, never retried.
   notRequested` keyed `prId|folded title`; an earlier run's entry is CARRIED onto the newer record,
   never re-posted. Story check shows "Posted automatically · 2 hours ago" and the failure line.
 - **On screen.** A finding's / item's posted chip reads "Posted automatically · <time ago>"
-  (`lib/autoPost.ts` `postedChipLabel`, `lib/ticketReview.ts` `postedLabel`); the Post to GitHub
-  pill says "Posted automatically · …". Pinned by `claude-review/auto-post.test.ts`,
+  (`lib/autoPost.ts` `postedChipLabel`, `lib/ticketReview.ts` `postedLabel`); the band's meta row
+  says "Posted automatically · …" once (`reviewPostedLine`). Pinned by `claude-review/auto-post.test.ts`,
   `ticket-review/auto-post.test.ts`, `auto-settings.test.ts` and the SPA's `test/autoPost.test.ts`.
 - ⚠ **Side effects worth knowing** (by design, not fixed here): the review is the reader's, so GitHub
   clears the reader's outstanding review request on that PR, and the reader's own comments count as
@@ -4252,7 +4255,7 @@ Every comment Ensemble posts for a finding LEADS with the finding's severity as 
   which both shapes carry. Everything else matches on the marker or the stored comment id.
 - **In Ensemble:** the PR details pane shows the same word as a chip (`LimnSeverityChip`, the ML badge's
   shape, `vendorInk` colours) on a thread that is one of Ensemble's posted findings (the Changes tab's
-  collapsed pill, every `ThreadCard` header incl. the Threads tab) and on such a PR-level
+  collapsed pill, every `ThreadCard` header incl. the Review tab) and on such a PR-level
   comment (Activity tab). It reads `ThreadDetail.limnSeverity` / `PrCommentDetail.limnSeverity` from
   GET `/api/prs/:id` (`db/limn-finding-severity.ts`: the finding's stored comment id = the thread's
   ROOT comment or the PR comment, its latest reminder's comment, else `findFindingThread`; severity
@@ -4407,7 +4410,7 @@ GitHub** (summary + finding comments) joins the reader's AI Review tab as part o
     screen.
   - **Findings by their state now, across every review** (`teamFindingRows` over
     `teamView.allFindings`): an open point is a queue row in its severity's group (Blocker, To fix,
-    Your call); a closed one is in **Done** (closed by default), its open item saying why
+    Question, Minor); a closed one is in **Done** (closed by default), its open item saying why
     (`closedReason`: "Resolved on GitHub", "Robin’s review found it addressed · 4 Nov"). ⚠ "Resolved
     on GitHub" counts only when the resolved thread is the point's NEWEST raise: a later re-raise
     (the latest run's, unposted) keeps the point open with its actions ("Post reminder"). EVERY row names
@@ -4867,7 +4870,7 @@ author. And the prose may not name an open point that is not recorded.
   `teammateOnly: true` (validity/addressed read valid / not addressed). ⚠ `currentThreadAssessmentsForPrs`
   itself is NOT changed: it feeds the next run's carry and the check's plan, which must never adopt a
   teammate's word as the reader's own; the teammate layer is applied on read, for display.
-  - **Threads tab + Changes**: a teammate's still-open wears ONE pill "Robin’s Ensemble: still open"
+  - **Review tab + Changes**: a teammate's still-open wears ONE pill "Robin’s Ensemble: still open"
     (`claudeThreadMarker.ts` `stillOpenLabel`, `ClaudeThreadPills`) and its reason line reads "Robin’s
     Ensemble: still open — <reason>". The reader's own still-open reads in the existing pills.
   - **PR Overview → AI review card**: "Still open (N)" (`PrOverviewAiReview` `StillOpenList`,
@@ -4885,8 +4888,8 @@ author. And the prose may not name an open point that is not recorded.
 ## Chat about a review
 
 After a review **succeeds**, the reader can ask Claude about it: ONE **thread** per review
-(the "Review chat" section, directly under Story check and OPEN by default), which covers every
-finding. The per-finding
+(the "Chat about this review" section: full width under the AI Review tab's queue, above CI check and
+SonarCloud, COLLAPSED by default), which covers the whole review. The per-finding
 threads' route (`?findingId=`) still answers, for threads stored before the button was removed, but
 nothing on screen opens a new one. Agentic like the rest of Claude Review. Host:
 `review/chat-agent.ts`, reached as `ctx.review.chat` on the core `AgentContext`. Product:
@@ -4922,8 +4925,13 @@ nothing on screen opens a new one. Agentic like the rest of Claude Review. Host:
   answer came back; then the question and the answer are stored together.
 - **Never carried across reviews**: a new review of the same PR starts with empty threads; an older
   review's threads stay readable when that review is picked from history.
-- **SPA.** The review's thread is open by default, so its one DB read (the stored turns) runs on
-  mount; Hide collapses it and nothing more is fetched while it is shut. ⚠ Every thread of a review shares ONE mutation
+- **SPA.** The section starts COLLAPSED (2026-12-14): its title is the show/hide button
+  (`ReviewSection toggle`, the shared chevron) with a muted count ("2 pinned · 4 messages",
+  `chatHeadingCount`). The thread's one DB read (the stored turns) runs on the FIRST EXPAND — the
+  thread component mounts only while open — and nothing is fetched while it is shut; the heading's
+  message count only observes the cache (`enabled: false`). Its words are about the whole review
+  ("Chat about this review", "Ask about this review"); nothing names the item open in the queue.
+  ⚠ Every thread of a review shares ONE mutation
   key (`claudeReviewChatAskKey(reviewId)`) read through `useIsMutating`/`useMutationState`, so a tab
   switch mid-answer cannot offer a second billed POST, and the completed turn is written into the
   thread's cache in the hook-level `onSuccess`, never a `mutate()` callback. A thread reopened while
@@ -4944,11 +4952,14 @@ nothing on screen opens a new one. Agentic like the rest of Claude Review. Host:
   **Who said it**: the reader's turns sit RIGHT in a `bg-ui-sel` bubble under "You"; answers sit LEFT
   on the AI surface (`bg-ai-surface`, `border-ai-border`) under the provider + model in `text-ai-signal`.
 
-### Send to chat — "explain these" (migration `0095`)
+### Add to chat — "explain these" (migration `0095`)
 
-Every finding card (`FindingRow`, older story findings included) and every not-done / partly-done
-story item of a ticket review (`TicketReviewParts.tsx` `ItemAction`, PR pane only) carries **Send to
-chat**. It pins the item to the Review chat as a pill; Ask then sends the pins, and ONE agent run
+The AI Review tab's open item, when it is an AI finding of the chat's own run (`ChatPinTarget`,
+`ReviewQueueEntry.chat`), and every not-done / partly-done story item of a ticket review
+(`TicketReviewParts.tsx` `ItemAction`, PR pane only) carry **Add to chat** ("In chat" once pinned; the
+card form of `FindingRow` keeps it too). Threads, SonarCloud issues and CI checks have NO button: the
+server pins only `finding` and `story_item` (owner decision 2026-12-14: no backend change). It pins
+the item to the review chat as a pill (removable) and EXPANDS the chat; Ask then sends the pins, and ONE agent run
 answers with ONE CARD PER PIN (what it means, why it matters, where, what would fix it). Pure half:
 `review/claude-review/chat-explain.ts`; SPA pins: `store/reviewChatPins.ts`.
 
@@ -4970,8 +4981,11 @@ answers with ONE CARD PER PIN (what it means, why it matters, where, what would 
   (`pairTurns` also appends the pins' labels to the question).
 - **PINS LIVE IN MEMORY, PER PR** (never storage, the URL or the server until Ask). A finding pin
   also carries its review run and shows only on that run's chat (`pinsForChat`), so picking an older
-  run hides — never mixes — them. The buttons render only while a Review chat is MOUNTED for the PR
-  (`registerChat`), and a press opens + scrolls the chat (`focus` tick). Ask removes the sent pins at
+  run hides — never mixes — them. The buttons render only while a review chat is MOUNTED for the PR
+  (`registerChat`, on mount — a collapsed chat counts), and a press expands + scrolls to the chat
+  (`focus` tick). At `CLAUDE_REVIEW_CHAT_MAX_PINS` a press adds nothing and says "The chat holds 10
+  items. Remove one first." (The 2026-12-13 "docked under the open item" chat, which sent the open
+  finding with the question by itself, is gone.) Ask removes the sent pins at
   once; a failed send puts them back in the HOOK-level `onError` (it survives the panel closing).
 - **EARLIER REVIEWS' CHATS** — a collapsed section under the thread, fetched only once opened:
   `GET /api/prs/:id/claude-review-chats` (read tier; 404 for another account's PR) returns every run

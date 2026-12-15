@@ -31,10 +31,10 @@ describe('prTab on the wire', () => {
     expect(prTabToUrl('claude_review')).toBe('ai_review');
     for (const t of PR_DETAIL_TABS.filter((x) => x !== 'claude_review')) expect(prTabToUrl(t)).toBe(t);
   });
-  it('reads ai_review, and the old claude_review as an alias', () => {
+  it('reads ai_review, and the old claude_review and threads as aliases', () => {
     expect(prTabFromUrl('ai_review')).toBe('claude_review');
     expect(prTabFromUrl('claude_review')).toBe('claude_review');
-    expect(prTabFromUrl('threads')).toBe('threads');
+    expect(prTabFromUrl('threads')).toBe('claude_review');
     expect(prTabFromUrl('comments')).toBe('activity');
     expect(prTabFromUrl('story')).toBe('story');
     expect(prTabFromUrl('nope')).toBeNull();
@@ -89,7 +89,7 @@ describe('the AI Review tab: verdict band, one queue, one open item', () => {
     expect(tab).not.toMatch(/In this review/);
     expect(tab).not.toMatch(/ReviewRailStatus|ReviewedAgo|RailSectionNav/);
   });
-  it('the review history is a rail down the left, closed from the start; the composer and the design open on demand', () => {
+  it('the review history is a rail down the left, closed from the start; the design opens on demand; no Post… composer', () => {
     expect(tab).toMatch(/reviewSwitcherLabel\(/);
     // ONE rail holds every review and each person's latest; the old panel under the band is gone.
     expect(tab).toMatch(/<ReviewHistoryRail\b/);
@@ -105,7 +105,8 @@ describe('the AI Review tab: verdict band, one queue, one open item', () => {
     // The review's own box is measured, not the rail beside it.
     expect(tab).toMatch(/\{historyRail\}[\s\S]{0,200}<div ref=\{setBoxEl\} className="min-w-0 flex-1 space-y-4">/);
     expect(tab).toMatch(/reviewCountLine\(data\?\.teamView\?\.reviewCount\)/);
-    expect(tab).toMatch(/const composer = postOpen && canPostReview/);
+    // Posting is "Review and post", auto-posting or one finding's own Post: no Post… button, no composer.
+    expect(tab).not.toMatch(/const composer\b|postOpen|canPostReview/);
     expect(tab).toMatch(/const designPanel = designOpen && \(/);
     // The main button hands the review to AI Fix.
     expect(tab).toContain('Fix from this review');
@@ -127,7 +128,9 @@ describe('the AI Review tab: verdict band, one queue, one open item', () => {
     expect(tab).toMatch(/pointQueueItem\(p, /);
     const queue = read('components/ClaudeReviewQueue.tsx');
     expect(queue).not.toMatch(/type="checkbox"|lead=\{/);
-    // The chat docks under the open item.
-    expect(tab).toMatch(/<ReviewChatSection reviewId=\{chatReviewId\} prId=\{review\.prId\} reviewProvider=\{chatProvider\} about=\{about\} \/>/);
+    // The chat is ONE section of the tab (not docked in the queue); the open item only adds to it.
+    expect(tab).toMatch(/<ReviewChatSection reviewId=\{chatReviewId\} prId=\{review\.prId\} reviewProvider=\{chatProvider\} \/>/);
+    expect(tab).toMatch(/chatPrId=\{chatReviewId != null \? review\.prId : null\}/);
+    expect(queue).not.toMatch(/<ReviewChatSection|chatEl/);
   });
 });

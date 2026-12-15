@@ -1,9 +1,11 @@
 // THE AI REVIEW TAB'S VERDICT BAND (docs/FRONTEND.md § The AI Review tab → The verdict band): the first
 // thing on the tab answers "can this merge?". Line one: the verdict (today's words and colours) and
-// the queue's counts ("1 blocker, 8 to fix, 7 for you to decide"), with the run buttons on the right.
-// Under it: the review's own summary (clamped behind More, never rewritten), the follow-up line and
-// the lines the run must say (not approved, a half that failed), then ONE quiet meta row (the review
-// switcher, commit, run label, posted state, the ticket, Design), then the thin segmented bar.
+// the queue's counts ("1 blocker, 9 to fix, 2 questions, 4 minor"), with the run buttons on the right
+// (Re-review, Fix from this review — no Post…). Under it: the review's own summary (clamped behind
+// More, never rewritten), the follow-up line and the lines the run must say (not approved, a half that
+// failed, what auto-posting did), then ONE quiet meta row (the review switcher, commit, run label,
+// posted state, Add tickets / Story check, Design — never the ticket: the PR's Ticket tab button carries
+// it), then the thin segmented bar.
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClaudeReviewVerdict } from '@pierre-review/shared';
 import { queueCountsSentence, type QueueCounts } from '../lib/reviewQueue.js';

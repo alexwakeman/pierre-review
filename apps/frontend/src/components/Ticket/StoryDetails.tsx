@@ -145,7 +145,16 @@ export function useStoryDetails(design: StoryDesign | null): StoryDetailsState {
 }
 
 /** "Ticket ⌄  Design ⌄" — the row under the state line. */
-export function StoryDetailToggles({ details, comments }: { details: StoryDetailsState; comments: number }): JSX.Element {
+export function StoryDetailToggles({
+  details,
+  comments,
+  trailing = null,
+}: {
+  details: StoryDetailsState;
+  comments: number;
+  /** At the row's right end (the PR's Ticket tab: "Post N gaps to this PR"). */
+  trailing?: ReactNode;
+}): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1" data-testid="story-detail-toggles">
       <MetaToggle
@@ -168,6 +177,7 @@ export function StoryDetailToggles({ details, comments }: { details: StoryDetail
           Design
         </MetaToggle>
       )}
+      {trailing != null && <span className="ml-auto empty:hidden">{trailing}</span>}
     </div>
   );
 }

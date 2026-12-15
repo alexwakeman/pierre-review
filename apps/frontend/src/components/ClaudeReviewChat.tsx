@@ -43,17 +43,21 @@ import {
   REVIEW_SUBHEAD,
 } from '../lib/reviewStyles.js';
 
-// Claude Review chat: ONE thread per review, about the whole review and any of its findings. The
-// per-finding "Ask Claude" threads were removed from the screen (the review thread covers them);
-// `findingId` stays on the component because the route still serves those older threads.
-// The review's thread opens EXPANDED (it sits under Story check), so its one DB read runs on mount;
-// Hide collapses it and nothing more is fetched while it is shut.
+// Claude Review chat: ONE thread per review, about the WHOLE review. The per-finding "Ask Claude"
+// threads were removed from the screen (the review thread covers them); `findingId` stays on the
+// component because the route still serves those older threads.
+// THE SECTION STARTS COLLAPSED (`ReviewChatSection`): its heading is the show/hide button (ReviewSection's
+// `toggle`). The thread
+// (and its ONE DB read) mounts only once the reader expands it; collapsing unmounts it again, so
+// nothing is fetched while it is shut. The heading's counts read the store (pins) and the CACHE only
+// (messages: an `enabled: false` observer of the same key), never the server.
 //
-// SEND TO CHAT: every finding card and every not-done story item carries a "Send to chat" button
-// (`SendToChatButton`) that pins it here as a pill (store/reviewChatPins.ts — in memory, per PR).
-// Ask with pins sends their REFERENCES; the server reads each item itself and ONE agent run answers
-// with one card per pin. Earlier review runs' chats sit under a collapsed "Earlier reviews' chats",
-// fetched only once opened.
+// ADD TO CHAT: the AI Review tab's open item (an AI finding of the chat's run) and every not-done story
+// item carry an "Add to chat" button (`SendToChatButton`) that pins it here as a pill
+// (store/reviewChatPins.ts — in memory, per PR) and expands the chat. Only findings and story items
+// can be pinned (the server's pin kinds); other items have no button. Ask with pins sends their
+// REFERENCES; the server reads each item itself and ONE agent run answers with one card per pin.
+// Earlier review runs' chats sit under a collapsed "Earlier reviews' chats", fetched only once opened.
 
 export const CHAT_HEAD_MOVED_LINE = 'Answers are about the reviewed commit; the PR has moved on.';
 /** The line while an answer is being written, naming the provider that writes it. */
@@ -98,9 +102,9 @@ function YouTurn({ text, pins }: { text: string; pins: readonly { key: string; l
 const sameRef = (a: ClaudeReviewChatPinRef, b: ClaudeReviewChatPinRef): boolean => chatPinKey(a) === chatPinKey(b);
 
 /**
- * "Send to chat" on a finding or story-item card. Renders only while this PR's Review chat is on
- * screen — and, for a finding, only when that chat is about the finding's own review run. A second
- * press scrolls to the chat; pinning twice adds nothing.
+ * "Add to chat" on a finding or story item. Renders only while this PR's Review chat is mounted
+ * (collapsed counts) — and, for a finding, only when that chat is about the finding's own review run.
+ * A press pins the item and expands the chat; a second press only shows the chat.
  */
 export function SendToChatButton({
   prId,
@@ -139,10 +143,11 @@ export function SendToChatButton({
         type="button"
         onClick={onClick}
         className={BTN_SMALL}
-        aria-label={pinned ? `In the review chat: ${label}. Show the chat` : `Send to the review chat: ${label}`}
+        aria-label={pinned ? `In the review chat: ${label}. Show the chat` : `Add to the review chat: ${label}`}
+        data-add-to-chat
       >
         {pinned ? <CheckIcon size={11} /> : <CommentIcon size={11} />}
-        {pinned ? 'In chat' : 'Send to chat'}
+        <span className="ml-1">{pinned ? 'In chat' : 'Add to chat'}</span>
       </button>
       {full && (
         <span className="text-meta text-ui-warn">
@@ -272,15 +277,14 @@ export function useChatProvider(reviewProvider: AiProviderId | null | undefined)
 }
 
 /**
- * THE ITEM THE CHAT IS DOCKED UNDER (the AI Review tab's open item). A finding of the chat's own run
- * can go with the question as a pin (the server reads it itself, as with Send to chat); any other
- * item only names the box ("Ask about this thread"), since a pin exists only for findings and story
- * items. null ⇒ the whole review.
+ * WHAT AN OPEN ITEM CAN ADD TO THE CHAT (the AI Review tab's queue entries): a finding of the chat's
+ * own run. Threads, SonarCloud issues and CI checks have none — the server pins only findings and
+ * story items.
  */
-export interface ChatAbout {
-  // What the box asks about: "finding", "thread", "issue", "check".
-  noun: string;
-  pin: { ref: ClaudeReviewChatPinRef; label: string; reviewId: number } | null;
+export interface ChatPinTarget {
+  ref: ClaudeReviewChatPinRef;
+  label: string;
+  reviewId: number;
 }
 
 export function ReviewChatThread({
@@ -288,9 +292,7 @@ export function ReviewChatThread({
   findingId,
   prId = null,
   reviewProvider,
-  about = null,
 }: {
-  about?: ChatAbout | null;
   reviewId: number;
   findingId: number | null;
   // The review's PR: the pins live per PR. null ⇒ no pins (a finding thread).
@@ -310,16 +312,7 @@ export function ReviewChatThread({
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const pinned: ChatPinEntry[] = prId != null && findingId == null ? pinsForChat(allPins ?? [], reviewId) : [];
-  // The open item goes with the question unless the reader took it off (per item).
-  const aboutPin = about?.pin != null && about.pin.reviewId === reviewId ? about.pin : null;
-  const aboutKey = aboutPin != null ? chatPinKey(aboutPin.ref) : null;
-  const [droppedAbout, setDroppedAbout] = useState<string | null>(null);
-  const aboutOn = aboutPin != null && aboutKey !== droppedAbout && !pinned.some((p) => p.key === aboutKey);
-  const pins: ChatPinEntry[] =
-    aboutOn && aboutPin != null && aboutKey != null
-      ? [...pinned, { key: aboutKey, ref: aboutPin.ref, label: aboutPin.label, reviewId: aboutPin.reviewId }]
-      : pinned;
+  const pins: ChatPinEntry[] = prId != null && findingId == null ? pinsForChat(allPins ?? [], reviewId) : [];
   const messages = thread.data?.messages ?? [];
   // Answering on the server but not from this tab's mutation (the pane was reopened mid-answer).
   const answeringElsewhere = thread.data?.answering === true && !busy;
@@ -340,7 +333,7 @@ export function ReviewChatThread({
     // The box empties AT ONCE; the question shows in the thread as the pending turn. The pins leave
     // the composer too (a failed send puts them back — at the hook level, see useAskClaudeReviewChat).
     setDraft('');
-    if (prId != null && pinned.length > 0) removePins(prId, pinned.map((p) => p.key));
+    if (prId != null && pins.length > 0) removePins(prId, pins.map((p) => p.key));
     ask.mutate(
       {
         question,
@@ -404,7 +397,7 @@ export function ReviewChatThread({
                 <PinPill
                   key={p.key}
                   label={p.label}
-                  onRemove={() => (p.key === aboutKey && aboutOn ? setDroppedAbout(p.key) : prId != null && unpin(prId, p.key))}
+                  onRemove={prId != null ? () => unpin(prId, p.key) : undefined}
                 />
               ))}
             </ul>
@@ -425,9 +418,7 @@ export function ReviewChatThread({
               ? 'Add a question, or just press Ask to explain these'
               : findingId != null
                 ? 'Ask about this finding'
-                : about != null
-                  ? `Ask about this ${about.noun}`
-                  : 'Ask about this review'
+                : 'Ask about this review'
           }
           aria-label={findingId != null ? 'Question about this finding' : 'Question about this review'}
           className="w-full resize-y rounded-ui bg-ui-surface px-2.5 py-1.5 text-title leading-normal"
@@ -518,26 +509,42 @@ function EarlierChats({ prId, reviewId }: { prId: number; reviewId: number }): J
   );
 }
 
-/** The whole review's thread, open by default. Pinning an item opens it and scrolls to it. */
+/** "2 pinned · 4 messages": what the collapsed heading counts. Empty ⇒ nothing to count (or not read yet). */
+export function chatHeadingCount(pins: number, messages: number | null): string {
+  const parts: string[] = [];
+  if (pins > 0) parts.push(`${pins} pinned`);
+  if (messages != null && messages > 0) parts.push(messages === 1 ? '1 message' : `${messages} messages`);
+  return parts.join(' · ');
+}
+
+/**
+ * THE REVIEW CHAT, ONE full-width section of the AI Review tab (under the queue, above the CI check and
+ * SonarCloud), about the WHOLE review. COLLAPSED by default: the heading is the show/hide button. The
+ * thread's DB read runs on the first expand, never while collapsed. Adding an item (Add to chat)
+ * expands it and scrolls it into view.
+ */
 export function ReviewChatSection({
   reviewId,
   prId,
   reviewProvider,
-  about = null,
 }: {
   reviewId: number;
   prId: number;
   reviewProvider?: AiProviderId | null;
-  // The AI Review tab's open item, the chat docked under it.
-  about?: ChatAbout | null;
 }): JSX.Element {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const registerChat = useReviewChatPins((s) => s.registerChat);
   const unregisterChat = useReviewChatPins((s) => s.unregisterChat);
   const focusTick = useReviewChatPins((s) => (s.focus?.prId === prId ? s.focus.tick : null));
   const lastTick = useRef<number | null>(focusTick);
-  const providerName = aiProviderName(useChatProvider(reviewProvider));
+  const allPins = useReviewChatPins((s) => s.byPr[prId]);
+  const pinCount = pinsForChat(allPins ?? [], reviewId).length;
+  // ⚠ OBSERVES the thread (`enabled: false`): the count shows only what is already cached, and
+  // collapsed never asks the server. The thread itself reads it once expanded.
+  const cached = useClaudeReviewChat(reviewId, null, false);
+  const count = chatHeadingCount(pinCount, cached.data?.messages.length ?? null);
+  const bodyId = `review-chat-${reviewId}`;
 
   useEffect(() => {
     registerChat(prId, reviewId);
@@ -548,33 +555,27 @@ export function ReviewChatSection({
     if (focusTick == null || focusTick === lastTick.current) return;
     lastTick.current = focusTick;
     setOpen(true);
-    // After the open renders.
-    requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    // After the open renders (two frames: the thread mounts on the first). Its top at the top of the
+    // view, so the pins and the question box show, not only the heading.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })),
+    );
   }, [focusTick]);
 
+  // The ONE section shell, collapsible: its title is the show/hide button.
   return (
-    <div ref={ref}>
+    <div ref={ref} className="scroll-mt-4" data-testid="review-chat">
       <ReviewSection
-        title="Review chat"
+        title="Chat about this review"
         section="chat"
-        actions={
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="hit inline-flex items-center gap-1.5 text-body font-medium text-ui-ink hover:underline"
-          >
-            <CommentIcon size={13} />
-            {open ? 'Hide' : `Ask ${providerName} about this review`}
-            <ChevronIcon dir={open ? 'down' : 'right'} size={12} />
-          </button>
-        }
+        toggle={{ open, onToggle: () => setOpen((v) => !v), controls: bodyId }}
+        pills={count !== '' ? <span className="text-meta text-ui-mute">{count}</span> : undefined}
       >
         {open && (
-          <>
-            <ReviewChatThread reviewId={reviewId} findingId={null} prId={prId} reviewProvider={reviewProvider} about={about} />
+          <div id={bodyId}>
+            <ReviewChatThread reviewId={reviewId} findingId={null} prId={prId} reviewProvider={reviewProvider} />
             <EarlierChats prId={prId} reviewId={reviewId} />
-          </>
+          </div>
         )}
       </ReviewSection>
     </div>

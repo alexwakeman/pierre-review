@@ -113,7 +113,7 @@ export default function Page(): JSX.Element {
       <H2 id="pull-request-keys">A pull request</H2>
       <table>
         <tbody>
-          <Row keys={<Kbd>1</Kbd>} does="1 to 9 switch its tabs: Overview, Activity, Threads, Changes and the rest." />
+          <Row keys={<Kbd>1</Kbd>} does="1 to 9 switch its tabs: Overview, Activity, Changes, Threads and the rest." />
           <Row keys={<><Kbd>n</Kbd> <Kbd>p</Kbd></>} does="Changes: next or previous file." />
           <Row keys={<><Kbd>]</Kbd> <Kbd>[</Kbd></>} does="Changes: next or previous review thread." />
         </tbody>

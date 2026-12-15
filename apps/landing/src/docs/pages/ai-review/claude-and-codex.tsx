@@ -10,7 +10,7 @@ function MergedPicture(): JSX.Element {
   return (
     <Illustration
       label="A Claude + Codex review of pull request 612. One blocker was found by both and is shown once, marked Claude + Codex. One warning was found by Codex only."
-      caption="One review from two: a point both raised is shown once."
+      caption="One review from two: a point both raised is shown once, and its card names both."
       title="#612 Partial refunds"
       meta="Claude + Codex"
     >
@@ -69,7 +69,8 @@ export default function Page(): JSX.Element {
           never merged into a nit. A finding already on GitHub is always the one kept.
         </li>
         <li>
-          Each finding says who raised it: <Ui>Claude</Ui>, <Ui>Codex</Ui>, or <Ui>Claude + Codex</Ui> when both did. When posted, both halves go out as
+          An open finding&rsquo;s card says who raised it, in a chip: <Ui>Claude</Ui>, <Ui>Codex</Ui>, or{' '}
+          <Ui>Claude + Codex</Ui> when both did. The rows of the list do not name the model. When posted, both halves go out as
           one review.
         </li>
       </Steps>

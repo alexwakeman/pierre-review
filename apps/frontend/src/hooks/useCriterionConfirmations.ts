@@ -23,6 +23,9 @@ export function useCriterionConfirmationWrite(runId: number | null) {
   const settle = (data: CriterionConfirmationsResponse) => {
     qc.setQueryData(criterionConfirmationsKey(data.ticketReviewId), data);
     void qc.invalidateQueries({ queryKey: [KEY], predicate: (q) => q.queryKey[1] !== data.ticketReviewId });
+    // The PR view's Ticket tab counts hand confirmations (`PrCriteriaCheck.handConfirmed`): read the open
+    // PRs again so its count and mark follow.
+    void qc.invalidateQueries({ queryKey: ['pr'] });
   };
   const confirm = useMutation({
     mutationFn: (ref: string) => api.confirmCriterion(runId as number, ref),

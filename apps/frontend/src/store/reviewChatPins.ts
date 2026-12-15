@@ -4,15 +4,16 @@ import {
   type ClaudeReviewChatPinRef,
 } from '@pierre-review/shared';
 
-// "SEND TO CHAT" — the findings and story items the reader has pinned to a PR's Review chat, waiting
+// "ADD TO CHAT" — the findings and story items the reader has pinned to a PR's Review chat, waiting
 // for the next Ask. In memory only (never storage, never the URL, never the server until asked):
 // a reload starts empty. Keyed by PR, because a story item belongs to a ticket review, not to one
 // Claude Review run; a FINDING pin also carries its review id, and the chat panel shows (and sends)
 // only the finding pins of the run it is about — so switching to an older run hides, never mixes.
 //
-// `chats` is which review run's chat panel is MOUNTED for each PR: the Send to chat buttons render
-// only when there is a chat to send to. `focus` is a tick the panel answers by opening and scrolling
-// into view.
+// `chats` is which review run's chat section is MOUNTED for each PR (collapsed counts: it registers
+// on mount, before any read): the Add to chat buttons render only when there is a chat to add to.
+// `focus` is a tick the section answers by EXPANDING and scrolling into view (every press: added,
+// already in, or full).
 
 export interface ChatPinEntry {
   key: string;

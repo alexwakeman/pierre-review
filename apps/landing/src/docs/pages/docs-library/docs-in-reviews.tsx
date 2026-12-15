@@ -40,7 +40,7 @@ export default function Page(): JSX.Element {
       <H3 id="in-a-pull-request-review">In a pull request review</H3>
       <p>
         The review checks the change against the rules and requirements the library documents. In the pull
-        request&rsquo;s <Ui>AI Review</Ui> tab:
+        request&rsquo;s <Ui>Review</Ui> tab:
       </p>
       <ul>
         <li>

@@ -41,9 +41,11 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           <b>The review</b>: GitHub's review decision (for example <Ui>Review required</Ui>, <Ui>No reviews yet</Ui>,
-          approved or changes requested), with the newest reviewer beside it. Then the size in lines, the
-          large pull request flag, the <DocLink to="pull-request/blast-radius">blast radius</DocLink> chip, chips
-          for a stack or the ticket's criteria, and <Ui>Stalled</Ui>, auto-merge or "N new" when they apply.
+          approved or changes requested), with the newest reviewer beside it and "+3" for the other reviewers
+          (press it to see them all). Then the head commit (its first 7 characters, linked to the commit on
+          GitHub; point at it for the full commit), the files and lines changed, the large pull request flag,
+          the <DocLink to="pull-request/blast-radius">blast radius</DocLink> chip, a chip for a stack, and <Ui>Stalled</Ui>, auto-merge or "N new" when they apply. How many of the
+          ticket's criteria are met is on the ticket's tab, not in the header.
         </li>
       </ol>
       <p>
@@ -53,7 +55,7 @@ export default function Page(): JSX.Element {
       </p>
 
       <Illustration
-        label="A pull request header for #612 Partial refunds, with its state, checks, review and tabs."
+        label="A pull request header for #612 Partial refunds, with its state, checks, review, head commit a41c9e2 and tabs. The Ticket PAY-142 tab says 2/4 with a partial coverage mark."
         caption="The header and tabs of a pull request."
       >
         <p style={{ margin: '0 0 6px', fontWeight: 600 }}>#612 Partial refunds</p>
@@ -61,17 +63,16 @@ export default function Page(): JSX.Element {
           <Pill>Open</Pill> CI passing · acme/payments · priya · opened 2d ago
         </p>
         <p style={{ margin: '0 0 8px' }}>
-          <Pill tone="amber">Review required</Pill> +214 −38 <Pill>Medium</Pill> <Pill>Criteria 3/4</Pill>
+          <Pill tone="amber">Review required</Pill> <code>a41c9e2</code> +214 −38 <Pill>Medium</Pill>
         </p>
         <Tabs
           tabs={[
             { label: 'Overview', on: true },
             { label: 'Activity', count: 6 },
-            { label: 'Threads', count: 2 },
             { label: 'Changes', count: 7 },
-            { label: 'AI Review', count: 3 },
-            { label: 'AI Fix' },
-            { label: 'Ticket PAY-142' },
+            { label: 'Review', count: 5 },
+            { label: 'Fix' },
+            { label: 'PAY-142 2/4 ◐' },
           ]}
         />
       </Illustration>
@@ -119,25 +120,19 @@ export default function Page(): JSX.Element {
           </tr>
           <tr>
             <td>
-              <DocLink to="pull-request/threads">Threads</DocLink>
-            </td>
-            <td>Every review thread with its state. The number counts unresolved threads.</td>
-          </tr>
-          <tr>
-            <td>
               <DocLink to="pull-request/changes">Changes</DocLink>
             </td>
             <td>The diff. The number counts changed files.</td>
           </tr>
           <tr>
             <td>
-              <DocLink to="pull-request/ai-review-tab">AI Review</DocLink>
+              <DocLink to="pull-request/ai-review-tab">Review</DocLink>
             </td>
-            <td>Run, read and post the AI review. The number counts open findings. With the AI features on.</td>
+            <td>Every review thread, and the AI review to run, read and post. The number counts open findings and unresolved threads.</td>
           </tr>
           <tr>
             <td>
-              <DocLink to="pull-request/ai-fix-tab">AI Fix</DocLink>
+              <DocLink to="pull-request/ai-fix-tab">Fix</DocLink>
             </td>
             <td>Ask an agent to fix things, then push. With the AI features on.</td>
           </tr>
@@ -145,7 +140,10 @@ export default function Page(): JSX.Element {
             <td>
               <DocLink to="pull-request/ticket">Ticket</DocLink>
             </td>
-            <td>The linked ticket's story, one tab per ticket. Only when the pull request names one.</td>
+            <td>
+              The linked ticket's story, one tab per ticket. Only when the pull request names one. Once the ticket is
+              checked, the tab shows how many criteria are met (<Ui>2/4</Ui>) and one mark for the check as a whole.
+            </td>
           </tr>
           <tr>
             <td>
@@ -156,7 +154,8 @@ export default function Page(): JSX.Element {
         </tbody>
       </table>
       <Tip>
-        Press <Kbd>1</Kbd> to <Kbd>9</Kbd> to switch tabs.
+        Press <Kbd>1</Kbd> to <Kbd>9</Kbd> to switch tabs, in the order above: <Kbd>3</Kbd> is Changes and{' '}
+        <Kbd>4</Kbd> is Review.
       </Tip>
 
       <H2 id="show-actions">The actions</H2>

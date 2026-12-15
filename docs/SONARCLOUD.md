@@ -97,18 +97,20 @@ and the 25 most severe items (`SONAR_PROMPT_MAX`), each FENCED with the run's no
 finding only when it agrees, and not to copy the list. The texts join the nonce-collision scan
 (`untrustedTexts`). A skipped review (nothing substantive) takes no snapshot.
 
-The tab's **SonarCloud** section (`ClaudeReviewSonarSection`, after CI check) reads the stored snapshot
-for the PR's LATEST synced head (`review.head.currentHeadSha`, else the PR's head; the reviewed head only
-when neither is known) — never SonarCloud on mount. ⚠ It was the REVIEWED head until 2026-11-11: once
-the PR moved past the review, its Refresh asked about a commit SonarCloud no longer analyses ("Its
-latest analysis is of 069889c" — the latest commit) and the section stayed empty while AI Fix (which
-reads the latest head) listed the issues; and a post can only land on the latest head anyway. When the
-two differ a line says "For the latest commit, 069889c. The review above is of abc1234." The review's
-own prompt still used what was read when IT ran. Header: the gate chip and "50 of 132 issues"; an ⓘ
-holds the explanation. Actions: "Open in SonarCloud", Refresh, and "Post SonarCloud findings".
-Each card (`SonarIssueRow`) shows severity, type, rule, effort, the message, the place (a link into
-Changes when the PR touches the file), the flagged lines, and "How to fix" behind a chevron. The section
-is absent when the workspace has no SonarCloud set up and nothing was stored.
+The tab has NO SonarCloud section since 2026-12-14: each failing gate condition and issue is a row of
+the review queue (open item: `SonarIssueRow variant="pane"`), and `ClaudeReviewSonarTools` draws the
+rest in the queue's tools — Refresh SonarCloud, "Post SonarCloud findings" and "Open in SonarCloud"
+beside Check threads / Copy all, then ONE quiet line: "SonarCloud · Quality gate failed · Coverage
+61.4% · …", the post state and an ⓘ holding the explanation. Both read the stored snapshot for the PR's
+LATEST synced head (`review.head.currentHeadSha`, else the PR's head; the reviewed head only when
+neither is known) — never SonarCloud on mount. ⚠ It was the REVIEWED head until 2026-11-11: once the
+PR moved past the review, its Refresh asked about a commit SonarCloud no longer analyses ("Its latest
+analysis is of 069889c" — the latest commit) and nothing showed while AI Fix (which reads the latest
+head) listed the issues; and a post can only land on the latest head anyway. When the two differ the
+line says "SonarCloud (latest commit, 069889c)". The review's own prompt still used what was read when
+IT ran. Each card (`SonarIssueRow`) shows the message, the place (a link into Changes when the PR
+touches the file), the flagged lines, and "How to fix" behind a chevron. The tools are absent when the
+workspace has no SonarCloud set up and nothing was stored.
 
 ## Posting (`sonar/post.ts`, `sonar/comment.ts`)
 

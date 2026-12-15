@@ -372,10 +372,9 @@ attaches stored labels to a handful of capped comment rows — same coercions, o
 - **`PrDetail` conversation** — PR comments (`pr_comment`) and review bodies (`review`) in one
   list. The lookup **must** key on `it.kind`: those are separate id spaces on separate tables,
   and a badge that assumed one kind would find a different row's label and be confidently wrong.
-- **`ThreadList` severity pills** — filter the Threads tab. A thread matches when **any** of its
-  non-summary comments carries a selected severity (not when its *worst* equals it — filtering
-  to "major" should surface the thread with one major among five nits). The row hides itself
-  entirely when nothing on the PR is labelled.
+- **(REMOVED 2026-12-15) `ThreadList` severity pills** — deleted with the Threads tab. The Review tab
+  uses the severity instead to GROUP an unjudged bot thread: worst major/critical → To fix, else Minor
+  (`lib/prThreadQueue.ts`). `store.threadSeverityFilter` is now unread.
 - **The merged Bots ROI table (`BotRoiPanel`)** — the severity surface on the Bots rail.
   Everything ABOVE this bullet — the per-COMMENT badge, `ThreadList`'s severity pills, the per-PR
   `BotTriageCard` grade — is served by `GET /api/prs/:id/ml-labels`; everything in THIS bullet is
