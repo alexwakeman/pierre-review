@@ -246,7 +246,7 @@ export function ClaudeReviewSonarTools({
   // Shared across mounts (and AI Fix): the same "Posting…".
   const posting = useIsMutating({ mutationKey: ['pr-sonar-post', prId, headSha ?? 'head'] }) > 0;
   const refreshing = useIsMutating({ mutationKey: ['pr-sonar-refresh', prId, headSha ?? 'head'] }) > 0;
-  // COLLAPSED BY DEFAULT (2026-12-15): the status line always shows; its buttons open under it.
+  // COLLAPSED BY DEFAULT: the outcome always shows; the details and buttons open under it.
   const [open, setOpen] = useState(false);
   const actionsId = useId();
   const data = q.data;
@@ -258,36 +258,42 @@ export function ClaudeReviewSonarTools({
   const dash = snap?.dashboardUrl != null ? safeExternalUrl(snap.dashboardUrl) : null;
   const hasActions = data.configured || canPostNow || dash != null;
 
-  const parts: ReactNode[] = [];
-  if (snap == null) parts.push('not read for this commit yet');
-  else if (snap.state !== 'ok') parts.push(snap.message ?? 'could not be read');
+  // COLLAPSED: the run's OUTCOME only (the gate, else what was found). Everything else — the measures, the
+  // commit note, the posted line and the buttons — opens under the toggle (2026-12-15).
+  let outcome: ReactNode = null;
+  const details: ReactNode[] = [];
+  if (snap == null) outcome = 'not read for this commit yet';
+  else if (snap.state !== 'ok') outcome = snap.message ?? 'could not be read';
   else {
     const gate = gateWord(snap);
-    if (gate != null) parts.push(<span key="gate" className={gate.tone}>{gate.word}</span>);
-    parts.push(...measureParts(snap));
     const all = sonarGateItems(snap.qualityGate, snap.dashboardUrl).length + snap.issues.length;
-    if (all === 0) parts.push('no open issues');
+    const found = all === 0 ? 'no open issues' : `${all} open ${all === 1 ? 'issue' : 'issues'}`;
+    outcome = gate != null ? <span className={gate.tone}>{gate.word}</span> : found;
+    details.push(...measureParts(snap));
+    if (gate != null && all === 0) details.push(found);
   }
   const posted = snap ? postLine(snap, post.data?.visible ?? null) : null;
   const older = headSha != null && reviewedHeadSha != null && headSha !== reviewedHeadSha;
+  if (older) details.unshift(`latest commit, ${headSha!.slice(0, 7)}`);
+  const hasMore = hasActions || details.length > 0 || posted != null;
   const label = (
     <span>
       <span className="font-medium text-ui-ink">SonarCloud</span>
-      {older ? ` (latest commit, ${headSha!.slice(0, 7)})` : ''}
-      {parts.length > 0 ? ' ·' : ''}
+      {outcome != null ? ' · ' : ''}
+      {outcome}
     </span>
   );
   return (
     <div className="space-y-1.5" data-sonar-line>
       <div className={`flex flex-wrap items-center gap-x-1 ${REVIEW_META}`}>
-        {hasActions ? (
+        {hasMore ? (
           <button
             type="button"
             aria-expanded={open}
             aria-controls={actionsId}
             onClick={() => setOpen((v) => !v)}
             className="hit -ml-1 inline-flex items-center gap-1 rounded-ui px-1 hover:bg-ui-hover"
-            title={open ? 'Hide the SonarCloud buttons' : 'Show the SonarCloud buttons'}
+            title={open ? 'Hide the SonarCloud details' : 'Show the SonarCloud details'}
             data-sonar-toggle
           >
             <ChevronIcon size={10} dir={open ? 'down' : 'right'} />
@@ -296,36 +302,44 @@ export function ClaudeReviewSonarTools({
         ) : (
           label
         )}
-        {/* The separator TRAILS its item, so a wrapped line never starts with one. */}
-        {parts.map((p, i) => (
-          <span key={i} className="whitespace-nowrap">
-            {p}
-            {i < parts.length - 1 ? ' ·' : ''}
-          </span>
-        ))}
         <SonarInfo />
       </div>
-      {open && hasActions && (
-        <div id={actionsId} className="flex flex-wrap items-center gap-2 pl-4">
-          {data.configured && (
-            <button type="button" className={BTN} disabled={refreshing} onClick={() => refresh.mutate()} data-sonar-refresh>
-              {refreshing ? 'Reading SonarCloud…' : 'Refresh SonarCloud'}
-            </button>
+      {open && hasMore && (
+        <div id={actionsId} className="space-y-1.5 pl-4" data-sonar-details>
+          {details.length > 0 && (
+            <p className={`flex flex-wrap gap-x-1 ${REVIEW_META}`}>
+              {/* The separator TRAILS its item, so a wrapped line never starts with one. */}
+              {details.map((d, i) => (
+                <span key={i} className="whitespace-nowrap">
+                  {d}
+                  {i < details.length - 1 ? ' ·' : ''}
+                </span>
+              ))}
+            </p>
           )}
-          {canPostNow && (
-            <button type="button" className={BTN} disabled={posting} onClick={() => post.mutate()} data-sonar-post>
-              {posting ? 'Posting…' : 'Post SonarCloud findings'}
-            </button>
-          )}
-          {dash != null && (
-            <a href={dash} target="_blank" rel="noreferrer noopener" className={BTN}>
-              Open in SonarCloud
-              <ExternalLinkIcon size={11} className="ml-1" />
-            </a>
+          {posted != null && <p className={REVIEW_META}>{posted}</p>}
+          {hasActions && (
+            <div className="flex flex-wrap items-center gap-2">
+              {data.configured && (
+                <button type="button" className={BTN} disabled={refreshing} onClick={() => refresh.mutate()} data-sonar-refresh>
+                  {refreshing ? 'Reading SonarCloud…' : 'Refresh SonarCloud'}
+                </button>
+              )}
+              {canPostNow && (
+                <button type="button" className={BTN} disabled={posting} onClick={() => post.mutate()} data-sonar-post>
+                  {posting ? 'Posting…' : 'Post SonarCloud findings'}
+                </button>
+              )}
+              {dash != null && (
+                <a href={dash} target="_blank" rel="noreferrer noopener" className={BTN}>
+                  Open in SonarCloud
+                  <ExternalLinkIcon size={11} className="ml-1" />
+                </a>
+              )}
+            </div>
           )}
         </div>
       )}
-      {posted != null && <p className={REVIEW_META}>{posted}</p>}
       {refresh.isError && <p className="text-meta text-ui-danger">{refresh.error.message}</p>}
       {post.isError && <p className="text-meta text-ui-danger">{post.error.message}</p>}
     </div>
