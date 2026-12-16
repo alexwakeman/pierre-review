@@ -481,9 +481,25 @@ describe('newest always shows', () => {
 describe('the tab, by its source', () => {
   const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 
-  it('"Review only, or review and post" is the run button’s own ⓘ, beside it in the band', () => {
+  it('the run button\'s caret menu holds the post mode AND the model; no ⓘ beside it (2026-12-16)', () => {
     const tab = read('../src/components/ClaudeReviewTab.tsx');
-    expect(tab).toMatch(/<\/AiRunGate>\s*<InfoButton title="Review only, or review and post">/);
+    expect(tab).not.toContain('<InfoButton title="Review only, or review and post">');
+    expect(tab).not.toContain('<ModelPicker');
+    expect(tab).toContain("hint: m === 'post' ? 'Posts to GitHub when done' : 'Kept in Ensemble'");
+    expect(tab).toMatch(/\{ heading: 'Model', id: 'model-heading' \}/);
+    expect(tab).toMatch(/onSelect: \(\) => modelPick\.pick\(p\.value\)/);
+    // The spend line sits in the meta row, so the gate draws none.
+    expect(tab).toMatch(/provider=\{modelPick\.chosen\.provider\} meter=\{false\}/);
+    expect(tab).toMatch(/\{ai\.enabled && <AiBudgetMeter provider=\{modelPick\.chosen\.provider\} \/>\}/);
+  });
+
+  it('the band is three rows: the summary clamps to two lines, no segmented bar, the follow-up line in the meta row', () => {
+    const band = read('../src/components/ClaudeReviewBand.tsx');
+    expect(band).toContain('<ClampedSummary text={summary} lines={2} />');
+    expect(band).not.toContain('<QueueSegmentBar');
+    const tab = read('../src/components/ClaudeReviewTab.tsx');
+    expect(tab).toMatch(/<span data-testid="review-follow-up-line">\{followUpLine\}<\/span>/);
+    expect(tab).not.toMatch(/<div className="font-medium">\{followUpLine\}<\/div>/);
   });
 
   it('Add tickets starts collapsed, behind a chevron', () => {

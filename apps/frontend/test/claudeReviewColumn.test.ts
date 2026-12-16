@@ -302,7 +302,7 @@ describe('the wiring', () => {
   it('the tab and the list share ONE start mutation key', () => {
     const hooks = src('hooks/useClaudeReview.ts');
     expect(hooks.match(/mutationKey: claudeReviewStartKey\(prId\),\n/g)).toHaveLength(2);
-    expect(src('components/ClaudeReviewTab.tsx')).toMatch(/disabled=\{isRunning \|\| starting/);
+    expect(src('components/ClaudeReviewTab.tsx')).toMatch(/disabled(=\{|: )isRunning \|\| starting/);
   });
 });
 

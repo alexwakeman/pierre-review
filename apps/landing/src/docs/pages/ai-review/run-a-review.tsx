@@ -23,18 +23,18 @@ export const meta: DocMeta = {
 function RunControls(): JSX.Element {
   return (
     <Illustration
-      label="The top of the Review tab before any review: No AI review yet, then a Model menu set to Claude + Codex and a split button that reads Review only, with a caret that offers Review and post."
-      caption="The run buttons: pick the model, then press Review only, or open the caret for Review and post."
+      label="The top of the Review tab before any review: No AI review yet, and a split button that reads Review only, with a caret that offers Review and post and the model, Claude + Codex ticked."
+      caption="The run button: press Review only, or open the caret for Review and post or another model."
     >
       <p>
         <b>No AI review yet</b>
       </p>
       <Toolbar>
-        <Chip>Model: Claude + Codex</Chip>
         <Btn tone="go">Review only ▾</Btn>
       </Toolbar>
       <FindingRow chip="Review only">Kept in Ensemble</FindingRow>
-      <FindingRow chip="Review and post">Posts when done</FindingRow>
+      <FindingRow chip="Review and post">Posts to GitHub when done</FindingRow>
+      <FindingRow chip="Model">Claude + Codex ✓</FindingRow>
     </Illustration>
   );
 }
@@ -81,9 +81,10 @@ export default function Page(): JSX.Element {
           Open the pull request and choose the <Ui>Review</Ui> tab.
         </li>
         <li>
-          At the top right of the tab, open the <Ui>Model</Ui> menu and pick who reviews. The menu lists each signed-in
-          provider's models, most thorough first, for example <Ui>Claude Opus 5.5 (most thorough)</Ui>. With both
-          Claude and Codex signed in, <Ui>Claude + Codex</Ui> is last in the list and is the default.
+          At the top right of the tab, open the caret beside the run button. Under <Ui>Model</Ui> it lists each
+          signed-in provider's models, most thorough first, for example <Ui>Claude Opus 5.5 (most thorough)</Ui>; the
+          one ticked runs. With both Claude and Codex signed in, <Ui>Claude + Codex</Ui> is last in the list and is the
+          default.
         </li>
         <li>
           Press <Ui>Review only</Ui> to keep the result in Ensemble. To post it when it finishes, open the caret beside
