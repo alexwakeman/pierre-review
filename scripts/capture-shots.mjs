@@ -366,14 +366,13 @@ async function homeShots() {
     });
   };
 
-  // The ticket check: the state line (one mark, the overall verdict, "2 of 3 criteria met"), then each
-  // acceptance criterion marked met, not met, or can't tell. It leads the tab at both sizes.
-  // On a phone the PR's header fills the first screen, so scroll to the state line.
+  // The ticket check: what the story delivers (the work summary), the state line (one mark, the overall
+  // verdict, "2 of 3 criteria met"), then each acceptance criterion marked met, not met, or can't tell.
+  // On a phone the PR's header fills the first screen, so scroll to the work summary.
   await pair('ticket', async (p, phone) => {
     await prTab(p, /^PLAT-292/);
     await p.getByTestId('pinned-pr-overlay').getByRole('heading', { name: 'Acceptance criteria', exact: true }).first().waitFor({ timeout: 15_000 });
-    // The state line's box, not its headline: at this width its marks sit on their own row above.
-    if (phone) await scrollTo(p, { testId: 'story-state-line' });
+    if (phone) await scrollTo(p, { testId: 'story-work-summary' });
   });
 
   // The AI review: the verdict band, then the queue in its four groups beside the open item.

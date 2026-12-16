@@ -60,7 +60,8 @@ import { StoryStateLine } from './StoryStateLine.js';
 //                view is under ~28rem); open, beside the ledger when there is room, else above it
 //
 // THREE HOSTS, ONE BODY: the story TAB (TicketTabView.tsx, `page`), This Sprint's story TRAY
-// (Sprint/SprintStoryTray.tsx, with the board's node for the build action, no design) and the PR view's
+// (Sprint/SprintStoryTray.tsx, with the board's node for the build action, no design, no ticket as
+// written: `asWritten={false}`) and the PR view's
 // Ticket tab (pr/PrStoryTab.tsx, `embedded`). All mount THIS component, never a copy. Two columns from
 // THIS component's own width (`storyTwoColumn`, a ResizeObserver — never the window: the tray is narrow
 // on a wide screen); `oneColumn` forces one (the PR drawer). Two columns only while the Ticket panel is
@@ -128,7 +129,10 @@ export function StoryViewBody({
   sprintNode = null,
   headerLink = null,
   postGapsPrId = null,
+  asWritten: showAsWritten = true,
 }: {
+  /** false: no "Ticket as written" column, row or panel (This Sprint's story tray). */
+  asWritten?: boolean;
   /** The PR view's Ticket tab: this PR's id. The check's unposted gaps get their ONE "Post N gaps to …"
    *  button per PR (TicketReviewParts.tsx `StoryGapsPost`) at the right end of the Design row. Only
    *  here: the story tab and This Sprint's tray never post. null ⇒ no post. */
@@ -338,10 +342,12 @@ export function StoryViewBody({
     />
   );
   const two = !oneColumn && storyTwoColumn(width);
-  const beside = two && details.open.ticket;
+  // This Sprint's tray shows no ticket as written at all (`asWritten={false}`): no column, no row, no panel.
+  const ticketOpen = showAsWritten && details.open.ticket;
+  const beside = two && ticketOpen;
   // Collapsed: a narrow column on the ledger's right where it fits (the PR drawer too), else one row above.
-  const rail = !details.open.ticket && storyTicketRailFits(width);
-  const expander = !details.open.ticket && !rail;
+  const rail = showAsWritten && !ticketOpen && storyTicketRailFits(width);
+  const expander = showAsWritten && !ticketOpen && !rail;
   const commentCount = (comments ?? []).length;
   // A long ticket folds: beside the ledger, to the ledger's own height (never under 15rem); above it, to 22rem.
   const ticketMax = beside ? Math.max(240, mainHeight) : 352;
@@ -403,7 +409,7 @@ export function StoryViewBody({
         aria-labelledby={headingId}
         data-testid="story-view-body"
         data-columns={beside ? 2 : 1}
-        data-ticket={details.open.ticket ? 'open' : rail ? 'rail' : 'row'}
+        data-ticket={!showAsWritten ? 'none' : ticketOpen ? 'open' : rail ? 'rail' : 'row'}
         className="space-y-4"
       >
         <StoryHeader t={ticket} headingId={headingId} page={page} openTab={headerLink} />
@@ -449,7 +455,7 @@ export function StoryViewBody({
                     : 'space-y-7'
               }
             >
-              {details.open.ticket && !beside ? ticketPanel : expander ? <StoryTicketExpander details={details} comments={commentCount} /> : null}
+              {ticketOpen && !beside ? ticketPanel : expander ? <StoryTicketExpander details={details} comments={commentCount} /> : null}
               {main}
               {beside ? (
                 <aside aria-label="The ticket as written">{ticketPanel}</aside>

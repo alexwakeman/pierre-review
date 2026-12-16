@@ -294,7 +294,7 @@ export function SprintStoryTray({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-1 md:px-4">
         {/* Keyed on the ticket, so switching tickets starts the body afresh. */}
-        <StoryViewBody key={ident} ident={ident} meta={{ key: ticketKey, title }} sprintNode={node} />
+        <StoryViewBody key={ident} ident={ident} meta={{ key: ticketKey, title }} sprintNode={node} asWritten={false} />
       </div>
     </aside>
   );

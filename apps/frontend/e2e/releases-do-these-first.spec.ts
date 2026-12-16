@@ -103,5 +103,9 @@ test('Releases: holders first, "Do this next" names titles and statuses, a ticke
   await expect(tray).toBeVisible();
   await expect(tray).toContainText('ACME-2');
   await expect(page).toHaveURL(/sprintStory=/);
+  // The drawer shows no ticket as written: no column, no row.
+  await expect(tray.getByTestId('story-view-body')).toHaveAttribute('data-ticket', 'none');
+  await expect(tray.getByTestId('story-ticket-rail')).toHaveCount(0);
+  await expect(tray.getByTestId('story-ticket-expand')).toHaveCount(0);
   await page.screenshot({ path: process.env.RELEASES_SHOT ?? 'test-results/releases-do-these-first.png' });
 });
