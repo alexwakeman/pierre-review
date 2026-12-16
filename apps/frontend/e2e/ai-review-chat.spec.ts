@@ -184,9 +184,25 @@ test.describe('the review chat', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(chat.getByRole('textbox', { name: 'Question about this review' })).toHaveAttribute('placeholder', 'Ask about this review');
     await expect.poll(chatReads).toBe(1);
-    // Full width, under the queue block.
-    const block = (await page.getByTestId('review-queue-block').boundingBox())!;
-    const box = (await chat.boundingBox())!;
+    // Full width, under the queue block. Both boxes in ONE frame, once the reveal's smooth scroll has
+    // stopped (two separate reads straddle the scroll and disagree).
+    const boxes = () =>
+      page.evaluate(() => {
+        const r = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+        const b = r('review-queue-block');
+        const c = r('review-chat');
+        return { block: { x: b.x, y: b.y, width: b.width, height: b.height }, box: { x: c.x, y: c.y, width: c.width } };
+      });
+    let last = '';
+    await expect
+      .poll(async () => {
+        const now = JSON.stringify(await boxes());
+        const still = now === last;
+        last = now;
+        return still;
+      })
+      .toBe(true);
+    const { block, box } = await boxes();
     expect(box.y).toBeGreaterThanOrEqual(block.y + block.height);
     expect(box.x).toBeLessThanOrEqual(block.x + 1);
     expect(box.width).toBeGreaterThan(block.width * 0.9);
