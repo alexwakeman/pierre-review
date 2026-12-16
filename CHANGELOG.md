@@ -13,6 +13,10 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Review tab: with no AI review and no thread yet, the findings panel still shows, empty, with "No review threads found".
+
 ## [1.0.113] - 2026-12-16
 
 ### Changed
