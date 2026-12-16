@@ -2117,8 +2117,8 @@ reappears.
     "What this PR adds": both are the story view's (removed from the pane 2026-11-10).
   - **"What this PR adds" — each member's CONTRIBUTION CARD** (`TicketReviewMember.card`, the card at
     the PR's CURRENT synced head; docs/CLAUDE-REVIEW.md § Ticket review). The story view lists
-    "What each PR adds" under its pull requests (`MemberCards`, `StoryPrList`'s `after`): one collapsed `PrCardDisclosure` per member that HAS a card,
-    toggled by the PR ref alone (the heading already says what it is) —
+    each card INSIDE its pull request's row (`StoryPrList`'s `cards`, `PrPanel`): collapsed, opened by the
+    chevron on the row's left, for each member that HAS a card —
     summary, interfaces (Added/Changed/Removed chip, kind word, the exact name, its note), loose ends.
     The AI Review tab shows no card (the data stays: the ticket review reads it as its input).
     ⚠ A member with no card renders NOTHING (`membersWithCards` drops it) — never a placeholder claim.
@@ -4823,14 +4823,18 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
    - **Docs check** (`StoryDocsAlignmentBlock`, its "Check against docs" button IN its heading row via
      `action`, RIGHT AFTER the heading and its ⓘ — never pushed to the row's end; drawn only when the
      workspace has docs or a run exists).
-   - **Pull requests** (`Ticket/StoryPrList.tsx`): ONE LINE per open PR — repo#number and title (opens
+   - **Pull requests** (`Ticket/StoryPrList.tsx`): GROUPED BY REPOSITORY (`orderStoryPrs`, 2026-12-16):
+     merged first, oldest merge first, then open, oldest opened first; a repository's group sits where its
+     first row falls (a heading per repository only when there are two or more). EACH ROW IS A PANEL
+     (`PrPanel`): a chevron on its LEFT opens the PR's contribution card (`PrCardBody`, from the review's
+     members; `RailWideLeft` in the rail); a PR with no card has no chevron, only a spacer. ONE LINE per open PR — repo#number and title (opens
      the PR), author, files and ±lines, then its facts THE STRICTER FIRST (`orderPrFacts`): the AI review's
      verdict with its worst count (`reviewFact`, from ONE batched `useClaudeReviewStates` over the open
      PRs), CI, the merge fact (`mergeVerdict`) — and "Open review" (the PR's AI Review tab; AI on only).
      Merged PRs follow as lines ("Merged 2 days ago"); "Closed without merging (n)" stays folded; "N in
      other workspaces", "Showing the latest pull requests only" and the no-PR line as before. The
-     heading carries the story's build action (`StoryBuildEntry`); "What each PR adds" (`MemberCards`)
-     sits under the list. The old card chips (threads, fix ready, earlier findings, posted counts, CI
+     heading carries the story's build action (`StoryBuildEntry`). The separate "What each PR adds" list
+     (`MemberCards`) is gone: its cards live in the rows. The view ends with bottom padding (`pb-12`). The old card chips (threads, fix ready, earlier findings, posted counts, CI
      explained, Review/Re-review) are the PR's own tabs, one press away.
    ⚠ **POSTING GAPS: the PR's Ticket tab ONLY** (`postGapsPrId`, which only `pr/PrStoryTab.tsx` passes): the
    check's unposted gaps get the ONE "Post N gaps to …" button per PR (`TicketReviewParts.tsx`

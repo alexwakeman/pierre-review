@@ -8,6 +8,7 @@ import {
   type StoryDocsCriterion,
   type StoryDocsCriterionItem,
   type TicketMergedPr,
+  type TicketPrCard,
   type TicketRef,
   type TicketReviewState,
   type TimelinePr,
@@ -24,7 +25,7 @@ import { reviewTexts, type KnownPr } from '../../lib/reviewPrRefs.js';
 import { criteriaMatch, shownRun } from '../../lib/storyDocsAlignment.js';
 import { storyTicketRailFits, storyTwoColumn } from '../../lib/storyLayout.js';
 import { newSinceCheckIds } from '../../lib/ticketComments.js';
-import { prLabelOf } from '../../lib/ticketReview.js';
+import { membersWithCards, prLabelOf } from '../../lib/ticketReview.js';
 import { storyDesignOffered, storyFallbackTicket, storySummaryOf, storyViewTicket } from '../../lib/ticketStory.js';
 import { indexUsers } from '../../lib/ui.js';
 import { useFilters } from '../../store/filters.js';
@@ -33,7 +34,6 @@ import { useStoryDesign } from '../Activity/StoryDesignSection.js';
 import { StoryDocsAlignmentBlock, StoryDocsButton } from '../Activity/StoryDocsAlignment.js';
 import { ReviewPrRefsProvider } from '../ReviewPrRefs.js';
 import { StoryBuildEntry, StoryBuildEntryProvider, type StoryBuildEntryFacts } from '../StoryBuild/StoryBuildEntry.js';
-import { MemberCards } from '../TicketReviewParts.js';
 import { StoryAsWritten } from '../TicketStory.js';
 import { StoryHeader } from './StoryHeader.js';
 import { BriefCriteriaLedger, CheckTail, CriteriaLedger, type CriteriaHand } from './StoryLedger.js';
@@ -53,7 +53,7 @@ import { StoryStateLine } from './StoryStateLine.js';
 //   main column  THE LEDGER: Acceptance criteria (how the code meets each, inside its row; every ask is a
 //                criterion, so there is no "Also asked for") · Not asked for · the check's own notes · Docs check
 //                (its button beside it) · "Ask about this story" (CLOSED until opened; StoryChat.tsx) · Pull
-//                requests (one line each; the build entry in the heading; "What each PR adds" under it)
+//                requests (grouped by repository, one line each, each opening to what it adds; the build entry in the heading)
 //   panels       (StoryDetails.tsx) the "Design" show/hide button under the state line: the Design IN FULL
 //                at the view's width. The Ticket panel ("As written" + comments) starts COLLAPSED on every
 //                mount: a narrow clickable column on the RIGHT of the ledger (a compact row above it where the
@@ -224,6 +224,12 @@ export function StoryViewBody({
   const summary = storySummaryOf(state, storyQ.data);
   const reviewQ = useTicketReviewById(summary.kind === 'review' ? summary.runId : null);
   const review = summary.kind === 'review' ? reviewQ.data : undefined;
+  // Each PR's contribution card, shown in its row of the pull request list (StoryPrList.tsx `PrPanel`).
+  const memberCards = useMemo(() => {
+    const m = new Map<number, TicketPrCard>();
+    for (const { member, card } of membersWithCards(review?.members ?? [])) m.set(member.prId, card);
+    return m;
+  }, [review?.members]);
   const succeeded = review?.status === 'succeeded' && review.assessment != null ? review : null;
   const brief = summary.kind === 'brief' ? summary.brief : null;
   // The story's work summary heads the view; with none stored, the sprint brief's summary stands in.
@@ -395,7 +401,7 @@ export function StoryViewBody({
             <StoryBuildEntry ticket={ticket} state={state} />
           </span>
         }
-        after={review != null ? <MemberCards members={review.members} /> : null}
+        cards={memberCards}
       />
     </div>
   );
@@ -408,7 +414,7 @@ export function StoryViewBody({
         data-testid="story-view-body"
         data-columns={beside ? 2 : 1}
         data-ticket={!showAsWritten ? 'none' : ticketOpen ? 'open' : rail ? 'rail' : 'row'}
-        className="space-y-4"
+        className="space-y-4 pb-12"
       >
         <StoryHeader t={ticket} headingId={headingId} page={page} openTab={headerLink} />
         {/* WHAT THE STORY DELIVERS, first: the stored work summary, else the sprint brief's summary. */}
