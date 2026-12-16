@@ -19,6 +19,10 @@ no internals.
 
 - AI Review: a fix that can only be made in another repository can always be put off to that repository, a blocker too. The review names the repository.
 - AI Review: when a review does not accept a reply that puts a fix off, its reply names one change this pull request can make.
+- Story view: each pull request now opens, with an arrow on its left, to show what it adds. The separate "What each PR adds" list is gone.
+- Story view: pull requests are grouped by repository, merged ones first in the order they merged, then open ones in the order they were opened.
+- Story view: a little room at the bottom.
+- Review tab: the SonarCloud line has no ⓘ, and with no result it says just "Not run", "Not configured", "No access" or "Could not read". Open it for the reason.
 
 ### Fixed
 

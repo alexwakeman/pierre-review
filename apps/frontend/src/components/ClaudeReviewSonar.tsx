@@ -25,7 +25,6 @@ import { safeExternalUrl } from '../lib/ui.js';
 import { REVIEW_CHIP, REVIEW_ITEM_TITLE, REVIEW_META, REVIEW_PROSE } from '../lib/reviewStyles.js';
 import { usePostPrSonar, usePrSonar, useRefreshPrSonar } from '../hooks/useSonar.js';
 import { ChevronIcon, ExternalLinkIcon } from './Icons.js';
-import { InfoButton } from './InfoModal.js';
 
 const MUTED = 'text-ui-mute';
 const SEVERITY_TONE: Record<SonarSeverity, string> = {
@@ -193,26 +192,16 @@ function postLine(s: SonarSnapshot, visible: boolean | null): string | null {
   return `${who} to GitHub${cut}.${later}`;
 }
 
-function SonarInfo(): JSX.Element {
-  return (
-    <InfoButton title="SonarCloud">
-      <div className="space-y-2">
-        <p>
-          Ensemble reads the latest commit’s SonarCloud analysis: open issues, security hotspots to review, the
-          quality gate with the files behind a coverage or duplication shortfall, and each rule’s advice on how
-          to fix it. Each one is a row of the list.
-        </p>
-        <p>Only an analysis of this exact commit is used. Until SonarCloud has analysed it, nothing shows.</p>
-        <p>The 50 most severe are kept. Review sees them as evidence and Fix can take them on.</p>
-        <p>
-          “Post SonarCloud findings” adds one review to the PR, once per commit: a comment on each issue that
-          sits on a changed line, and a summary with everything else. An issue already commented on for an
-          earlier commit is only named in the summary.
-        </p>
-      </div>
-    </InfoButton>
-  );
-}
+/** The collapsed line's SHORT word for a snapshot that holds no result (2026-12-16): the full message
+ *  (SonarCloud's or the server's) opens under the toggle, so the line never wraps. */
+export const SONAR_STATE_WORD: Record<Exclude<SonarSnapshot['state'], 'ok'>, string> = {
+  not_configured: 'Not configured',
+  no_project: 'Not configured',
+  not_analyzed: 'Not run',
+  token_unreadable: 'Token unreadable',
+  unauthorized: 'No access',
+  error: 'Could not read',
+};
 
 interface SonarToolsProps {
   prId: number;
@@ -261,10 +250,14 @@ export function ClaudeReviewSonarTools({
   // COLLAPSED: the run's OUTCOME only (the gate, else what was found). Everything else — the measures, the
   // commit note, the posted line and the buttons — opens under the toggle (2026-12-15).
   let outcome: ReactNode = null;
+  let note: string | null = null;
   const details: ReactNode[] = [];
-  if (snap == null) outcome = 'not read for this commit yet';
-  else if (snap.state !== 'ok') outcome = snap.message ?? 'could not be read';
-  else {
+  if (snap == null) outcome = 'Not run';
+  else if (snap.state !== 'ok') {
+    outcome = SONAR_STATE_WORD[snap.state];
+    // The full sentence (what to do about it) opens under the toggle.
+    if (snap.message != null && snap.message.trim() !== '') note = snap.message.trim();
+  } else {
     const gate = gateWord(snap);
     const all = sonarGateItems(snap.qualityGate, snap.dashboardUrl).length + snap.issues.length;
     const found = all === 0 ? 'no open issues' : `${all} open ${all === 1 ? 'issue' : 'issues'}`;
@@ -275,7 +268,7 @@ export function ClaudeReviewSonarTools({
   const posted = snap ? postLine(snap, post.data?.visible ?? null) : null;
   const older = headSha != null && reviewedHeadSha != null && headSha !== reviewedHeadSha;
   if (older) details.unshift(`latest commit, ${headSha!.slice(0, 7)}`);
-  const hasMore = hasActions || details.length > 0 || posted != null;
+  const hasMore = hasActions || details.length > 0 || posted != null || note != null;
   const label = (
     <span>
       <span className="font-medium text-ui-ink">SonarCloud</span>
@@ -302,10 +295,10 @@ export function ClaudeReviewSonarTools({
         ) : (
           label
         )}
-        <SonarInfo />
       </div>
       {open && hasMore && (
         <div id={actionsId} className="space-y-1.5 pl-4" data-sonar-details>
+          {note != null && <p className={`break-words ${REVIEW_META}`}>{note}</p>}
           {details.length > 0 && (
             <p className={`flex flex-wrap gap-x-1 ${REVIEW_META}`}>
               {/* The separator TRAILS its item, so a wrapped line never starts with one. */}

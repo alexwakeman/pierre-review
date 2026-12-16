@@ -127,11 +127,13 @@ export default function Page(): JSX.Element {
 
       <H3 id="the-pull-requests">The pull requests</H3>
       <p>
-        Last, <Ui>Pull requests</Ui> lists each open pull request on one line: its number and
-        title, the author, its size, then its facts with the most serious first (the AI review&rsquo;s verdict and
-        worst count, CI, whether it can merge), and <Ui>Open review</Ui>. Merged pull requests follow, then, closed,{' '}
+        Last, <Ui>Pull requests</Ui> lists the pull requests grouped by repository: merged ones first, in the order
+        they merged, then open ones, in the order they were opened. Each open pull request is one line: its number
+        and title, the author, its size, then its facts with the most serious first (the AI review&rsquo;s verdict
+        and worst count, CI, whether it can merge), and <Ui>Open review</Ui>. Press the arrow on the left of a line
+        to see what that pull request adds. The ones closed without merging are under{' '}
         <Ui>Closed without merging</Ui>. A ticket with none says &ldquo;No pull requests for this ticket yet.&rdquo;
-        Pull requests in other workspaces are counted, not listed. <Ui>What each PR adds</Ui> sits under the list.
+        Pull requests in other workspaces are counted, not listed.
       </p>
 
       <H3 id="ticket-and-design">Ticket and Design</H3>

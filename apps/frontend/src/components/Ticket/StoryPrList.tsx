@@ -2,20 +2,34 @@
 // request — its number and title (a button that opens it), author and size, then its facts with THE
 // STRICTER FIRST (`orderPrFacts`): the AI review's verdict with its worst count, CI, the merge fact
 // (`mergeVerdict`, the one resolver) — and "Open review". The AI Review tab is one press away; the
-// story view does not repeat it as chips. Merged pull requests follow as lines of their own; the ones
-// closed without merging stay folded. The heading carries the story's build action
-// (StoryBuild/StoryBuildEntry.tsx); "What each PR adds" sits under the list.
+// story view does not repeat it as chips. The ones closed without merging stay folded. The heading
+// carries the story's build action (StoryBuild/StoryBuildEntry.tsx).
+//
+// GROUPED BY REPOSITORY (2026-12-16; `orderStoryPrs`): merged pull requests first, in the order they
+// merged, then open ones in the order they were opened; a repository's group sits where its first row
+// would. EACH ROW IS A PANEL: a chevron on its left opens "what this PR adds", its contribution card from
+// the ticket review (`PrCardBody`) — the old "What each PR adds" list under the rows, merged into them. A
+// row with no card has no chevron (a spacer keeps the rows lined up).
 //
 // No request of its own: the AI review states are ONE batched read over the listed open PRs (the
 // read the old Open PRs cards made here).
-import { useId, useState, type ReactNode } from 'react';
-import { landsAfterOf, type ClaudeReviewPrState, type TicketMergedPr, type TimelinePr, type User } from '@pierre-review/shared';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import {
+  landsAfterOf,
+  type ClaudeReviewPrState,
+  type TicketMergedPr,
+  type TicketPrCard,
+  type TimelinePr,
+  type User,
+} from '@pierre-review/shared';
 import { reviewCellFor, severityPills, ownSummaryFor, leadVerdictText } from '../../lib/claudeReviewColumn.js';
 import { orderPrFacts, type PrFact, type PrFactTone } from '../../lib/storyLedger.js';
 import { CI_META, dateTime, mergeVerdict, mergeVerdictWarning, relativeTime } from '../../lib/ui.js';
 import { ChevronIcon, MergeIcon, PullRequestIcon } from '../Icons.js';
 import { LineDelta, filesLabel } from '../Activity/PrCardShell.js';
 import { LedgerHeading } from './StoryLedger.js';
+import { PrCardBody } from '../TicketReviewParts.js';
+import { RailWideLeft, RailWideToggle } from '../RailLayout.js';
 
 const MUTED = 'text-ui-mute';
 const BTN =
@@ -76,7 +90,7 @@ function OpenPrLine({
   const facts = orderPrFacts([reviewFact(review), ciFact(pr), mergeFact(pr)]);
   const short = repoName.includes('/') ? repoName.slice(repoName.indexOf('/') + 1) : repoName;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5" data-story-pr={pr.id}>
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
       <div className="min-w-0 flex-1 basis-72">
         <button
           type="button"
@@ -110,7 +124,7 @@ function OpenPrLine({
           Open review
         </button>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -125,7 +139,7 @@ function Dot(): JSX.Element {
 function MergedPrLine({ pr, onOpen }: { pr: TicketMergedPr; onOpen: () => void }): JSX.Element {
   const short = pr.repoFullName.includes('/') ? pr.repoFullName.slice(pr.repoFullName.indexOf('/') + 1) : pr.repoFullName;
   return (
-    <li className="px-3 py-2.5" data-story-pr={pr.prId}>
+    <div className="min-w-0 flex-1">
       <button
         type="button"
         onClick={onOpen}
@@ -148,9 +162,97 @@ function MergedPrLine({ pr, onOpen }: { pr: TicketMergedPr; onOpen: () => void }
         )}
         <span title={`Merged ${dateTime(pr.mergedAt)}`}>Merged {relativeTime(pr.mergedAt)}</span>
       </p>
+    </div>
+  );
+}
+
+/** One row as a panel: the chevron (when the PR has a contribution card), the row, and the card when open. */
+function PrPanel({
+  prId,
+  label,
+  card,
+  children,
+}: {
+  prId: number;
+  label: string;
+  card: TicketPrCard | undefined;
+  children: ReactNode;
+}): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  return (
+    <li className="px-3 py-2.5" data-story-pr={prId}>
+      <div className="flex items-start gap-2">
+        {card != null ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-label={open ? `Hide what ${label} adds` : `Show what ${label} adds`}
+            title={open ? 'Hide what this PR adds' : 'Show what this PR adds'}
+            onClick={() => setOpen((v) => !v)}
+            className="hit -ml-1 mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent touch:size-10"
+            data-testid="story-pr-toggle"
+          >
+            <ChevronIcon dir={open ? 'down' : 'right'} size={12} />
+          </button>
+        ) : (
+          <span aria-hidden className="-ml-1 size-6 shrink-0 touch:size-10" />
+        )}
+        {children}
+      </div>
+      {card != null && open && (
+        <RailWideLeft className="mt-2 rounded-ui border border-ui-line p-3 sm:ml-7">
+          <div id={bodyId}>
+            <div className="mb-2 flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-meta font-medium text-ui-mute">What this PR adds</span>
+              <RailWideToggle className="-my-0.5 ml-auto" expandTitle="Show over the main column" />
+            </div>
+            <PrCardBody card={card} />
+          </div>
+        </RailWideLeft>
+      )}
     </li>
   );
 }
+
+type StoryPrRow =
+  | { kind: 'merged'; prId: number; repoKey: string; repo: string; pr: TicketMergedPr }
+  | { kind: 'open'; prId: number; repoKey: string; repo: string; pr: TimelinePr };
+
+/**
+ * The rows in reading order, grouped by repository: merged first, oldest merge first, then open ones,
+ * oldest opened first; a repository's group sits where its FIRST row falls in that order. Pure.
+ */
+export function orderStoryPrs(
+  open: readonly TimelinePr[],
+  merged: readonly TicketMergedPr[],
+  repoNameById: ReadonlyMap<number, string>,
+): Array<{ repoKey: string; repo: string; rows: StoryPrRow[] }> {
+  const time = (iso: string | null | undefined): number => {
+    const t = iso != null ? Date.parse(iso) : NaN;
+    return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
+  };
+  const rows: StoryPrRow[] = [
+    ...[...merged]
+      .sort((a, b) => time(a.mergedAt) - time(b.mergedAt) || a.number - b.number)
+      .map((pr): StoryPrRow => ({ kind: 'merged', prId: pr.prId, repoKey: `r${pr.repoId}`, repo: pr.repoFullName, pr })),
+    ...[...open]
+      .sort((a, b) => time(a.openedAt) - time(b.openedAt) || a.number - b.number)
+      .map((pr): StoryPrRow => ({ kind: 'open', prId: pr.id, repoKey: `r${pr.repoId}`, repo: repoNameById.get(pr.repoId) ?? '', pr })),
+  ];
+  const groups = new Map<string, { repoKey: string; repo: string; rows: StoryPrRow[] }>();
+  for (const r of rows) {
+    const g = groups.get(r.repoKey);
+    if (g != null) {
+      g.rows.push(r);
+      if (g.repo === '' && r.repo !== '') g.repo = r.repo;
+    } else groups.set(r.repoKey, { repoKey: r.repoKey, repo: r.repo, rows: [r] });
+  }
+  return [...groups.values()];
+}
+
+const shortRepo = (repo: string): string => (repo.includes('/') ? repo.slice(repo.indexOf('/') + 1) : repo);
 
 export function StoryPrList({
   open,
@@ -165,7 +267,7 @@ export function StoryPrList({
   onOpenMerged,
   onOpenReview,
   action,
-  after,
+  cards,
 }: {
   open: readonly TimelinePr[];
   merged: readonly TicketMergedPr[];
@@ -182,31 +284,48 @@ export function StoryPrList({
   onOpenReview: ((pr: TimelinePr) => void) | null;
   /** The heading's action (the story's build entry). */
   action?: ReactNode;
-  /** Under the list ("What each PR adds"). */
-  after?: ReactNode;
+  /** Each PR's contribution card (PR id → card), from the ticket review; a PR with none has no chevron. */
+  cards?: ReadonlyMap<number, TicketPrCard>;
 }): JSX.Element {
   const headingId = useId();
   const total = open.length + merged.length + closed.length;
+  const groups = useMemo(() => orderStoryPrs(open, merged, repoNameById), [open, merged, repoNameById]);
+  const oneRepo = groups.length === 1;
   return (
     <section aria-labelledby={headingId} className="space-y-2" data-testid="story-prs">
       <LedgerHeading id={headingId} title="Pull requests" count={total > 0 ? total : undefined} trailing={action != null ? <>{action}</> : null} />
-      {open.length + merged.length > 0 && (
-        <ul className="divide-y divide-ui-line overflow-hidden rounded-ui bg-ui-surface" aria-labelledby={headingId}>
-          {open.map((pr) => (
-            <OpenPrLine
-              key={pr.id}
-              pr={pr}
-              repoName={repoNameById.get(pr.repoId) ?? ''}
-              author={pr.authorId != null ? usersById.get(pr.authorId) : undefined}
-              review={reviewStates.get(pr.id)}
-              onOpen={() => onOpenPr(pr)}
-              onOpenReview={onOpenReview != null ? () => onOpenReview(pr) : null}
-            />
+      {groups.length > 0 && (
+        <div className="space-y-3">
+          {groups.map((g) => (
+            <div key={g.repoKey} className="space-y-1" data-story-repo={g.repo}>
+              {!oneRepo && (
+                <h4 className="truncate px-1 font-mono text-meta font-medium text-ui-mute" title={g.repo}>
+                  {shortRepo(g.repo)}
+                </h4>
+              )}
+              <ul className="divide-y divide-ui-line overflow-hidden rounded-ui bg-ui-surface" aria-label={oneRepo ? undefined : `Pull requests in ${g.repo}`} aria-labelledby={oneRepo ? headingId : undefined}>
+                {g.rows.map((r) =>
+                  r.kind === 'open' ? (
+                    <PrPanel key={r.prId} prId={r.prId} label={`${shortRepo(r.repo)}#${r.pr.number}`} card={cards?.get(r.prId)}>
+                      <OpenPrLine
+                        pr={r.pr}
+                        repoName={r.repo}
+                        author={r.pr.authorId != null ? usersById.get(r.pr.authorId) : undefined}
+                        review={reviewStates.get(r.prId)}
+                        onOpen={() => onOpenPr(r.pr)}
+                        onOpenReview={onOpenReview != null ? () => onOpenReview(r.pr) : null}
+                      />
+                    </PrPanel>
+                  ) : (
+                    <PrPanel key={r.prId} prId={r.prId} label={`${shortRepo(r.repo)}#${r.pr.number}`} card={cards?.get(r.prId)}>
+                      <MergedPrLine pr={r.pr} onOpen={() => onOpenMerged(r.pr)} />
+                    </PrPanel>
+                  ),
+                )}
+              </ul>
+            </div>
           ))}
-          {merged.map((pr) => (
-            <MergedPrLine key={pr.prId} pr={pr} onOpen={() => onOpenMerged(pr)} />
-          ))}
-        </ul>
+        </div>
       )}
       {total === 0 && (
         <p className={`px-1 text-body ${MUTED}`}>
@@ -218,7 +337,6 @@ export function StoryPrList({
       {total > 0 && outside > 0 && <p className={`px-1 text-meta ${MUTED}`}>{plural(outside, 'pull request')} in other workspaces.</p>}
       {truncated && <p className="px-1 text-meta text-ui-warn">Showing the latest pull requests only.</p>}
       {closed.length > 0 && <ClosedList prs={closed} repoNameById={repoNameById} onOpenPr={onOpenPr} />}
-      {after}
     </section>
   );
 }

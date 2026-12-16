@@ -8,9 +8,9 @@
 // ONE "Post N gaps to …" button per target PR (`storyGapGroups`): the gaps go to GitHub as ONE
 // collated PR comment, never one comment per item.
 //
-// "What each PR adds" (`PrCardDisclosure`, the story view only) is a member's CONTRIBUTION CARD at its current head: a
-// model-written description of the PR, collapsed by default, drawn from the review already loaded
-// (no request of its own). A member with no card shows nothing.
+// A member's CONTRIBUTION CARD (`PrCardBody`, the story view only, inside its pull request's row —
+// Ticket/StoryPrList.tsx): a model-written description of the PR at its current head, drawn from the
+// review already loaded (no request of its own). A member with no card shows nothing.
 //
 // Rules (unchanged from the pane): every string from Claude renders as PLAIN TEXT, except the run's
 // summary — only its leading prose (shared `storySummaryProse`), markdown through the sanitizing
@@ -53,7 +53,6 @@ import {
   itemsByRef,
   memberLabel,
   memberPrIdsOf,
-  membersWithCards,
   outsideReadLine,
   postGapsButtonLabel,
   storyGapGroups,
@@ -64,14 +63,13 @@ import {
   TICKET_PR_CARD_KIND_LABEL,
   type TicketCurrency,
 } from '../lib/ticketReview.js';
-import { CheckIcon, ChevronIcon, CommentIcon, WarningIcon } from './Icons.js';
+import { CheckIcon, CommentIcon, WarningIcon } from './Icons.js';
 import { InfoButton } from './InfoModal.js';
 import { formatDate } from '../lib/ui.js';
 import { Markdown } from './Markdown.js';
 import { autoPostFailureLine } from '../lib/autoPost.js';
 import { MemberPrLink, PrRefText } from './ReviewPrRefs.js';
 import { FloatingLayer } from './ui/FloatingLayer.js';
-import { RailWideLeft, RailWideToggle } from './RailLayout.js';
 import { useStorySectionLook } from './Ticket/StoryLayout.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { SendToChatButton } from './ClaudeReviewChat.js';
@@ -672,23 +670,10 @@ const CARD_CHANGE_CLASS: Record<TicketPrCard['interfaces'][number]['change'], st
   removed: 'bg-ui-danger/10 text-ui-danger',
 };
 
-/** One member's contribution card under "What each PR adds" (the story view), collapsed by default:
- *  summary, interfaces, loose ends. The toggle is a full-width row — the PR's number and title — and
- *  the open card spans the whole width under it; in the story rail its Expand lays it over the main
- *  column (RailLayout.tsx `RailWideLeft`). (The PR pane's own "What this PR adds" was removed: the
- *  card is the story view's, and the ticket review's input.) */
-export function PrCardDisclosure({
-  card,
-  label,
-  row,
-}: {
-  card: TicketPrCard;
-  label: ReactNode;
-  row: { number: number; title: string | null; repo: string };
-}): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const bodyId = useId();
-  const body = (
+/** A contribution card's content: summary, interfaces, loose ends (plain text, PR refs as buttons).
+ *  Shared by `PrCardDisclosure` and the story view's pull request panels (Ticket/StoryPrList.tsx). */
+export function PrCardBody({ card }: { card: TicketPrCard }): JSX.Element {
+  return (
     <div className="space-y-3 text-meta">
       <p className="whitespace-pre-wrap break-words text-body text-ui-ink">
         <PrRefText text={card.summary} />
@@ -728,80 +713,5 @@ export function PrCardDisclosure({
       )}
     </div>
   );
-  // Every PR here is on the same ticket: a title that opens with a ticket key ("FIN-1182 Send…")
-  // drops it in the row (the full title stays in the tooltip).
-  const shortTitle = row.title != null ? row.title.replace(/^\[?[A-Z][A-Z0-9]+-\d+\]?[\s:–—-]*/, '') || row.title : null;
-  return (
-    <div>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={bodyId}
-        onClick={() => setOpen((v) => !v)}
-        title={row.title ?? undefined}
-        className="hit flex w-full min-w-0 items-center gap-2 rounded-ui px-1.5 py-1 text-left text-body hover:bg-ui-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ui-accent touch:min-h-10"
-      >
-        <ChevronIcon dir={open ? 'down' : 'right'} size={12} className="shrink-0 text-ui-mute" />
-        <span className="shrink-0 font-mono text-meta text-ui-mute">
-          <span className="sr-only">{row.repo}</span>#{row.number}
-        </span>
-        <span className={`min-w-0 flex-1 truncate ${shortTitle != null ? 'text-ui-ink' : MUTED}`}>{shortTitle ?? label}</span>
-      </button>
-      {open && (
-        <RailWideLeft className="mb-2 mt-1 rounded-ui bg-ui-surface p-3">
-          <div id={bodyId}>
-            <div className="mb-2 flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate font-mono text-meta text-ui-mute">{label}</span>
-              <RailWideToggle className="-my-0.5 ml-auto" expandTitle="Show over the main column" />
-            </div>
-            {body}
-          </div>
-        </RailWideLeft>
-      )}
-    </div>
-  );
 }
 
-/** "What this PR adds" for every member that has a card (the Open PRs stack), grouped by repository
- *  (a repository's name once, its PRs under it). Nothing when none do. */
-export function MemberCards({ members }: { members: readonly TicketReviewMember[] }): JSX.Element | null {
-  const withCards = useMemo(() => membersWithCards(members), [members]);
-  const groups = useMemo(() => {
-    const byRepo = new Map<string, typeof withCards>();
-    for (const w of withCards) {
-      const list = byRepo.get(w.member.repo);
-      if (list != null) list.push(w);
-      else byRepo.set(w.member.repo, [w]);
-    }
-    return [...byRepo.entries()];
-  }, [withCards]);
-  if (withCards.length === 0) return null;
-  const oneRepo = groups.length === 1;
-  return (
-    <div className="space-y-1.5" data-testid="story-member-cards">
-      <h5 className={REVIEW_SUBHEAD}>What each PR adds</h5>
-      <div className="space-y-2.5">
-        {groups.map(([repo, list]) => (
-          <div key={repo}>
-            {!oneRepo && (
-              <h6 className="truncate px-1.5 pb-0.5 font-mono text-meta text-ui-mute" title={repo}>
-                {repo.includes('/') ? repo.slice(repo.indexOf('/') + 1) : repo}
-              </h6>
-            )}
-            <ul>
-              {list.map(({ member, card }) => (
-                <li key={member.prId}>
-                  <PrCardDisclosure
-                    card={card}
-                    label={memberLabel(member)}
-                    row={{ number: member.number, title: member.title, repo: member.repo }}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

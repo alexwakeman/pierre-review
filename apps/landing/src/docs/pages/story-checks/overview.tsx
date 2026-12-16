@@ -97,8 +97,8 @@ export default function Page(): JSX.Element {
           <strong>Not asked for</strong>: work in the pull requests that the ticket does not ask for.
         </li>
         <li>
-          <strong>What each PR adds</strong> (in the story view): a plain description of each pull request&rsquo;s
-          part.
+          <strong>What each PR adds</strong> (in the story view, behind the arrow on each pull request): a plain
+          description of that pull request&rsquo;s part.
         </li>
         <li>
           <strong>Reference docs</strong>, when docs are on for reviews: passages from your library that support or

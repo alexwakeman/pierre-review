@@ -186,12 +186,15 @@ describe('the wiring', () => {
     expect(cov).not.toMatch(/shareRestLine|more criteria are met/);
   });
 
-  it('"What each PR adds" rides the loaded review in the story view; the AI Review tab shows none', () => {
-    expect(src('components/Ticket/StoryViewBody.tsx')).toMatch(/<MemberCards members=\{review\.members\} \/>/);
+  it('each PR\'s contribution card rides the loaded review, inside its row of the story view; the AI Review tab shows none', () => {
+    const body = src('components/Ticket/StoryViewBody.tsx');
+    expect(body).toMatch(/membersWithCards\(review\?\.members \?\? \[\]\)/);
+    expect(body).toMatch(/cards=\{memberCards\}/);
+    expect(src('components/Ticket/StoryPrList.tsx')).toMatch(/<PrCardBody card=\{card\} \/>/);
     const cov = src('components/TicketCoverage.tsx');
-    expect(cov).not.toMatch(/PrCardDisclosure|prCardOf/);
+    expect(cov).not.toMatch(/PrCardBody|prCardOf/);
     const parts = src('components/TicketReviewParts.tsx');
-    expect(parts).toContain('What each PR adds');
+    expect(parts).toContain('export function PrCardBody');
     // No fetch of its own.
     expect(parts).not.toMatch(/useQuery\(|fetch\(/);
   });
