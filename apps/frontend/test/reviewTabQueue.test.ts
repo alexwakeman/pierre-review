@@ -93,8 +93,8 @@ describe('which row opens', () => {
     // A Question opens before a Minor.
     expect(queueSelection([{ id: 'm', group: 'minor' }, { id: 'q', group: 'question' }], null)).toBe('q');
   });
-  it('Done starts closed', () => {
-    expect(initialOpenGroups()).toEqual({ blocker: true, to_fix: true, question: true, minor: true, checks: true, done: false });
+  it('Done starts closed; Done, not resolved starts open', () => {
+    expect(initialOpenGroups()).toEqual({ blocker: true, to_fix: true, question: true, minor: true, checks: true, unresolved: true, done: false });
   });
 });
 

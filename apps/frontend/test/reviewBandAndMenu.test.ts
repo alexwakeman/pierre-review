@@ -64,29 +64,36 @@ describe('the list ⋯ menu', () => {
   });
 });
 
-describe('done here, still open on GitHub: the blue dot', () => {
-  it('only a Done item whose thread is unresolved', async () => {
-    const { doneButOpenOnGithub } = await import('../src/lib/reviewQueue.js');
-    expect(doneButOpenOnGithub('done', false)).toBe(true);
-    expect(doneButOpenOnGithub('done', true)).toBe(false);
-    expect(doneButOpenOnGithub('done', null)).toBe(false);
-    expect(doneButOpenOnGithub('to_fix', false)).toBe(false);
+describe('Done, not resolved: its own group, open by default', () => {
+  it('a Done item whose thread is unresolved moves to it; nothing else does', async () => {
+    const { withGithubState, isDoneGroup, queueCountsSentence, queueCounts, QUEUE_GROUP_ORDER } = await import('../src/lib/reviewQueue.js');
+    expect(withGithubState('done', false)).toBe('unresolved');
+    expect(withGithubState('done', true)).toBe('done');
+    expect(withGithubState('done', null)).toBe('done');
+    expect(withGithubState('to_fix', false)).toBe('to_fix');
+    expect(QUEUE_GROUP_ORDER.slice(-2)).toEqual(['unresolved', 'done']);
+    // Done for every count: the band's sentence leaves it out, as it leaves Done out.
+    expect(isDoneGroup('unresolved')).toBe(true);
+    expect(queueCountsSentence(queueCounts([{ group: 'unresolved' }, { group: 'blocker' }]))).toBe('1 blocker');
   });
-  it('a team point carries the flag only while Done', async () => {
+  it('a team point goes there only while Done and flagged open on GitHub', async () => {
     const { pointQueueItem } = await import('../src/lib/reviewQueue.js');
     const base = {
       findingId: 7, reviewId: 1, origin: 'own', author: { you: true, poster: null }, providers: ['claude'], path: 'a.ts', line: 1,
       severity: 'warning', title: 'T', raisedAt: '2026-12-16T00:00:00Z', headSha: 'x', githubUrl: null, threadId: 3, posted: true,
       ignored: false, alsoRaisedBy: [], side: 'RIGHT', diffAnchorId: 'd',
     } as const;
-    const done = pointQueueItem({ ...base, state: { kind: 'addressed', by: { you: true, poster: null }, at: 'x', reviewId: 2 }, openOnGithub: true } as never);
-    expect(done.group).toBe('done');
-    expect(done.openOnGithub).toBe(true);
-    const open = pointQueueItem({ ...base, state: { kind: 'open' }, openOnGithub: true } as never);
-    expect(open.openOnGithub).toBeUndefined();
+    const addressed = { kind: 'addressed', by: { you: true, poster: null }, at: 'x', reviewId: 2 };
+    expect(pointQueueItem({ ...base, state: addressed, openOnGithub: true } as never).group).toBe('unresolved');
+    expect(pointQueueItem({ ...base, state: addressed } as never).group).toBe('done');
+    expect(pointQueueItem({ ...base, state: { kind: 'open' }, openOnGithub: true } as never).group).toBe('to_fix');
   });
-  it('the row draws it in the "Likely addressed" thread colour, left of the mark', () => {
-    const row = src('components/ui/ReviewQueue.tsx');
-    expect(row).toMatch(/item\.openOnGithub === true && \(\s*<span[\s\S]*?absolute left-3[\s\S]*?DERIVED_STATE_META\.likely_addressed\.color/);
+  it('starts open, never opens on its own, and its mark is the "Likely addressed" blue dot', async () => {
+    const { initialOpenGroups, queueSelection } = await import('../src/lib/reviewTabQueue.js');
+    expect(initialOpenGroups().unresolved).toBe(true);
+    expect(queueSelection([{ id: 'u', group: 'unresolved' }], null)).toBeNull();
+    const ui = src('components/ui/ReviewQueue.tsx');
+    expect(ui).toMatch(/unresolved: 'text-state-likely'/);
+    expect(ui).toMatch(/group === 'unresolved'\s*\?\s*DotIcon/);
   });
 });

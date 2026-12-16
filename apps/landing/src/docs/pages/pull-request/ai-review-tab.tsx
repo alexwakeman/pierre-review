@@ -101,6 +101,10 @@ export default function Page(): JSX.Element {
           <Ui>SonarCloud and CI</Ui> (a grey square): SonarCloud issues and failing CI checks.
         </li>
         <li>
+          <Ui>Done, not resolved</Ui> (a blue dot): addressed, but the thread is still open on GitHub. This group
+          starts open.
+        </li>
+        <li>
           <Ui>Done</Ui> (a green tick): addressed or resolved. This group starts closed.
         </li>
       </ul>

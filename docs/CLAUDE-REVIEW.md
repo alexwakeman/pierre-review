@@ -4218,7 +4218,7 @@ auto-posting: claim before any GitHub write, never retried.
   resolve, under the reader's account. The PR is open and not bot-authored (drafts too). Same claim on
   the point's finding row (`auto_resolve`, compare-and-set BEFORE the reply), never retried; the record
   says `why: 'team'`. ⚠ Never a thread a person started (no marker, no write). The fold flags such a
-  point `openOnGithub` until then, and the tab's Done row shows the blue "Likely addressed" dot.
+  point `openOnGithub` until then, and the tab lists it under "Done, not resolved" (a blue dot, open by default).
 - **ON A TEAMMATE'S WORD** (gap 13, 2026-11-05; `claude-review/teammate-resolve.ts`): the same
   setting closes the reader's own fixed Ensemble threads while the reader's Ensemble STEPS ASIDE (a teammate
   holds the commit). After each import of a PR's teammate reviews, sync KICKS (never awaits;

@@ -19,7 +19,7 @@
 // finding's row.
 import type { ClaudeReviewResponse, ClaudeThreadAssessment, MlSeverity, ThreadDetail } from '@pierre-review/shared';
 import { openAiReviewCount } from './teamReview.js';
-import { threadGroup, threadMark, type QueueGroup, type QueueItem, type QueueMark, doneButOpenOnGithub } from './reviewQueue.js';
+import { threadGroup, threadMark, type QueueGroup, type QueueItem, type QueueMark, withGithubState } from './reviewQueue.js';
 import { plainTitle } from './reviewTabQueue.js';
 
 /** The judgement fields the group reads. */
@@ -102,11 +102,10 @@ export function prThreadQueueItem(f: PrThreadFacts, who: string | null): QueueIt
   return {
     id: `thread:${f.thread.id}`,
     source: 'thread',
-    group: prThreadGroup(f),
+    group: withGithubState(prThreadGroup(f), f.thread.isResolved),
     title: threadTitle(body, f.thread.path),
     who,
     mark: prThreadMark(f),
-    ...(doneButOpenOnGithub(prThreadGroup(f), f.thread.isResolved) ? { openOnGithub: true } : {}),
   };
 }
 

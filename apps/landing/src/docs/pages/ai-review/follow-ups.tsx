@@ -129,7 +129,8 @@ export default function Page(): JSX.Element {
         <Ui>Resolve Ensemble threads when addressed</Ui> (on by default) replies "Addressed in" and the commit, with the
         one-line how, then resolves the thread. It acts after any review you run, on any open pull request, on every
         thread an Ensemble started: yours or a teammate&rsquo;s. Ensemble never resolves a thread a person started. In
-        the <Ui>Review</Ui> tab, a <Ui>Done</Ui> row whose thread is still open on GitHub has a blue dot. See{' '}
+        the <Ui>Review</Ui> tab, a finding that is done but whose thread is still open on GitHub is under{' '}
+        <Ui>Done, not resolved</Ui>. See{' '}
         <DocLink to="settings/ai-review">Settings → AI review</DocLink>.
       </p>
 

@@ -309,15 +309,15 @@ describe('groups, counts and filters', () => {
     const g = groupQueue(items);
     expect(g.map((x) => x.group)).toEqual(QUEUE_GROUP_ORDER);
     // Minor is empty here: the SonarCloud item sits in its own group, after Minor.
-    expect(g.map((x) => x.items.map((i) => i.id))).toEqual([['finding:2'], ['thread:1', 'finding:4'], ['finding:6', 'finding:7'], [], ['sonar:AX1'], ['thread:3']]);
+    expect(g.map((x) => x.items.map((i) => i.id))).toEqual([['finding:2'], ['thread:1', 'finding:4'], ['finding:6', 'finding:7'], [], ['sonar:AX1'], [], ['thread:3']]);
   });
 
   it('counts, and says them as one sentence', () => {
     const c = queueCounts(items);
-    expect(c).toEqual({ blocker: 1, to_fix: 2, question: 2, minor: 0, checks: 1, done: 1 });
+    expect(c).toEqual({ blocker: 1, to_fix: 2, question: 2, minor: 0, checks: 1, unresolved: 0, done: 1 });
     expect(queueCountsSentence(c)).toBe('1 blocker, 2 to fix, 2 questions, 1 SonarCloud and CI');
     expect(queueCountsSentence(c, { includeDone: true })).toBe('1 blocker, 2 to fix, 2 questions, 1 SonarCloud and CI, 1 done');
-    expect(queueCountsSentence({ blocker: 2, to_fix: 0, question: 0, minor: 0, checks: 0, done: 0 })).toBe('2 blockers');
+    expect(queueCountsSentence({ blocker: 2, to_fix: 0, question: 0, minor: 0, checks: 0, unresolved: 0, done: 0 })).toBe('2 blockers');
     expect(queueCountsSentence({ blocker: 0, to_fix: 0, question: 1, minor: 4, checks: 0, done: 0 })).toBe('1 question, 4 minor');
     expect(queueCountsSentence({ blocker: 0, to_fix: 0, question: 0, minor: 0, checks: 0, done: 3 })).toBe('');
   });
@@ -410,7 +410,7 @@ describe('same issue — the fold', () => {
       ['finding:1', 'thread:2'],
       ['thread:2', 'ci:3'],
     ]);
-    expect(queueCounts(sets)).toEqual({ blocker: 1, to_fix: 0, question: 0, minor: 1, checks: 0, done: 0 });
+    expect(queueCounts(sets)).toEqual({ blocker: 1, to_fix: 0, question: 0, minor: 1, checks: 0, unresolved: 0, done: 0 });
     expect(queueSetSourceCounts(sets)).toEqual({ ai: 1, thread: 2, ci: 1 });
     expect(filterQueueSets(sets, 'ci').map((s) => s.id)).toEqual(['finding:1']);
     expect(filterQueueSets(sets, 'thread').map((s) => s.id)).toEqual(['finding:1', 'thread:4']);

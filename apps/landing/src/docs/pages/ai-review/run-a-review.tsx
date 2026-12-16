@@ -124,8 +124,9 @@ export default function Page(): JSX.Element {
       <p>
         The finished review opens with its verdict and what is left, for example{' '}
         <Ui>1 blocker, 2 to fix, 1 question, 2 minor</Ui>, then the review's summary and one line of facts: the
-        commit it read, the model and the effort. Under it, every finding is a row in one list, in five groups:{' '}
-        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
+        commit it read, the model and the effort. Under it, every finding is a row in one list, in groups:{' '}
+        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui>, <Ui>SonarCloud and CI</Ui>,{' '}
+        <Ui>Done, not resolved</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
         threads, SonarCloud issues and failing checks. See{' '}
         <DocLink to="pull-request/ai-review-tab#the-list">The list and the open item</DocLink>.
       </p>

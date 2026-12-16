@@ -1,15 +1,15 @@
-import { DERIVED_STATE_META } from '../../lib/ui.js';
 import type { ReactNode, Ref } from 'react';
 import {
   QUEUE_GROUP_LABEL,
   QUEUE_GROUP_ORDER,
+  isDoneGroup,
   QUEUE_MARK_LABEL,
   queueCountsSentence,
   type QueueCounts,
   type QueueGroup,
   type QueueItem,
 } from '../../lib/reviewQueue.js';
-import { BlockerMarkIcon, CheckIcon, ChecksMarkIcon, ChevronIcon, MinorMarkIcon, QuestionMarkIcon, ToFixMarkIcon } from '../Icons.js';
+import { BlockerMarkIcon, CheckIcon, ChecksMarkIcon, DotIcon, ChevronIcon, MinorMarkIcon, QuestionMarkIcon, ToFixMarkIcon } from '../Icons.js';
 import { cx, FOCUS_RING } from './cx.js';
 
 // THE REVIEW QUEUE'S SHARED PARTS (the redesign brief's "Shared vocabulary"): the group mark, the
@@ -26,6 +26,7 @@ export const QUEUE_GROUP_INK: Record<QueueGroup, string> = {
   question: 'text-ui-accent',
   minor: 'text-ui-mute',
   checks: 'text-ui-ink',
+  unresolved: 'text-state-likely',
   done: 'text-ui-success',
 };
 
@@ -36,6 +37,7 @@ export const QUEUE_GROUP_FILL: Record<QueueGroup, string> = {
   question: 'bg-ui-accent',
   minor: 'bg-ui-mute/50',
   checks: 'bg-ui-ink/60',
+  unresolved: 'bg-state-likely/45',
   done: 'bg-ui-success/45',
 };
 
@@ -65,7 +67,9 @@ export function QueueGroupMark({
             ? MinorMarkIcon
             : group === 'checks'
               ? ChecksMarkIcon
-              : CheckIcon;
+              : group === 'unresolved'
+                ? DotIcon
+                : CheckIcon;
   return (
     <span
       className={cx('inline-flex shrink-0 items-center justify-center', QUEUE_GROUP_INK[group], className)}
@@ -97,7 +101,7 @@ export function QueueRow({
   buttonRef,
   className,
 }: {
-  item: Pick<QueueItem, 'group' | 'title' | 'who' | 'mark' | 'openOnGithub'>;
+  item: Pick<QueueItem, 'group' | 'title' | 'who' | 'mark'>;
   /** The item's short id ("F1", "T3"), drawn before the title. */
   refLabel?: string;
   /** The quiet count of the other items of its same-issue set ("+2 same"), after the title. */
@@ -112,27 +116,16 @@ export function QueueRow({
   buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
 }): JSX.Element {
-  const quiet = dim ?? item.group === 'done';
+  const quiet = dim ?? isDoneGroup(item.group);
   return (
     <div
       id={id}
       className={cx(
-        'relative flex min-h-[30px] items-center gap-2 px-3 touch:min-h-10',
+        'flex min-h-[30px] items-center gap-2 px-3 touch:min-h-10',
         selected ? 'bg-ui-sel' : 'hover:bg-ui-hover',
         className,
       )}
     >
-      {/* DONE HERE, STILL OPEN ON GITHUB: the "Likely addressed" thread colour, left of the row. */}
-      {item.openOnGithub === true && (
-        <span
-          className="pointer-events-none absolute left-3 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full"
-          style={{ backgroundColor: DERIVED_STATE_META.likely_addressed.color }}
-          title="Not resolved on GitHub yet"
-          aria-label="Not resolved on GitHub yet"
-          role="img"
-          data-open-on-github
-        />
-      )}
       {lead != null && <span className="flex shrink-0 items-center">{lead}</span>}
       <button
         ref={buttonRef}

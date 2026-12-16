@@ -1151,7 +1151,7 @@ pre-fill went with it. docs/CLAUDE-REVIEW.md § Auto-posting → "Review and pos
 **THE AI REVIEW TAB: VERDICT BAND, ONE QUEUE, ONE OPEN ITEM** (2026-12-13, the redesign; it replaced
 the 2026-10-31 rail layout — `REVIEW_RAIL`, its slots and its sticky rail are GONE from this tab;
 `ClaudeReviewTab.tsx`, `ClaudeReviewBand.tsx`, `ClaudeReviewQueue.tsx`, pure halves `lib/reviewQueue.ts`
-(the shared six groups) and `lib/reviewTabQueue.ts`; `test/prTabWire.test.ts`, `test/reviewTabQueue.test.ts`).
+(the shared seven groups) and `lib/reviewTabQueue.ts`; `test/prTabWire.test.ts`, `test/reviewTabQueue.test.ts`).
 Top to bottom:
   - ⚠ **THE BAND IS FOLDED TO ITS FIRST ROW BY DEFAULT** (2026-12-16; `ClaudeReviewBand.tsx`, the choice
     in localStorage `ensemble.reviewBand.open`): a chevron on the LEFT (`review-band-toggle`, drawn only when
@@ -1207,7 +1207,8 @@ Top to bottom:
     open-item space says "No review threads found" in grey (`emptyPane`, `data-testid="review-empty-pane"`,
     2026-12-16). Source chips ("All", AI findings, Reviewer threads, SonarCloud, CI —
     each only with rows, `aria-pressed`) show ONLY when the queue mixes TWO or more sources; then the
-    six groups (heading + count, a toggle; Done starts CLOSED), the rows INDENTED under their heading
+    seven groups (heading + count, a toggle; Done starts CLOSED; "Done, not resolved" — done here, its
+    GitHub thread unresolved, a `state-likely` blue dot, `withGithubState` — starts OPEN and counts as done), the rows INDENTED under their heading
     (`pl-8`: the row's mark under the heading's word). A row (`QueueRow`, a real button, `aria-current`
     when open): group mark (shape + colour), the title as plain words (`plainTitle`), ONE exception mark
     ("Still open", "Partly done", "Not posted", "Needs a reply"), who raised it — a PERSON or a BOT
