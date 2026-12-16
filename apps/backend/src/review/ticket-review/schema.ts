@@ -108,7 +108,7 @@ function buildBaseTicketReviewShape(z: ZodNs) {
     criteria: z
       .array(
         z.object({
-          text: z.string().describe('The criterion in one short sentence, as you read it from the acceptance criteria.'),
+          text: z.string().describe('The criterion in one short, testable sentence, as you read it from the ticket.'),
           status: z.enum(['met', 'met_outside_code', 'partly_met', 'not_met', 'unclear']),
           explanation: z.string(),
           metByComment: z
@@ -135,7 +135,7 @@ function buildBaseTicketReviewShape(z: ZodNs) {
       )
       .optional()
       .describe(
-        'Every distinct acceptance criterion, in the order it appears, each once. Leave it out when there is no acceptance-criteria text.',
+        'Every requirement of the whole ticket (title, description, criteria section) as one criterion each. Leave it out only when the ticket is empty.',
       ),
     missing: z
       .array(
@@ -147,7 +147,9 @@ function buildBaseTicketReviewShape(z: ZodNs) {
         }),
       )
       .optional()
-      .describe('What the ticket asks for that no PR does and no criterion covers.'),
+      // No longer asked for (every ask is a criterion); kept optional so an older answer still parses.
+      // reconcile.ts drops whatever arrives here.
+      .describe('Leave it out: every requirement the ticket asks for is a criterion.'),
     notRequested: z
       .array(
         z.object({

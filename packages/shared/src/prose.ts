@@ -81,12 +81,8 @@ export function criterionTextForMatch(text: string): string {
 }
 
 /**
- * THE TICKET REVIEW'S MISSING ITEMS, named for a reader: what the ticket asks for that the check could
- * not write as a testable criterion, and no pull request does. Since every testable ask is now a
- * criterion (the check derives them from the whole ticket), this is usually empty; a check from before
- * that still lists the asks it left out of the criteria here. Their 'M1'… refs stay internal
- * (item refs, AI Fix's `S<t>-M<n>`); a reader sees this heading and each item's own title.
+ * THE TICKET REVIEW'S MISSING ITEMS, as an older check stored them: what the ticket asked for outside
+ * its criteria. A check no longer writes any (every ask is an acceptance criterion), and no view shows
+ * them; the heading stays for the PR comment that posts an older item (ticket-review/post-item.ts).
  */
 export const STORY_MISSING_HEADING = 'Asked for outside the criteria';
-export const STORY_MISSING_EXPLAINER =
-  'The ticket asks for these, but they are not testable criteria, and no pull request does them yet. Every testable ask is an acceptance criterion. An older check may still list asks here: re-check to make them criteria.';

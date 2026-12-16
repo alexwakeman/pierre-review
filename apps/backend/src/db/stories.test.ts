@@ -284,8 +284,10 @@ describe('foldStories — one story', () => {
     const f = await fold();
     const one = f.stories.find((x) => x.key === 'ENG-1')!;
     expect(one.criteria).toEqual({ count: 3, source: 'review' });
-    expect(one.review).toMatchObject({ alignment: 'partly_aligned', met: 1, notMet: 1, partlyMet: 1, missing: 1, total: 3 });
-    expect(one.unmetCount).toBe(3);
+    expect(one.review).toMatchObject({ alignment: 'partly_aligned', met: 1, notMet: 1, partlyMet: 1, total: 3 });
+    // An older run's missing item counts nowhere: every ask is a criterion.
+    expect(one.review).not.toHaveProperty('missing');
+    expect(one.unmetCount).toBe(2);
     const two = f.stories.find((x) => x.key === 'ENG-2')!;
     expect(two.review).toBeNull(); // the failed run is not a review
     expect(two.criteria).toEqual({ count: 2, source: 'acceptance_criteria' });

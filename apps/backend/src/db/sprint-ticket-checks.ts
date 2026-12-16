@@ -24,8 +24,9 @@ import {
 //     see, while it still has a criterion not done (the rule of tracker/comments.ts
 //     `newCommentsMakeStale`, applied here on the batched rows — one more query).
 //   • Outside-code criteria (`met_outside_code`) are DONE (shared `criterionDone`), counted apart.
-//   • `missing` counts the run's items outside the criteria and `reviewId` names the run: with the
-//     verdicts they decide "Fill gaps" (shared `storyBuildOffered`), and its start state reads that run.
+//   • `reviewId` names the run: with the verdicts it decides "Fill gaps" (shared `storyBuildOffered`),
+//     and its start state reads that run. An older run's missing items (M1…) count nowhere: every ask
+//     is a criterion now.
 //   • `running` = a run of the ticket is queued or running (its DB row; the boot reconcile fails any a
 //     restart orphaned).
 //
@@ -51,10 +52,9 @@ export interface CheckMember {
 /** The verdict counts of one assessment (the shared rule: `unclear` and anything unknown are unsettled). */
 function countsOf(
   a: TicketAssessment,
-): Pick<SprintTicketCheck, 'met' | 'metOutsideTicket' | 'metOutsideCode' | 'partlyMet' | 'notMet' | 'unsettled' | 'total' | 'missing'> {
-  const missing = Array.isArray(a.missing) ? a.missing.length : 0;
+): Pick<SprintTicketCheck, 'met' | 'metOutsideTicket' | 'metOutsideCode' | 'partlyMet' | 'notMet' | 'unsettled' | 'total'> {
   const c = criterionCounts(a.criteria);
-  return { met: c.met, ...(c.metOutsideTicket > 0 ? { metOutsideTicket: c.metOutsideTicket } : {}), metOutsideCode: c.metOutsideCode, partlyMet: c.partlyMet, notMet: c.notMet, unsettled: c.unsettled, total: c.total, missing };
+  return { met: c.met, ...(c.metOutsideTicket > 0 ? { metOutsideTicket: c.metOutsideTicket } : {}), metOutsideCode: c.metOutsideCode, partlyMet: c.partlyMet, notMet: c.notMet, unsettled: c.unsettled, total: c.total };
 }
 
 /** One ticket's card check from its latest succeeded run. Pure. `live` = today's synced row of every

@@ -1,11 +1,11 @@
 // The ticket review's server reconcile (reconcile.ts) — pure, no DB. What this pins:
 //   1. `deliveredBy` and `evidence` keep ONLY member refs; a `met` left with nobody to point at is
 //      demoted to `unclear`; evidence alone fills `deliveredBy`.
-//   2. ⚠ While any member could not be checked out, no criterion is `not_met` — it reads `unclear` —
-//      and no missing item is postable.
+//   2. ⚠ While any member could not be checked out, no criterion is `not_met` — it reads `unclear`.
 //   3. Unreported ⇒ `not_checked`; unknown statuses and empty texts are dropped and refs renumber.
-//   4. Items: every not_met / partly_met criterion and every missing item, owned by the member
-//      Claude named in `expectedIn` (else null), with a path only when a member owns it.
+//   4. Items: every not_met / partly_met criterion, owned by the member Claude named in `expectedIn`
+//      (else null), with a path only when a member owns it. A reported `missing` list is DROPPED: every
+//      ask is a criterion, so there is no missing item and no "not done" item.
 //   5. `met_outside_code` survives only with a citation of a comment IN THE PROMPT; `metBy` is the
 //      stored comment; a delivering PR makes it `met`; it is never an item.
 //   6. Code outside the ticket: a met only it delivers stays met, labelled apart; expectedIn may name an
@@ -82,13 +82,14 @@ describe('reconcileTicketReview — a member that could not be checked out', () 
     expect(seen.assessment.criteria[0]!.status).toBe('not_met');
   });
 
-  it('⚠ keeps a missing item on screen but never makes it postable', () => {
+  it('drops a reported missing list: no row and no item, read or not', () => {
     const blind = [members[0]!, { ...members[1]!, checkedOut: false }];
     const report = { alignment: 'partly_aligned', criteria: [], missing: [{ title: 'Audit log', explanation: 'none' }] };
-    const { assessment, items } = reconcileTicketReview(ticket, blind, report);
-    expect(assessment.missing.map((m) => m.title)).toEqual(['Audit log']);
-    expect(items).toEqual([]);
-    expect(reconcileTicketReview(ticket, members, report).items.map((i) => i.ref)).toEqual(['M1']);
+    for (const ms of [blind, members]) {
+      const { assessment, items } = reconcileTicketReview(ticket, ms, report);
+      expect(assessment.missing).toEqual([]);
+      expect(items).toEqual([]);
+    }
   });
 });
 
@@ -107,10 +108,9 @@ describe('reconcileTicketReview — items', () => {
     expect(items).toEqual([
       { ref: 'AC1', status: 'not_met', title: 'CSV', body: 'no CSV', ownerPrId: 22, path: 'src/export.ts', line: 9 },
       { ref: 'AC2', status: 'partly_met', title: 'PDF', body: 'half', ownerPrId: null, path: null, line: null },
-      { ref: 'M1', status: 'missing', title: 'Audit log', body: 'none', ownerPrId: null, path: null, line: null },
     ]);
     expect(assessment.criteria[1]!.expectedIn).toEqual({ prId: null, repoId: 1 });
-    expect(assessment.missing[0]!.expectedIn).toBeNull();
+    expect(assessment.missing).toEqual([]);
     expect(assessment.notRequested[0]).toEqual({ title: 'Dark mode', explanation: 'extra', prId: 11, path: 'theme.css', line: 2 });
   });
 });
@@ -293,9 +293,9 @@ describe('reconcileTicketReview — code outside the ticket', () => {
     expect(ticketCriteriaSentence(assessment)).toBe('2 of 3 criteria met, 2 already outside the ticket.');
     expect(criterionOutsideWords(assessment.criteria[0]!.outside!)).toBe('Already in acme/docs (no PR on this ticket)');
     expect(criterionOutsideWords(assessment.criteria[1]!.outside!)).toBe('In mail#88 (same branch, not linked to the ticket)');
-    // The missing item belongs in a repository with no PR on the ticket: it owns no PR.
-    expect(assessment.missing[0]!.expectedIn).toEqual({ prId: null, repoId: 7, outsideRepo: 'acme/docs' });
-    expect(items.find((i) => i.status === 'missing')?.ownerPrId).toBeNull();
+    // The reported missing item is dropped: every ask is a criterion.
+    expect(assessment.missing).toEqual([]);
+    expect(items).toEqual([]);
   });
 
   it('a member delivering it too makes it a plain met; no list ⇒ no label and no stored context', () => {
@@ -308,7 +308,7 @@ describe('reconcileTicketReview — code outside the ticket', () => {
     const none = reconcileTicketReview(ticket, members, report).assessment;
     expect(none.criteria.map((c) => c.status)).toEqual(['unclear', 'unclear', 'unclear']);
     expect(none.outside).toBeUndefined();
-    expect(none.missing[0]!.expectedIn).toBeNull();
+    expect(none.missing).toEqual([]);
   });
 
   it('⚠ an expectedIn naming an outside repository never resolves to a PR, and is never a post target', () => {

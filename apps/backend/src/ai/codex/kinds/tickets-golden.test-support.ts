@@ -7,6 +7,9 @@
 // description and criteria section, each once, reusing the earlier check's wording; `missing` only for an
 // untestable ask. `ticketUser*`: the criteria section's fence is renamed and a derive line follows.
 // `cardSystem`/`cardUser`: the card sees the description. `storyUser*`: the derived-criteria words).
+// 2026-12-16 no missing items (`ticketSystem*`: the `missing` rule is gone, the result lists
+// { alignment, summary, criteria, notRequested, cards }, and the summary / comment / posting lines name
+// criteria only; the prior-run block no longer lists missing items. Every user prompt unchanged).
 import { planCiReview, selectCiFailures, type CiPlan } from '../../../review/claude-review/ci-failures.js';
 import * as ci from '../../../review/ci-review/prompts.js';
 import * as sda from '../../../review/story-docs/agent.js';

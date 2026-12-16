@@ -130,13 +130,12 @@ export function storyMetaParts(s: StoryRow, workingDayHours: number): string[] {
   return parts;
 }
 
-/** "2 not met · 1 partly met · 1 missing" — only the non-zero shortfalls. */
+/** "2 not met · 1 partly met" — only the non-zero shortfalls. */
 export function reviewShortfallParts(s: StoryRow): string[] {
   const r = s.review;
   if (r == null) return [];
   const out: string[] = [];
   if (r.notMet > 0) out.push(`${r.notMet} not met`);
   if (r.partlyMet > 0) out.push(`${r.partlyMet} partly met`);
-  if (r.missing > 0) out.push(`${r.missing} missing`);
   return out;
 }

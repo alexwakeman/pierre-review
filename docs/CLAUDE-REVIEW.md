@@ -2964,8 +2964,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   sits outside the fences, and a path is chosen by whoever wrote the PR.
   It is also told the open LEGACY story findings (each member's latest PR-review run that checked a
   story) so it can say they are now met elsewhere. ⚠ While any member could not be checked out,
-  `reconcile.ts` turns every `not_met` into `unclear` and makes no missing item postable — absence of
-  evidence is not a verdict. Spend is recorded (`recordAiUsage`, feature `ticket_review`) on success,
+  `reconcile.ts` turns every `not_met` into `unclear` — absence of evidence is not a verdict. Spend is recorded (`recordAiUsage`, feature `ticket_review`) on success,
   failure and cancel alike.
 - **ONE concurrency pool with the PR review** (`REVIEW_CONCURRENCY`, `registerReviewSlotPeer`).
   Lane order: a PR-review click > a ticket click > a PR-review auto run > a ticket auto run; each
@@ -3006,7 +3005,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   acceptance criterion done (shared `criterionDone`, ≥ 1 criterion; `auto-plan.ts` `latestAllMet`), the
   plan is `off` / `all_met` — no push, join, merge or comment re-checks it. Only a STORY EDIT
   (`story_edited` among the stale reasons) re-opens it, since the criteria themselves may have moved.
-  Missing items ("asked for outside the criteria") do not keep it open. A click (Re-check) still runs one;
+  A click (Re-check) still runs one;
   This Sprint's Refresh skips it (§ Started by a sprint refresh). A hold is said before a time that would not be kept (`ai_not_ready`,
   `over_budget`, `daily_limit` come before `settling`).
 - **The wait is said, in one line, in both places** — the PR pane's AI Review tab (`TicketCoverage.tsx`)
@@ -3018,7 +3017,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
 - **The summary is at most THREE short sentences of 20 words** (2026-10-28; tightened 2026-10-31, one
   fact per sentence, no clauses joined by semicolons): how far the PRs together deliver the ticket,
   then the most important thing still left (or that nothing is) — no bullets, no criteria list, no
-  headings; the criteria and missing items below carry the detail. Enforced in `reconcile.ts` by the
+  headings; the criteria below carry the detail. Enforced in `reconcile.ts` by the
   shared `storySummaryProse` (only the prose before the first list / heading line, cut at a sentence
   end under 600 characters, never mid-word) — the SAME fold the SPA runs on an OLDER stored summary
   (one sentence, then a bullet per gap). A criterion's text drops a leading copy of ITS OWN ref
@@ -3027,7 +3026,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   and the text is never re-cased ("npm test …" stays). ⚠ The cross-run item key (`storyMatchKey`)
   drops ANY leading criterion ref (`criterionTextForMatch`), so an item an older run stored as
   "AC2: x" is the same item as "x" and inherits its posting (never posted twice). Chat pins
-  (`storyPinLabel`) name a missing item by its title, never its M-code. The prior summary fed back to a re-run goes through
+  (`storyPinLabel`) name an older run's missing item by its title, never its M-code. The prior summary fed back to a re-run goes through
   the same fold.
 - **The criteria are ALWAYS derived from the WHOLE ticket** (2026-12-16, `TICKET_REVIEW_VERSION` 2): on
   every run the agent lists every testable requirement of the title, the description and the
@@ -3042,13 +3041,18 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   requirement that did not change. The card pre-pass sees the same whole story (title, description and
   criteria section, each ≤ `TICKET_CARD_STORY_CHARS`), so cards and the check name the same
   requirements. The fingerprint's story hash already covers title + description + criteria section.
-- **Missing items** (`missing`, refs `M1`…) are what the ticket asks for that the agent cannot write as a
-  testable criterion and no PR does — usually NONE since every testable ask became a criterion
-  (2026-12-16); an older run's list (title/description asks outside its criteria) still shows. The field
-  stays in the schema (stored runs, posted gaps). A reader never sees the M-code: the story view and
-  the posted comment head them "Asked for outside the criteria" (shared `STORY_MISSING_HEADING`, its
-  explanation behind the ⓘ) and lead each with its own short title (the prompt asks for a few
-  descriptive words). The refs stay internal (item refs, AI Fix's `S<t>-M<n>`).
+- **NO MISSING ITEMS** (2026-12-16): every ask is a criterion, so the prompt asks for none and lists the
+  result as `{ alignment, summary, criteria, notRequested, cards }`. `missing` stays an OPTIONAL schema
+  field ("Leave it out") so an older answer still parses, and `reconcile.ts` DROPS whatever arrives
+  there: no `M1` row, no "not done" item. An older stored run's list is never shown or counted:
+  `persist.ts` `toWire` serves `assessment.missing: []` and no `missing` item;
+  `getOwnedTicketItemsForPr` (AI Fix) skips them; the gap fold (`coding/story-build/coverage.ts`), the
+  sprint card's check (`db/sprint-ticket-checks.ts`, no `missing` count), the Stories list
+  (`db/stories.ts`, no `missing`, `unmetCount` = not met + partly met) and the shared
+  `storyBuildCheckGaps` / `storyBuildGapsOf` count criteria only. The prior-run block fed to a re-check
+  no longer lists them. `STORY_MISSING_HEADING` stays only for `post-item.ts`'s comment body. The PR
+  review's old-layout story section (`ClaudeReviewFollowUp.tsx`) has no "Asked for outside the criteria"
+  group either; an older run's "Not done" findings stay in its Findings list.
 - **A succeeded ticket review asks for its story design** (`diagrams/trigger.ts`
   `maybeDrawStoryDiagramAfterTicketReview`, fire-and-forget from `launch`), under the design trigger's
   own rules (§ Design diagrams) — a PR's ticket link can land after that PR's review ended.
@@ -3061,8 +3065,9 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   own selection, so N is what goes in), and the per-item Post buttons are GONE. Pinned to the head
   the run judged (`HeadMoved` otherwise). The body (`storyGapsCommentBody`): "**FIN-7 story check**
   on abc1234: 3 gaps." then one block per criterion gap ("**AC2 · Not met:** <criterion>", the file line when it
-  belongs in that PR, the explanation), then the missing items under "#### Asked for outside the
-  criteria", each "**<title>**" with no M-code (`criteriaFirst` orders them so), then — auto only, when that kind is on — "#### Not asked for"
+  belongs in that PR, the explanation), then an older run's missing items under "#### Asked for outside
+  the criteria" (none since 2026-12-16: a check writes none and the wire serves none), each "**<title>**"
+  with no M-code (`criteriaFirst` orders them so), then — auto only, when that kind is on — "#### Not asked for"
   with its entries; built under 60,000 characters, what does not fit COUNTED and left unposted. ⚠
   "Never twice" stays PER ITEM: after the 201 EVERY item in the comment is stamped with the one comment
   id (the posted_* columns); a later check posts a NEW collated comment of only the gaps not yet posted
@@ -3186,7 +3191,11 @@ and Claude assesses EACH ON ITS OWN**; the screen renders one section per ticket
 - **Stored at QUEUE time** on `claude_reviews.ticket`, so a failed or cancelled run still prefills
   the panel for the re-run.
 - **Reconcile** (`ticket.ts` `reconcileTicketAssessment`): Claude's list in its order, renumbered
-  AC1..n, rows with no text or an unknown status dropped, capped at 40, text clipped to 500. If
+  AC1..n, rows with no text or an unknown status dropped, capped at 40, text clipped to 500. The SAME
+  rule as the story check (2026-12-16): the criteria come from the WHOLE ticket, so the reported list is
+  kept whenever the ticket has any text (`ticketHasText`, defined here and re-exported by
+  `ticket-review/reconcile.ts`); only an empty ticket has none. (The PR review's prompt has no ticket
+  section any more, so this reads old shapes only; no prompt or version changed.) If
   criteria text was sent and Claude reported none, ONE `not_checked` row carries the pasted text —
   never an invented `met`, never a silent empty list; alignment `not_checked` when Claude reported
   nothing. Gap lists ("Asked for but

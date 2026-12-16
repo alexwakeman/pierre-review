@@ -270,9 +270,6 @@ export interface SprintTicketCheck {
   /** Criteria the check could not settle (unclear or not checked). */
   unsettled: number;
   total: number;
-  /** Things the ticket asks for outside its criteria that no PR does (the check's `missing` items, M1…).
-   *  Absent from an older server (read as 0). */
-  missing?: number;
   /** The run's id (`GET /api/ticket-reviews/:id`) — the "Fill gaps" start state lists its gaps. Absent
    *  from an older server. */
   reviewId?: number;

@@ -283,7 +283,9 @@ describe('the story view\'s entry (owner decision 4; shared `storyBuildOffered`)
         missing: [{}],
       },
     } as unknown as TicketReview;
-    expect(storyViewCheck(state, run)).toMatchObject({ met: 1, notMet: 1, partlyMet: 1, unsettled: 2, total: 5, missing: 1, reviewId: 9, stale: false });
+    expect(storyViewCheck(state, run)).toMatchObject({ met: 1, notMet: 1, partlyMet: 1, unsettled: 2, total: 5, reviewId: 9, stale: false });
+    // An older run's missing item counts nowhere: every ask is a criterion.
+    expect(storyViewCheck(state, run)).not.toHaveProperty('missing');
     expect(storyViewCheck({ ...state, status: 'stale' }, run)?.stale).toBe(true);
     expect(storyViewCheck({ ...state, staleBecause: ['ticket_edited'] as TicketReviewState['staleBecause'] }, run)?.stale).toBe(true);
     // A run that is not the latest, none, or none read yet: no check.

@@ -104,8 +104,10 @@ describe('the summary instruction', () => {
     expect(TICKET_REVIEW_SYSTEM_PROMPT).not.toContain('a short bullet list');
   });
 
-  it('asks for a short descriptive title per missing item, never a code', () => {
-    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('Give each missing item a short descriptive `title`');
+  it('asks for no missing items: every ask is a criterion', () => {
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).not.toMatch(/missing item|In `missing`/);
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('{ alignment, summary, criteria, notRequested, cards }');
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('the criteria carry the detail');
   });
 });
 
@@ -301,7 +303,6 @@ describe('criteria from the whole ticket', () => {
     expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('Each requirement is ONE criterion.');
     expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('merge them into one criterion');
     expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain("use that criterion's text again, word for word");
-    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('It is usually empty: every requirement you can test is a criterion.');
     expect(TICKET_REVIEW_SYSTEM_PROMPT).not.toContain('title or description asks for that no PR does and no criterion covers');
   });
 
@@ -330,7 +331,8 @@ describe('criteria from the whole ticket', () => {
         alignment: 'partly_aligned' as const,
         summary: null,
         criteria: [{ ref: 'AC1', index: 0, text: 'Users can export the ledger as CSV', status: 'met' as const, explanation: null, deliveredBy: [10], evidence: [], expectedIn: null }],
-        missing: [],
+        // An older check's missing item: not shown to the next check (every ask is a criterion now).
+        missing: [{ ref: 'M1', title: 'An audit log line', explanation: null, expectedIn: null }],
         notRequested: [],
       },
       changedPrIds: [],
@@ -339,6 +341,8 @@ describe('criteria from the whole ticket', () => {
     const p = buildTicketReviewPrompt({ ...base, prior, ticket: { title: 'Export', description: 'd', acceptanceCriteria: null } });
     expect(p).toContain("Reuse the previous check's criterion text, word for word, for every requirement that did not change.");
     expect(p).toContain('AC1 [met] Users can export the ledger as CSV');
+    expect(p).not.toContain('[missing]');
+    expect(p).not.toContain('An audit log line');
   });
 
   it('the card pre-pass sends the whole story (description included, capped) and says where the requirements come from', () => {

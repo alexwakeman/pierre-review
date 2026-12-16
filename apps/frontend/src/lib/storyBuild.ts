@@ -104,7 +104,6 @@ export function storyViewCheck(state: TicketReviewState | null | undefined, run:
     notMet: n.notMet,
     unsettled: n.unsettled,
     total: n.total,
-    missing: Array.isArray(a.missing) ? a.missing.length : 0,
     reviewId: run.id,
     checkedAt: state.checkedAt ?? run.completedAt ?? run.createdAt,
     stale: state.status === 'stale' || state.staleBecause.length > 0,

@@ -358,7 +358,7 @@ The second entry, for a ticket that is already under way. Same session, routes a
 - **In the session**: at boot the latest stored check is folded (`coverage.ts latestTicketCheck` +
   `foldCoverage`: DONE — shared `criterionDone` — is not a gap: `met` with the PRs that deliver it,
   `met_outside_code` ("Met outside code changes", a person's ticket comment) with the comment it rests on;
-  everything else, and every missing item, is a gap), and TICKET.md carries those verdicts — an
+  everything else is a gap; an older check's missing items are not, since every ask is a criterion), and TICKET.md carries those verdicts — an
   outside-code criterion is tagged "already done outside the code (per Dana Lee's comment of …): do not
   build it" — so the agent builds the gaps. `storyBuildCheckGaps` never counts an outside-code criterion.
 - **The tab**: the header leads with the action word ("Fill gaps", `storyBuildActionOf`); the start state

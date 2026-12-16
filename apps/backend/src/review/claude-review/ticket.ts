@@ -6,9 +6,11 @@
 // story finding. What stays here is:
 //   • READING the history — old runs stored their stories + assessments (`ticketEntriesOf`,
 //     `cleanStoredAssessment`) and still render in the old layout;
-//   • the criteria reconcile (`reconcileTicketAssessment[s]`): Claude reads the acceptance-criteria
-//     text and enumerates the criteria itself, best effort — tickets arrive in too many shapes for a
-//     code-side split. The server renumbers Claude's list AC1..n in its order, drops rows with no
+//   • the criteria reconcile (`reconcileTicketAssessment[s]`): Claude derives the criteria itself from
+//     the WHOLE ticket (title, description, criteria section), best effort — tickets arrive in too many
+//     shapes for a code-side split. The SAME rule as the story check: reported criteria are kept
+//     whenever the ticket has any text (`ticketHasText`); only an empty ticket has none. The server
+//     renumbers Claude's list AC1..n in its order, drops rows with no
 //     text or an unknown status, caps the list, and keeps ONE 'not_checked' row when criteria text
 //     existed but Claude reported none — it never invents 'met'. Everything the model wrote is
 //     clipped and sanitised, because it is rendered as plain text in the SPA;
@@ -72,6 +74,14 @@ export const criterionRef = (index: number): string => `AC${index + 1}`;
 
 export const TICKET_CRITERION_TEXT_CHARS = 500;
 
+/**
+ * The ticket has some text to derive criteria from: a title, a description or a criteria section.
+ * ONE rule for the PR review here and the story check (ticket-review/reconcile.ts, prompts.ts).
+ */
+export function ticketHasText(t: Partial<Pick<ClaudeReviewTicket, 'title' | 'description' | 'acceptanceCriteria'>>): boolean {
+  return [t.title, t.description, t.acceptanceCriteria].some((v) => (v ?? '').trim() !== '');
+}
+
 export function reconcileTicketAssessment(
   ticket: ClaudeReviewTicket,
   reported: ReviewTicketReport | undefined,
@@ -97,7 +107,8 @@ export function reconcileTicketAssessment(
     return { alignment: 'not_checked', summary: null, criteria: unchecked(), missing: [], notRequested: [] };
   }
   const criteria: ClaudeTicketCriterionResult[] = [];
-  if (ticket.acceptanceCriteria) {
+  // Criteria come from the WHOLE ticket, so they are kept whenever it has any text.
+  if (ticketHasText(ticket)) {
     for (const c of reported.criteria ?? []) {
       if (criteria.length >= CLAUDE_REVIEW_TICKET_MAX_CRITERIA) break;
       if (!c || !CRITERION_STATUSES.has(c.status)) continue;

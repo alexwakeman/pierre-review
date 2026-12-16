@@ -106,11 +106,10 @@ describe('row text', () => {
         unclear: 0,
         notChecked: 0,
         total: 3,
-        missing: 2,
         checkedAt: null,
       },
     });
-    expect(reviewShortfallParts(s)).toEqual(['1 partly met', '2 missing']);
+    expect(reviewShortfallParts(s)).toEqual(['1 partly met']);
     expect(reviewShortfallParts(story({ key: 'B' }))).toEqual([]);
   });
 });

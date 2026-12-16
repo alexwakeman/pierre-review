@@ -156,10 +156,12 @@ describe('the story view wiring', () => {
     expect(ticketCurrency({ ...stale, changedPrIds: [3] }, labelOf)?.label).toBe('PR pushed since');
   });
 
-  it('missing items: a plain heading, a title per item, no M-code on screen', () => {
-    const parts = src('components/TicketReviewParts.tsx');
-    expect(parts).toContain('STORY_MISSING_HEADING');
-    expect(parts).not.toContain('>{item.ref}<');
+  it('no missing items anywhere: every ask is a criterion, so no "Also asked for" section', () => {
+    for (const f of ['components/TicketReviewParts.tsx', 'components/Ticket/StoryLedger.tsx', 'components/Ticket/StoryViewBody.tsx', 'components/TicketCoverage.tsx']) {
+      const s = src(f);
+      expect(s, f).not.toMatch(/STORY_MISSING_HEADING|MissingList|MissingRow|AlsoAskedFor|story-also-asked|data-story-section="missing"/);
+    }
+    // The heading stays only for the PR comment that posts an older run's item (backend post-item.ts).
     expect(STORY_MISSING_HEADING).toBe('Asked for outside the criteria');
   });
 });

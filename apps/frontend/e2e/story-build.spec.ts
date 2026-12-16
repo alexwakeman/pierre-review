@@ -145,9 +145,8 @@ test.describe('Implement story', () => {
 
     const view = page.getByTestId('story-build-overlay');
     await expect(view.getByTestId('story-build-action')).toHaveText('Fill gaps');
-    await expect(view.getByTestId('story-build-start-gap')).toHaveCount(2);
+    await expect(view.getByTestId('story-build-start-gap')).toHaveCount(1);
     await expect(view.getByTestId('story-build-start-gaps')).toContainText('The link expires after 15 minutes');
-    await expect(view.getByTestId('story-build-start-gaps')).toContainText('A rate limit on link requests');
     await expect(view.getByTestId('story-build-start-button')).toHaveText('Fill gaps');
   });
 
@@ -465,7 +464,8 @@ test.describe('Implement story', () => {
     await pane.getByRole('button', { name: 'Fill gaps in ACME-2' }).click();
     const view = page.getByTestId('story-build-overlay');
     await expect(view.getByTestId('story-build-action')).toHaveText('Fill gaps');
-    await expect(view.getByTestId('story-build-start-gap')).toHaveCount(2);
+    // One gap: the unmet criterion (asks outside the criteria are no longer listed).
+    await expect(view.getByTestId('story-build-start-gap')).toHaveCount(1);
   });
 
   test('never offered while AI is off', async ({ page }) => {

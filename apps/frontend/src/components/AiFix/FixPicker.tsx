@@ -22,7 +22,7 @@ import { ThreadRow } from '../ClaudeReviewThreads.js';
 import { CiFailureRow } from '../ClaudeReviewCiFailures.js';
 import { SonarIssueRow } from '../ClaudeReviewSonar.js';
 import { ConflictIcon } from '../Icons.js';
-import { CriterionRow, MissingRow } from '../TicketReviewParts.js';
+import { CriterionRow } from '../TicketReviewParts.js';
 import {
   PICKER_SECTION_LABEL,
   PICKER_SECTION_ORDER,
@@ -42,7 +42,7 @@ import {
 // pinned under the list).
 //
 // ⚠ PICKING A ROW OPENS IT IN THE READING PANE, DRAWN WITH THE CLAUDE REVIEW TAB'S OWN CARD for its kind —
-// FindingRow, FollowUpRow, ThreadRow, CiFailureRow, SonarIssueRow, CriterionRow / MissingRow — with
+// FindingRow, FollowUpRow, ThreadRow, CiFailureRow, SonarIssueRow, CriterionRow — with
 // `actions={false}` and no tick box. Never a copy of a card's markup here: a second copy is a card that
 // drifts. The server names the card (`AiFixPickerItem.card`); findings and earlier findings are joined
 // against the source review, ticket gaps against Story check's own query. An item whose card data is not
@@ -285,7 +285,6 @@ export function FixPicker({
         const ti = run?.items.find((x) => x.id === card.itemId);
         if (run == null || ti == null) break;
         const ctx = { review: run, viewedPrId: pr.id, changedPaths: NO_PATHS, actions: false };
-        if (ti.status === 'missing') return <MissingRow key={item.key} item={ti} {...ctx} />;
         const c = run.assessment?.criteria.find((x) => x.ref === ti.ref);
         if (c == null || criterionDone(c.status)) break;
         return <CriterionRow key={item.key} c={c} item={ti} {...ctx} />;

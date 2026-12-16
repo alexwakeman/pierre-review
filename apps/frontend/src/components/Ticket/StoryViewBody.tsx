@@ -36,7 +36,7 @@ import { StoryBuildEntry, StoryBuildEntryProvider, type StoryBuildEntryFacts } f
 import { MemberCards } from '../TicketReviewParts.js';
 import { StoryAsWritten } from '../TicketStory.js';
 import { StoryHeader } from './StoryHeader.js';
-import { AlsoAskedFor, BriefCriteriaLedger, CheckTail, CriteriaLedger, type CriteriaHand } from './StoryLedger.js';
+import { BriefCriteriaLedger, CheckTail, CriteriaLedger, type CriteriaHand } from './StoryLedger.js';
 import { StoryPrList } from './StoryPrList.js';
 import { StoryChat, type StoryChatPrefill } from './StoryChat.js';
 import { StoryGapsPost } from '../TicketReviewParts.js';
@@ -50,8 +50,8 @@ import { StoryStateLine } from './StoryStateLine.js';
 //                the sprint brief's summary; else nothing)
 //   state line   ONE mark (the overall verdict), "2 of 3 criteria met"; its age, the new comments, the
 //                automatic check's ⓘ and Re-check, together (StoryStateLine.tsx)
-//   main column  THE LEDGER: Acceptance criteria (how the code meets each, inside its row) · Also asked for
-//                (+ the comments new since the check) · Not asked for · the check's own notes · Docs check
+//   main column  THE LEDGER: Acceptance criteria (how the code meets each, inside its row; every ask is a
+//                criterion, so there is no "Also asked for") · Not asked for · the check's own notes · Docs check
 //                (its button beside it) · "Ask about this story" (CLOSED until opened; StoryChat.tsx) · Pull
 //                requests (one line each; the build entry in the heading; "What each PR adds" under it)
 //   panels       (StoryDetails.tsx) the "Design" show/hide button under the state line: the Design IN FULL
@@ -255,10 +255,9 @@ export function StoryViewBody({
   // Who starts the check: any PR on the ticket (open first, then merged).
   const storyPrId = open[0]?.id ?? mergedRows[0]?.prId ?? null;
 
-  // THE COMMENTS (the story read's): those written after the check are its "Not checked" rows.
+  // THE COMMENTS (the story read's): those written after the check are marked in the ticket panel.
   const comments = storyQ.data?.comments;
   const newIds = useMemo(() => newSinceCheckIds(comments ?? [], state), [comments, state]);
-  const newComments = useMemo(() => (comments ?? []).filter((c) => newIds.has(c.id)), [comments, newIds]);
   useRefetchCommentsAfterCheck(workspaceId, ident ?? '', state);
 
   // THE DOCS CHECK: one read + one start, shared by its button and its block.
@@ -365,7 +364,6 @@ export function StoryViewBody({
       )}
       {succeeded != null && <CriteriaLedger review={succeeded} docsItems={docsItems} onAsk={askHowToTest} hand={handActions} />}
       {succeeded == null && brief != null && <BriefCriteriaLedger brief={brief} docsItems={docsItems} />}
-      <AlsoAskedFor review={succeeded} newComments={newComments} />
       {succeeded != null && <CheckTail review={succeeded} />}
       {docsOn && (
         <StoryDocsAlignmentBlock

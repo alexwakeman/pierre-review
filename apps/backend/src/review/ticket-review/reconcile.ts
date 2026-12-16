@@ -17,8 +17,8 @@
 //     (`expectedIn`): `unclear`. A PR named as delivering it: `met`. It is never posted and never an
 //     item. It is NOT demoted by the "met nobody can point at" rule: the comment is what it points at.
 //   • A MEMBER THAT COULD NOT BE CHECKED OUT may deliver anything. While one exists, no criterion
-//     may be `not_met` — it reads `unclear` (the prompt says so too; this is the guarantee) — and no
-//     missing item becomes a postable item.
+//     may be `not_met` — it reads `unclear` (the prompt says so too; this is the guarantee).
+//   • NO MISSING ITEMS: every testable ask is a criterion, so a reported `missing` list is dropped.
 //   • CODE OUTSIDE THE TICKET (outside.ts; refs 'X1'…): a `met` no member delivers stays `met` when it
 //     names (`metOutsideTicket`) a source the prompt handed out — labelled apart (`outside`, built from
 //     the run's STORED list, never model text). Delivered by a member as well ⇒ a plain met (no label).
@@ -30,12 +30,11 @@
 // The summary keeps only its leading prose (shared `storySummaryProse`): no list, no heading, cut at
 // a sentence end, never mid-word. Every other string is clipped and trimmed here, because the SPA renders it as plain text. The items —
 // what can be posted — are derived from the reconciled assessment, deterministically: every
-// `not_met` / `partly_met` criterion and every missing item. `owner_pr_id` is the member Claude
+// `not_met` / `partly_met` criterion. `owner_pr_id` is the member Claude
 // named in `expectedIn`, else null (the reader's PR, at post time).
 import {
   CLAUDE_REVIEW_TICKET_MAX_CRITERIA,
   criterionTextOnly,
-  storyMissingRef,
   storySummaryProse,
   type ClaudeReviewTicket,
   type ClaudeTicketAlignment,
@@ -58,6 +57,7 @@ import {
   TICKET_GAP_TITLE_CHARS,
   TICKET_PATH_CHARS,
   criterionRef,
+  ticketHasText,
 } from '../claude-review/ticket.js';
 import type { TicketItemWrite } from './persist.js';
 
@@ -187,10 +187,8 @@ function expectedInOf(
   return null;
 }
 
-/** The ticket has some text to derive criteria from: a title, a description or a criteria section. */
-export function ticketHasText(t: Partial<Pick<ClaudeReviewTicket, 'title' | 'description' | 'acceptanceCriteria'>>): boolean {
-  return [t.title, t.description, t.acceptanceCriteria].some((v) => (v ?? '').trim() !== '');
-}
+// `ticketHasText` lives with the PR review's reconcile (claude-review/ticket.ts): both use ONE rule.
+export { ticketHasText };
 
 export interface ReconciledTicketReview {
   assessment: TicketAssessment;
@@ -327,23 +325,9 @@ export function reconcileTicketReview(
     }
   }
 
+  // NO MISSING ITEMS. Every testable ask is a criterion now (prompts.ts), so whatever an older answer
+  // still sends in `missing` is dropped: no "Also asked for" row and no postable "not done" item.
   const missing: TicketMissingItem[] = [];
-  const missingWhere: Array<{ path: string | null; line: number | null }> = [];
-  for (const g of reported.missing ?? []) {
-    if (missing.length >= TICKET_GAP_LIST_MAX) break;
-    if (!g) continue;
-    const title = named(clip(g.title, TICKET_GAP_TITLE_CHARS));
-    if (!title) continue;
-    const expectedIn = expectedInOf(g.expectedIn, member, members, outsideAll);
-    missing.push({
-      ref: storyMissingRef(missing.length),
-      title,
-      explanation: named(clip(g.explanation, TICKET_EXPLANATION_CHARS)),
-      expectedIn,
-    });
-    missingWhere.push(where(g, expectedIn?.prId ?? null));
-  }
-
   const notRequested: TicketNotRequestedItem[] = [];
   for (const g of reported.notRequested ?? []) {
     if (notRequested.length >= TICKET_GAP_LIST_MAX) break;
@@ -368,7 +352,7 @@ export function reconcileTicketReview(
   const assessment: TicketAssessment = {
     alignment,
     // TWO PLAIN SENTENCES: only the prose before any list or heading, cut at a sentence end (the
-    // criteria and missing items below carry the detail).
+    // criteria below carry the detail).
     summary: named(storySummaryProse(typeof reported.summary === 'string' ? reported.summary : null)),
     criteria: criteria.length > 0 ? criteria : unchecked(),
     missing,
@@ -389,19 +373,6 @@ export function reconcileTicketReview(
       body: c.explanation ?? '',
       ownerPrId: c.expectedIn?.prId ?? null,
       ...criterionWhere[i]!,
-    });
-  });
-  // ⚠ A missing item says NO member delivers something. While a member could not be read, that is
-  // not known — the item stays in the assessment for the reader, but is never postable or seeded
-  // into a fix (the same guard as `not_met` → `unclear` above).
-  if (!anyUnchecked) missing.forEach((g, i) => {
-    items.push({
-      ref: g.ref,
-      status: 'missing',
-      title: g.title,
-      body: g.explanation ?? '',
-      ownerPrId: g.expectedIn?.prId ?? null,
-      ...missingWhere[i]!,
     });
   });
   return { assessment, items };

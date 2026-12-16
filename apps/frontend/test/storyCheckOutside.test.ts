@@ -40,7 +40,7 @@ const assessment: TicketAssessment = {
     { ref: 'AC3', index: 2, text: 'Mail', status: 'met', explanation: null, deliveredBy: [1], evidence: [], expectedIn: null },
     { ref: 'AC4', index: 3, text: 'Docs', status: 'not_met', explanation: 'x', deliveredBy: [], evidence: [], expectedIn: { prId: null, repoId: 70, outsideRepo: 'acme/docs' } },
   ],
-  missing: [{ ref: 'M1', title: 'Help page', explanation: 'x', expectedIn: { prId: null, repoId: 70, outsideRepo: 'acme/docs' } }],
+  missing: [],
   notRequested: [],
   outside,
 };
@@ -79,7 +79,7 @@ const review = {
   summary: null,
   assessment,
   members,
-  items: [item({ noPrIn: 'acme/docs' }), item({ id: 2, ref: 'M1', status: 'missing', title: 'Help page', noPrIn: 'acme/docs' }), item({ id: 3, ref: 'AC9' })],
+  items: [item({ noPrIn: 'acme/docs' }), item({ id: 3, ref: 'AC9' })],
 } as TicketReview;
 
 describe('code outside the ticket', () => {
@@ -87,7 +87,6 @@ describe('code outside the ticket', () => {
     const html = renderToStaticMarkup(createElement(TicketResults, { review, viewedPrId: null }));
     expect(html).toContain('Already in acme/docs (no PR on this ticket)');
     expect(html).toContain('In mail#88 (same branch, not linked to the ticket)');
-    expect(html).toContain('No PR yet in acme/docs');
     expect(html).toContain('data-testid="story-check-outside"');
     // The plain met (a PR delivers it) carries no outside label.
     expect(html.match(/data-testid="criterion-outside"/g)).toHaveLength(2);
@@ -112,10 +111,8 @@ describe('code outside the ticket', () => {
     expect(expectedInLabel({ prId: null, repoId: 80, outsideRepo: 'acme/mail', outsideUnlinkedPr: { prId: 88, number: 88 } }, members)).toBe(
       'acme/mail#88 is on the same branch but not linked to the ticket',
     );
-    const r = { ...review, items: [item({ ref: 'M1', status: 'missing', title: 'Mail page', noPrIn: 'acme/mail', noPrUnlinked: { prId: 88, number: 88 } })] } as TicketReview;
-    const html = renderToStaticMarkup(createElement(TicketResults, { review: r, viewedPrId: null }));
-    expect(html).toContain('acme/mail#88 is on the same branch but not linked to the ticket');
-    expect(html).not.toContain('No PR yet in acme/mail');
+    // Its item has no post target.
+    const r = { ...review, items: [item({ noPrIn: 'acme/mail', noPrUnlinked: { prId: 88, number: 88 } })] } as TicketReview;
     expect(storyGapGroups(r, 1)).toEqual([]);
   });
 

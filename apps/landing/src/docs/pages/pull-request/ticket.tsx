@@ -43,7 +43,7 @@ export default function Page(): JSX.Element {
           for the reason; <Ui>Where in the code</Ui> under it lists the pull requests and files.
         </li>
         <li>
-          <Ui>Also asked for</Ui>, <Ui>Not asked for</Ui>, the docs check, <Ui>Ask about this story</Ui> (closed until
+          <Ui>Not asked for</Ui>, the docs check, <Ui>Ask about this story</Ui> (closed until
           you open it), and every pull request for the ticket, open and merged, one line each.
         </li>
         <li>

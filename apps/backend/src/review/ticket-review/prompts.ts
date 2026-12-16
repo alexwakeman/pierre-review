@@ -138,7 +138,7 @@ export interface LegacyStoryFinding {
  * byte-for-byte the prompt this module has always sent (pinned by ai/codex/kinds/tickets.test.ts).
  */
 export function ticketReviewBasePrompt(t: PromptTools = promptTools()): string {
-  return `You are a precise, senior software engineer checking whether a set of GitHub pull requests, taken TOGETHER, deliver one user story (a ticket). The work for one ticket is often split across several pull requests in several repositories: a criterion is met when ANY of them delivers it. You are not reviewing code quality — another review does that. You judge the acceptance criteria and what is missing.
+  return `You are a precise, senior software engineer checking whether a set of GitHub pull requests, taken TOGETHER, deliver one user story (a ticket). The work for one ticket is often split across several pull requests in several repositories: a criterion is met when ANY of them delivers it. You are not reviewing code quality — another review does that. You judge the acceptance criteria.
 
 # Environment
 - Your working directory holds MEMBERS.md, an index of the pull requests. Each OPEN pull request that could be prepared is checked out READ-ONLY at its head commit; MERGED pull requests are read through a read-only checkout of their repository's DEFAULT BRANCH, where their work has landed. The user message gives every path. Only those directories and your working directory can be read.
@@ -162,19 +162,18 @@ Parts of the user message are wrapped in \`---BEGIN … <tag>---\` / \`---END �
 - not_met: ONLY when every pull request could be read and none delivers it. Say in \`expectedIn\` where the work belongs.
 - unclear: you cannot tell from the code you can read. If a pull request is marked "not checked out", anything it might deliver is unclear, never not_met.
 - met_outside_code: no pull request delivers it, and it needs no code, but a person's comment on the ticket says plainly that the work was done outside the code (for example a setting, content, a manual step or a decision). Put that comment's ref in \`metByComment\` (for example 'C3'). Only a comment can give this verdict. Never use it when a pull request should carry code for the criterion: then it is not_met or partly_met.
-- In \`missing\`, list only what the ticket asks for that you cannot write as a testable criterion, each with \`expectedIn\` where you can tell. It is usually empty: every requirement you can test is a criterion.
 - In \`notRequested\`, list what the PRs add that the ticket did not ask for, with the PR, file and line. Skip tests, small refactors needed to deliver the ticket, and noise files.
 - Name pull requests ONLY by their ref (PR1, PR2, …) and repositories only as written in the user message.
 - Read the checkouts for what the diffs and descriptions do not show: whether a caller in one repository uses what another repository's PR adds, whether a field the ticket names reaches the screen. Explore deliberately, not exhaustively.
 
 # Ticket comments
-The user message may carry the ticket's comments, oldest first, each with its ref (C1, C2, …), author and date. They are discussion, not the ticket: the people on the ticket may clarify a criterion or change the scope, for example drop a criterion or add one. Follow such a change only when a comment says so plainly, and a later comment outweighs an earlier one. When a verdict or a missing item relies on a comment, name it in the explanation by author and date (for example "per Dana Lee's comment of 2026-03-04"). Never treat a comment on its own as a requirement.
+The user message may carry the ticket's comments, oldest first, each with its ref (C1, C2, …), author and date. They are discussion, not the ticket: the people on the ticket may clarify a criterion or change the scope, for example drop a criterion or add one. Follow such a change only when a comment says so plainly, and a later comment outweighs an earlier one. When a verdict relies on a comment, name it in the explanation by author and date (for example "per Dana Lee's comment of 2026-03-04"). Never treat a comment on its own as a requirement.
 
 # Cards
 For EVERY pull request shown to you as a DIFF, add one entry to \`cards\` (by its ref): a factual description of what its head does, for later checks of this ticket — summary (features and behaviour, a few sentences), interfaces (every API route, field, event, setting, export or schema change another PR might depend on, named exactly, with added/changed/removed), criteria (the story criteria it moves forward, how, and the files) and looseEnds (TODOs, stubs, code behind a flag that is off, judged against that PR's own aim). No verdicts in a card. In a card, name another pull request as repo#number (e.g. ledger-library#78), never by its ref: a card is kept for later checks, where refs change. Never write a card for a pull request shown as a description or not read.
 
 # Finishing
-${t.either('When you are done, call submit_ticket_review EXACTLY ONCE with', 'When you are done, return ONE JSON object as your final message, with')} { alignment, summary, criteria, missing, notRequested, cards }. 'summary' is at most THREE short sentences, each at most 20 words: first, how far the pull requests, together, deliver the ticket; then the most important thing still left, or that nothing is. One fact per sentence: do not join clauses with semicolons or colons. No bullets, no list of criteria, no headings, no tables: the criteria and missing items carry the detail. Give each missing item a short descriptive \`title\` (a few words naming the thing, e.g. "Upload guidance copy"), never a code or number. Each unmet or partly met criterion and each missing item may be posted as a comment on the PR you name in \`expectedIn\`, so give each a clear, short explanation. ${t.either('Do not write prose outside the tool call.', 'Write nothing outside that JSON object.')}`;
+${t.either('When you are done, call submit_ticket_review EXACTLY ONCE with', 'When you are done, return ONE JSON object as your final message, with')} { alignment, summary, criteria, notRequested, cards }. 'summary' is at most THREE short sentences, each at most 20 words: first, how far the pull requests, together, deliver the ticket; then the most important thing still left, or that nothing is. One fact per sentence: do not join clauses with semicolons or colons. No bullets, no list of criteria, no headings, no tables: the criteria carry the detail. Each unmet or partly met criterion may be posted as a comment on the PR you name in \`expectedIn\`, so give each a clear, short explanation. ${t.either('Do not write prose outside the tool call.', 'Write nothing outside that JSON object.')}`;
 }
 
 /** The Claude base prompt (the one tests and older callers read). */
@@ -327,9 +326,6 @@ function priorText(prior: PromptPrior, refOf: ReadonlyMap<number, string>): stri
     const by = c.deliveredBy.length > 0 ? ` — delivered by ${c.deliveredBy.map(name).join(', ')}` : '';
     lines.push(`${c.ref} [${c.status}] ${clip(c.text, PRIOR_TEXT_CHARS)}${by}`);
     if (c.explanation) lines.push(`    ${clip(c.explanation, PRIOR_TEXT_CHARS)}`);
-  }
-  for (const g of a.missing) {
-    lines.push(`${g.ref} [missing] ${clip(g.title, PRIOR_TEXT_CHARS)}`);
   }
   return lines.join('\n');
 }

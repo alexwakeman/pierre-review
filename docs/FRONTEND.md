@@ -2107,7 +2107,7 @@ reappears.
     shared `TicketReviewParts.tsx`). The pane's block goes SLIM where the story view holds the story
     (`slimStoryCheck`, `lib/ticketShare.ts`: a tracker ident, `trackerOn` — `PrDetail.tickets !=
     null`, the PR's own workspace has a tracker, no extra request — an open PR on the ticket): alignment + currency + reviewed-ago + Re-check, then only `prTicketShare` — criteria
-    this PR delivers, unmet criteria / missing items owned by it (item `ownerPrId`, else
+    this PR delivers, unmet criteria owned by it (no missing items since 2026-12-16; item `ownerPrId`, else
     `expectedIn.prId`, else `expectedIn.repoId` against its repo; an item naming NO owner stays here,
     since its post lands on the viewed PR and the story view has none), ONE "Post N gaps to this PR"
     (`StoryGapsPost onlyThisPr`; the full view shows one per target PR, `storyGapGroups` — the gaps go
@@ -4814,10 +4814,10 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      sprint board, Pending, auto-post / auto-verdict, the automatic check's `all_met`, Slack and Reports all
      keep the check's own counts (`TicketReviewState.counts`), which no hand confirmation changes. e2e:
      `story-confirm-by-hand.spec.ts`.
-   - **Also asked for** (`data-story-section="missing"`): the check's "Asked for outside the criteria"
-     items (title, where it belongs, the reason, "Not done") plus every ticket comment written after the
-     check (`newSinceCheckIds`) as a "Not checked" row; a click opens the Ticket panel and shows it there
-     (`showTicketComment`). ⓘ: `STORY_MISSING_EXPLAINER` + one sentence on the comments.
+   - **No "Also asked for"** (removed 2026-12-16): every ask is an acceptance criterion, and the wire
+     carries no missing items (`ticket-review/persist.ts` `toWire` drops an older run's). The comments
+     written after the check are counted on the state line ("2 new comments since this check") and
+     marked "New since the check" in the Ticket panel.
    - **Not asked for** (`NotRequestedList`) and what the check says about itself (`TicketCheckNotes`: the
      auto-post failure, the docs it read, PRs not checked out, code outside the ticket with its ⓘ).
    - **Docs check** (`StoryDocsAlignmentBlock`, its "Check against docs" button IN its heading row via

@@ -11,7 +11,8 @@ import type { StoryBuildTicketPr } from './inputs.js';
 //   a stored check          its verdicts: DONE (shared `criterionDone`) is not a gap — `met` with
 //                           the PRs that deliver it, `met_outside_code` with the comment it rests on
 //                           (no PRs) — anything else — partly_met / not_met / unclear / not_checked —
-//                           is a gap, and every `missing` item (M1…) is a gap too    state 'checked'
+//                           is a gap. An older check's `missing` items (M1…) are not: every ask
+//                           is a criterion now                                         state 'checked'
 //
 // The fold itself (`foldCoverage`) is PURE.
 
@@ -46,7 +47,7 @@ export function foldCoverage(a: {
         // TICKET): carried so TICKET.md says where, never "met by the existing pull requests".
         ...(c.status === 'met' && c.outside != null ? { outside: c.outside } : {}),
       })),
-      missing: assessment.missing.map((m) => ({ ref: m.ref, text: m.title })),
+      missing: [],
       existingPrs,
       note: a.note,
     };
