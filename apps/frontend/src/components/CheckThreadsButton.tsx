@@ -6,6 +6,8 @@ import { AiRunGate } from './AiSetup.js';
 import { AiStatusLine } from './AiStatusLine.js';
 import { InfoButton } from './InfoModal.js';
 import { PendingClaudeReviewIcon } from './Icons.js';
+import { MENU_ROW, MENU_ROW_ICON } from './ui/Menu.js';
+import { cx } from './ui/cx.js';
 
 // "Check threads": a light Claude pass over ONLY the review threads that changed since their last
 // judgement. On the PR's Changes tab and beside the Claude Review tab's Review threads section;
@@ -37,7 +39,14 @@ export function threadCheckStage(
   }
 }
 
-export function CheckThreadsButton({ prId }: { prId: number }): JSX.Element | null {
+export function CheckThreadsButton({
+  prId,
+  menuRow = false,
+}: {
+  prId: number;
+  // As a row of the review list's ⋯ menu: the menu row's look, its ⓘ at the row's end.
+  menuRow?: boolean;
+}): JSX.Element | null {
   const { enabled, data, active, start, cancel } = useThreadCheck(prId);
   const name = useAiProviderName();
   if (!enabled) return null;
@@ -75,15 +84,25 @@ export function CheckThreadsButton({ prId }: { prId: number }): JSX.Element | nu
       : null;
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span className={menuRow ? 'flex w-full flex-wrap items-center gap-x-2 gap-y-1' : 'inline-flex flex-wrap items-center gap-x-2 gap-y-1'}>
       <AiRunGate kind="thread_check">
         <button
           type="button"
           onClick={() => start.mutate()}
           disabled={start.isPending}
-          className="hit inline-flex items-center gap-1 rounded-ui border border-ai-border bg-ai-surface-2 px-2 py-0.5 text-meta font-medium text-ai-ink hover:bg-ai-surface disabled:opacity-50"
+          className={
+            menuRow
+              ? cx(MENU_ROW, 'min-w-0 flex-1')
+              : 'hit inline-flex items-center gap-1 rounded-ui border border-ai-border bg-ai-surface-2 px-2 py-0.5 text-meta font-medium text-ai-ink hover:bg-ai-surface disabled:opacity-50'
+          }
         >
-          <PendingClaudeReviewIcon size={12} className="text-ai-signal" />
+          {menuRow ? (
+            <span className={MENU_ROW_ICON}>
+              <PendingClaudeReviewIcon size={14} className="text-ai-signal" />
+            </span>
+          ) : (
+            <PendingClaudeReviewIcon size={12} className="text-ai-signal" />
+          )}
           {start.isPending ? 'Starting…' : 'Check threads'}
         </button>
       </AiRunGate>

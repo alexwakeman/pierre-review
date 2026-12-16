@@ -42,9 +42,9 @@ export default function Page(): JSX.Element {
       <H2 id="ask-a-question">Ask a question</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>Review</Ui> tab. <Ui>Chat about this review</Ui> is a section under the list,
-          at the full width of the tab. It starts closed: press its title to open it, and again to close it. When it
-          is closed, the title shows what it holds, for example <Ui>2 pinned · 4 messages</Ui>.
+          Open the pull request's <Ui>Review</Ui> tab, press <Ui>⋯</Ui> at the top right of the list and choose{' '}
+          <Ui>Chat about this review</Ui>. The chat opens under the list, at the full width of the tab. <Ui>Add to
+          chat</Ui> on a finding opens it too. Press its title to put it away again.
         </li>
         <li>
           Type your question in the box (<Ui>Ask about this review</Ui>).

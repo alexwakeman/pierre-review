@@ -37,10 +37,13 @@ import { authorName } from './teamReview.js';
 
 // ---- the groups ----
 
-export type QueueGroup = 'blocker' | 'to_fix' | 'question' | 'minor' | 'done';
+// `checks` (2026-12-16): the Review tab's SonarCloud and CI rows, a group of their own after the
+// review's severities (`sonarQueueItem`, `ciQueueItem`). The AI Fix picker keeps them in To fix / Minor
+// (`pickerItemGroup`), so its "Blockers and to fix" preset still ticks them.
+export type QueueGroup = 'blocker' | 'to_fix' | 'question' | 'minor' | 'checks' | 'done';
 
 /** The order the groups are drawn in, top to bottom (and the segmented bar, left to right). */
-export const QUEUE_GROUP_ORDER: readonly QueueGroup[] = ['blocker', 'to_fix', 'question', 'minor', 'done'];
+export const QUEUE_GROUP_ORDER: readonly QueueGroup[] = ['blocker', 'to_fix', 'question', 'minor', 'checks', 'done'];
 
 /** A group heading's word. */
 export const QUEUE_GROUP_LABEL: Record<QueueGroup, string> = {
@@ -48,6 +51,7 @@ export const QUEUE_GROUP_LABEL: Record<QueueGroup, string> = {
   to_fix: 'To fix',
   question: 'Question',
   minor: 'Minor',
+  checks: 'SonarCloud and CI',
   done: 'Done',
 };
 
@@ -62,6 +66,8 @@ export function queueGroupCountPhrase(group: QueueGroup, n: number): string {
       return `${n} ${n === 1 ? 'question' : 'questions'}`;
     case 'minor':
       return `${n} minor`;
+    case 'checks':
+      return `${n} SonarCloud and CI`;
     case 'done':
       return `${n} done`;
   }
@@ -69,7 +75,7 @@ export function queueGroupCountPhrase(group: QueueGroup, n: number): string {
 
 export type QueueCounts = Record<QueueGroup, number>;
 
-export const EMPTY_QUEUE_COUNTS: QueueCounts = { blocker: 0, to_fix: 0, question: 0, minor: 0, done: 0 };
+export const EMPTY_QUEUE_COUNTS: QueueCounts = { blocker: 0, to_fix: 0, question: 0, minor: 0, checks: 0, done: 0 };
 
 /** How many items each group holds. */
 export function queueCounts(items: ReadonlyArray<{ group: QueueGroup }>): QueueCounts {
@@ -203,14 +209,22 @@ const SONAR_GROUP: Record<SonarSeverity, QueueGroup> = {
   info: 'minor',
 };
 
-/** A SonarCloud issue or hotspot by severity; a failed quality-gate condition is always to fix. */
-export function sonarGroup(issue: Pick<SonarIssue, 'kind' | 'severity'>): QueueGroup {
+/**
+ * The AI Fix picker's group for a SonarCloud issue: by severity; a failed quality-gate condition is
+ * always to fix. (The Review tab puts every SonarCloud row under `checks`, `sonarGroup`.)
+ */
+export function sonarSeverityGroup(issue: Pick<SonarIssue, 'kind' | 'severity'>): QueueGroup {
   return issue.kind === 'gate' ? 'to_fix' : SONAR_GROUP[issue.severity];
 }
 
-/** A failing CI check is always to fix. */
+/** The Review tab's group for a SonarCloud issue, hotspot or gate condition: SonarCloud and CI. */
+export function sonarGroup(_issue?: Pick<SonarIssue, 'kind' | 'severity'>): QueueGroup {
+  return 'checks';
+}
+
+/** The Review tab's group for a failing CI check: SonarCloud and CI. */
 export function ciGroup(_failure?: Pick<ClaudeCiFailure, 'status'>): QueueGroup {
-  return 'to_fix';
+  return 'checks';
 }
 
 // ---- exception marks per source ----
@@ -345,7 +359,7 @@ export function pickerItemGroup(item: Pick<AiFixPickerItem, 'section' | 'severit
     case 'ci_failures':
       return 'to_fix';
     case 'sonar':
-      return card?.kind === 'sonar' ? sonarGroup(card.issue) : 'minor';
+      return card?.kind === 'sonar' ? sonarSeverityGroup(card.issue) : 'minor';
     case 'conflicts':
     case 'story':
       return 'to_fix';
@@ -461,7 +475,7 @@ export interface QueueSet<T> {
   group: QueueGroup;
 }
 
-const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, question: 2, minor: 3, done: 4 };
+const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, question: 2, minor: 3, checks: 4, done: 5 };
 const SOURCE_RANK = new Map<QueueSource, number>(SAME_ISSUE_SOURCE_ORDER.map((s, i) => [s, i]));
 
 /**

@@ -125,11 +125,14 @@ export const REVIEW_TAB = {
   /** The review's own summary, as written. */
   summary: 'RefundPolicy still lets a refund through after 30 days, and a retried refund sends a second email.',
   followUp: 'Last review’s 2 comments: 2 addressed.',
-  /** The quiet meta row: the review switcher, the commit, the posted state (said once), Design. No ticket: the
-   *  PR's Ticket tab carries it. */
-  meta: { switcher: 'Review 2 of 2', sha: 'a41c9e2', posted: 'Posted automatically · 2 hours ago', design: 'Design' },
-  /** The run buttons. No Post…: a review reaches GitHub by Review and post, auto-posting, or one finding's Post. */
+  /** Under the band's chevron: the review switcher, the posted state (said once). No commit hash, no ticket
+   *  (the PR's Ticket tab carries it). "Diagram this PR" sits in the band's first row. */
+  meta: { switcher: 'Review 2 of 2', posted: 'Posted automatically · 2 hours ago', design: 'Diagram this PR' },
+  /** The run buttons. No Post…: a review reaches GitHub by Review and post, auto-posting, or one finding's Post.
+   *  "Fix from this review" is the wrench alone; its name is its label. */
   buttons: { rereview: 'Re-review', fix: 'Fix from this review' },
+  /** The list's ⋯ menu (2026-12-16). */
+  more: { label: 'More for this list', items: ['Check threads', 'Copy all', 'Chat about this review'] },
   /** The source chips: shown only because this queue mixes sources (one source ⇒ no chips). */
   filters: ['All', 'AI findings', 'Reviewer threads'],
   /** The review chat (ClaudeReviewChat.tsx): one full-width section under the queue, collapsed until opened. */

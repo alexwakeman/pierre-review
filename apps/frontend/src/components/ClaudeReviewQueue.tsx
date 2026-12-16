@@ -20,7 +20,7 @@
 //  - SAME ISSUE (`foldSameIssue`): items linked as one defect are ONE row, drawn as the set's lead with a
 //    quiet "+2 same"; the open item lists the others under "Same issue", and pressing one shows THAT
 //    member's own card (every action it has). A chip counts members and keeps a set with such a member.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { SameIssueEdge } from '@pierre-review/shared';
 import {
   QUEUE_GROUP_LABEL,
@@ -40,7 +40,10 @@ import {
 import { initialOpenGroups, plainTitle, queueSelection } from '../lib/reviewTabQueue.js';
 import { SendToChatButton, type ChatPinTarget } from './ClaudeReviewChat.js';
 import { InfoButton } from './InfoModal.js';
-import { CheckIcon } from './Icons.js';
+import { CheckIcon, EllipsisIcon } from './Icons.js';
+import { FloatingLayer } from './ui/FloatingLayer.js';
+import { useClickOutside } from '../hooks/useClickOutside.js';
+import { hasActivePopover } from '../lib/activePopover.js';
 import { QueueGroupHeading, QueueGroupMark, QueueRow, cx, FOCUS_RING } from './ui/index.js';
 
 /** One row of the review queue, with what its open item shows. */
@@ -167,6 +170,51 @@ export function SameIssueList({
  * 640px fits a laptop with the band above; 70vh keeps a short window's chat and checks in reach.
  */
 export const QUEUE_BLOCK_HEIGHT = 'h-[min(640px,70vh)]';
+// FILL THE PANE (2026-12-16): the block measures its own place and takes the rest of its scroll pane's
+// height, from where it sits down to the pane's bottom (`fillPaneHeight`), never less than this.
+// `QUEUE_BLOCK_HEIGHT` is only the first paint's height, before the measure.
+export const QUEUE_BLOCK_MIN_PX = 480;
+const QUEUE_BLOCK_GAP_BELOW_PX = 16;
+
+/** The block's height: the pane's height less the block's offset from the pane's content top (as if
+ *  the pane were scrolled to the top) and a small gap; at least `QUEUE_BLOCK_MIN_PX`. Exported for tests. */
+export function fillPaneHeight(paneHeight: number, offsetInPane: number): number {
+  return Math.max(QUEUE_BLOCK_MIN_PX, Math.floor(paneHeight - offsetInPane - QUEUE_BLOCK_GAP_BELOW_PX));
+}
+
+function scrollPaneOf(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p != null; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY;
+    if (y === 'auto' || y === 'scroll') return p;
+  }
+  return document.scrollingElement as HTMLElement;
+}
+
+/** The block's measured height (null until measured, or while `enabled` is false). Re-measured when
+ *  the pane resizes or what sits above the block changes height (the band opening). */
+function useFillPaneHeight(el: HTMLElement | null, enabled: boolean): number | null {
+  const [h, setH] = useState<number | null>(null);
+  useEffect(() => {
+    if (el == null || !enabled) {
+      setH(null);
+      return;
+    }
+    const pane = scrollPaneOf(el);
+    const measure = (): void => {
+      const paneTop = pane === document.scrollingElement ? 0 : pane.getBoundingClientRect().top;
+      const offset = el.getBoundingClientRect().top - paneTop + pane.scrollTop;
+      setH(fillPaneHeight(pane.clientHeight, offset));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(pane);
+    // The pane's content: grows when the band above opens (the block's own height never moves its top).
+    if (pane.firstElementChild != null) ro.observe(pane.firstElementChild);
+    return () => ro.disconnect();
+  }, [el, enabled]);
+  return h;
+}
 
 const rowDomId = (id: string): string => `review-queue-${id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
 
@@ -178,6 +226,7 @@ export function ReviewQueueView({
   tools,
   emptyLine = 'Nothing to review.',
   emptyPane = null,
+  more = null,
   select = null,
   only = null,
 }: {
@@ -195,6 +244,9 @@ export function ReviewQueueView({
   // Under the list: the queue's own tools (Check threads, Copy all) and notes.
   tools?: ReactNode;
   emptyLine?: string;
+  // THE ⋯ MENU at the top right of the list (2026-12-16): the list's ⓘ, Check threads, Copy all, the
+  // review chat. Given `close` so an action that leaves the panel (open the chat) shuts it.
+  more?: ((close: () => void) => ReactNode) | null;
   // With NO rows at all: the list stays empty and the open-item space says this, in grey (the panel is
   // still drawn). null ⇒ the list says `emptyLine` instead.
   emptyPane?: string | null;
@@ -304,6 +356,19 @@ export function ReviewQueueView({
       </div>
     ) : null;
 
+  // ⚠ Hooks above the early `!wide` return (rules of hooks): the measure runs only when wide.
+  const [blockEl, setBlockEl] = useState<HTMLDivElement | null>(null);
+  const fillHeight = useFillPaneHeight(blockEl, wide && sets.length > 0);
+
+  // The list's head: the source chips, and the ⋯ menu on the right.
+  const headRow =
+    chipRow != null || more != null ? (
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">{chipRow}</div>
+        {more != null && <QueueMoreMenu>{more}</QueueMoreMenu>}
+      </div>
+    ) : null;
+
   // NO ROWS, WITH AN EMPTY-PANE LINE: the list is empty and the open-item space carries the words.
   const paneEmpty = sets.length === 0 && emptyPane != null;
   const groupList = paneEmpty ? null : groups.length === 0 ? (
@@ -405,7 +470,7 @@ export function ReviewQueueView({
       <div className="space-y-4">
         <div className="min-w-0 space-y-2" data-testid="review-queue">
           {onlyRow}
-          {chipRow}
+          {headRow}
           {groupList}
           {toolRow}
         </div>
@@ -428,12 +493,17 @@ export function ReviewQueueView({
   return (
     <div className="space-y-4">
       <div
-        className={cx('grid grid-cols-[minmax(20rem,32rem)_minmax(0,1fr)] gap-6', sets.length > 0 && QUEUE_BLOCK_HEIGHT)}
+        ref={setBlockEl}
+        className={cx(
+          'grid grid-cols-[minmax(20rem,32rem)_minmax(0,1fr)] gap-6',
+          sets.length > 0 && fillHeight == null && QUEUE_BLOCK_HEIGHT,
+        )}
+        style={sets.length > 0 && fillHeight != null ? { height: fillHeight } : undefined}
         data-testid="review-queue-block"
       >
         <div className="flex min-h-0 min-w-0 flex-col gap-2 border-r border-ui-line pb-2 pr-2" data-testid="review-queue">
           {onlyRow != null && <div className="shrink-0">{onlyRow}</div>}
-          {chipRow != null && <div className="shrink-0">{chipRow}</div>}
+          {headRow != null && <div className="shrink-0">{headRow}</div>}
           <div className="min-h-0 flex-1 overflow-y-auto" data-testid="review-queue-scroll">
             {groupList}
           </div>
@@ -453,5 +523,74 @@ export function ReviewQueueView({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * THE LIST'S ⋯ MENU (2026-12-16): a quiet button at the top right of the list that opens a small panel
+ * holding the list's tools (its ⓘ, Check threads, Copy all, Chat about this review). Not a `Menu`
+ * (role="menu" holds only plain actions): these are the tools themselves, with their own states and ⓘ.
+ * ⚠ AN ⓘ PRESSED INSIDE NEVER CLOSES IT: its popover (role="dialog", portalled) counts as inside, and
+ * an Escape while that popover is open is the popover's.
+ */
+function QueueMoreMenu({ children }: { children: (close: () => void) => ReactNode }): JSX.Element {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useClickOutside(
+    panelRef,
+    (e) => {
+      const t = e?.target;
+      if (t instanceof Element && (t.closest('[role="dialog"]') != null || triggerRef.current?.contains(t))) return;
+      setOpen(false);
+    },
+    open,
+  );
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || hasActivePopover()) return;
+      // ⚠ CAPTURED AND STOPPED: the page's own Escape would otherwise also leave the PR view.
+      e.stopImmediatePropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [open]);
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label="More for this list"
+        title="More"
+        data-testid="review-queue-more"
+        className={cx(
+          'hit inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-ui text-ui-mute hover:bg-ui-hover hover:text-ui-ink',
+          open && 'bg-ui-hover text-ui-ink',
+          FOCUS_RING,
+        )}
+      >
+        <EllipsisIcon size={14} aria-hidden />
+      </button>
+      {open && (
+        <FloatingLayer
+          ref={panelRef}
+          anchorRef={triggerRef}
+          align="end"
+          role="group"
+          aria-label="More for this list"
+          data-testid="review-queue-more-panel"
+          className="z-[55] w-max max-w-[min(26rem,92vw)] rounded-ui bg-ui-raise p-1 shadow-xl shadow-black/25 ring-1 ring-ui-line motion-safe:animate-ui-pop"
+        >
+          {children(close)}
+        </FloatingLayer>
+      )}
+    </>
   );
 }

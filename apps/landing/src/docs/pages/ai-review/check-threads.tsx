@@ -80,7 +80,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="run-a-check">Run a check</H2>
       <p>
-        Press <Ui>Check threads</Ui> beside <Ui>Review threads</Ui> on the <Ui>Review</Ui> tab, or on the pull
+        Press <Ui>Check threads</Ui> in the <Ui>⋯</Ui> menu at the top right of the list on the <Ui>Review</Ui> tab, or on the pull
         request's <Ui>Threads</Ui> tab. A status line says what it is doing (<Ui>Reading the threads</Ui>, then
         "Checking 3 threads"), with <Ui>Cancel</Ui>. If there is nothing to check, Ensemble says so:
       </p>

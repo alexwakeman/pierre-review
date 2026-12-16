@@ -37,7 +37,7 @@ function ReviewPicture(): JSX.Element {
       />
       <p>
         <Chip tone="red">Request changes</Chip> <b>1 blocker, 1 to fix, 1 minor</b>{' '}
-        <Btn>Re-review only</Btn> <Btn tone="go">Fix from this review</Btn>
+        <span className="muted">Diagram this PR</span> <Btn>Re-review only</Btn> <Btn tone="go">🔧</Btn>
       </p>
       <FindingRow chip="Blocker" tone="red">
         RefundPolicy.allows() never reads paid_at, so refunds older than 30 days still go through.

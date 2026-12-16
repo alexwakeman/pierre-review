@@ -142,11 +142,11 @@ export default function Page(): JSX.Element {
           <Ui>Ignore</Ui> it, so it is left out of what Ensemble posts and out of AI Fix.
         </li>
         <li>
-          <Ui>Copy</Ui> it as Markdown. <Ui>Copy all</Ui>, under the list, copies every finding you kept.
+          <Ui>Copy</Ui> it as Markdown. <Ui>Copy all</Ui>, in the list&rsquo;s <Ui>⋯</Ui> menu, copies every finding you kept.
         </li>
         <li>
-          Press <Ui>Add to chat</Ui>, under its title, to ask about it in <Ui>Chat about this review</Ui>, under the
-          list. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
+          Press <Ui>Add to chat</Ui>, under its title, to ask about it in <Ui>Chat about this review</Ui>, which opens
+          under the list. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
         </li>
         <li>
           Show it in the <Ui>Changes</Ui> tab, or open the line on GitHub.

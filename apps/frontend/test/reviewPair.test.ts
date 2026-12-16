@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 // CLAUDE + CODEX in the AI Review tab (docs/CLAUDE-REVIEW.md § Claude + Codex).
 //
 //   1. The menu offers "Claude + Codex" only while BOTH providers can review; picked, it is a pair on
@@ -274,7 +276,10 @@ describe('the consolidated review (one view)', () => {
     expect(html).toContain('data-verdict="REQUEST_CHANGES"');
     expect(html).not.toContain('Claude + Codex review');
     expect(html).not.toMatch(/reviewed .* ago/);
-    expect(html.match(/The lookup can crash\./g)?.length).toBe(1);
+    // The band starts FOLDED to its first row: the summary waits behind its chevron.
+    expect(html).toContain('data-testid="review-band-toggle"');
+    expect(html).toContain('data-open="false"');
+    expect(html).not.toContain('The lookup can crash.');
     // One queue (never a grouped view per half): a row per finding, grouped by what the reader does.
     expect(html.match(/id="review-queue-finding-/g)?.length).toBe(3);
     expect(html).toContain('1 blocker, 1 to fix, 1 minor');
@@ -301,7 +306,10 @@ describe('the consolidated review (one view)', () => {
         pair: { ...review().pair!, how: 'single', failedHalf: { provider: 'codex', reason: 'usage limit reached' } },
       }),
     );
-    expect(html).toMatch(/data-pair-failed-half="true">Codex didn&#x27;t finish: usage limit reached</);
+    // Under the band's chevron (the band starts folded to its first row); the chevron is drawn.
+    expect(html).toContain('data-testid="review-band-toggle"');
+    const tab = readFileSync(join(__dirname, '../src/components/ClaudeReviewTab.tsx'), 'utf8');
+    expect(tab).toMatch(/data-pair-failed-half>/);
   });
 
   it('PR 221272: the failed half reads its lead ONCE ("Codex didn’t finish: you’ve hit your usage limit")', () => {

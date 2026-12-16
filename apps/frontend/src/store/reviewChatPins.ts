@@ -39,6 +39,8 @@ interface ReviewChatPinsState {
   chats: Readonly<Record<number, number>>;
   focus: { prId: number; tick: number } | null;
   pin: (prId: number, entry: Omit<ChatPinEntry, 'key'>) => PinOutcome;
+  // Reveal, expand and scroll to the chat with nothing pinned (the list's ⋯ menu).
+  show: (prId: number) => void;
   unpin: (prId: number, key: string) => void;
   /** Drop these keys (sent), or put them back (a failed send) — `restore` keeps order, skips dupes. */
   remove: (prId: number, keys: readonly string[]) => void;
@@ -68,6 +70,9 @@ export const useReviewChatPins = create<ReviewChatPinsState>((set, get) => ({
     }
     set({ byPr: { ...get().byPr, [prId]: [...list, { ...entry, key }] }, focus: { prId, tick } });
     return 'added';
+  },
+  show: (prId) => {
+    set({ focus: { prId, tick: (get().focus?.tick ?? 0) + 1 } });
   },
   unpin: (prId, key) => {
     const list = get().byPr[prId] ?? [];

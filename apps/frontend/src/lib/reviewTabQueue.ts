@@ -149,7 +149,7 @@ export function queueSelection(
 
 /** The groups that start open: every group but Done. */
 export function initialOpenGroups(): Record<QueueGroup, boolean> {
-  return { blocker: true, to_fix: true, question: true, minor: true, done: false };
+  return { blocker: true, to_fix: true, question: true, minor: true, checks: true, done: false };
 }
 
 // ---- the review switcher ----

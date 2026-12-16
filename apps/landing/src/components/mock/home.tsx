@@ -86,10 +86,11 @@ const countWords = (g: QueueGroup, n: number): string =>
           : `${n} done`;
 
 /**
- * The AI Review tab: the verdict band in three rows (verdict, counts and the run buttons; the review's
- * own summary; one quiet meta row with the follow-up line — no segmented bar, 2026-12-16), then the queue in its groups beside the
- * open item, then the review chat, collapsed. Done starts closed. "Fix from this review" opens the AI Fix
- * tab; "Add to chat" on an open AI finding pins it and opens the chat.
+ * The AI Review tab: the verdict band FOLDED to one row (chevron, verdict, counts, then Diagram this PR, the
+ * run button and the wrench, 2026-12-16; the chevron shows the summary and the meta row), then the queue in its
+ * groups beside the open item. The list's ⋯ menu holds Check threads, Copy all and "Chat about this review";
+ * the chat is not on the page until that, or "Add to chat" on an open AI finding. Done starts closed. The
+ * wrench ("Fix from this review") opens the AI Fix tab.
  */
 function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => void }): JSX.Element {
   const items = REVIEW_TAB.items;
@@ -104,6 +105,8 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
   // The review chat: collapsed until its title is pressed; "Add to chat" pins the open finding and opens it.
   const [chatOpen, setChatOpen] = useState(false);
   const [pins, setPins] = useState<string[]>([]);
+  const [bandOpen, setBandOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const sources = new Set(items.map((i) => i.kind.startsWith('AI finding')));
   // The band and the bar count a set ONCE, in its lead's group.
   const count = (g: QueueGroup): number => rows.filter((i) => i.group === g).length;
@@ -127,36 +130,73 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
       <div className="mk-band">
         <div className="mk-band-top">
           <span>
+            <button
+              type="button"
+              className="mk-disc"
+              aria-expanded={bandOpen}
+              aria-label={bandOpen ? 'Hide the summary' : 'Show the summary'}
+              onClick={touch(() => setBandOpen((o) => !o))}
+            />{' '}
             <Chip tone="red">{REVIEW_TAB.verdict}</Chip> <b>{counts}</b>
           </span>
           <span className="mk-band-acts">
+            <span className="mk-muted">{m.design}</span>
             <Btn>{REVIEW_TAB.buttons.rereview}</Btn>
-            <Act tone="go" onClick={onFix}>
-              {REVIEW_TAB.buttons.fix}
+            <Act tone="go" onClick={onFix} label={REVIEW_TAB.buttons.fix}>
+              <WrenchGlyph />
             </Act>
           </span>
         </div>
-        <p className="mk-note">{REVIEW_TAB.summary}</p>
-        <p className="mk-band-meta">
-          <span>{m.switcher}</span>
-          <code>{m.sha}</code>
-          <span>{m.posted}</span>
-          <span>{REVIEW_TAB.followUp}</span>
-          <span>{m.design}</span>
-        </p>
+        {bandOpen ? (
+          <>
+            <p className="mk-note">{REVIEW_TAB.summary}</p>
+            <p className="mk-band-meta">
+              <span>{m.switcher}</span>
+              <span>{m.posted}</span>
+              <span>{REVIEW_TAB.followUp}</span>
+            </p>
+          </>
+        ) : null}
       </div>
       <div className="mk-queue">
         <div className="mk-qlist">
-          {/* The source chips show only when the queue mixes sources. */}
-          {sources.size > 1 ? (
-            <div className="mk-chips" role="group" aria-label="Show">
-              {REVIEW_TAB.filters.map((f) => (
-                <Act key={f} pressed={source === f} onClick={touch(() => setSource(f as typeof source))}>
-                  {f} {chipCount(f as typeof source)}
-                </Act>
-              ))}
-            </div>
-          ) : null}
+          {/* The source chips show only when the queue mixes sources; the ⋯ menu sits on their right. */}
+          <div className="mk-qtop">
+            {sources.size > 1 ? (
+              <div className="mk-chips" role="group" aria-label="Show">
+                {REVIEW_TAB.filters.map((f) => (
+                  <Act key={f} pressed={source === f} onClick={touch(() => setSource(f as typeof source))}>
+                    {f} {chipCount(f as typeof source)}
+                  </Act>
+                ))}
+              </div>
+            ) : (
+              <span />
+            )}
+            <span className="mk-more">
+              <Act label={REVIEW_TAB.more.label} pressed={moreOpen} onClick={touch(() => setMoreOpen((o) => !o))}>
+                ⋯
+              </Act>
+              {moreOpen ? (
+                <span className="mk-more-menu" role="group" aria-label={REVIEW_TAB.more.label}>
+                  {REVIEW_TAB.more.items.map((it) => (
+                    <button
+                      key={it}
+                      type="button"
+                      onClick={touch(() => {
+                        if (it === 'Chat about this review') {
+                          setChatOpen(true);
+                          setMoreOpen(false);
+                        }
+                      })}
+                    >
+                      {it}
+                    </button>
+                  ))}
+                </span>
+              ) : null}
+            </span>
+          </div>
           {QUEUE_GROUPS.map((g) => {
             const groupRows = shown.filter((i) => i.group === g.id);
             if (groupRows.length === 0) return null;
@@ -248,8 +288,10 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
           </div>
         ) : null}
       </div>
+      {/* Not on the page until the ⋯ menu or Add to chat opens it; its title puts it away. */}
+      {chatOpen ? (
       <div className="mk-chat">
-        <button type="button" className="mk-disc" aria-expanded={chatOpen} onClick={touch(() => setChatOpen((o) => !o))}>
+        <button type="button" className="mk-disc" aria-expanded={chatOpen} onClick={touch(() => setChatOpen(false))}>
           {REVIEW_TAB.chat.title}
         </button>{' '}
         {pins.length > 0 ? <span className="mk-muted">{REVIEW_TAB.chat.count(pins.length, 0)}</span> : null}
@@ -272,7 +314,17 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
           </div>
         ) : null}
       </div>
+      ) : null}
     </>
+  );
+}
+
+/** The app's wrench (the Fix tab's icon), drawn for the mock's "Fix from this review". */
+function WrenchGlyph(): JSX.Element {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+    </svg>
   );
 }
 
@@ -729,7 +781,7 @@ export function ReviewMock(): JSX.Element {
             }
           : null
       }
-      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one minor, and two done. The blocker and one of Sam's threads are the same issue, so they are one row, marked +1 same, and counted once. Pick a row to read it; Add to chat pins a finding to the review chat under the list; Fix from this review opens AI Fix"
+      label="Pull request 612 with its Overview, Changes, AI Review and AI Fix tabs. The AI review asks for changes and was posted automatically: one blocker, one to fix and one minor, and two done. The blocker and one of Sam's threads are the same issue, so they are one row, marked +1 same, and counted once. Pick a row to read it; Add to chat pins a finding to the review chat, which opens under the list; the wrench, Fix from this review, opens AI Fix"
     >
       <MockTabs
         label="Pull request tabs"
