@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.109] - 2026-12-16
+
 ### Changed
 
 - This Sprint's story drawer no longer shows the ticket as written.
