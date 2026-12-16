@@ -63,3 +63,30 @@ describe('the list ⋯ menu', () => {
     expect(tab).toMatch(/showChat\(chatPrId\);\s*close\(\);/);
   });
 });
+
+describe('done here, still open on GitHub: the blue dot', () => {
+  it('only a Done item whose thread is unresolved', async () => {
+    const { doneButOpenOnGithub } = await import('../src/lib/reviewQueue.js');
+    expect(doneButOpenOnGithub('done', false)).toBe(true);
+    expect(doneButOpenOnGithub('done', true)).toBe(false);
+    expect(doneButOpenOnGithub('done', null)).toBe(false);
+    expect(doneButOpenOnGithub('to_fix', false)).toBe(false);
+  });
+  it('a team point carries the flag only while Done', async () => {
+    const { pointQueueItem } = await import('../src/lib/reviewQueue.js');
+    const base = {
+      findingId: 7, reviewId: 1, origin: 'own', author: { you: true, poster: null }, providers: ['claude'], path: 'a.ts', line: 1,
+      severity: 'warning', title: 'T', raisedAt: '2026-12-16T00:00:00Z', headSha: 'x', githubUrl: null, threadId: 3, posted: true,
+      ignored: false, alsoRaisedBy: [], side: 'RIGHT', diffAnchorId: 'd',
+    } as const;
+    const done = pointQueueItem({ ...base, state: { kind: 'addressed', by: { you: true, poster: null }, at: 'x', reviewId: 2 }, openOnGithub: true } as never);
+    expect(done.group).toBe('done');
+    expect(done.openOnGithub).toBe(true);
+    const open = pointQueueItem({ ...base, state: { kind: 'open' }, openOnGithub: true } as never);
+    expect(open.openOnGithub).toBeUndefined();
+  });
+  it('the row draws it in the "Likely addressed" thread colour, left of the mark', () => {
+    const row = src('components/ui/ReviewQueue.tsx');
+    expect(row).toMatch(/item\.openOnGithub === true && \(\s*<span[\s\S]*?absolute left-3[\s\S]*?DERIVED_STATE_META\.likely_addressed\.color/);
+  });
+});

@@ -310,7 +310,11 @@ describe('a manual pass', () => {
     expect(pass.summary).toBe('Replies checked: 1 accepted, 1 still open.');
     expect(pass.autoPost).toBeNull();
     expect(postReview).not.toHaveBeenCalled();
-    expect(replyCalls).toEqual([]);
+    // No pushback on a manual pass. The one write is "Resolve Ensemble threads when addressed" (path C,
+    // on by default, any open PR): the accepted thread is acknowledged in the pass's own words.
+    expect(replyCalls).toHaveLength(1);
+    expect(replyCalls[0]!.body.startsWith('Fair, the form validates it.')).toBe(true);
+    expect(replyCalls[0]!.body).toContain('Resolved by Ensemble’s Claude review.');
   });
 
   it('nothing left to judge ⇒ refused with no row; a NEWER reply is judged again', async () => {

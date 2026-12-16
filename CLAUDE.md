@@ -427,8 +427,8 @@ one-shot completions, on Claude or Codex. Details: docs/CLAUDE-REVIEW.md · docs
   the workspace session (below). Every host run sits behind the PATH GUARD (`review/path-guard.ts`).
   Anything an agent reads from a PR is UNTRUSTED.
 - **Nothing is posted or pushed until the reader presses the button**, except the per-workspace
-  auto-post (ON; NULL = on) / Push automatically (OFF) / "Resolve my Ensemble threads when addressed"
-  (ON; own PRs, any run, still `ownOnly`) switches, Implement's opt-in tick (below) and AI Fix's "Push
+  auto-post (ON; NULL = on) / Push automatically (OFF) / "Resolve Ensemble threads when addressed"
+  (ON; any run, any Ensemble-rooted thread) switches, Implement's opt-in tick (below) and AI Fix's "Push
   when done" (own PR, clean report). Auto-posting is
   AUTO runs plus a manual "Review and post" press, under the reader's account, ONE review,
   `COMMENT` unless `autoVerdict` (ON likewise) allows stricter (a run not approved says why,

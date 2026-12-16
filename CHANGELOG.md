@@ -21,6 +21,8 @@ no internals.
 - Review tab: SonarCloud issues and failing CI checks have their own group in the list, "SonarCloud and CI", after Minor.
 - Review tab: Check threads, Copy all and "Chat about this review" moved into a ⋯ menu at the top right of the list. The chat is not on the page until you open it there or press Add to chat.
 - Review tab: the list and the open item now reach down to the bottom of the window.
+- "Resolve my Ensemble threads when addressed" is now "Resolve Ensemble threads when addressed": after a review you run, Ensemble resolves any thread an Ensemble started (yours or a teammate's) once it is judged addressed, on any open pull request. A thread a person started is never touched.
+- Review tab: a Done row whose thread is still open on GitHub has a blue dot.
 
 ## [1.0.113] - 2026-12-16
 

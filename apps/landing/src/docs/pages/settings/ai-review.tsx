@@ -166,10 +166,10 @@ export default function Page(): JSX.Element {
           thread. This is always on.
         </li>
         <li>
-          <Ui>Resolve my Ensemble threads when addressed</Ui> (on by default): on your own pull requests, drafts too, when
-          any review you run finds one of your Ensemble&rsquo;s comments fixed, Ensemble replies &ldquo;Addressed in&rdquo; and
-          the commit, then resolves the thread. It never touches a person&rsquo;s thread or a teammate&rsquo;s Ensemble
-          thread.
+          <Ui>Resolve Ensemble threads when addressed</Ui> (on by default): on any open pull request, drafts too, when
+          a review you run finds a comment fixed that an Ensemble posted (yours or a teammate&rsquo;s), Ensemble replies
+          &ldquo;Addressed in&rdquo; and the commit, then resolves the thread. It never touches a thread a person
+          started.
         </li>
       </ul>
       <H3>Teammates&rsquo; Ensemble &ldquo;changes requested&rdquo;</H3>

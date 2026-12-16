@@ -1,3 +1,4 @@
+import { DERIVED_STATE_META } from '../../lib/ui.js';
 import type { ReactNode, Ref } from 'react';
 import {
   QUEUE_GROUP_LABEL,
@@ -96,7 +97,7 @@ export function QueueRow({
   buttonRef,
   className,
 }: {
-  item: Pick<QueueItem, 'group' | 'title' | 'who' | 'mark'>;
+  item: Pick<QueueItem, 'group' | 'title' | 'who' | 'mark' | 'openOnGithub'>;
   /** The item's short id ("F1", "T3"), drawn before the title. */
   refLabel?: string;
   /** The quiet count of the other items of its same-issue set ("+2 same"), after the title. */
@@ -116,11 +117,22 @@ export function QueueRow({
     <div
       id={id}
       className={cx(
-        'flex min-h-[30px] items-center gap-2 px-3 touch:min-h-10',
+        'relative flex min-h-[30px] items-center gap-2 px-3 touch:min-h-10',
         selected ? 'bg-ui-sel' : 'hover:bg-ui-hover',
         className,
       )}
     >
+      {/* DONE HERE, STILL OPEN ON GITHUB: the "Likely addressed" thread colour, left of the row. */}
+      {item.openOnGithub === true && (
+        <span
+          className="pointer-events-none absolute left-3 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full"
+          style={{ backgroundColor: DERIVED_STATE_META.likely_addressed.color }}
+          title="Not resolved on GitHub yet"
+          aria-label="Not resolved on GitHub yet"
+          role="img"
+          data-open-on-github
+        />
+      )}
       {lead != null && <span className="flex shrink-0 items-center">{lead}</span>}
       <button
         ref={buttonRef}

@@ -66,6 +66,8 @@ const json = (body: unknown) => ({ status: 200, contentType: 'application/json',
 
 async function openReview(page: Page): Promise<void> {
   await installMockApi(page);
+  // The band opened (its summary and meta row, with "Review 2 of 2"); it is folded by default.
+  await page.addInitScript(() => window.localStorage.setItem('ensemble.reviewBand.open', '1'));
   const me = { ...fixtures.ME_RESPONSE, ai: { ...fixtures.ME_RESPONSE.ai, enabled: true } };
   await page.route((u) => u.pathname.endsWith('/api/me'), (r) => r.fulfill(json(me)));
   const body: ClaudeReviewResponse = { enabled: true, auth: 'ok', review: LATEST, history: [summaryOf(LATEST), summaryOf(EARLIER)] };

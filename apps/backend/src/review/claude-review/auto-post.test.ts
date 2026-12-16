@@ -1886,7 +1886,9 @@ describe('auto resolve', () => {
       expect((await rowOf(c)).autoResolve).toBeNull();
     });
 
-    it("a teammate's PR, the switch off, or a thread that is not my Limn's: nothing", async () => {
+    // Paths A/B only: these fixtures' findings carry no synced comment link, so the team fold (path C,
+    // below) cannot place them on a thread either.
+    it("paths A/B: a teammate's PR, the switch off, or a thread that is not my Limn's: nothing", async () => {
       await setPost(true, { resolveOwnPrs: true, scope: 'all' });
       // A teammate's PR (my Limn posted there): a manual run never resolves.
       const t = await postedFinding({ prAuthor: 'alice' });
@@ -1925,6 +1927,42 @@ describe('auto resolve', () => {
       await (await ar()).maybeAutoResolveFindings(ctx, { accountId: 1, prId: x.pr, reviewId: await followUpRun(x.pr, id, x.finding.id, 'addressed', 'manual') }, deps(), rdeps());
       expect(reply).toHaveBeenCalledTimes(1);
       expect(resolve).not.toHaveBeenCalled();
+    });
+
+    it("PATH C: on ANY open PR, an Ensemble thread the team fold holds addressed is resolved — never a thread without the marker", async () => {
+      await setPost(true, { resolveOwnPrs: true, scope: 'all' });
+      // A teammate's PR: my Ensemble's finding, its thread matched by its posted comment id (as sync stores it).
+      const t = await postedFinding({ prAuthor: 'alice' });
+      const { eq } = await import('drizzle-orm');
+      await db.update(schema.claudeReviewFindings).set({ githubCommentId: `9${t.pr}` }).where(eq(schema.claudeReviewFindings.id, t.finding.id)).execute();
+      const id = await followUpRun(t.pr, t.first, t.finding.id, 'addressed', 'manual');
+      const out = await (await ar()).maybeAutoResolveFindings(ctx, { accountId: 1, prId: t.pr, reviewId: id }, deps(), rdeps());
+      expect(out?.resolved).toEqual([t.finding.id]);
+      expect(resolve).toHaveBeenCalledWith(1, t.thread.githubNodeId);
+      expect(String(reply.mock.calls[0]![2])).toContain('Resolved by Ensemble’s Claude review.');
+      expect((await rowOf(t)).autoResolve).toMatchObject({ status: 'resolved', why: 'team', byReviewId: id });
+      // Never twice.
+      await (await ar()).maybeAutoResolveFindings(ctx, { accountId: 1, prId: t.pr, reviewId: id }, deps(), rdeps());
+      expect(reply).toHaveBeenCalledTimes(1);
+      // A thread whose root carries no Ensemble marker (a person's words): never touched.
+      const n = await postedFinding({ prAuthor: 'alice', marker: false });
+      await db.update(schema.claudeReviewFindings).set({ githubCommentId: `9${n.pr}` }).where(eq(schema.claudeReviewFindings.id, n.finding.id)).execute();
+      await (await ar()).maybeAutoResolveFindings(ctx, { accountId: 1, prId: n.pr, reviewId: await followUpRun(n.pr, n.first, n.finding.id, 'addressed', 'manual') }, deps(), rdeps());
+      expect(reply).toHaveBeenCalledTimes(1);
+      expect((await rowOf(n)).autoResolve).toBeNull();
+      // The switch off: nothing.
+      const f = await postedFinding({ prAuthor: 'alice' });
+      await db.update(schema.claudeReviewFindings).set({ githubCommentId: `9${f.pr}` }).where(eq(schema.claudeReviewFindings.id, f.finding.id)).execute();
+      await setPost(true, { resolveOwnPrs: false, scope: 'all' });
+      await (await ar()).maybeAutoResolveFindings(ctx, { accountId: 1, prId: f.pr, reviewId: await followUpRun(f.pr, f.first, f.finding.id, 'addressed', 'manual') }, deps(), rdeps());
+      expect(reply).toHaveBeenCalledTimes(1);
+    });
+
+    it('rootIsEnsemble reads the OLDEST comment only', async () => {
+      const { rootIsEnsemble } = await ar();
+      expect(rootIsEnsemble([{ body: 'x <!-- pierre:claude-review-finding v=1 -->', createdAt: 1 }, { body: 'reply', createdAt: 2 }])).toBe(true);
+      expect(rootIsEnsemble([{ body: 'reply <!-- pierre:claude-review v=1 -->', createdAt: 2 }, { body: 'a person', createdAt: 1 }])).toBe(false);
+      expect(rootIsEnsemble([])).toBe(false);
     });
 
     /** postedFinding, posted by a "Review and post" press (works with auto-posting off). */

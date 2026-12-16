@@ -4891,7 +4891,9 @@ export interface FindingAutoResolveRecord {
   // 'teammate': the same setting, on a TEAMMATE'S Limn's word — their posted review judged the finding
   // addressed / no longer applies at the PR's current head while the reader's Limn stepped aside
   // (review/claude-review/teammate-resolve.ts). `byReviewId` is then the imported teammate review.
-  why?: 'own_pr' | 'teammate';
+  // 'team' (2026-12-16): path C of auto-resolve.ts — ANY Ensemble's finding thread (the reader's or a
+  // teammate's, any open PR) the team fold holds addressed / no longer applies; resolved under the reader.
+  why?: 'own_pr' | 'teammate' | 'team';
   // why 'teammate' only: the teammate's GitHub login.
   checkedBy?: string;
   // true = the person had ALREADY RESOLVED the thread, so Limn only replied (the "how"), once, and
@@ -7830,6 +7832,9 @@ export interface ClaudeTeamPoint {
   // The reader may post a reminder of it (`POST /api/claude-findings/:id/post` `{reminder: true}`):
   // a teammate's OPEN point with its comment on GitHub. The reader's own points keep their own card.
   remindable?: boolean;
+  // 2026-12-16: judged addressed / no longer applies while its thread is still UNRESOLVED on GitHub.
+  // The Review tab marks the Done row with the "Likely addressed" blue dot. Absent = no.
+  openOnGithub?: true;
 }
 
 // ---- STANDING VERDICTS (docs/CLAUDE-REVIEW.md § Teammates' reviews → Standing verdicts) ----

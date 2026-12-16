@@ -1320,7 +1320,16 @@ export function foldAllTeamFindings(input: AllFindingsInput): ClaudeTeamPoint[] 
   const rank = (p: ClaudeTeamPoint): number => (p.state.kind === 'open' ? 0 : 1);
   return entries
     .sort((a, b) => rank(a.point) - rank(b.point) || b.first - a.first || a.point.findingId - b.point.findingId)
-    .map((e) => ({ ...e.point, remindable: teammatePointRemindable(e.point) }));
+    .map((e) => ({
+      ...e.point,
+      remindable: teammatePointRemindable(e.point),
+      // Judged done while its thread is still open on GitHub (2026-12-16): the tab marks the row.
+      ...(e.point.threadId != null &&
+      !input.resolvedThreads.has(e.point.threadId) &&
+      (e.point.state.kind === 'addressed' || e.point.state.kind === 'no_longer_applies')
+        ? { openOnGithub: true as const }
+        : {}),
+    }));
 }
 
 /**

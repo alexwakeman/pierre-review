@@ -946,7 +946,7 @@ the ONE writer `setRepoMembership`). ⚠ **READ ONLY THROUGH `db/external-repos.
   (`accountBoardScope`), unchanged otherwise.
 - **No automatic action.** `automationAllowedForPr/Repo` is asked by every automatic path (pinned by
   `db/external-automation-gate.test.ts`); `readWorkspaceAutoPostForPr` reads auto-post, auto verdict and
-  "Resolve my Ensemble threads" OFF and `autoReviewOn` false, so every automatic GitHub write that reads it is
+  "Resolve Ensemble threads" OFF and `autoReviewOn` false, so every automatic GitHub write that reads it is
   off. A reader's press is never refused ("Review and post" posts as COMMENT).
 - **Sync light** ([SYNC.md](SYNC.md) § External repos), not in ML scoring, and `sprintProjectKeys` reads
   keys from WATCHED repos only.

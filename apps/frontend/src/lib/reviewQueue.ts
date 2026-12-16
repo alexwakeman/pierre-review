@@ -150,6 +150,14 @@ export interface QueueItem {
   // A pair's finding keeps its half in the open item's chip.
   who: string | null;
   mark: QueueMark | null;
+  // DONE HERE, STILL OPEN ON GITHUB (2026-12-16): judged addressed while its thread is unresolved. The
+  // row carries the "Likely addressed" blue dot (`DERIVED_STATE_META.likely_addressed`). Absent = no.
+  openOnGithub?: boolean;
+}
+
+/** Is this item done here while its GitHub thread is still unresolved? Pure. */
+export function doneButOpenOnGithub(group: QueueGroup, threadResolved: boolean | null | undefined): boolean {
+  return group === 'done' && threadResolved === false;
 }
 
 // ---- one group function per source ----
@@ -280,6 +288,7 @@ export function pointQueueItem(
     title: p.title,
     who: opts.who !== undefined ? opts.who : p.author.you || p.author.poster == null ? null : authorName(p.author),
     mark: pointMark(p, opts.reraised),
+    ...(p.openOnGithub === true && pointGroup(p) === 'done' ? { openOnGithub: true } : {}),
   };
 }
 
@@ -292,6 +301,7 @@ export function threadQueueItem(t: ClaudeThreadAssessment): QueueItem {
     title: firstLine(t.excerpt) || t.path,
     who: t.authorLogin,
     mark: threadMark(t),
+    ...(doneButOpenOnGithub(threadGroup(t), t.resolved) ? { openOnGithub: true } : {}),
   };
 }
 

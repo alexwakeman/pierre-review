@@ -642,16 +642,16 @@ export function AutoReviewSection(): JSX.Element {
       <div className="flex items-start gap-1 pl-5 text-body" data-resolve-own>
         <label className="flex items-start gap-2 text-ui-ink">
           <CheckInput className="mt-0.5" checked={resolveOwn} onChange={(e) => n(setResolveOwn)(e.target.checked)} />
-          <span className="font-medium">Resolve my Ensemble threads when addressed</span>
+          <span className="font-medium">Resolve Ensemble threads when addressed</span>
         </label>
-        <InfoButton title="Resolve my Ensemble threads when addressed">
+        <InfoButton title="Resolve Ensemble threads when addressed">
           <p>
-            On your own PRs, drafts too. When any review you run finds one of your Ensemble’s comments
-            fixed, Ensemble replies “Addressed in” and the commit, then resolves the thread.
+            On any open PR, drafts too. When a review you run finds a comment fixed that an Ensemble posted
+            (yours or a teammate’s), Ensemble replies “Addressed in” and the commit, then resolves the thread.
           </p>
           <p>
-            It never touches a person’s thread or a teammate’s Ensemble thread. Auto review and posting
-            can be off. If GitHub refuses, the AI Review tab says so and Ensemble does not try again.
+            It never touches a thread a person started. Auto review and posting can be off. If GitHub refuses,
+            the AI Review tab says so and Ensemble does not try again.
           </p>
           <p>On by default.</p>
         </InfoButton>
