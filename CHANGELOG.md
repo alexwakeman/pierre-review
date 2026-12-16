@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.114] - 2026-12-16
+
 ### Changed
 
 - Review tab: the top of the tab is about a third shorter. The model choice moved into the run button's arrow menu, the summary shows two lines (More opens the rest), the earlier-comments line and your AI usage moved into the details row, and the coloured bar is gone.
