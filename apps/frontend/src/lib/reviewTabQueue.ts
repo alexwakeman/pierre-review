@@ -131,7 +131,8 @@ export function ciKindLine(f: Pick<ClaudeCiFailure, 'status' | 'category' | 'che
 
 /**
  * The row the open-item pane shows: the picked one while it is still listed, else the first row of
- * the first group with rows that is not Done, else the first row. null = no rows.
+ * the first group with rows that is not Done. null = no rows, or EVERY row is Done and none was picked:
+ * the pane then says "All findings addressed" (2026-12-16) instead of opening a done one.
  */
 export function queueSelection(
   items: ReadonlyArray<Pick<QueueItem, 'id' | 'group'>>,
@@ -143,7 +144,7 @@ export function queueSelection(
     const first = items.find((i) => i.group === g);
     if (first != null) return first.id;
   }
-  return items[0]?.id ?? null;
+  return null;
 }
 
 /** The groups that start open: every group but Done. */

@@ -13,6 +13,10 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- Review tab: when every finding is done, the tab says "All findings addressed" with a tick instead of opening a finding.
+
 ## [1.0.111] - 2026-12-16
 
 ### Changed

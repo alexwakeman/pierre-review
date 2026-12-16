@@ -81,11 +81,14 @@ describe('which row opens', () => {
     { id: 'b', group: 'question' as const },
     { id: 'c', group: 'to_fix' as const },
   ];
-  it('the picked row while listed, else the first open row by group order, else the first row', () => {
+  it('the picked row while listed, else the first open row by group order, else nothing (all Done)', () => {
     expect(queueSelection(rows, 'b')).toBe('b');
     expect(queueSelection(rows, 'gone')).toBe('c');
     expect(queueSelection(rows, null)).toBe('c');
-    expect(queueSelection([{ id: 'a', group: 'done' }], null)).toBe('a');
+    // Every row Done and none picked: nothing opens (the pane says "All findings addressed").
+    expect(queueSelection([{ id: 'a', group: 'done' }], null)).toBeNull();
+    // A Done row the reader pressed still opens.
+    expect(queueSelection([{ id: 'a', group: 'done' }], 'a')).toBe('a');
     expect(queueSelection([], 'x')).toBeNull();
     // A Question opens before a Minor.
     expect(queueSelection([{ id: 'm', group: 'minor' }, { id: 'q', group: 'question' }], null)).toBe('q');

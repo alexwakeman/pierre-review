@@ -179,6 +179,13 @@ describe('the Review tab wiring', () => {
     expect(tools).toMatch(/details\.push\(\.\.\.measureParts\(snap\)\)/);
   });
 
+  it('says "All findings addressed" with a tick, and opens no finding, when every row is Done (2026-12-16)', () => {
+    const q = src('components/ClaudeReviewQueue.tsx');
+    expect(q).toMatch(/\) : shown\.length > 0 \? \(/);
+    expect(q).toMatch(/data-testid="review-all-done"/);
+    expect(q).toMatch(/<CheckIcon[^>]*\/>\s*All findings addressed/);
+  });
+
   it('SonarCloud with no result says ONE short word; the reason opens under the toggle; no ⓘ (2026-12-16)', () => {
     const sonar = src('components/ClaudeReviewSonar.tsx');
     expect(sonar).not.toMatch(/InfoButton|SonarInfo/);

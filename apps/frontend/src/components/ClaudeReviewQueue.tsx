@@ -15,7 +15,8 @@
 //    no fixed height (stacked, the page scrolls).
 //  - Done starts closed; every other group starts open.
 //  - The open item's body is the item's existing card (`body`), drawn by the tab.
-//  - The pane is the picked row while it is listed, else the first open row (`queueSelection`).
+//  - The pane is the picked row while it is listed, else the first open row (`queueSelection`). When
+//    every row is Done and none is picked, it says "All findings addressed" with a tick, no item.
 //  - SAME ISSUE (`foldSameIssue`): items linked as one defect are ONE row, drawn as the set's lead with a
 //    quiet "+2 same"; the open item lists the others under "Same issue", and pressing one shows THAT
 //    member's own card (every action it has). A chip counts members and keeps a set with such a member.
@@ -39,6 +40,7 @@ import {
 import { initialOpenGroups, plainTitle, queueSelection } from '../lib/reviewTabQueue.js';
 import { SendToChatButton, type ChatPinTarget } from './ClaudeReviewChat.js';
 import { InfoButton } from './InfoModal.js';
+import { CheckIcon } from './Icons.js';
 import { QueueGroupHeading, QueueGroupMark, QueueRow, cx, FOCUS_RING } from './ui/index.js';
 
 /** One row of the review queue, with what its open item shows. */
@@ -379,6 +381,12 @@ export function ReviewQueueView({
         )}
         {selected.body()}
       </div>
+    ) : shown.length > 0 ? (
+      // EVERY ROW IS DONE (nothing picked): no finding opens, just the outcome. A Done row still opens on a press.
+      <p className="flex items-center gap-2 text-title font-semibold text-ui-success" data-testid="review-all-done">
+        <CheckIcon size={16} className="shrink-0" aria-hidden />
+        All findings addressed
+      </p>
     ) : null;
 
   if (!wide) {

@@ -1187,7 +1187,9 @@ Top to bottom:
     tools; the open item back to its top when another opens), so the chat, CI and SonarCloud under it
     NEVER MOVE when the reader picks a row; an empty queue keeps its own height. Stacked (narrow, the
     drawer, a phone) there is no fixed height — nested scroll boxes trap the thumb — and picking a row
-    scrolls the open item into view. Source chips ("All", AI findings, Reviewer threads, SonarCloud, CI —
+    scrolls the open item into view. Which row opens: the picked one, else the first open row
+    (`queueSelection`); when EVERY row is Done and none is picked, NOTHING opens and the pane says "All
+    findings addressed" with a tick (`data-testid="review-all-done"`, 2026-12-16). Source chips ("All", AI findings, Reviewer threads, SonarCloud, CI —
     each only with rows, `aria-pressed`) show ONLY when the queue mixes TWO or more sources; then the
     five groups (heading + count, a toggle; Done starts CLOSED), the rows INDENTED under their heading
     (`pl-8`: the row's mark under the heading's word). A row (`QueueRow`, a real button, `aria-current`

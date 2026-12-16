@@ -110,6 +110,7 @@ export default function Page(): JSX.Element {
         on its own, so what is under them does not move when you pick a row. A thread shows the
         reviewer's words and the AI's read apart, with <Ui>Is the comment right?</Ui> and <Ui>Is it done?</Ui>. The
         item's own buttons are under it: post, reword, copy, ignore, show it in <Ui>Changes</Ui>, open it on GitHub.
+        When every row is <Ui>Done</Ui>, nothing opens on its own: the space says <Ui>All findings addressed</Ui>.
       </p>
       <p>
         An open AI finding has <Ui>Add to chat</Ui> under its title: it pins the finding to the review chat and opens
