@@ -418,7 +418,7 @@ const ACME_2_CHECK: TicketReview = {
       },
       { ref: 'AC2', index: 1, text: 'The link expires after 15 minutes', status: 'not_met', explanation: null, deliveredBy: [], evidence: [], expectedIn: null },
     ],
-    missing: [{ ref: 'M1', title: 'A rate limit on link requests', explanation: null, expectedIn: null }],
+    missing: [],
     notRequested: [],
     outside: {
       sources: [{ ref: 'X1', kind: 'repo', repoId: 11, repo: 'acme/api', prId: null, number: null, sha: 'f'.repeat(40), read: true }],
@@ -871,7 +871,7 @@ const SPRINT_GRAPH: SprintGraphResponse = {
       brief: { state: 'current', summary: 'Users sign in from a one-time link sent by email.', oneLiner: 'Sign in from an email link', criteriaCount: 2, criteriaDerived: false },
       // Started, with a CURRENT story check that found gaps: the card offers "Fill gaps" (story-build.spec.ts),
       // and the build tab lists them from the run (`ACME_2_CHECK`).
-      check: { met: 1, partlyMet: 0, notMet: 1, unsettled: 0, total: 2, missing: 1, reviewId: 501, checkedAt: '2026-10-19T10:00:00.000Z', stale: false },
+      check: { met: 1, partlyMet: 0, notMet: 1, unsettled: 0, total: 2, reviewId: 501, checkedAt: '2026-10-19T10:00:00.000Z', stale: false },
       checkRunning: false,
       prs: [
         {

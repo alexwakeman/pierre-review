@@ -116,10 +116,6 @@ export function expectedInLabel(
   return null;
 }
 
-/** "No PR yet in acme/api", or "acme/web#88 is on the same branch but not linked to the ticket" (shared
- *  `noPrWords`). */
-export const noPrYetLabel = (repo: string, unlinked: { number: number } | null = null): string => noPrWords(repo, unlinked);
-
 /**
  * CODE OUTSIDE THE TICKET in ONE short line (the run's `assessment.outside`): what it also read, what could
  * not be read and what was left out past the cap — "Also read 3 other repositories and api#88 (same
@@ -366,7 +362,8 @@ export interface TicketCoverage {
 export function ticketCoverage(state: TicketReviewState | undefined): TicketCoverage | null {
   if (state == null) return null;
   const running = state.status === 'running';
-  // A ticket with no acceptance criteria is judged on its missing pieces alone, so a finished run
+  // A run with no criteria (an empty ticket, or a check from before criteria were always derived from the
+  // whole ticket) is judged on its missing pieces alone, so a finished run
   // has no "n of m" to show: its alignment stands in, or the stack would offer "Check story" again.
   const cov = coverageLabel(state.counts) ?? ((state.status === 'current' || state.status === 'stale') && state.latestRunId != null ? alignmentShort(state.alignment) : null);
   if (cov == null && !running) return null;
@@ -420,13 +417,9 @@ export function refusalSentence(r: { reason: TicketReviewRefusal; prCount: numbe
 
 // ---- items ----
 
-/** The unmet / partly met criterion items by ref ('AC3'). Missing items ('M1') are listed apart. */
+/** The unmet / partly met criterion items by ref ('AC3'). */
 export function itemsByRef(items: readonly TicketReviewItem[]): Map<string, TicketReviewItem> {
   return new Map(items.map((i) => [i.ref, i]));
-}
-
-export function missingItems(items: readonly TicketReviewItem[]): TicketReviewItem[] {
-  return items.filter((i) => i.status === 'missing');
 }
 
 /** Where Post puts the comment: the item's owner PR, else the PR being viewed. ⚠ An item whose work

@@ -81,10 +81,8 @@ export function criterionTextForMatch(text: string): string {
 }
 
 /**
- * THE TICKET REVIEW'S MISSING ITEMS, named for a reader: what the ticket's title or description asks
- * for that no acceptance criterion covers and no pull request does. Their 'M1'… refs stay internal
- * (item refs, AI Fix's `S<t>-M<n>`); a reader sees this heading and each item's own title.
+ * THE TICKET REVIEW'S MISSING ITEMS, as an older check stored them: what the ticket asked for outside
+ * its criteria. A check no longer writes any (every ask is an acceptance criterion), and no view shows
+ * them; the heading stays for the PR comment that posts an older item (ticket-review/post-item.ts).
  */
 export const STORY_MISSING_HEADING = 'Asked for outside the criteria';
-export const STORY_MISSING_EXPLAINER =
-  'The ticket’s title or description asks for these, no acceptance criterion covers them, and no pull request does them yet.';

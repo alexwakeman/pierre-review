@@ -937,7 +937,7 @@ any fingerprint: a library edit does not make a review stale.
 **On screen** (`components/DocReferences.tsx`): the Claude Review tab's **Reference docs** section (after
 SonarCloud; verdict counts in the header, the explanation behind ⓘ), a finding's "Reference: Document ›
 Section" line, and a compact block in Story check (the whole story; this PR's share lists only the references whose
-`about` names one of ITS criteria / missing items, `shareDocReferences`) and in This
+`about` names one of ITS criteria, `shareDocReferences`) and in This
 Sprint's Code check. Every link opens the section in Activity → Docs — a click in-app
 (`store/openDocs.ts`), the href a deep link for a new tab:
 `/app/?workspace=<id>&activityRepo=docs&doc=<slug>&section=<NN-name.md>[&anchor=<a>][&quote=<words>]`

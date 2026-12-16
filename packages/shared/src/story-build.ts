@@ -827,11 +827,11 @@ export const STORY_BUILD_ACTION_WORDS: Readonly<Record<StoryBuildAction, string>
   fill_gaps: 'Fill gaps',
 };
 
-/** The gaps a card's story check found: criteria not met, partly met or unsettled, plus what it found
- *  missing outside the criteria. 0 when there is no check, or it is STALE (its verdicts are not today's). */
+/** The gaps a card's story check found: criteria not met, partly met or unsettled (every ask is a
+ *  criterion). 0 when there is no check, or it is STALE (its verdicts are not today's). */
 export function storyBuildCheckGaps(c: SprintTicketCheck | null | undefined): number {
   if (c == null || c.stale) return 0;
-  return c.notMet + c.partlyMet + c.unsettled + (c.missing ?? 0);
+  return c.notMet + c.partlyMet + c.unsettled;
 }
 
 /**
@@ -865,8 +865,7 @@ export function storyBuildOffered(n: {
   return storyBuildCheckGaps(n.check) > 0 ? 'fill_gaps' : null;
 }
 
-/** One gap a story check found, as the "Fill gaps" start state lists it. `verdict` is null for an item
- *  asked for outside the criteria (`M1`…). */
+/** One gap a story check found, as the "Fill gaps" start state lists it: a criterion not done. */
 export interface StoryBuildGap {
   ref: string;
   text: string;
@@ -874,15 +873,12 @@ export interface StoryBuildGap {
 }
 
 /** The gaps of a story check's assessment, in its order: criteria not met (the same rule as the gap fold,
- *  `storyBuildIsGap`), then the missing items. Pure. */
-export function storyBuildGapsOf(a: Pick<TicketAssessment, 'criteria' | 'missing'> | null | undefined): StoryBuildGap[] {
+ *  `storyBuildIsGap`). Every ask is a criterion, so an older check's missing items (M1…) are no gap. Pure. */
+export function storyBuildGapsOf(a: Pick<TicketAssessment, 'criteria'> | null | undefined): StoryBuildGap[] {
   if (a == null) return [];
-  return [
-    ...a.criteria
-      .filter((c) => storyBuildIsGap({ verdict: c.status }))
-      .map((c) => ({ ref: c.ref, text: criterionTextOnly(c.text, c.ref), verdict: c.status })),
-    ...a.missing.map((m) => ({ ref: m.ref, text: m.title, verdict: null })),
-  ];
+  return a.criteria
+    .filter((c) => storyBuildIsGap({ verdict: c.status }))
+    .map((c) => ({ ref: c.ref, text: criterionTextOnly(c.text, c.ref), verdict: c.status }));
 }
 
 /**

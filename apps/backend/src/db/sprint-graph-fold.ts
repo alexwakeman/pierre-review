@@ -293,8 +293,8 @@ export function sprintChangeTokenOf(g: Pick<GraphFoldResult, 'nodes' | 'edges'>)
       n.brief.state,
       n.brief.oneLiner,
       n.brief.criteriaCount,
-      // `missing` is appended only when non-zero, so a check with none keeps the token it had before the
-      // field existed. (`reviewId` moves with `checkedAt`, so it is not hashed.)
+      // (`reviewId` moves with `checkedAt`, so it is not hashed.) The old `missing` count is gone: a check
+      // never had one non-zero once every ask became a criterion, so the token is unchanged.
       n.check == null
         ? null
         : [
@@ -304,8 +304,7 @@ export function sprintChangeTokenOf(g: Pick<GraphFoldResult, 'nodes' | 'edges'>)
             n.check.total,
             n.check.stale,
             n.check.checkedAt,
-            ...(n.check.missing ? [n.check.missing] : []),
-            // Appended only when non-zero, like `missing`.
+            // Appended only when non-zero, so a check with none keeps the token it had before the field.
             ...(n.check.metOutsideCode ? [['outside', n.check.metOutsideCode]] : []),
           ],
       n.checkRunning,

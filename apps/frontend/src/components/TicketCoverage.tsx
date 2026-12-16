@@ -76,7 +76,6 @@ import { TicketAutoCheckLine } from './TicketAutoCheckLine.js';
 import {
   CriterionRow,
   CurrencyPill,
-  MissingList,
   NotRequestedList,
   StoryGapsPost,
   TicketResults,
@@ -123,7 +122,7 @@ function TicketShare({
   const openStory = useOpenStory();
   if (share == null) return <p className={`text-meta ${MUTED}`}>No result stored.</p>;
   const ctx = { review, viewedPrId: pr.id, changedPaths, onOpenInChanges };
-  const empty = share.criteria.length === 0 && share.missing.length === 0 && share.notRequested.length === 0;
+  const empty = share.criteria.length === 0 && share.notRequested.length === 0;
   return (
     <div className="space-y-3">
       {empty && <p className={`text-meta ${MUTED}`}>No criteria are this PR’s.</p>}
@@ -135,7 +134,6 @@ function TicketShare({
           ))}
         </ul>
       )}
-      <MissingList items={share.missing} {...ctx} />
       <NotRequestedList items={share.notRequested} {...ctx} />
       <DocReferencesBlock references={shareDocReferences(a?.references, share)} />
       <p className="text-meta">

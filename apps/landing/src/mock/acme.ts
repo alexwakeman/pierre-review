@@ -895,7 +895,7 @@ export const BUILD = {
       { n: 9, from: 'route', to: 'form', word: 'Return', label: 'refund total and order status', pr: 'payments #612' },
     ] as { n: number; from: string; to: string; word: string; label: string; pr: string }[],
   },
-  /** The story check's words for the same ticket (shared TICKET_CRITERION_STATUS_LABEL, STORY_MISSING_HEADING). */
+  /** The story check's words for the same ticket (shared TICKET_CRITERION_STATUS_LABEL). */
   check: {
     why: [
       'Done in #612',
@@ -903,7 +903,6 @@ export const BUILD = {
       'Belongs in #612',
       'Done in #612',
     ],
-    missing: 'An audit log entry for each partial refund',
     notAsked: { pr: 'web #1196', text: 'A refunds filter on the orders list' },
     /** The state line's right end (Ticket/StoryStateLine.tsx): the check's age, the automatic check behind
      *  an ⓘ only (lib/ticketReview.ts `ticketAutoCheckWords`), Re-check. */

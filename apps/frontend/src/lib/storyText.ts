@@ -34,7 +34,7 @@ export function jiraStoryFromDetails(
  */
 export const pulledAcField = (details: JiraTicketDetails): string => serverAcField(details);
 
-/** The "Criteria from" value of a story read from the tracker. */
+/** The "Criteria section" value of a story read from the tracker: where the ticket keeps its own criteria. */
 export function acFieldText(d: Pick<TicketDraft, 'acField'>): string {
   if (d.acField === undefined) return 'not recorded';
   if (d.acField === null) return 'none';

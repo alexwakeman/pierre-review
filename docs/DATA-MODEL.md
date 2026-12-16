@@ -865,7 +865,7 @@ Core since migration `0088`; the contract is [TRACKERS.md](TRACKERS.md).
   `{kind, repoId, repo, prId, number, sha, read}`) and the workspace repositories it left out past the cap.
   A criterion's `outside` and an `expectedIn.outsideRepo` are server-built from it. ⚠ CONTEXT, never in
   `fingerprint`: a push to some default branch never makes a run stale. An item's `noPrIn` is computed on
-  read from its criterion's / missing item's `expectedIn.outsideRepo` (persist.ts `withNoPrIn`), never
+  read from its criterion's `expectedIn.outsideRepo` (persist.ts `withNoPrIn`), never
   stored.
 - **`ticket_reviews.comments_seen`** (migration `0142`) — `{ids, count, hash}` of the people comments a
   run was given. Outside the `fingerprint`; feeds `TicketReviewState.newComments`. NULL on older runs

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
-import { DEFAULT_CLAUDE_REVIEW_MODEL, STORY_BUILD_END_TO_END_LABEL, STORY_BUILD_LOOP_ROUNDS_DEFAULT, STORY_MISSING_HEADING, TICKET_CRITERION_STATUS_LABEL, storyBuildGapsOf, storyBuildOffered, type StoryBuild, type StoryBuildGap } from '@pierre-review/shared';
+import { DEFAULT_CLAUDE_REVIEW_MODEL, STORY_BUILD_END_TO_END_LABEL, STORY_BUILD_LOOP_ROUNDS_DEFAULT, TICKET_CRITERION_STATUS_LABEL, storyBuildGapsOf, storyBuildOffered, type StoryBuild, type StoryBuildGap } from '@pierre-review/shared';
 import { ApiError } from '../../api/client.js';
 import { useModelPick } from '../../hooks/useModelPick.js';
 import {
@@ -332,8 +332,8 @@ function InheritsLine({ workspaceId }: { workspaceId: number }): JSX.Element {
   );
 }
 
-/** The gaps the story check found, listed before Start: criteria not met, then what it asks for outside
- *  them (shared `storyBuildGapsOf`, the gap fold's own rule). */
+/** The gaps the story check found, listed before Start: criteria not met (shared `storyBuildGapsOf`,
+ *  the gap fold's own rule). */
 function StartGaps({ reviewId }: { reviewId: number | null }): JSX.Element | null {
   const run = useTicketReviewById(reviewId);
   if (reviewId == null) return null;
@@ -341,7 +341,6 @@ function StartGaps({ reviewId }: { reviewId: number | null }): JSX.Element | nul
   const gaps = storyBuildGapsOf(run.data?.assessment);
   if (gaps.length === 0) return null;
   const criteria = gaps.filter((g) => g.verdict != null);
-  const missing = gaps.filter((g) => g.verdict == null);
   return (
     <div data-testid="story-build-start-gaps" className="mt-3">
       {criteria.length > 0 && (
@@ -349,18 +348,6 @@ function StartGaps({ reviewId }: { reviewId: number | null }): JSX.Element | nul
           <h4 className={`${REVIEW_SUBHEAD} mb-1`}>Gaps from the story check ({criteria.length})</h4>
           <ul className="mb-3 space-y-1.5">
             {criteria.map((g) => (
-              <GapLine key={g.ref} g={g} />
-            ))}
-          </ul>
-        </>
-      )}
-      {missing.length > 0 && (
-        <>
-          <h4 className={`${REVIEW_SUBHEAD} mb-1`}>
-            {STORY_MISSING_HEADING} ({missing.length})
-          </h4>
-          <ul className="space-y-1.5">
-            {missing.map((g) => (
               <GapLine key={g.ref} g={g} />
             ))}
           </ul>

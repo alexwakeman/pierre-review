@@ -88,13 +88,10 @@ export default function Page(): JSX.Element {
           and the most important thing left.
         </li>
         <li>
-          <strong>Each criterion with a status</strong>: <Ui>Met</Ui>, <Ui>Met outside code changes</Ui>,{' '}
+          <strong>Each criterion with a status</strong>, worked out from the whole ticket: <Ui>Met</Ui>, <Ui>Met outside code changes</Ui>,{' '}
           <Ui>Partly met</Ui>, <Ui>Not met</Ui> or <Ui>Can&rsquo;t tell from the code</Ui>, the pull request that does
-          it, and the evidence. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
-        </li>
-        <li>
-          <strong>Also asked for</strong>: things the title or description asks for that no criterion names and no
-          pull request does. Ticket comments written since the check are listed here too, as <Ui>Not checked</Ui>.
+          it, and the evidence. Everything the ticket asks for is a criterion. See{' '}
+          <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
         </li>
         <li>
           <strong>Not asked for</strong>: work in the pull requests that the ticket does not ask for.
@@ -186,7 +183,7 @@ export default function Page(): JSX.Element {
 
       <H2 id="post-the-gaps">Post the gaps to GitHub</H2>
       <p>
-        The criteria that are not met, and the things also asked for, are &ldquo;gaps&rdquo;. Each gap belongs to one
+        The criteria that are not met are &ldquo;gaps&rdquo;. Each gap belongs to one
         pull request: the one where the check says the code should go. On that pull request&rsquo;s{' '}
         <Ui>Review</Ui> tab, press <Ui>Story check</Ui> or <Ui>Add tickets</Ui>, where the line under the verdict
         shows one, to open the <Ui>Story check</Ui> panel, then{' '}

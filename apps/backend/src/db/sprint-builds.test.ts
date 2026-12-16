@@ -112,7 +112,6 @@ describe('the card mark and the entry gate (shared)', () => {
     expect(storyBuildOffered({ ...started, check: check({ notMet: 1 }) })).toBe('fill_gaps');
     expect(storyBuildOffered({ ...started, check: check({ partlyMet: 1 }) })).toBe('fill_gaps');
     expect(storyBuildOffered({ ...started, check: check({ unsettled: 1 }) })).toBe('fill_gaps');
-    expect(storyBuildOffered({ ...started, check: check({ missing: 1 }) })).toBe('fill_gaps');
     // A PR makes a Not started ticket started; a status past Not started does too, PR or not.
     expect(storyBuildOffered({ ...started, stage: 'not_started', check: check({ notMet: 1 }) })).toBe('fill_gaps');
     expect(storyBuildOffered({ ...started, stage: 'in_review', prs: [], check: check({ notMet: 1 }) })).toBe('fill_gaps');
@@ -125,10 +124,10 @@ describe('the card mark and the entry gate (shared)', () => {
     expect(storyBuildOffered({ ...started, stage: 'done', check: check({ notMet: 1 }) })).toBeNull();
     expect(storyBuildOffered({ ...started, ghost: true, check: check({ notMet: 1 }) })).toBeNull();
     expect(storyBuildOffered({ ...started, check: check({ notMet: 1 }), build: b({ status: 'plan_ready' }) })).toBeNull();
-    expect(storyBuildCheckGaps(check({ notMet: 1, partlyMet: 1, unsettled: 1, missing: 2 }))).toBe(5);
+    expect(storyBuildCheckGaps(check({ notMet: 1, partlyMet: 1, unsettled: 1 }))).toBe(3);
     expect(storyBuildCheckGaps(check({ notMet: 1, stale: true }))).toBe(0);
   });
-  it('lists a check\'s gaps: unmet criteria, then the missing items', () => {
+  it('lists a check\'s gaps: the criteria not done (every ask is a criterion)', () => {
     const crit = (ref: string, status: SprintCriterionStatus, text: string): TicketCriterion => ({
       ref,
       index: 0,
@@ -141,12 +140,10 @@ describe('the card mark and the entry gate (shared)', () => {
     });
     const gaps = storyBuildGapsOf({
       criteria: [crit('AC1', 'met', 'Done'), crit('AC2', 'not_met', 'AC2: Removes the request'), crit('AC3', 'unclear', 'Logs once')],
-      missing: [{ ref: 'M1', title: 'A migration', explanation: null, expectedIn: null }],
     });
     expect(gaps).toEqual([
       { ref: 'AC2', text: 'Removes the request', verdict: 'not_met' },
       { ref: 'AC3', text: 'Logs once', verdict: 'unclear' },
-      { ref: 'M1', text: 'A migration', verdict: null },
     ]);
     expect(storyBuildGapsOf(null)).toEqual([]);
   });
@@ -173,7 +170,7 @@ describe('the graph fold carries the build', () => {
   });
 });
 
-describe('"Fill gaps": the card check carries its missing items and run id', () => {
+describe('"Fill gaps": the card check carries its run id', () => {
   const assessment = (missing: number) =>
     ({
       alignment: 'partly_aligned',
@@ -209,19 +206,20 @@ describe('"Fill gaps": the card check carries its missing items and run id', () 
     expect(sprintTicketCheckOf(run(0), members, live, [], ['c1', 'c2'])!.stale).toBe(false);
   });
 
-  it('counts the missing items and names the run', () => {
+  it('names the run; an older run\'s missing items (M1…) count nowhere', () => {
     const c = sprintTicketCheckOf(run(2), members, live, [{ prId: 1, state: 'open' }]);
-    expect(c).toMatchObject({ met: 1, notMet: 1, missing: 2, reviewId: 42, stale: false });
-    expect(storyBuildCheckGaps(c)).toBe(3);
+    expect(c).toMatchObject({ met: 1, notMet: 1, reviewId: 42, stale: false });
+    expect(c).not.toHaveProperty('missing');
+    expect(storyBuildCheckGaps(c)).toBe(1);
   });
 
-  it('the token moves with the missing count, and a check with none keeps its old token', () => {
+  it('the run id is not hashed into the token', () => {
     const base = { met: 1, partlyMet: 0, notMet: 1, unsettled: 0, total: 2, checkedAt: '2026-10-30T00:00:00.000Z', stale: false };
     const tokenOf = (check: SprintTicketCheck) =>
       sprintChangeTokenOf(
         foldSprintGraph({ provider: 'jira', apiRoot: ROOT, sprint: [t('A-1')], ghosts: [], stageOf: () => null, checks: new Map([[id('A-1'), { check, running: false }]]) }),
       );
-    expect(tokenOf({ ...base, missing: 0, reviewId: 7 })).toBe(tokenOf(base));
-    expect(tokenOf({ ...base, missing: 1 })).not.toBe(tokenOf(base));
+    expect(tokenOf({ ...base, reviewId: 7 })).toBe(tokenOf(base));
+    expect(tokenOf({ ...base, notMet: 2 })).not.toBe(tokenOf(base));
   });
 });

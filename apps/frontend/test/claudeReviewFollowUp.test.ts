@@ -347,8 +347,9 @@ describe('story findings — each unmet story item is a finding; the section lin
       { index: 1, ref: 'T2', ticket: { title: 'B', description: null, acceptanceCriteria: null }, assessment: null },
     ];
     const { placed } = placeStoryFindings(findings, tickets as never);
-    // 1 is ordinary, 5 belongs to a story with no assessment, 6 is a duplicate of 2.
-    expect([...placed].sort()).toEqual([2, 3, 4]);
+    // 1 is ordinary, 5 belongs to a story with no assessment, 6 is a duplicate of 2. 4 is a "Not done"
+    // item: no section shows those any more, so it stays in the Findings list.
+    expect([...placed].sort()).toEqual([2, 3]);
     // A run stored before story findings: nothing placed, every row falls back.
     expect([...placeStoryFindings([finding(1, 'warning')], tickets as never).placed]).toEqual([]);
     expect(storyItemChipLabel('AC2', 'partly_met')).toBe('AC2 · Partly met');
@@ -421,7 +422,8 @@ describe('source guards', () => {
     expect(cov).toMatch(/findingIds=\{legacy\.findingIds\}/);
     const fu = code(read('components/ClaudeReviewFollowUp.tsx'));
     expect(fu).toMatch(/storyFindingIdFor\(findingIds, entry\.index, \{ ref: c\.ref \}\)/);
-    expect(fu).toMatch(/storyFindingIdFor\(findingIds, entry\.index, \{ missingIndex: i \}\)/);
+    // An older run's "Not done" items have no section any more (every ask is a criterion).
+    expect(fu).not.toMatch(/missingIndex/);
     expect(fu).toMatch(/renderFinding\(f, storyItemChipLabel\(/);
     // No "See it below" jump any more: the card is right there.
     expect(fu).not.toMatch(/See it below|StoryFindingJump/);

@@ -92,8 +92,8 @@ export default function Page(): JSX.Element {
       <H2 id="how-it-decides">How it decides</H2>
       <ul>
         <li>
-          It checks the criteria from the latest story check, else the ticket&rsquo;s own, else a list AI works out
-          from the description (and says so).
+          It checks the criteria from the latest story check, else the sprint summary&rsquo;s, else a list AI works
+          out from the whole ticket (and says so).
         </li>
         <li>
           With a small library, AI reads all of it. With a large one, Ensemble first finds the sections that share words

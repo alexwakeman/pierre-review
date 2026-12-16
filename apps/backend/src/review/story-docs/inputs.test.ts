@@ -77,6 +77,12 @@ describe('resolveStoryDocsInputs', () => {
     const r = await resolveStoryDocsInputs(ctx, 1, 1, IDENT, seams({ sprintStory: async () => null }));
     expect(r!.empty).toBe(true);
   });
+
+  it('a title alone is NOT empty: a criterion can be derived from it', async () => {
+    const r = await resolveStoryDocsInputs(ctx, 1, 1, IDENT, seams({ trackerStory: async () => ({ title: 'Export as CSV', description: null, acceptanceCriteria: null }) }));
+    expect(r!.story.title).toBe('Export as CSV');
+    expect(r!.empty).toBe(false);
+  });
 });
 
 describe('fingerprint', () => {

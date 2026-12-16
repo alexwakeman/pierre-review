@@ -680,16 +680,13 @@ export function toItem(r: TicketItemRow, runCreatedAt: Date | null): TicketRevie
 }
 
 /**
- * `noPrIn`, computed on read: an item with no owner PR whose criterion / missing item belongs in a
+ * `noPrIn`, computed on read: an item with no owner PR whose criterion belongs in a
  * workspace repository with NO PR on the ticket (`expectedIn.outsideRepo`, reconcile.ts). Such an item
  * is never a post target (post-item.ts `storyGapTarget`). Pure.
  */
 export function withNoPrIn(item: TicketReviewItem, assessment: TicketAssessment | null): TicketReviewItem {
   if (item.ownerPrId != null || assessment == null) return item;
-  const e =
-    item.status === 'missing'
-      ? assessment.missing.find((m) => m.ref === item.ref)?.expectedIn
-      : assessment.criteria.find((c) => c.ref === item.ref)?.expectedIn;
+  const e = assessment.criteria.find((c) => c.ref === item.ref)?.expectedIn;
   const repo = e?.prId == null ? (e?.outsideRepo ?? null) : null;
   if (repo == null || repo === '') return item;
   return { ...item, noPrIn: repo, ...(e?.outsideUnlinkedPr != null ? { noPrUnlinked: e.outsideUnlinkedPr } : {}) };
@@ -724,9 +721,13 @@ function toWire(
     completedAt: iso(r.completedAt),
     alignment: asAlignment(r.alignment),
     summary: r.summary,
-    assessment: r.status === 'succeeded' ? (r.assessment ?? null) : null,
+    // NO MISSING ITEMS ON THE WIRE: every ask is a criterion now (reconcile.ts), so an older run's
+    // "asked for outside the criteria" list and its M items are left out — no row, no count, no Post.
+    assessment: r.status === 'succeeded' && r.assessment != null ? { ...r.assessment, missing: [] } : null,
     members,
-    items: items.map((i) => withNoPrIn(toItem(i, created), r.status === 'succeeded' ? (r.assessment ?? null) : null)),
+    items: items
+      .filter((i) => i.status !== 'missing')
+      .map((i) => withNoPrIn(toItem(i, created), r.status === 'succeeded' ? (r.assessment ?? null) : null)),
     autoPost: ticketAutoPostWireOf(r.autoPost),
   };
 }
@@ -966,7 +967,8 @@ export async function getOwnedTicketItemsForPr(
   const out: OwnedTicketItem[] = [];
   for (const r of runs) {
     for (const i of items) {
-      if (i.ticketReviewId !== r.id || i.ownerPrId !== prId) continue;
+      // An older run's missing item (M1…) is no gap any more: every ask is a criterion.
+      if (i.ticketReviewId !== r.id || i.ownerPrId !== prId || i.status === 'missing') continue;
       out.push({
         ticketReviewId: r.id,
         ident: r.ticketIdent,

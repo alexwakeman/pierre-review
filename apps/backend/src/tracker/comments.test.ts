@@ -234,7 +234,7 @@ describe('3. the prompt', () => {
     const p = buildTicketReviewPrompt({ ticket, members: [], prior: null, legacy: [], nonce: 'n0', comments });
     // Each comment carries its ref (C1 = the oldest), so a "Met outside code changes" can cite it.
     expect(p).toContain('---BEGIN TICKET COMMENTS n0---\n[C1] Dana Lee, 2026-03-04:\nDrop PDF.\n\n[C2] Sam Ito, 2026-03-05:\nAgreed.\n---END TICKET COMMENTS n0---');
-    expect(p.indexOf('ACCEPTANCE CRITERIA n0')).toBeLessThan(p.indexOf('TICKET COMMENTS n0'));
+    expect(p.indexOf("TICKET'S CRITERIA SECTION n0")).toBeLessThan(p.indexOf('TICKET COMMENTS n0'));
     expect(buildTicketReviewPrompt({ ticket, members: [], prior: null, legacy: [], nonce: 'n0' })).not.toContain('TICKET COMMENTS');
   });
 

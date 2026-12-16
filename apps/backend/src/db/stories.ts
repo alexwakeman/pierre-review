@@ -124,7 +124,6 @@ export function reviewSummaryOf(
     unclear: count('unclear'),
     notChecked: count('not_checked'),
     total: a.criteria.length,
-    missing: a.missing.length,
     checkedAt: completedAt != null ? completedAt.toISOString() : null,
   };
 }
@@ -328,7 +327,7 @@ export async function foldStories(
       .slice(0, STORY_PR_REFS_MAX)
       .map(refOf);
 
-    const unmetCount = review != null ? review.notMet + review.partlyMet + review.missing : 0;
+    const unmetCount = review != null ? review.notMet + review.partlyMet : 0;
     drafts.push({
       d: {
         ident,

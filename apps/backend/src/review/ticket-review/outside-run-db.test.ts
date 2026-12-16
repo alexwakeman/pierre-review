@@ -242,6 +242,7 @@ describe('a story check run with code outside the ticket', () => {
         { text: 'PDF', status: 'met', explanation: 'x', metOutsideTicket: 'X13' },
         { text: 'Mail', status: 'not_met', explanation: 'x', expectedIn: { repo: 'acme/r01' } },
       ],
+      // An older answer's missing item: dropped (every ask is a criterion).
       missing: [{ title: 'Docs page', explanation: 'x', expectedIn: { repo: 'acme/r02' } }],
       notRequested: [],
       cards: [],
@@ -275,8 +276,8 @@ describe('a story check run with code outside the ticket', () => {
     expect(a.outside?.sources.find((x) => x.repo === `acme/${FAIL_REPO}`)?.read).toBe(false);
     expect(r.items.map((i) => [i.ref, i.ownerPrId, i.noPrIn ?? null])).toEqual([
       ['AC3', null, 'acme/r01'],
-      ['M1', null, 'acme/r02'],
     ]);
+    expect(a.missing).toEqual([]);
     // ⚠ Context, not inputs: the stored fingerprint is the members' alone.
     const live = await fp.readLiveMembers(ctx, 1, [pr.api!]);
     const row = (await db.select().from(schema.ticketReviews).where((await import('drizzle-orm')).eq(schema.ticketReviews.id, runId)).execute())[0];

@@ -26,7 +26,6 @@ import { useIsMutating } from '@tanstack/react-query';
 import {
   FOLLOW_UP_STATUS_LABEL,
   TICKET_ALIGNMENT_LABEL,
-  STORY_MISSING_HEADING,
   TICKET_CRITERION_STATUS_LABEL,
   criterionDone,
   ticketCriteriaSentence,
@@ -39,7 +38,6 @@ import type {
   ClaudeSettledFinding,
   ClaudeReviewTicketEntry,
   ClaudeTicketCriterionResult,
-  ClaudeTicketGap,
 } from '@pierre-review/shared';
 import { useResolveThread } from '../hooks/usePrWrites.js';
 import { followUpReplyMutationKey, usePostFollowUpReply, useResolvePrLevelFinding } from '../hooks/useClaudeReview.js';
@@ -191,54 +189,20 @@ function CriterionRow({
   );
 }
 
-// A "Not done" item with no finding card (a run stored before story findings) — the fallback.
-function MissingRow({
-  g,
-  changedPaths,
-  onOpenInChanges,
-}: {
-  g: ClaudeTicketGap;
-  changedPaths: ReadonlySet<string>;
-  onOpenInChanges?: OpenInChanges;
-}): JSX.Element {
-  return (
-    <li className={REVIEW_ITEM_CARD}>
-      <div className={`whitespace-pre-wrap break-words ${REVIEW_ITEM_TITLE}`}>
-        <PrRefText text={g.title} />
-      </div>
-      {g.path != null && g.path !== '' && (
-        <div className="mt-0.5">
-          <CodeAnchorRef
-            path={g.path}
-            line={g.line}
-            side="RIGHT"
-            inChangeset={changedPaths.has(g.path)}
-            onOpenInChanges={onOpenInChanges}
-          />
-        </div>
-      )}
-      {g.explanation != null && g.explanation !== '' && (
-        <p className={`mt-1 ${REVIEW_PROSE}`}>
-          <PrRefText text={g.explanation} />
-        </p>
-      )}
-    </li>
-  );
-}
-
-// A sub-group heading inside one story ("Not done (1)").
+// A sub-group heading inside one story ("Not asked for (1)").
 function StoryGroupHeading({ children }: { children: string }): JSX.Element {
   return <h5 className={REVIEW_SUBHEAD}>{children}</h5>;
 }
 
 /**
  * How the run measured up against ONE user story, inside the Story check section. ⚠ LIKE FOR
- * LIKE WITH THE FINDINGS LIST: every not met / partly met criterion and every "Not done" item IS a
- * finding, and renders as THAT finding's card (`renderFinding`, the Findings list's own component,
+ * LIKE WITH THE FINDINGS LIST: every not met / partly met criterion IS a finding, and renders as THAT finding's card (`renderFinding`, the Findings list's own component,
  * with its Post / Reword / Copy / Ignore). The Findings list leaves those out, so each is on screen
  * once. Met criteria are one compact line; "Not asked for" is a compact informational list (adding
  * something is not a defect, so it is never a finding). A run stored before story findings has no
- * card to show, so its unmet items fall back to read-only rows.
+ * card to show, so its unmet items fall back to read-only rows. An older run's "Not done" items (asked
+ * for outside the criteria) have no section: every ask is a criterion; their findings stay in the
+ * Findings list.
  */
 export function ClaudeReviewTicketResults({
   entry,
@@ -316,21 +280,6 @@ export function ClaudeReviewTicketResults({
                 );
               })}
             </ul>
-          )}
-          {assessment.missing.length > 0 && (
-            <div className="space-y-1.5">
-              <StoryGroupHeading>{`${STORY_MISSING_HEADING} (${assessment.missing.length})`}</StoryGroupHeading>
-              <ul className="space-y-1.5">
-                {assessment.missing.map((g, i) => {
-                  const f = cardFor(storyFindingIdFor(findingIds, entry.index, { missingIndex: i }));
-                  return f != null ? (
-                    <Fragment key={i}>{renderFinding(f, storyItemChipLabel(f.story?.ref ?? '', null))}</Fragment>
-                  ) : (
-                    <MissingRow key={i} g={g} {...rowProps} />
-                  );
-                })}
-              </ul>
-            </div>
           )}
           {assessment.notRequested.length > 0 && (
             <div className="space-y-1">

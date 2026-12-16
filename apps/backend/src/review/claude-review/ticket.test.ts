@@ -95,19 +95,27 @@ describe('reconcileTicketAssessment', () => {
     expect(a.criteria[1]).toMatchObject({ path: null, line: null });
   });
 
-  it('a ticket with no criteria still records alignment and gaps', () => {
+  it('a ticket with no criteria field keeps the criteria derived from its text (the story check rule)', () => {
     const a = reconcileTicketAssessment(
       { ...ticket, acceptanceCriteria: null },
       {
         alignment: 'not_aligned',
         summary: 'Different feature.',
-        criteria: [{ text: 'ignored — no criteria text was sent', status: 'met', explanation: 'x' }],
+        criteria: [{ text: 'Refunds can be partial', status: 'not_met', explanation: 'x' }],
         notRequested: [{ title: 'New page', explanation: 'x' }],
       },
     );
-    expect(a.criteria).toEqual([]);
+    expect(a.criteria.map((c) => [c.ref, c.text, c.status])).toEqual([['AC1', 'Refunds can be partial', 'not_met']]);
     expect(a.alignment).toBe('not_aligned');
     expect(a.notRequested.map((g) => g.title)).toEqual(['New page']);
+  });
+
+  it('only an EMPTY ticket has no criteria', () => {
+    const a = reconcileTicketAssessment(
+      { title: '  ', description: null, acceptanceCriteria: null },
+      { alignment: 'unclear', summary: 's', criteria: [{ text: 'invented', status: 'met', explanation: 'x' }] },
+    );
+    expect(a.criteria).toEqual([]);
   });
 });
 

@@ -17,8 +17,8 @@ import { Act, Btn, FindingRow, Group, MockFrame } from './kit';
 //    the work summary on top, the state line (ONE mark, the overall verdict: partial coverage here; "3 of 6
 //    criteria met · 1 confirmed by hand"; on its right "reviewed 1 hour ago", the automatic check's ⓘ and
 //    Re-check — no check sentence, no "changed since", no auto-check words), the Design show/hide button,
-//    "Acceptance criteria" (mark, id, text, state word; a row that is not Met shows its reason), "Also asked
-//    for" ("Not done"), "Not asked for", and "Docs check" with its button right after the heading and a point
+//    "Acceptance criteria" (mark, id, text, state word; a row that is not Met shows its reason; every ask is a
+//    criterion, so no "Also asked for"), "Not asked for", and "Docs check" with its button right after the heading and a point
 //    with its quote; on the ledger's right the collapsed "Ticket as written" column, which opens the ticket's
 //    text beside it (StoryDetails.tsx StoryTicketRail). `short` (the home hero): the work summary, the state
 //    line, the criteria and the docs check only (no Design, no ticket column).
@@ -233,14 +233,6 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
       </ul>
       {short ? null : (
         <>
-          <Group>Also asked for</Group>
-          <ul className="mk-crit">
-            <li>
-              <Mark status="Not met" />
-              <span className="mk-crit-text">{check.missing}</span>
-              <span className="mk-crit-word t-red">Not done</span>
-            </li>
-          </ul>
           <Group>Not asked for (1)</Group>
           <FindingRow chip={check.notAsked.pr}>{check.notAsked.text}</FindingRow>
         </>
@@ -259,7 +251,7 @@ export function TicketCheckMock({ short = false }: { short?: boolean } = {}): JS
       label={
         short
           ? `${BUILD.workSummary} ${criteria} ${state} ${docs}`
-          : `${BUILD.workSummary} ${criteria} ${state} A Design button. Also asked for: an audit log entry, not done. Not asked for: one thing. ${docs} On the right, a narrow Ticket as written column opens the ticket's text; press it to open or close it.`
+          : `${BUILD.workSummary} ${criteria} ${state} A Design button. Not asked for: one thing. ${docs} On the right, a narrow Ticket as written column opens the ticket's text; press it to open or close it.`
       }
     >
       <p className="mk-story-summary">{BUILD.workSummary}</p>

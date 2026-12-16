@@ -1,6 +1,6 @@
 // THE TICKET REVIEW'S RESULT PIECES — shared by the PR pane's Story check (TicketCoverage.tsx) and
 // the story view (Ticket/StoryViewBody.tsx, Ticket/StoryLedger.tsx), so both draw one
-// criterion, one missing item and one currency pill the same way.
+// criterion and one currency pill the same way.
 //
 // `viewedPrId` is the PR the reader is looking at, or null in the story view, where no PR is
 // "this one": there a row shows who delivers it and where it belongs, and NO Post button (posting
@@ -21,8 +21,6 @@
 import { DocReferencesBlock } from './DocReferences.js';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  STORY_MISSING_EXPLAINER,
-  STORY_MISSING_HEADING,
   TICKET_CRITERION_STATUS_LABEL,
   criterionDone,
   criterionOutsideWords,
@@ -56,8 +54,6 @@ import {
   memberLabel,
   memberPrIdsOf,
   membersWithCards,
-  missingItems,
-  noPrYetLabel,
   outsideReadLine,
   postGapsButtonLabel,
   storyGapGroups,
@@ -125,7 +121,7 @@ interface RowContext {
   onOpenInChanges?: OpenInChanges;
 }
 
-// The AI Fix picker draws CriterionRow / MissingRow with `actions={false}` (no Post, no chat pin)
+// The AI Fix picker draws CriterionRow with `actions={false}` (no Post, no chat pin)
 // and its tick box in `selection`. Story check passes neither.
 interface PickerRowProps {
   actions?: boolean;
@@ -530,74 +526,6 @@ function CriterionRef({
   );
 }
 
-export function MissingRow({
-  item,
-  review,
-  viewedPrId,
-  changedPaths,
-  onOpenInChanges,
-  actions = true,
-  selection = null,
-}: RowContext & PickerRowProps & { item: TicketReviewItem }): JSX.Element {
-  const owner = item.ownerPrId != null ? review.members.find((m) => m.prId === item.ownerPrId) : undefined;
-  return (
-    <li className={REVIEW_ITEM_CARD}>
-      <div className="flex items-start gap-2">
-        {selection}
-        <span className={`${CHIP} ${TICKET_CRITERION_STATUS_CLASS.not_met}`}>Not done</span>
-        {/* The item's own title leads; its 'M1'… ref is internal (item refs, AI Fix) and never shown. */}
-        <span className="min-w-0 flex-1 whitespace-pre-wrap break-words font-semibold">{item.title}</span>
-      </div>
-      {owner != null && (
-        <div className={`mt-0.5 text-meta ${MUTED}`}>
-          Belongs in <MemberPrLink member={{ repo: owner.repo, number: owner.number, label: memberLabel(owner) }} />
-        </div>
-      )}
-      {owner == null && item.noPrIn != null && (
-        <div className={`mt-0.5 text-meta ${MUTED}`}>{noPrYetLabel(item.noPrIn, item.noPrUnlinked ?? null)}</div>
-      )}
-      {item.path != null && item.path !== '' && (
-        <div className="mt-0.5">
-          <EvidenceRef
-            ev={{ prId: item.ownerPrId ?? viewedPrId, path: item.path, line: item.line }}
-            viewedPrId={viewedPrId}
-            members={review.members}
-            changedPaths={changedPaths}
-            onOpenInChanges={onOpenInChanges}
-          />
-        </div>
-      )}
-      {item.body !== '' && (
-        <p className={`mt-1 ${REVIEW_PROSE}`}>
-          <PrRefText text={item.body} />
-        </p>
-      )}
-      {actions && <ItemAction item={item} review={review} viewedPrId={viewedPrId} />}
-    </li>
-  );
-}
-
-export function MissingList({ items, ...ctx }: RowContext & { items: readonly TicketReviewItem[] }): JSX.Element | null {
-  const look = useStorySectionLook();
-  if (items.length === 0) return null;
-  return (
-    // `data-story-section` names the section; its look is Ticket/StoryLayout.tsx `useStorySectionLook`.
-    <div className={`scroll-mt-4 space-y-1.5 focus:outline-none ${look?.section ?? ''}`} data-story-section="missing">
-      <div className="flex items-center gap-1">
-        <h5 className={look?.heading ?? REVIEW_SUBHEAD}>{`${STORY_MISSING_HEADING} (${items.length})`}</h5>
-        <InfoButton title={STORY_MISSING_HEADING}>
-          <p>{STORY_MISSING_EXPLAINER}</p>
-        </InfoButton>
-      </div>
-      <ul className="space-y-1.5">
-        {items.map((item) => (
-          <MissingRow key={item.id} item={item} {...ctx} />
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export function NotRequestedList({
   items,
   review,
@@ -666,7 +594,6 @@ export function TicketResults({
 }): JSX.Element {
   const a = review.assessment;
   const byRef = useMemo(() => itemsByRef(review.items), [review.items]);
-  const missing = useMemo(() => missingItems(review.items), [review.items]);
   const summary = useMemo(() => storySummaryProse(a?.summary), [a?.summary]);
   if (a == null) return <p className={`text-meta ${MUTED}`}>No result stored.</p>;
   const ctx = { review, viewedPrId, changedPaths, onOpenInChanges };
@@ -686,7 +613,6 @@ export function TicketResults({
         </ul>
       )}
       {afterCriteria}
-      <MissingList items={missing} {...ctx} />
       <NotRequestedList items={a.notRequested} {...ctx} />
       <TicketCheckNotes review={review} withAutoPost={false} />
     </div>

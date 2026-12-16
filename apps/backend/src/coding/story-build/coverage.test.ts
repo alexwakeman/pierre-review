@@ -1,7 +1,7 @@
 // THE GAP FOLD (coverage.ts). Pinned:
 //   1. no check ⇒ every criterion a gap ('none'), AC refs from the story's own numbering;
-//   2. a stored check ⇒ its verdicts: met is done (with the PRs that deliver it), everything else and every
-//      missing item a gap.
+//   2. a stored check ⇒ its verdicts: met is done (with the PRs that deliver it), everything else a gap; an
+//      older check's missing item (M1…) is no gap (every ask is a criterion).
 import { describe, expect, it } from 'vitest';
 import { storyBuildIsGap, type StoryBuildCoverage, type TicketAssessment } from '@pierre-review/shared';
 import { foldCoverage } from './coverage.js';
@@ -35,13 +35,14 @@ describe('foldCoverage', () => {
     expect(gapRefs(c)).toEqual(['AC1', 'AC2']);
   });
 
-  it("a check's verdicts: met is done, the rest and every missing item are gaps", () => {
+  it("a check's verdicts: met is done, the rest are gaps; an older missing item is not", () => {
     const c = foldCoverage({ criteria: CRITERIA, check: LATEST, state: 'checked', prs: [PR], note: null });
     expect(c).toMatchObject({ state: 'checked', ticketReviewId: 9, checkedAt: '2026-10-01T00:00:00.000Z' });
     expect(c.criteria[0]).toEqual({ ref: 'AC1', text: 'Refund by card', verdict: 'met', coveredByPrIds: [5] });
     expect(c.criteria[1]!.coveredByPrIds).toEqual([]);
     expect(c.existingPrs).toEqual([{ prId: 5, repoId: 1, number: 12, state: 'open', headSha: 'abc' }]);
-    expect(gapRefs(c)).toEqual(['AC2', 'M1']);
+    expect(gapRefs(c)).toEqual(['AC2']);
+    expect(c.missing).toEqual([]);
   });
 
   it('met outside code changes is NOT a gap: no PRs, the comment it rests on', () => {

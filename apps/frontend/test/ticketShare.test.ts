@@ -41,9 +41,8 @@ const item = (ref: string, over: Partial<TicketReviewItem> = {}): TicketReviewIt
   posted: null,
   ...over,
 });
-const assess = (over: Partial<TicketAssessment>): Pick<TicketAssessment, 'criteria' | 'missing' | 'notRequested'> => ({
+const assess = (over: Partial<TicketAssessment>): Pick<TicketAssessment, 'criteria' | 'notRequested'> => ({
   criteria: [],
-  missing: [],
   notRequested: [],
   ...over,
 });
@@ -59,22 +58,17 @@ describe('prTicketShare', () => {
         crit('AC5', { status: 'partly_met', deliveredBy: [10] }),
         crit('AC6', { status: 'not_met' }),
       ],
-      missing: [
-        { ref: 'M1', title: 'm1', explanation: null, expectedIn: { prId: 10, repoId: null } },
-        { ref: 'M2', title: 'm2', explanation: null, expectedIn: { prId: 12, repoId: null } },
-      ],
     });
     const items = [
       item('AC4', { ownerPrId: 10 }),
       item('AC6', { ownerPrId: 11 }),
       item('AC5', { status: 'partly_met', ownerPrId: 11 }),
-      item('M1', { status: 'missing', ownerPrId: 10 }),
-      item('M2', { status: 'missing', ownerPrId: 12 }),
     ];
     const s = prTicketShare(a, items, THIS);
     // AC5 is partly delivered HERE, so it is this PR's even though its gap belongs elsewhere.
     expect(s.criteria.map((c) => c.ref)).toEqual(['AC1', 'AC4', 'AC5']);
-    expect(s.missing.map((i) => i.ref)).toEqual(['M1']);
+    // Every ask is a criterion: the share has no missing list.
+    expect(s).not.toHaveProperty('missing');
   });
 
   it("falls back to the criterion's expectedIn, then its repo", () => {
@@ -91,19 +85,9 @@ describe('prTicketShare', () => {
   });
 
   it('an item that names no owner is this PR’s, so its Post stays reachable', () => {
-    const a = assess({
-      criteria: [crit('AC1', { status: 'not_met' })],
-      missing: [{ ref: 'M1', title: 'm', explanation: null, expectedIn: null }],
-    });
-    const s = prTicketShare(a, [item('AC1'), item('M1', { status: 'missing' })], THIS);
+    const a = assess({ criteria: [crit('AC1', { status: 'not_met' })] });
+    const s = prTicketShare(a, [item('AC1')], THIS);
     expect(s.criteria.map((c) => c.ref)).toEqual(['AC1']);
-    expect(s.missing.map((i) => i.ref)).toEqual(['M1']);
-  });
-
-  it('a missing item with no owner PR but another repo is not listed', () => {
-    const a = assess({ missing: [{ ref: 'M1', title: 'm', explanation: null, expectedIn: { prId: null, repoId: 2 } }] });
-    const s = prTicketShare(a, [item('M1', { status: 'missing' })], THIS);
-    expect(s.missing).toEqual([]);
   });
 
   it('lists only the not-asked-for work this PR did', () => {
@@ -236,15 +220,15 @@ describe('shareDocReferences', () => {
     note: '',
     about,
   });
-  const share = { criteria: [crit('AC1')], missing: [item('M2')] };
+  const share = { criteria: [crit('AC1')] };
 
-  it('keeps references about this share’s criteria and missing items, as whole words', () => {
+  it('keeps references about this share’s criteria, as whole words', () => {
     const refs = [docRef('AC1'), docRef('ac1: refunds'), docRef('M2'), docRef('AC3'), docRef('AC10'), docRef(null), docRef('src/a.ts')];
-    expect(shareDocReferences(refs, share).map((r) => r.about)).toEqual(['AC1', 'ac1: refunds', 'M2']);
+    expect(shareDocReferences(refs, share).map((r) => r.about)).toEqual(['AC1', 'ac1: refunds']);
   });
 
-  it('a share with no criteria and no missing items lists none', () => {
-    expect(shareDocReferences([docRef('AC1')], { criteria: [], missing: [] })).toEqual([]);
+  it('a share with no criteria lists none', () => {
+    expect(shareDocReferences([docRef('AC1')], { criteria: [] })).toEqual([]);
     expect(shareDocReferences(undefined, share)).toEqual([]);
   });
 

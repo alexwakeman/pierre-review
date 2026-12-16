@@ -726,10 +726,8 @@ export function placeStoryFindings(
       const id = storyFindingIdFor(ids, entry.index, { ref: c.ref });
       if (id != null) placed.add(id);
     }
-    a.missing.forEach((_g, i) => {
-      const id = storyFindingIdFor(ids, entry.index, { missingIndex: i });
-      if (id != null) placed.add(id);
-    });
+    // An older run's "Not done" findings (M1…) are NOT placed: the story has no such section any more
+    // (every ask is a criterion), so they stay in the Findings list — a finding is never hidden.
   }
   return { byId, ids, placed };
 }

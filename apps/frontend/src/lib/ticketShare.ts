@@ -3,8 +3,7 @@
 // (Ticket/StoryViewBody.tsx holds the whole story there).
 //
 // A ticket review judges the ticket across EVERY PR that names it. The PR pane shows only the part
-// that is this PR's: the criteria it delivers, and the unmet criteria / missing items that belong in
-// it — under ONE "Post N gaps to this PR" button. The whole story lives once, in the story view: the
+// that is this PR's: the criteria it delivers, and the unmet criteria that belong in it — under ONE "Post N gaps to this PR" button. The whole story lives once, in the story view: the
 // counts of the rest and every PR's contribution card ("What this PR adds") are shown there only.
 //
 // Ownership of an unmet item, in order: the item's `ownerPrId`, else the criterion's
@@ -24,8 +23,6 @@ import type {
 export interface PrTicketShare {
   /** Criteria this PR delivers, or unmet ones that belong in it — in Claude's order. */
   criteria: TicketCriterion[];
-  /** Missing items ('M1'…) that belong in this PR. */
-  missing: TicketReviewItem[];
   /** Things this PR does that the ticket did not ask for. */
   notRequested: TicketNotRequestedItem[];
 }
@@ -47,12 +44,11 @@ function ownerOf(
 
 /** This PR's share of one run (the rest is the story view's). */
 export function prTicketShare(
-  assessment: Pick<TicketAssessment, 'criteria' | 'missing' | 'notRequested'>,
+  assessment: Pick<TicketAssessment, 'criteria' | 'notRequested'>,
   items: readonly TicketReviewItem[],
   pr: { id: number; repoId: number },
 ): PrTicketShare {
   const byRef = new Map(items.map((i) => [i.ref, i]));
-  const missingByRef = new Map(assessment.missing.map((m) => [m.ref, m]));
   const criteria: TicketCriterion[] = [];
   for (const c of assessment.criteria) {
     if (c.deliveredBy.includes(pr.id)) {
@@ -64,27 +60,21 @@ export function prTicketShare(
     const owner = ownerOf(byRef.get(c.ref)?.ownerPrId, c.expectedIn, pr.id, pr.repoId);
     if (owner !== 'other') criteria.push(c);
   }
-  const missing: TicketReviewItem[] = [];
-  for (const i of items) {
-    if (i.status !== 'missing') continue;
-    const owner = ownerOf(i.ownerPrId, missingByRef.get(i.ref)?.expectedIn, pr.id, pr.repoId);
-    if (owner !== 'other') missing.push(i);
-  }
   const notRequested = assessment.notRequested.filter((g) => g.prId === pr.id);
-  return { criteria, missing, notRequested };
+  return { criteria, notRequested };
 }
 
 /**
  * The library references that belong in THIS PR's share: those whose `about` names one of the share's
- * criteria or missing items ('AC2', 'M1', as a whole word, any case). A reference about another PR's
+ * criteria ('AC2', as a whole word, any case). A reference about another PR's
  * criterion, or about nothing in particular, is the whole story's — listed once, in Open PRs.
  */
 export function shareDocReferences(
   references: readonly ReviewDocReference[] | null | undefined,
-  share: Pick<PrTicketShare, 'criteria' | 'missing'>,
+  share: Pick<PrTicketShare, 'criteria'>,
 ): ReviewDocReference[] {
   if (references == null || references.length === 0) return [];
-  const refs = new Set([...share.criteria.map((c) => c.ref), ...share.missing.map((m) => m.ref)].map((r) => r.toLowerCase()));
+  const refs = new Set(share.criteria.map((c) => c.ref.toLowerCase()));
   if (refs.size === 0) return [];
   return references.filter((r) =>
     (r.about ?? '')

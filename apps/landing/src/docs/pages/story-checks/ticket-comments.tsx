@@ -49,8 +49,7 @@ export default function Page(): JSX.Element {
           <Ui>New since the check</Ui> on a comment written after the latest story check.
         </li>
         <li>
-          Each comment written after the latest check is also a row under <Ui>Also asked for</Ui>, marked{' '}
-          <Ui>Not checked</Ui>. Select it to read it in <Ui>Ticket as written</Ui>.
+          The state of the check counts them, for example <Ui>2 new comments since this check</Ui>.
         </li>
         <li>Comments by bots and tracker automations are left out.</li>
       </ul>

@@ -240,9 +240,9 @@ export default function Build(): JSX.Element {
             ))}
           </div>
           <p>
-            Two more lists: <b>Also asked for</b>, what the title or description asks for that no criterion names,
-            and each ticket comment written since the check, as <b>Not checked</b>; and <b>Not asked for</b>, work in
-            the pull requests the ticket does not ask for.
+            The check works the criteria out from the whole ticket: title, description and any criteria section.
+            Everything the ticket asks for is a criterion. One more list: <b>Not asked for</b>, work in the pull
+            requests the ticket does not ask for.
           </p>
         </div>
         <div className="tile bd-shot bd-left rise">

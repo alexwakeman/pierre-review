@@ -117,11 +117,6 @@ export default function Page(): JSX.Element {
           when the ticket has none written. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
         </li>
         <li>
-          <strong>Also asked for</strong>: what the ticket&rsquo;s title or description asks for that no criterion
-          covers and no pull request does, and each ticket comment written since the check, as{' '}
-          <Ui>Not checked</Ui>.
-        </li>
-        <li>
           <strong>Not asked for</strong>: work in the pull requests the ticket does not ask for.
         </li>
         <li>

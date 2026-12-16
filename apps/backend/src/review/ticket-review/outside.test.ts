@@ -138,19 +138,17 @@ describe('expectedIn — a related repository with an unlinked same-branch PR', 
       {
         alignment: 'partly_aligned',
         criteria: [{ text: 'CSV', status: 'not_met', explanation: 'x', expectedIn: { repo: 'acme/web' } }],
-        missing: [{ title: 'Docs page', expectedIn: { repo: 'acme/docs' } }],
       },
       new Map(),
       outside,
     );
     expect(r.assessment.criteria[0]!.expectedIn).toEqual({ prId: null, repoId: 8, outsideRepo: 'acme/web', outsideUnlinkedPr: { prId: 88, number: 88 } });
-    const item = (ref: string, status: 'not_met' | 'missing') =>
+    const item = (ref: string, status: 'not_met') =>
       withNoPrIn({ id: 1, ticketReviewId: 1, ref, status, title: 't', body: '', ownerPrId: null, path: null, line: null, priorItemId: null, posted: null }, r.assessment);
     const ac = item('AC1', 'not_met');
     expect([ac.noPrIn, ac.noPrUnlinked]).toEqual(['acme/web', { prId: 88, number: 88 }]);
     expect(noPrWords(ac.noPrIn!, ac.noPrUnlinked)).toBe('acme/web#88 is on the same branch but not linked to the ticket');
-    const m = item('M1', 'missing');
-    expect(noPrWords(m.noPrIn!, m.noPrUnlinked)).toBe('No PR yet in acme/docs');
+    expect(noPrWords('acme/docs', null)).toBe('No PR yet in acme/docs');
   });
 });
 

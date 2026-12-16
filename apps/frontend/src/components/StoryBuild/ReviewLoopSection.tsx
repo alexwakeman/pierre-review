@@ -33,7 +33,7 @@ import { FindingRow, VerdictBadge } from '../ClaudeReviewTab.js';
 import { FollowUpRow } from '../ClaudeReviewFollowUp.js';
 import { ChevronIcon, CloseIcon, ExternalLinkIcon } from '../Icons.js';
 import { InfoButton } from '../InfoModal.js';
-import { CriterionRow, MissingList } from '../TicketReviewParts.js';
+import { CriterionRow } from '../TicketReviewParts.js';
 import { Button } from '../ui/Button.js';
 import { RenameBranch } from './RenameBranch.js';
 import { StoryBuildSection } from './StoryBuildSection.js';
@@ -45,7 +45,7 @@ import { StoryBuildSection } from './StoryBuildSection.js';
 // one collapsible row per round, newest open. A round shows, per target, the review the PR review tab would
 // show — the verdict, the findings (FindingRow, read only, `prUrl` null: the file at the reviewed commit)
 // with the agent's response under each, what the reviewer said about the last round's answers
-// (FollowUpRow) — and the story check (CriterionRow / MissingList, read only) with the agent's answers on
+// (FollowUpRow) — and the story check (CriterionRow, read only) with the agent's answers on
 // the criteria. Everything here stays in Limn: nothing is posted to GitHub until the pull request opens.
 
 const RESPONSE_CLASS: Record<string, string> = {
@@ -369,7 +369,6 @@ function StoryCheck({ round }: { round: StoryBuildLoopRound }): JSX.Element | nu
   const check = round.storyCheck;
   if (check == null) return null;
   const a = check.assessment;
-  const missing = check.items.filter((i) => i.status === 'missing');
   return (
     <div data-testid="story-build-loop-story-check" className="space-y-2">
       <h5 className={REVIEW_SUBHEAD}>Checked against the ticket</h5>
@@ -390,7 +389,6 @@ function StoryCheck({ round }: { round: StoryBuildLoopRound }): JSX.Element | nu
           ))}
         </ul>
       )}
-      <MissingList items={missing} review={check} viewedPrId={null} changedPaths={EMPTY} />
       {round.claimVerdicts.length > 0 && (
         <div data-testid="story-build-loop-claims">
           <h5 className={`${REVIEW_SUBHEAD} mb-1`}>Not applicable, as the agent said</h5>

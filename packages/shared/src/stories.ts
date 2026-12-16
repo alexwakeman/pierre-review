@@ -58,8 +58,6 @@ export interface StoryReviewSummary {
   notChecked: number;
   /** Criteria the review listed (= `criteria.length` of its assessment). */
   total: number;
-  /** `assessment.missing.length` — asked for, delivered by no PR. */
-  missing: number;
   /** ISO-8601 — when the run finished. */
   checkedAt: string | null;
 }
@@ -95,7 +93,7 @@ export interface StoryRow {
   criteria: { count: number | null; source: StoryCriteriaSource };
   /** The latest succeeded ticket review, or null (never reviewed — e.g. every story in cloud). */
   review: StoryReviewSummary | null;
-  /** `review.notMet + review.partlyMet + review.missing`; 0 with no review. */
+  /** `review.notMet + review.partlyMet`; 0 with no review. */
   unmetCount: number;
 }
 

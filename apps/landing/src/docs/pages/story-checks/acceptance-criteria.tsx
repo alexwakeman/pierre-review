@@ -4,7 +4,7 @@ import { DocLink, FindingRow, H2, H3, Illustration, MiniTable, Note, Ui } from '
 export const meta: DocMeta = {
   title: 'Acceptance criteria',
   summary:
-    'Where Ensemble finds a ticket\'s acceptance criteria on each tracker, how the story check judges each one, and what every status means.',
+    'How the story check works out a ticket\'s acceptance criteria, where it finds the ticket\'s own criteria on each tracker, and what every status means.',
 };
 
 export default function Page(): JSX.Element {
@@ -13,16 +13,28 @@ export default function Page(): JSX.Element {
       <p>
         Acceptance criteria are the testable parts of a ticket: &ldquo;a partial refund keeps the order
         open&rdquo;, &ldquo;no refunds after 30 days&rdquo;. The story check judges the code against each one. This
-        page says where Ensemble reads them from, what it does when a ticket has none, and what each status on a
-        criterion means.
+        page says how the check works them out, where it finds the ticket&rsquo;s own criteria, and what each
+        status on a criterion means.
+      </p>
+
+      <H2 id="how-the-check-works-them-out">How the check works them out</H2>
+      <p>
+        On every check, AI reads the whole ticket: the title, the description and the criteria section, if there is
+        one. It lists every testable requirement once, as one short sentence. The criteria section comes first, then
+        anything else the ticket asks for. When the description and the criteria section say the same thing, it is
+        one criterion.
+      </p>
+      <p>
+        A check keeps the words of the last check for a requirement that did not change, so a criterion you confirmed
+        by hand stays confirmed.
       </p>
 
 
-      <H2 id="where-ensemble-finds-them">Where Ensemble finds them</H2>
+      <H2 id="where-ensemble-finds-them">Where the ticket&rsquo;s own criteria are</H2>
       <MiniTable
         cols={[
           { key: 't', label: 'Tracker' },
-          { key: 'w', label: 'Where the criteria come from' },
+          { key: 'w', label: 'The criteria section' },
         ]}
         rows={[
           {
@@ -48,21 +60,19 @@ export default function Page(): JSX.Element {
         ]}
       />
       <p>
-        The ticket&rsquo;s text, in the story view&rsquo;s <Ui>Ticket</Ui> tab, says where the criteria came from, for example &ldquo;Criteria from:
+        The ticket&rsquo;s text, in the story view&rsquo;s <Ui>Ticket</Ui> tab, says where its criteria section is, for example &ldquo;Criteria section:
         Acceptance Criteria · Change in Settings&rdquo;. On Jira, choose the field in{' '}
         <DocLink to="integrations/jira#choose-the-ticket-fields">Settings → Integrations → Ticket fields</DocLink>. A
         change applies at once to every stored ticket of that type.
       </p>
       <p>
-        Criteria can be written any way: bullets, a numbered list, Given/When/Then scenarios, a table or prose. The
-        check makes one entry per testable requirement.
+        Criteria can be written any way: bullets, a numbered list, Given/When/Then scenarios, a table or prose.
       </p>
 
-      <H3 id="a-ticket-with-no-criteria">A ticket with no criteria</H3>
+      <H3 id="a-ticket-with-no-criteria">A ticket with no criteria section</H3>
       <p>
-        When a ticket has no criteria written, AI works out a short numbered list from the title and description.
-        Ensemble marks these &ldquo;Worked out from the description&rdquo; so nobody mistakes them for the
-        ticket&rsquo;s own. It is better to write the criteria in the ticket: the check is only as good as the
+        The check still lists criteria, from the title and description. A title alone gives at least one. Only an
+        empty ticket has none. It is better to write the criteria in the ticket: the check is only as good as the
         ticket.
       </p>
 

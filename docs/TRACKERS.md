@@ -139,8 +139,10 @@ points); neither is ever triggered by a view.
 - **The criteria field is chosen in Settings → Integrations** ("Acceptance criteria field",
   `components/settings/JiraAcFieldSettings.tsx`, `tracker/ac-field-settings.ts`, 2026-11-06): one row
   per issue type with stored tickets, a menu of their text fields, "Ensemble picks" = the name match. The
-  story view and the Story check show "Criteria from: <field> · Change in Settings" — the per-ticket
-  picker is gone (`PUT …/tracker-ticket/ac-field` stays for API callers).
+  story view and the Story check show "Criteria section: <field> · Change in Settings" — the per-ticket
+  picker is gone (`PUT …/tracker-ticket/ac-field` stays for API callers). ⚠ The field is the ticket's
+  OWN criteria section, NOT the check's criteria: the story check derives its criteria from the WHOLE
+  ticket (title, description and this section; [CLAUDE-REVIEW.md](CLAUDE-REVIEW.md) § Ticket review).
 - **The criteria field is server-side**: `deriveAc` = the workspace's field for the issue type when
   the ticket has it, else the STRONG name match, else none — ONE rule for the worker, the route and
   the re-derivation. "None of these" stays a per-tab choice, never stored.

@@ -12,9 +12,8 @@
 //                          where it still applies — a criterion the check proves Met hides it, one it says Not
 //                          met keeps the check's mark and word and says both).
 //                          With no check yet, the sprint brief's numbered criteria (no state).
-//   "Also asked for"       the check's "Asked for outside the criteria" items, and every ticket comment
-//                          written after the check as a "Not checked" row (a click shows it in the side
-//                          column's Ticket tab). ⓘ keeps the explanation.
+//   (No "Also asked for": every ask is a criterion. Comments new since the check are counted on the
+//   state line.)
 //   "Not asked for"        the check's not-asked-for list, as before.
 //   then what the check says about itself (`TicketCheckNotes`).
 //
@@ -22,7 +21,6 @@
 // TEXT through `PrRefText` (the view wraps this in its ReviewPrRefsProvider).
 import { useId, useMemo, useState } from 'react';
 import {
-  STORY_MISSING_EXPLAINER,
   criteriaMap,
   criterionOutsideWords,
   criterionOffersHandConfirm,
@@ -32,7 +30,6 @@ import {
   type CriterionHandMark,
   type SprintBrief,
   type StoryDocsCriterionItem,
-  type TicketComment,
   type TicketCriterion,
   type TicketReview,
   type TicketReviewItem,
@@ -41,14 +38,13 @@ import {
 import {
   CRITERION_STATE_WORD,
   HAND_CONFIRMED_WORD,
-  commentTitle,
   handMarkWords,
   criterionAsksHowToTest,
   criterionIsDone,
   criterionStartsOpen,
   howToTestQuestion,
 } from '../../lib/storyLedger.js';
-import { expectedInLabel, itemsByRef, memberLabel, metByWords, missingItems, noPrYetLabel, postedLabel, showTicketComment } from '../../lib/ticketReview.js';
+import { expectedInLabel, itemsByRef, memberLabel, metByWords, postedLabel, showTicketComment } from '../../lib/ticketReview.js';
 import { formatDate, relativeTime, dateTime } from '../../lib/ui.js';
 import { ChevronIcon, MergeIcon, PullRequestIcon } from '../Icons.js';
 import { InfoButton } from '../InfoModal.js';
@@ -133,6 +129,7 @@ export function CriteriaLedger({
         info={
           <InfoButton title="Acceptance criteria">
             <p>The AI story check reads the ticket against every pull request on it and says, for each criterion, whether the code meets it.</p>
+            <p>It works the criteria out from the whole ticket on every check: the title, the description and any criteria section, each requirement once.</p>
             <p>Open a criterion to see how the code meets it: the pull requests that do it, their files, and the words of each pull request’s description at its current commit. AI writes those descriptions, so check them before relying on them.</p>
             <p>“Can’t tell” means the code alone cannot show it. Ask the story chat how to test it, or check it yourself and confirm it by hand.</p>
             <p>“Confirmed by hand” is your own statement, not something the code proved: it has its own mark and its own count, and no count of met criteria includes it.</p>
@@ -554,103 +551,6 @@ export function BriefCriteriaLedger({
         </button>
       )}
     </section>
-  );
-}
-
-// ---- also asked for ----
-
-export function AlsoAskedFor({
-  review,
-  newComments,
-}: {
-  review: TicketReview | null;
-  /** Ticket comments written after the check (`newSinceCheckIds`), oldest first. */
-  newComments: readonly TicketComment[];
-}): JSX.Element | null {
-  const headingId = useId();
-  const missing = useMemo(() => (review != null ? missingItems(review.items) : []), [review]);
-  const n = missing.length + newComments.length;
-  if (n === 0) return null;
-  return (
-    <section aria-labelledby={headingId} className="space-y-2" data-testid="story-also-asked" data-story-section="missing">
-      <LedgerHeading
-        id={headingId}
-        title="Also asked for"
-        count={n}
-        info={
-          <InfoButton title="Also asked for">
-            <p>{STORY_MISSING_EXPLAINER}</p>
-            <p>A comment on the ticket written after the check is listed as Not checked until the next check reads it.</p>
-          </InfoButton>
-        }
-      />
-      <ul className={BOX}>
-        {review != null && missing.map((item) => <MissingLedgerRow key={item.id} item={item} review={review} />)}
-        {newComments.map((c) => (
-          <li key={c.id} className={ROW_RULE}>
-            <button
-              type="button"
-              onClick={() => showTicketComment(c.id)}
-              title="Show this comment in the ticket"
-              className="flex w-full items-start gap-3 px-3 py-2.5 text-left hover:bg-ui-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ui-accent touch:min-h-11"
-              data-testid="story-new-comment-row"
-            >
-              <CriterionMark status="not_checked" decorative />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body text-ui-ink">{commentTitle(c.body) || 'A comment'}</span>
-                <span className={`block text-meta ${MUTED}`}>
-                  {c.author !== '' ? c.author : 'Someone'},{' '}
-                  <time dateTime={c.createdAt} title={dateTime(c.createdAt)}>
-                    {relativeTime(c.createdAt)}
-                  </time>{' '}
-                  · new since the check
-                </span>
-              </span>
-              <span className={`shrink-0 pt-0.5 text-meta ${MUTED}`}>Not checked</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function MissingLedgerRow({ item, review }: { item: TicketReviewItem; review: TicketReview }): JSX.Element {
-  const owner = item.ownerPrId != null ? review.members.find((m) => m.prId === item.ownerPrId) : undefined;
-  const posted = postedLabel(item, review.members, -1);
-  return (
-    <li className={`${ROW_RULE} flex items-start gap-3 px-3 py-2.5`}>
-      <CriterionMark status="not_met" decorative />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        {/* The item's own title leads; its 'M1'… ref is internal and never shown. */}
-        <p className="whitespace-pre-wrap break-words text-body font-semibold text-ui-ink">{item.title}</p>
-        {owner != null && (
-          <p className={`text-meta ${MUTED}`}>
-            Belongs in <MemberPrLink member={{ repo: owner.repo, number: owner.number, label: memberLabel(owner) }} />
-          </p>
-        )}
-        {owner == null && item.noPrIn != null && <p className={`text-meta ${MUTED}`}>{noPrYetLabel(item.noPrIn, item.noPrUnlinked ?? null)}</p>}
-        {item.body !== '' && (
-          <p className="break-words text-body text-ui-ink">
-            <PrRefText text={item.body} />
-          </p>
-        )}
-        {item.path != null && item.path !== '' && (
-          <EvidenceRef
-            ev={{ prId: item.ownerPrId, path: item.path, line: item.line }}
-            viewedPrId={null}
-            members={review.members}
-            changedPaths={NO_PATHS}
-          />
-        )}
-        {posted != null && (
-          <p className={`text-meta ${MUTED}`}>
-            <PrRefText text={posted} />
-          </p>
-        )}
-      </div>
-      <span className="shrink-0 pt-0.5 text-meta text-ui-danger">Not done</span>
-    </li>
   );
 }
 

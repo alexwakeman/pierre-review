@@ -18,7 +18,7 @@ import type { AgentContext } from '../agent-context.js';
 //     1. the latest SUCCEEDED ticket review's criteria, in array order (the SPA's AC1, AC2, …) — even
 //        an empty list wins, because the section then shows that review, not the brief;
 //     2. else the CURRENT sprint brief's numbered criteria;
-//     3. else none: Claude works them out from the description (stored with the run).
+//     3. else none: the read works them out from the whole story text (stored with the run).
 //   STORY TEXT (the "As written" block's order): the tracker's stored story (`jiraStoryFor`), else the
 //   latest succeeded ticket review's ticket snapshot, else the sprint read's stored text.
 //   COMMENTS: the people's comments on the ticket (docs/TRACKERS.md § Ticket comments), given to the
@@ -171,7 +171,7 @@ export async function resolveStoryDocsInputs(
     comments,
     storyHash: storyHashOf(text),
     criteriaHash: criteriaHashOf(criteriaSource, criteria),
-    // A title alone is not enough to check against anything when there are no criteria either.
-    empty: criteria.length === 0 && norm(text.description) === '' && norm(text.acceptanceCriteria) === '',
+    // Only an EMPTY story has nothing to check: a title alone still gives a criterion to derive.
+    empty: criteria.length === 0 && norm(text.title) === '' && norm(text.description) === '' && norm(text.acceptanceCriteria) === '',
   };
 }
