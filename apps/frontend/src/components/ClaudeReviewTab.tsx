@@ -2019,6 +2019,7 @@ function NoRunReview({
   }
   all.push(...(slots.sonar?.entries ?? []), ...(slots.extraEntries ?? []));
   const sameIssue = points.flatMap(pointSameIssueEdges);
+  const showCheckThreads = checkThreadsPrId != null && (slots.live?.openCount ?? 0) > 0;
   const leadUrl = lead != null ? safeExternalUrl(lead.githubUrl) : null;
   return (
     <div className="space-y-4">
@@ -2045,25 +2046,28 @@ function NoRunReview({
       />
       {slots.status}
       {slots.below}
-      {(all.length > 0 || slots.only != null) && (
-        <ReviewQueueView
-          entries={all}
-          sameIssue={sameIssue}
-          wide={wide}
-          select={slots.select}
-          only={slots.only}
-          tools={
-            slots.sonar != null || checkThreadsPrId != null ? (
-              <>
-                <div className="flex flex-wrap items-center gap-2 empty:hidden">
-                  {checkThreadsPrId != null && (slots.live?.openCount ?? 0) > 0 && <CheckThreadsButton prId={checkThreadsPrId} />}
+      {/* Always drawn: with no review and no thread it is the empty panel, "No review threads found". */}
+      <ReviewQueueView
+        entries={all}
+        sameIssue={sameIssue}
+        wide={wide}
+        select={slots.select}
+        only={slots.only}
+        emptyPane="No review threads found"
+        tools={
+          // Only a tool that is there draws the row (an empty one left a stray rule over an empty list).
+          slots.sonar != null || showCheckThreads ? (
+            <>
+              {showCheckThreads && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <CheckThreadsButton prId={checkThreadsPrId!} />
                 </div>
-                {slots.sonar != null && <ClaudeReviewSonarTools {...slots.sonar.tools} />}
-              </>
-            ) : undefined
-          }
-        />
-      )}
+              )}
+              {slots.sonar != null && <ClaudeReviewSonarTools {...slots.sonar.tools} />}
+            </>
+          ) : undefined
+        }
+      />
       <div className="space-y-7 pt-3">
         {slots.checks}
         {slots.foot}

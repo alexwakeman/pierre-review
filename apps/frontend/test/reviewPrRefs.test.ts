@@ -179,6 +179,16 @@ describe('the Review tab wiring', () => {
     expect(tools).toMatch(/details\.push\(\.\.\.measureParts\(snap\)\)/);
   });
 
+  it('with no review and no thread, still draws the panel with "No review threads found" in grey (2026-12-16)', () => {
+    const q = src('components/ClaudeReviewQueue.tsx');
+    expect(q).toMatch(/const paneEmpty = sets\.length === 0 && emptyPane != null;/);
+    expect(q).toMatch(/text-ui-mute" data-testid="review-empty-pane"/);
+    const tab = src('components/ClaudeReviewTab.tsx');
+    // NoRunReview no longer hides the queue when it has no rows.
+    expect(tab).not.toMatch(/\(all\.length > 0 \|\| slots\.only != null\) &&/);
+    expect(tab).toMatch(/emptyPane="No review threads found"/);
+  });
+
   it('says "All findings addressed" with a tick, and opens no finding, when every row is Done (2026-12-16)', () => {
     const q = src('components/ClaudeReviewQueue.tsx');
     expect(q).toMatch(/\) : shown\.length > 0 \? \(/);

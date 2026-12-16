@@ -177,6 +177,7 @@ export function ReviewQueueView({
   chatPrId = null,
   tools,
   emptyLine = 'Nothing to review.',
+  emptyPane = null,
   select = null,
   only = null,
 }: {
@@ -194,6 +195,9 @@ export function ReviewQueueView({
   // Under the list: the queue's own tools (Check threads, Copy all) and notes.
   tools?: ReactNode;
   emptyLine?: string;
+  // With NO rows at all: the list stays empty and the open-item space says this, in grey (the panel is
+  // still drawn). null ⇒ the list says `emptyLine` instead.
+  emptyPane?: string | null;
 }): JSX.Element {
   // Row titles are one line of plain words (`plainTitle`); the open item keeps the text as written.
   const entries = useMemo(() => rawEntries.map((e) => ({ ...e, title: plainTitle(e.title) })), [rawEntries]);
@@ -300,8 +304,9 @@ export function ReviewQueueView({
       </div>
     ) : null;
 
-  const groupList =
-    groups.length === 0 ? (
+  // NO ROWS, WITH AN EMPTY-PANE LINE: the list is empty and the open-item space carries the words.
+  const paneEmpty = sets.length === 0 && emptyPane != null;
+  const groupList = paneEmpty ? null : groups.length === 0 ? (
       <p className="px-3 text-meta text-ui-mute">{emptyLine}</p>
     ) : (
       <div className="space-y-1">
@@ -386,6 +391,11 @@ export function ReviewQueueView({
       <p className="flex items-center gap-2 text-title font-semibold text-ui-success" data-testid="review-all-done">
         <CheckIcon size={16} className="shrink-0" aria-hidden />
         All findings addressed
+      </p>
+    ) : paneEmpty ? (
+      // NO ROWS AT ALL (no review run, no thread): the panel stays, with this line in grey.
+      <p className="flex min-h-32 items-center justify-center text-body text-ui-mute" data-testid="review-empty-pane">
+        {emptyPane}
       </p>
     ) : null;
 

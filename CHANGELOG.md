@@ -16,6 +16,7 @@ no internals.
 ### Changed
 
 - Review tab: the top of the tab is about a third shorter. The model choice moved into the run button's arrow menu, the summary shows two lines (More opens the rest), the earlier-comments line and your AI usage moved into the details row, and the coloured bar is gone.
+- Review tab: with no AI review and no thread yet, the findings panel still shows, empty, with "No review threads found".
 
 ## [1.0.113] - 2026-12-16
 

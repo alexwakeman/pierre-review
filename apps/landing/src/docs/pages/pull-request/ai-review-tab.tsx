@@ -111,6 +111,7 @@ export default function Page(): JSX.Element {
         reviewer's words and the AI's read apart, with <Ui>Is the comment right?</Ui> and <Ui>Is it done?</Ui>. The
         item's own buttons are under it: post, reword, copy, ignore, show it in <Ui>Changes</Ui>, open it on GitHub.
         When every row is <Ui>Done</Ui>, nothing opens on its own: the space says <Ui>All findings addressed</Ui>.
+        With no AI review and no thread yet, the list is empty and the space says <Ui>No review threads found</Ui>.
       </p>
       <p>
         An open AI finding has <Ui>Add to chat</Ui> under its title: it pins the finding to the review chat and opens
