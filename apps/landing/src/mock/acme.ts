@@ -345,8 +345,10 @@ export const PR_VIEW = {
  * picker's sections and rows (two ticked, as the server's defaults pick them), then the finished ledger.
  */
 export const FIX = {
-  /** The step bar that heads the tab in every state (lib/aiFixView.ts). */
-  steps: ['Choose', 'Plan', 'Fix', 'Check', 'Push'],
+  /** The step bar that heads the tab in every state (lib/aiFixView.ts `fixSteps`). Setup is the sandbox
+   *  being made; with Plan first off, Plan reads "skipped" throughout. home.tsx FixMock gives each step's
+   *  state BY POSITION, so a change here changes it there. */
+  steps: ['Choose', 'Setup', 'Plan', 'Fix', 'Check', 'Push'],
   /** The picker's presets (lib/reviewQueue.ts PICKER_PRESET_LABEL). */
   presets: { all: 'All', blockerAndToFix: 'Blocker and To fix', none: 'None' },
   choose: 'Choose what to fix',
@@ -903,6 +905,15 @@ export const BUILD = {
     ],
     missing: 'An audit log entry for each partial refund',
     notAsked: { pr: 'web #1196', text: 'A refunds filter on the orders list' },
+    /** The state line's right end (Ticket/StoryStateLine.tsx): the check's age, the automatic check behind
+     *  an ⓘ only (lib/ticketReview.ts `ticketAutoCheckWords`), Re-check. */
+    reviewedAgo: 'reviewed 1 hour ago',
+    autoInfo: 'The automatic story check is on. It runs again after a push to a pull request on this ticket.',
+    recheck: 'Re-check',
+    /** The one show/hide button under the state line (ui/MetaToggle.tsx). */
+    design: 'Design',
+    /** Right after the "Docs check" heading (Activity/StoryDocsAlignment.tsx StoryDocsButton). */
+    docsButton: 'Check docs again',
   },
   /**
    * A criterion of the build page's ticket that CODE OUTSIDE THE TICKET already does (docs/CLAUDE-REVIEW.md §

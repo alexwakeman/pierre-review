@@ -81,7 +81,7 @@ await still(
   'review',
   1200,
   async (p) => {
-    const pane = await prTab(p, 113, /^AI Review/);
+    const pane = await prTab(p, 113, /^Review/);
     const queue = pane.getByTestId('review-queue').first();
     await queue.waitFor({ timeout: 15_000 });
     return {
@@ -97,7 +97,8 @@ await still(
   { main: true },
 );
 
-// 3 · The ticket check: the state line, then each acceptance criterion against the code.
+// 3 · The ticket check: what the story delivers (the work summary), the state line, then each acceptance
+// criterion against the code.
 await still(
   'ticket',
   1000,
@@ -108,12 +109,12 @@ await still(
     const row = (text) => criteria.locator('li[data-ledger-criterion]', { hasText: text }).first();
     return {
       tab: pane.getByRole('tab', { name: /^PLAT-292/ }).first(),
+      summary: pane.getByTestId('story-work-summary').first(),
       state: pane.getByTestId('story-state-line').first(),
       criteria,
       ac1: row('A pull request, its review threads and its events'),
       ac2: row('A failure part-way through leaves'),
       ac3: row('The sync of a repository with 400 open pull requests'),
-      hand: pane.getByTestId('criterion-hand-line').first(),
     };
   },
   { main: true },
@@ -124,7 +125,7 @@ await still(
   'fix',
   1000,
   async (p) => {
-    const pane = await prTab(p, 114, /^AI Fix/);
+    const pane = await prTab(p, 114, /^Fix/);
     const ledger = pane.getByTestId('ai-fix-ledger').first();
     await ledger.waitFor({ timeout: 15_000 });
     return {

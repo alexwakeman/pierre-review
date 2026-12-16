@@ -89,7 +89,7 @@ export default function Page(): JSX.Element {
           story and posts its gaps as usual.
         </li>
         <li>
-          If a teammate already checked the story at those commits, your Ensemble skips it. The story check says "No
+          If a teammate already checked the story at those commits, your Ensemble skips it. The ⓘ beside Re-check says "No
           automatic story check — @robin checked the story at these commits".
         </li>
         <li>A push to any of the ticket's pull requests frees the line again.</li>

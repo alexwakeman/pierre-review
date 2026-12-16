@@ -4843,11 +4843,13 @@ Open PRs stack; the old path (`OpenPrsCards`' `story` prop, `Activity/TicketStor
      is, in `ensemble.storyDetails`). Collapsed, it is a NARROW CLICKABLE COLUMN on the RIGHT of the ledger
      (`StoryTicketRail`, `story-ticket-rail`: chevron + vertical "Ticket as written · n comments", the AI
      Review tab's history-rail look, `--ui-*` tokens) wherever the body is ≥ 28rem (`storyTicketRailFits`,
-     `STORY_TICKET_RAIL_MIN_PX` — the tray and the PR drawer included); below that, ONE compact "Ticket as
+     `STORY_TICKET_RAIL_MIN_PX` — the PR drawer included); below that, ONE compact "Ticket as
      written" `MetaToggle` row above the ledger (`StoryTicketExpander`, `story-ticket-expand`). Open, it sits
      BESIDE the ledger when the body is two-column wide (`storyTwoColumn`), else ABOVE it; its heading row
      carries the collapse chevron (`story-ticket-collapse`). There is NO "Ticket" toggle under the state
      line any more. A comment citation opens it first and re-sends itself once the list is drawn.
+     **This Sprint's story tray has NO ticket as written** (2026-12-16, `asWritten={false}`: no column, row
+     or panel; `data-ticket="none"`); the story tab and the PR's Ticket tab keep it.
      `data-ticket` on the body says `rail` / `row` / `open`.
    - **Design** (`StoryDesignPanel`): the one show/hide button under the state line ("Design", with a
      chevron — THE SAME BUTTON the AI Review band's "Design" uses, `ui/MetaToggle.tsx`), CLOSED at first and

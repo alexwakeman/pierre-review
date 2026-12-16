@@ -443,8 +443,9 @@ export function PendingListMock({ initialTab = 'my_turn' }: { initialTab?: 'my_t
 
 type StepState = 'done' | 'current' | 'waiting' | 'skipped';
 
-/** The step bar that heads AI Fix in every state: Choose · Plan · Fix · Check · Push, each done,
- *  current, waiting or skipped, with one short fact (lib/aiFixView.ts). */
+/** The step bar that heads AI Fix in every state: Choose · Setup · Plan · Fix · Check · Push, each
+ *  done, current, waiting or skipped, with one short fact (lib/aiFixView.ts). `steps` is BY POSITION, in
+ *  FIX.steps' order. */
 function StepBar({ steps }: { steps: [StepState, string][] }): JSX.Element {
   return (
     <ol className="mk-steps" aria-label="Steps">
@@ -496,7 +497,7 @@ function FixFlow(): JSX.Element {
   if (push.phase === 'done' || (fix.phase === 'done' && pushWhenDone)) {
     return (
       <>
-        <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['done', '1 turn'], ['done', '42 pass'], ['done', 'pushed']]} />
+        <StepBar steps={[['done', nItems], ['done', 'done'], ['skipped', 'skipped'], ['done', '1 turn'], ['done', '42 pass'], ['done', 'pushed']]} />
         <div className="mk-done" role="status">
           <Chip tone="green">
             {FIX.pushedTo} {PR_VIEW.branch} · <code>{FIX.pushedSha}</code>
@@ -513,7 +514,7 @@ function FixFlow(): JSX.Element {
     return (
       <>
         <div className="mk-steprow">
-          <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['done', '1 turn'], ['done', '42 pass'], ['current', 'ready']]} />
+          <StepBar steps={[['done', nItems], ['done', 'done'], ['skipped', 'skipped'], ['done', '1 turn'], ['done', '42 pass'], ['current', 'ready']]} />
           <span className="mk-end">
             <Act onClick={() => fix.reset()} disabled={push.phase === 'busy'}>
               {FIX.discard}
@@ -577,7 +578,7 @@ function FixFlow(): JSX.Element {
     const groups = (['working', 'fixed', 'waiting'] as const).filter((g) => said.some((x) => x.g === g));
     return (
       <>
-        <StepBar steps={[['done', nItems], ['skipped', 'skipped'], ['current', 'turn 1'], ['waiting', 'waiting'], ['waiting', 'waiting']]} />
+        <StepBar steps={[['done', nItems], ['done', 'done'], ['skipped', 'skipped'], ['current', 'turn 1'], ['waiting', 'waiting'], ['waiting', 'waiting']]} />
         <p className="mk-fixhead">
           <b>Fixing {nItems}</b> · {fixedNow > 0 ? `${fixedNow} fixed` : 'turn 1'}
         </p>
@@ -616,7 +617,7 @@ function FixFlow(): JSX.Element {
   return (
     <>
       <StepBar
-        steps={[['current', `${n} of ${FIX.items.length} ticked`], ['skipped', 'skipped'], ['waiting', 'waiting'], ['waiting', 'waiting'], ['waiting', 'waiting']]}
+        steps={[['current', `${n} of ${FIX.items.length} ticked`], ['waiting', 'waiting'], ['skipped', 'skipped'], ['waiting', 'waiting'], ['waiting', 'waiting'], ['waiting', 'waiting']]}
       />
       <div className="mk-fixhead">
         <b>{FIX.choose}</b> · {n} of {FIX.items.length} ticked
@@ -812,7 +813,7 @@ export function FixMock(): JSX.Element {
   return (
     <Resettable
       title={`AI Fix · #${refunds.num}`}
-      label="AI Fix on pull request 612: the steps Choose, Plan, Fix, Check and Push; tick the items, start the fix in a sandbox, read what was fixed beside the diff and the test result, then push it"
+      label="AI Fix on pull request 612: the steps Choose, Setup, Plan, Fix, Check and Push; tick the items, start the fix in a sandbox, read what was fixed beside the diff and the test result, then push it"
     >
       <FixFlow />
     </Resettable>

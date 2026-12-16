@@ -229,7 +229,8 @@ export default function Build(): JSX.Element {
           <p>
             The story check reads the ticket from your tracker, and every open and merged pull request that names it,
             in any of your repositories. It is one check per ticket, so a ticket split across three pull requests
-            gets one answer.
+            gets one answer. At the top of the story view, at most three plain sentences say what the ticket
+            delivers.
           </p>
           <div className="bd-stat">
             {STATUSES.map((s) => (
@@ -251,7 +252,7 @@ export default function Build(): JSX.Element {
           <h3>How the code meets each criterion</h3>
           <p>
             Open a criterion in the story view to see the pull requests that move it forward, merged or open, how
-            each one does it, and the files. A criterion that is not met starts open, with the reason. No new model
+            each one does it, and the files. A criterion that is not met also says why. No new model
             run: it uses the story check&rsquo;s status and each pull request&rsquo;s description.
           </p>
           <p>

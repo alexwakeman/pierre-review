@@ -63,8 +63,8 @@ const SCREENS: Screen[] = [
     id: 'ticket',
     tab: 'The ticket check',
     caption:
-      'How many of the ticket’s acceptance criteria are met, then each one marked met, partly met, not met, or can’t tell, with the reason.',
-    alt: `A pull request’s Ticket tab in ${SITE_NAME}: the Jira story PLAT-292, one tick for the criteria as a whole, 2 of 3 criteria met and 1 confirmed by hand, with two acceptance criteria marked met and a third the code cannot show, marked “Confirmed by hand”, with the reason, Withdraw and Ask how to test.`,
+      'What the ticket delivers, in a few plain sentences. Then how many of its acceptance criteria are met, and each one marked met, partly met, not met, or can’t tell, with the reason.',
+    alt: `A pull request’s Ticket tab in ${SITE_NAME}: the Jira story PLAT-292, a short summary of what it delivers, one tick for the criteria as a whole, 2 of 3 criteria met and 1 confirmed by hand, with two acceptance criteria marked met and a third the code cannot show, marked “Confirmed by hand”, with the reason, Withdraw and Ask how to test.`,
   },
   {
     id: 'review',

@@ -41,8 +41,8 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           <strong>Comments (n)</strong>, open, in <Ui>Ticket as written</Ui>, the column beside the criteria in the{' '}
-          <DocLink to="this-sprint/story-view">story view</DocLink>, under the ticket&rsquo;s own text. That is the ticket tab, a pull request&rsquo;s
-          Ticket tab and the panel on This Sprint. It works on every tracker, and for a ticket with no pull request.
+          <DocLink to="this-sprint/story-view">story view</DocLink>, under the ticket&rsquo;s own text. That is the ticket tab and a pull request&rsquo;s
+          Ticket tab; the panel on This Sprint has no ticket as written. It works on every tracker, and for a ticket with no pull request.
         </li>
         <li>The newest three comments, oldest first, with the author and the date. <Ui>Show all</Ui> opens the rest.</li>
         <li>

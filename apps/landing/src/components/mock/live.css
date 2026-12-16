@@ -1405,6 +1405,14 @@
   margin: 0 0 8px;
   font-size: 13.5px;
 }
+.lb .mk-crit-state { flex-wrap: wrap; row-gap: 4px; }
+/* The state line's right end: the check's age, the automatic check's ⓘ, Re-check (Ticket/StoryStateLine.tsx). */
+.lb .mk-crit-side { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.lb .mk-crit-side small { font-size: 12px; color: var(--muted); }
+/* The Design show/hide button under the state line; "Check docs again" right after its heading. */
+.lb .mk-story-toggles { margin: 0 0 10px; }
+.lb .mk-story-toggles .mk-btn { display: inline-flex; align-items: center; gap: 4px; }
+.lb .mk-grp .mk-btn { margin-left: 8px; text-transform: none; letter-spacing: 0; vertical-align: middle; }
 .lb .mk-crit-marks {
   display: inline-flex;
   gap: 3px;
