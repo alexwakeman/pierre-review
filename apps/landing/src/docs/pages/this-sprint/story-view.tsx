@@ -10,8 +10,8 @@ export const meta: DocMeta = {
 function StoryHeader(): JSX.Element {
   return (
     <Illustration
-      label="The story view of PAY-142 Partial refunds: status In Review; a short paragraph on what the story delivers; a partial coverage mark and 2 of 4 criteria met, with Re-check; then the acceptance criteria, and on their right a narrow Ticket as written column that opens the ticket's text"
-      caption="The top of a story view: the ticket, what it delivers, the state of the story check, then the criteria. The narrow column on the right opens the ticket as written."
+      label="The story view of PAY-142 Partial refunds: status In Review; a short paragraph on what the story delivers; a partial coverage mark and 2 of 4 criteria met, reviewed 1 hour ago, 1 new comment since this check, the automatic check's ⓘ and Re-check; then the acceptance criteria, and on their right a narrow Ticket as written column that opens the ticket's text"
+      caption="The top of a story view in its own tab: the ticket, what it delivers, the state of the story check, then the criteria. The narrow column on the right opens the ticket as written. The panel on This Sprint has no such column."
       title="PAY-142 · Ticket"
     >
       <Card title="PAY-142 Partial refunds" chip={<Pill tone="blue">In Review</Pill>}>
@@ -21,7 +21,7 @@ function StoryHeader(): JSX.Element {
         </p>
         <p>
           <b>2 of 4 criteria met</b>{' '}
-          <span className="muted">reviewed 1 hour ago · 1 new comment since this check</span> <Btn>Re-check</Btn>
+          <span className="muted">reviewed 1 hour ago · 1 new comment since this check · ⓘ</span> <Btn>Re-check</Btn>
         </p>
       </Card>
       <Card title="Acceptance criteria" chip={<Pill>Ticket as written</Pill>}>
@@ -59,7 +59,8 @@ export default function Page(): JSX.Element {
           <strong>In a panel on This Sprint.</strong> Select a card, a ticket key in a call-out, or a key in an answer.
           The panel opens on the right, over the board, so no card moves. Use the arrows in its header, or{' '}
           <Kbd>j</Kbd> and <Kbd>k</Kbd>, for the next and previous ticket, and <Kbd>Esc</Kbd> to close it. Drag its
-          edge to make it wider.
+          edge to make it wider. The panel has no <Ui>Ticket as written</Ui>: open the ticket&rsquo;s tab to read the
+          ticket&rsquo;s text and comments.
         </li>
         <li>
           <strong>In its own tab</strong>, named &ldquo;PAY-142 · Ticket&rdquo;. Use the arrow in a card&rsquo;s
@@ -141,7 +142,8 @@ export default function Page(): JSX.Element {
       <H3 id="ticket-and-design">Ticket and Design</H3>
       <ul>
         <li>
-          <strong>Ticket as written</strong> starts closed each time you open the story: a narrow column on the right
+          <strong>Ticket as written</strong>, in the story&rsquo;s tab and the pull request&rsquo;s Ticket tab only (the
+          panel on This Sprint has none), starts closed each time you open the story: a narrow column on the right
           of the criteria, with the number of comments (for example <Ui>Ticket as written · 2 comments</Ui>). Press it
           to open <Ui>As written in Jira</Ui> (or your tracker), then the comments, with &ldquo;New since the
           check&rdquo; on the ones written after it. On a wide screen it opens beside the criteria, on a narrow one

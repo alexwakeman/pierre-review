@@ -21,10 +21,11 @@ import { CopyCommand } from './CopyCommand';
 // The hero, one screen: the name, the claim, the facts, the command and the points on the
 // left (Poincaré's line is in the footer, Footer.tsx); on the right, its picture: two banded quarters meeting at
 // one point, warm (ember) beside cool (dusk), as on the cover of the Ensemble deck, and
-// under them THE PRODUCT, doing what the claim says: one ticket's story check (each
-// acceptance criterion with its status, and the docs check quoting the team's own page).
-// That is the app's own screen as an HTML mock (TicketCheckMock, `short`: its criteria and
-// docs groups only), so it is sharp at any size and costs no image. The arcs are ASSEMBLED
+// under them THE PRODUCT, doing what the claim says: one ticket's story check (what the story
+// delivers, the state line, each acceptance criterion with its status, and the docs check
+// quoting the team's own page). That is the app's own screen as an HTML mock (TicketCheckMock,
+// `short`: the work summary, the state line, the criteria and docs groups only), so it is
+// sharp at any size and costs no image. The arcs are ASSEMBLED
 // from the first paint (no assembly offset); their bands draw in on load, then swell once
 // (home.css). The story check is there from the first paint. Under
 // 961px it sits below the words; at 760px and under (phones) the arcs are not drawn and the
