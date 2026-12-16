@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.111] - 2026-12-16
+
 ### Changed
 
 - AI Review: a fix that can only be made in another repository can always be put off to that repository, a blocker too. The review names the repository.
