@@ -68,7 +68,7 @@ export function judgementsFromAssessments(
       resolved: a.resolved === true,
       assessedAtHead: a.assessedAtHead,
       carried: a.carried === true,
-      ...(a.deferred === true ? { deferred: true } : {}),
+      ...(a.deferred === true ? { deferred: true, ...(a.fixRepo ? { fixRepo: a.fixRepo } : {}) } : {}),
     });
   }
   return out;

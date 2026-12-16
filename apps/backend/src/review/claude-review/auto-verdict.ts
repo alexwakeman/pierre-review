@@ -105,10 +105,40 @@ export function leftoverAllowed(sev: ClaudeFindingSeverity, leftovers: ApproveLe
 type VerdictFinding = Pick<ClaudeFinding, 'severity' | 'included' | 'story'> &
   Partial<Pick<ClaudeFinding, 'postedAt' | 'priorFindingId'>>;
 
+const SEVERITY_ORDER: Record<ClaudeFindingSeverity, number> = { blocker: 0, warning: 1, question: 2, nit: 3, praise: 4 };
+
 // ⚠ Everything except a READER'S ignore counts — a re-raise the server left out because its comment
 // is already on this commit is still an open issue (`isReaderIgnoredFinding`).
+// ONE EARLIER POINT COUNTS ONCE: both halves of a pair may re-raise the same earlier finding
+// (`priorFindingId`), and "2 blockers are still open" for one point is wrong. The most severe re-raise
+// stands for it, in its first position.
 const countedOf = <F extends VerdictFinding>(findings: readonly F[]): F[] =>
-  findings.filter((f) => f.story == null && !isReaderIgnoredFinding(f));
+  onePerEarlierPoint(findings.filter((f) => f.story == null && !isReaderIgnoredFinding(f)));
+
+/** Findings with each earlier point (`priorFindingId`) once: its most severe re-raise, in its first
+ *  position. Findings with no earlier point all stay. Pure. */
+export function onePerEarlierPoint<F extends Pick<ClaudeFinding, 'severity'> & { priorFindingId?: number | null }>(
+  live: readonly F[],
+): F[] {
+  const best = new Map<number, F>();
+  for (const f of live) {
+    if (f.priorFindingId == null) continue;
+    const had = best.get(f.priorFindingId);
+    if (had == null || SEVERITY_ORDER[f.severity] < SEVERITY_ORDER[had.severity]) best.set(f.priorFindingId, f);
+  }
+  const placed = new Set<number>();
+  const out: F[] = [];
+  for (const f of live) {
+    if (f.priorFindingId == null) {
+      out.push(f);
+      continue;
+    }
+    if (placed.has(f.priorFindingId)) continue;
+    placed.add(f.priorFindingId);
+    out.push(best.get(f.priorFindingId)!);
+  }
+  return out;
+}
 
 // A story finding still open: an unmet ticket criterion (or a missing item) the reader did not ignore.
 // It never counts as a finding of the verdict, but it IS open: it names itself in the line and stops a
@@ -462,12 +492,13 @@ export function withReason(
  * 'leftovers' = the nits / questions `leftovers` does not allow to remain. null when none. Pure.
  */
 export function openFindingsReason(
-  open: readonly Pick<ClaudeFinding, 'severity'>[],
+  openIn: readonly (Pick<ClaudeFinding, 'severity'> & { priorFindingId?: number | null })[],
   which: 'severe' | 'leftovers',
   leftovers: ApproveLeftovers = AUTO_POST_DEFAULT_APPROVE_LEFTOVERS,
   // Earlier points held open (./earlier-open.ts), named apart: "1 earlier warning".
   earlier: EarlierOpen | null = null,
 ): ClaudeNotApproved | null {
+  const open = onePerEarlierPoint(openIn);
   const n = (sev: ClaudeFindingSeverity) => open.filter((f) => f.severity === sev).length;
   const e = earlier ?? NO_EARLIER_OPEN;
   const nitsOk = leftoverAllowed('nit', leftovers);

@@ -34,6 +34,8 @@ export interface SettledFinding {
   reply: string;
   // How it was accepted.
   acceptKind?: 'not_valid' | 'deferred' | null;
+  // A deferral to ANOTHER repository: where the fix goes ('owner/name').
+  fixRepo?: string | null;
   // For the read path (`ClaudeReview.settledEarlier`): the finding's anchor and severity, and the
   // review whose follow-up accepted the reply. Absent on items stored before the fields existed.
   line?: number | null;
@@ -49,6 +51,7 @@ export interface AcceptedItemLike {
   path: string;
   title: string;
   acceptKind?: 'not_valid' | 'deferred' | null;
+  fixRepo?: string | null;
   reply?: { author: string; excerpt: string } | null;
   line?: number | null;
   side?: 'LEFT' | 'RIGHT';
@@ -77,6 +80,7 @@ export function acceptedReplyFindings(
       replyAuthor: it.reply?.author ?? 'unknown',
       reply: it.reply?.excerpt ?? '',
       acceptKind: it.acceptKind ?? null,
+      ...(it.fixRepo ? { fixRepo: it.fixRepo } : {}),
       ...(it.line !== undefined ? { line: it.line } : {}),
       ...(it.side ? { side: it.side } : {}),
       ...(it.severity ? { severity: it.severity } : {}),

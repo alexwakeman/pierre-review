@@ -1723,7 +1723,7 @@ async function runPipeline(
   } else {
     // Server-side validation of the model's follow-up report: each ref once, unknown refs
     // dropped, anything unreported 'not_checked' — never an invented 'addressed'.
-    const items = plan ? reconcileFollowUp(plan, res.followUp) : null;
+    const items = plan ? reconcileFollowUp(plan, res.followUp, prCtx.repoFullName) : null;
     const linked =
       plan && items
         ? linkReraisedFindings(plan, items, res.findings, new Set(prep.changedFiles))
@@ -1749,7 +1749,7 @@ async function runPipeline(
         `claude review pr ${item.prId}: dropped ${dropped.length} finding(s) repeating a comment settled by a reply`,
       );
     }
-    const threadAssessments = threadPlan ? reconcileThreads(threadPlan, res.threads) : null;
+    const threadAssessments = threadPlan ? reconcileThreads(threadPlan, res.threads, prCtx.repoFullName) : null;
     // The library passages + each finding's citations, CHECKED against the library (a bad link or a
     // quote not in its section is dropped). A docs run with nothing usable stores [] — "looked, found
     // nothing" — and a run without the library stores NULL.

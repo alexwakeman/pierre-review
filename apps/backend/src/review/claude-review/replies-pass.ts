@@ -222,6 +222,9 @@ export interface RepliesReport {
   how?: unknown;
   // A PR-level finding: the PR comment ('C1'…) that answers it.
   replyRef?: unknown;
+  // The OTHER repository the fix belongs in, and the change this PR could make (follow-up.ts gate).
+  fixRepo?: unknown;
+  remedy?: unknown;
 }
 
 const clip = (s: unknown, max: number): string | null => {
@@ -268,7 +271,12 @@ function itemFor(
  * `deferred` acceptance of a BLOCKER is disputed with the templated pushback. Output: sent (T order),
  * then the omitted ones. Pure.
  */
-export function reconcileReplies(plan: RepliesPlan, reported: ReadonlyArray<RepliesReport> | null | undefined): ClaudeFollowUpItemRecord[] {
+export function reconcileReplies(
+  plan: RepliesPlan,
+  reported: ReadonlyArray<RepliesReport> | null | undefined,
+  // The PR's own repository ('owner/name'): a deferral to ANY OTHER one is accepted at any severity.
+  prRepo?: string | null,
+): ClaudeFollowUpItemRecord[] {
   const byRef = new Map<string, RepliesReport>();
   const known = new Set(plan.sent.map((s) => s.ref));
   for (const r of reported ?? []) {
@@ -288,7 +296,9 @@ export function reconcileReplies(plan: RepliesPlan, reported: ReadonlyArray<Repl
           acceptKind: r?.acceptKind === 'not_valid' || r?.acceptKind === 'deferred' ? r.acceptKind : null,
           reply: typeof r?.reply === 'string' ? r.reply : null,
           replyRef: typeof r?.replyRef === 'string' ? r.replyRef : null,
-        })
+          fixRepo: typeof r?.fixRepo === 'string' ? r.fixRepo : null,
+          remedy: typeof r?.remedy === 'string' ? r.remedy : null,
+        }, prRepo)
       : null;
     if (!judged) {
       out.push(itemFor(plan, finding, ref, true, 'not_checked', explanation));
@@ -308,6 +318,8 @@ export function reconcileReplies(plan: RepliesPlan, reported: ReadonlyArray<Repl
         reply: judged.reply ?? null,
         ...(judged.replyRef ? { replyRef: judged.replyRef } : {}),
         ...(judged.deferralRefused ? { deferralRefused: true } : {}),
+        ...(judged.fixRepo ? { fixRepo: judged.fixRepo } : {}),
+        ...(judged.remedy ? { remedy: judged.remedy } : {}),
       }),
     );
   }
@@ -362,7 +374,7 @@ export function openFindingsAfterReplies(
 }
 
 export interface RepliesVerdictInput {
-  open: readonly Pick<OutcomeFinding, 'severity' | 'title'>[];
+  open: readonly (Pick<OutcomeFinding, 'severity' | 'title'> & Partial<Pick<OutcomeFinding, 'priorFindingId'>>)[];
   // Earlier blockers the full review left unjudged (auto-post.ts `unsettledEarlierBlockers`): still
   // open as far as anyone knows.
   unjudgedEarlierBlockers: number;
@@ -519,6 +531,8 @@ export function coverReports(replies: ReadonlyArray<RepliesReport> | null | unde
       acceptKind: r.acceptKind === 'not_valid' || r.acceptKind === 'deferred' ? r.acceptKind : null,
       reply: typeof r.reply === 'string' ? r.reply : null,
       replyRef: typeof r.replyRef === 'string' ? r.replyRef : null,
+      fixRepo: typeof r.fixRepo === 'string' ? r.fixRepo : null,
+      remedy: typeof r.remedy === 'string' ? r.remedy : null,
     });
   }
   return out;

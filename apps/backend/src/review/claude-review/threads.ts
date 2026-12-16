@@ -24,6 +24,7 @@
 // The thread text is written by whoever commented on an attacker-influenced pull request, so the
 // prompt fences every thread with the run's nonce like every other untrusted block.
 import { resolveSameIssueRefs, sameIssueRefMap } from './same-issue.js';
+import { otherFixRepo } from './follow-up.js';
 import {
   limnFindingPost,
   type ClaudeThreadAddressed,
@@ -210,25 +211,41 @@ const ENSEMBLE_MARKER = '<!-- pierre:claude-review';
  *   • the judgement would otherwise hold the point open (valid or partly, not or partly addressed);
  *   • a PERSON replied after the first comment (not automation, not one of Ensemble's marked replies):
  *     a deferral answers a promise, and nobody promised anything on a thread with no reply;
- *   • the first comment is not an Ensemble BLOCKER (`limnFindingPost`): a blocker is never deferred.
+ *   • the first comment is not an Ensemble BLOCKER (`limnFindingPost`) — UNLESS the fix belongs in
+ *     ANOTHER repository (`elsewhere`, follow-up.ts `otherFixRepo`): that is deferrable at any severity.
  * Anything else ⇒ not deferred, so the judgement holds the point open as before.
  */
 export function deferralAllowed(
   thread: Pick<ReviewThreadForReview, 'comments'>,
   validity: ClaudeThreadValidity,
   addressed: ClaudeThreadAddressed,
+  elsewhere = false,
 ): boolean {
   if (validity !== 'valid' && validity !== 'partly_valid') return false;
   if (addressed !== 'not_addressed' && addressed !== 'partly_addressed') return false;
   const [root, ...replies] = thread.comments;
   if (root == null) return false;
-  if (limnFindingPost(root.body, { threadRoot: true })?.severity === 'blocker') return false;
+  if (!elsewhere && limnFindingPost(root.body, { threadRoot: true })?.severity === 'blocker') return false;
   return replies.some((c) => !c.authorIsBot && c.body.trim() !== '' && !c.body.includes(ENSEMBLE_MARKER));
 }
 
-/** `{ deferred: true }` when a kept judgement was an accepted deferral, else nothing (absent = false). */
-const keptDeferral = (p: Pick<ClaudeThreadAssessment, 'deferred'>): Pick<ClaudeThreadAssessment, 'deferred'> =>
-  p.deferred === true ? { deferred: true } : {};
+/** `{ deferred: true }` (and its `fixRepo`) when a kept judgement was an accepted deferral, else nothing. */
+const keptDeferral = (p: Pick<ClaudeThreadAssessment, 'deferred' | 'fixRepo'>): Pick<ClaudeThreadAssessment, 'deferred' | 'fixRepo'> =>
+  p.deferred === true ? { deferred: true, ...(p.fixRepo ? { fixRepo: p.fixRepo } : {}) } : {};
+
+/** The deferral fields a fresh judgement keeps, through the gate. */
+function judgedDeferral(
+  hit: Pick<ReviewThreadReport, 'deferred' | 'fixRepo'>,
+  thread: Pick<ReviewThreadForReview, 'comments'>,
+  validity: ClaudeThreadValidity,
+  addressed: ClaudeThreadAddressed,
+  prRepo: string | null | undefined,
+): Pick<ClaudeThreadAssessment, 'deferred' | 'fixRepo'> {
+  if (hit.deferred !== true) return {};
+  const elsewhere = otherFixRepo(hit.fixRepo, prRepo);
+  if (!deferralAllowed(thread, validity, addressed, elsewhere != null)) return {};
+  return { deferred: true, ...(elsewhere ? { fixRepo: elsewhere } : {}) };
+}
 
 /**
  * Reconcile the model's thread report against the plan. Unknown refs and malformed entries are
@@ -239,6 +256,8 @@ const keptDeferral = (p: Pick<ClaudeThreadAssessment, 'deferred'>): Pick<ClaudeT
 export function reconcileThreads(
   plan: ThreadPlan,
   reported: ReadonlyArray<ReviewThreadReport> | undefined,
+  // The PR's own repository ('owner/name'): a deferral to ANY OTHER one passes the gate at any severity.
+  prRepo?: string | null,
 ): ClaudeThreadAssessment[] {
   const known = new Set(plan.sent.map((s) => s.ref));
   const byRef = new Map<string, ReviewThreadReport>();
@@ -266,7 +285,7 @@ export function reconcileThreads(
         carried: false,
         validity,
         addressed,
-        ...(hit.deferred === true && deferralAllowed(s.thread, validity, addressed) ? { deferred: true } : {}),
+        ...judgedDeferral(hit, s.thread, validity, addressed, prRepo),
         explanation: clip(hit.explanation, THREAD_EXPLANATION_CHARS),
         reason: oneLineReason(hit.reason),
         draftReply: clip(hit.draftReply, THREAD_REPLY_CHARS),
@@ -376,7 +395,10 @@ export function pushReviewThreadsSection(
     '- draftReply (optional): a short reply the author could post, such as a polite, specific pushback on a not_valid comment.',
   );
   lines.push(
-    '- deferred (optional): true only when the comment holds up, it is not_addressed or partly_addressed, a person\'s reply on the thread promises to fix it later (a named ticket or a follow-up pull request), and you accept that. A later fix is reasonable only for a non-critical issue: never for a real bug, a security problem or possible data loss. In every other case it is false. A deferral you accept is not an open point.',
+    '- deferred (optional): true only when the comment holds up, it is not_addressed or partly_addressed, a person\'s reply on the thread promises to fix it later (a named ticket or a follow-up pull request), and you accept that. A later fix in this repository is reasonable only for a non-critical issue: never for a real bug, a security problem or possible data loss. A fix that cannot be made in this pull request\'s repository, because it belongs in another repository, is always a reasonable later fix, at any severity: then also give that repository in fixRepo. In every other case it is false. A deferral you accept is not an open point.',
+  );
+  lines.push(
+    "- fixRepo (optional, only with deferred true): when the fix cannot be made in this pull request's repository, the other repository it belongs in, as 'owner/name'.",
   );
   lines.push(
     '- sameAs (optional): the refs of the other threads here that describe the same defect, such as two reviewers making the same point. Name only a thread about the same problem in the same code.',

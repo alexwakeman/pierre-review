@@ -457,8 +457,10 @@ flowchart TD
   person's comment, a person may reply that the point will be fixed in later work (a ticket, a follow-up
   PR). If your review accepts that, the point is settled for your review the same way your own finding's
   accepted reply is: it does not stop an approval, gets no "Still open:" reply, and is shared as
-  addressed (`j=a`), so teammates see it settled too. A blocker is never deferred, and a deferral needs
-  a person's reply (docs/CLAUDE-REVIEW.md § A deferral on a thread). Before this, only the finding's own
+  addressed (`j=a`), so teammates see it settled too. A blocker is never deferred to later work in the
+  SAME repository, and a deferral needs a person's reply (docs/CLAUDE-REVIEW.md § A deferral on a thread).
+  A fix that belongs in ANOTHER repository is always deferrable, a blocker too, and a review that refuses a
+  deferral must name a change this pull request can make (§ A fix that belongs in another repository). Before this, only the finding's own
   Ensemble could accept a deferral; every other teammate's held it open forever (bng-metric-frontend#611).
 - **Your own standing review wins.** If you approved or requested changes by hand, Ensemble never
   overrides it; it posts a comment. Ensemble's own earlier automatic verdict does not count as yours.

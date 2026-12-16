@@ -275,7 +275,7 @@ export function threadPillFor(
         state,
         label: claudeMarkerLabel({ finding: 'fix_later', validity: null, state }),
         stale,
-        reason: j.reason?.trim() ? j.reason.trim() : null,
+        reason: j.reason?.trim() ? j.reason.trim() : j.fixRepo ? `To be fixed in ${j.fixRepo}.` : null,
         explanation: j.explanation,
         reviewId: pr.reviewId,
         checkId: pr.checkId,

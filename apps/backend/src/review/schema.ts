@@ -172,6 +172,20 @@ function buildBaseReviewShape(z: ZodNs) {
             .describe(
               "Only with a reply_ status on a finding that lists PR comments (C1, C2, …): the ref of the PR comment that answers this finding.",
             ),
+          fixRepo: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              "Only with a reply_ status: when the change the finding asks for cannot be made in this pull request's repository, the other repository it belongs in, as 'owner/name'. In every other case it is null.",
+            ),
+          remedy: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              "Only with a reply_ status: when the reply puts the fix off and you do not accept that, ONE line naming a concrete change this pull request can make to deal with the finding. null when no change in this pull request can deal with it.",
+            ),
         }),
       )
       .optional()
@@ -221,7 +235,14 @@ export function buildThreadReportItem(z: ZodNs) {
       .nullable()
       .optional()
       .describe(
-        "Optional: true only when the comment is valid or partly_valid, it is not_addressed or partly_addressed, a person's reply on the thread promises to fix it later (a named ticket or a follow-up pull request), and you accept that. A later fix is reasonable only for a non-critical issue: never for a real bug, a security problem or possible data loss. In every other case it is false.",
+        "Optional: true only when the comment is valid or partly_valid, it is not_addressed or partly_addressed, a person's reply on the thread promises to fix it later (a named ticket or a follow-up pull request), and you accept that. A later fix in this repository is reasonable only for a non-critical issue: never for a real bug, a security problem or possible data loss. A fix that cannot be made in this pull request's repository, because it belongs in another repository, is always a reasonable later fix, at any severity: then also give that repository in fixRepo. In every other case it is false.",
+      ),
+    fixRepo: z
+      .string()
+      .nullable()
+      .optional()
+      .describe(
+        "Optional, only with deferred true: when the fix cannot be made in this pull request's repository, the other repository it belongs in, as 'owner/name'. In every other case it is null.",
       ),
     sameAs: buildSameAsField(z).describe(
       "The refs of the other threads in the 'Review threads' section that describe the same defect as this one (e.g. two reviewers making the same point). An empty list when there are none.",

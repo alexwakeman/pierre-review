@@ -24,7 +24,7 @@ import {
   type CodeAround,
   type RepliesPlan,
 } from './replies-pass.js';
-import { hasReplies, type FollowUpPlan } from './follow-up.js';
+import { DEFERRAL_RULE, hasReplies, type FollowUpPlan } from './follow-up.js';
 
 const SUBMIT_SENTENCE =
   'Call submit_replies EXACTLY ONCE with { replies }: one entry per thread ref (T1, T2, …), each with status, acceptKind (reply_accepted only), reply, explanation, how and, for a finding posted as a PR comment, replyRef. Do not write prose outside the tool call.';
@@ -107,11 +107,11 @@ export function buildRepliesPrompt(args: {
     'Give `how` as ONE line of at most 120 characters: for reply_accepted the reason you accepted, for reply_disputed the one thing still needed to resolve it.',
   );
   lines.push(
-    'A later fix is reasonable only for a non-critical issue. Never accept a deferral for a real bug, a security problem or possible data loss: dispute it. Judge the reply on the code, not on who wrote it. Resolving a thread is a click, not a reason.',
+    `${DEFERRAL_RULE} Judge the reply on the code, not on who wrote it. Resolving a thread is a click, not a reason.`,
   );
   if (peers.length > 0 || linked.length > 0) {
     lines.push(
-      "When a reply says the issue is fixed somewhere else (another pull request, another repository), check that in the checkout listed for it before you accept. If the code there shows it fixed, reply_accepted: 'not_valid' when that fix means the finding does not apply to this pull request, 'deferred' when the fix has not landed yet (an open pull request). If the code there does not show it fixed, reply_disputed. If no checkout shows the code the reply names, not_checked.",
+      "When a reply says the issue is fixed somewhere else (another pull request, another repository), check that in the checkout listed for it before you accept. If the code there shows it fixed, reply_accepted: 'not_valid' when that fix means the finding does not apply to this pull request, 'deferred' when the fix has not landed yet (an open pull request). If the code there does not show it fixed yet, the deferral rule above decides: a fix that belongs in that other repository is accepted with `fixRepo`, and you dispute only with a change this pull request can make, in `remedy`. If no checkout shows the code the reply names, not_checked.",
     );
   }
   if (plan.sent.some((s) => s.finding.thread?.pushedBack)) {
@@ -269,7 +269,7 @@ export function buildCoverPrompt(args: {
   );
   if (findings.some(hasReplies)) {
     lines.push(
-      "Some findings have replies from people. For those ONLY, when the code has not dealt with the finding, you may judge the reply instead: reply_accepted when it is reasonable (set `acceptKind` to 'not_valid' when it shows the finding was wrong or does not apply, or 'deferred' when it promises a reasonable later fix, and put ONE short sentence acknowledging it in `reply`). Never accept a deferral for a real bug, a security problem or possible data loss. Never dispute a reply: when it does not hold up, answer not_addressed.",
+      "Some findings have replies from people. For those ONLY, when the code has not dealt with the finding, you may judge the reply instead: reply_accepted when it is reasonable (set `acceptKind` to 'not_valid' when it shows the finding was wrong or does not apply, or 'deferred' when it promises a reasonable later fix, and put ONE short sentence acknowledging it in `reply`). Never accept a deferral for a real bug, a security problem or possible data loss, unless the fix cannot be made in this pull request's repository: then accept it, with that repository in `fixRepo` as 'owner/name'. Never dispute a reply: when it does not hold up, answer not_addressed.",
     );
     if (findings.some((f) => (f.conversation?.replies.length ?? 0) > 0)) pushConversationRules(lines);
   }

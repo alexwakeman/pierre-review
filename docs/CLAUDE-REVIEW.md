@@ -1341,6 +1341,35 @@ PR), and the reviewer accepts that.
   and each posted "Still open" at every head.
 - Codex: the field is in the same zod shape, so the strict schema has it (false unless accepted).
 
+## A fix that belongs in another repository (2026-12-16)
+
+A deferral is judged by WHERE the fix can be made, not only by its severity. Two fields on every reply
+judgement (the review's follow-up, the replies pass, the cover pass; `fixRepo` also on a thread judgement):
+`fixRepo` — the OTHER repository ('owner/name') the change belongs in, null when it can be made here — and
+`remedy` — ONE concrete change THIS pull request can make, null when none can. The rule is ONE sentence,
+`follow-up.ts` `DEFERRAL_RULE`, in every prompt that judges a reply.
+
+- ⚠ **THE GATE IS IN CODE** (`follow-up.ts` `judgeReplyReport`, fed the PR's `owner/name`):
+  - an accepted deferral whose `fixRepo` names a repository OTHER than the PR's (`otherFixRepo`, case- and
+    link-insensitive) is ACCEPTED AT ANY SEVERITY, a blocker included; it stores `fixRepo` and shows
+    "Reply accepted: to be fixed in owner/name";
+  - a blocker's later fix in THIS repository is still refused (`deferralRefused`), and the pushback now
+    carries the reviewer's `remedy` ("One way to fix it in this pull request: …");
+  - a DISPUTE WITH NO REMEDY whose `fixRepo` names another repository becomes that accepted deferral: a
+    reviewer may not refuse a deferral without saying what this pull request can do;
+  - with no known PR repository nothing counts as elsewhere (the old rule holds).
+- The thread twin (`threads.ts` `deferralAllowed`, `elsewhere`) lets an Ensemble blocker defer the same way;
+  the judgement keeps `fixRepo` and the Fix later pill says "To be fixed in owner/name".
+- The code can check only that ANOTHER repository is named, not that the fix truly cannot be made here; the
+  repository is printed on the reply and the review so a reader can challenge it.
+- **One earlier point counts once** (`auto-verdict.ts` `onePerEarlierPoint`, in `countedOf` and
+  `openFindingsReason`): both halves of a pair may re-raise the same earlier finding (`priorFindingId`); the
+  most severe re-raise stands for it, so one point never reads "2 blockers are still open".
+- Why (DEFRA/bng-library#169): a blocker about how the BACKEND edits stored values was answered "the backend
+  PR that bumps its bng-library pin keeps unchanged values". Claude accepted it and the code refused it;
+  Codex disputed it by asking for the backend work, naming nothing the library PR could change. It never
+  approved, and each run said "2 blockers" for one point.
+
 ## No praise findings
 
 A review posts only what the author should act on or answer. `praise` is OUT of `submit_review`'s

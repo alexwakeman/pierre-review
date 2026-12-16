@@ -13,6 +13,15 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- AI Review: a fix that can only be made in another repository can always be put off to that repository, a blocker too. The review names the repository.
+- AI Review: when a review does not accept a reply that puts a fix off, its reply names one change this pull request can make.
+
+### Fixed
+
+- AI Review: one earlier point raised again by both Claude and Codex now counts once, not as "2 blockers".
+
 ## [1.0.110] - 2026-12-16
 
 ### Changed

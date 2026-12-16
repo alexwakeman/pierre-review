@@ -284,6 +284,11 @@ export interface ReviewFollowUpReport {
   // A PR-LEVEL finding only: the ref ('C1'…) of the PR comment that answers it. A reply status on such
   // a finding stands only with a ref the prompt listed for it (follow-up.ts `judgeReplyReport`).
   replyRef?: string | null;
+  // A reply status only: the OTHER repository ('owner/name') the fix belongs in, when it cannot be
+  // made in this one. null ⇒ the fix can be made here.
+  fixRepo?: string | null;
+  // A reply status only: the change THIS pull request could make to deal with it. null ⇒ none can.
+  remedy?: string | null;
 }
 
 // One OTHER reviewer's open thread, as Claude judged it ('R1'… as the prompt named them). Core-only
@@ -300,6 +305,8 @@ export interface ReviewThreadReport {
   // An accepted deferral, RAW from the model: threads.ts `reconcileThreads` keeps it only when its gate
   // allows (docs/CLAUDE-REVIEW.md § A deferral on a thread).
   deferred?: boolean | null;
+  // With `deferred`: the OTHER repository ('owner/name') the fix belongs in. Lets a blocker defer.
+  fixRepo?: string | null;
   // SAME ISSUE: the refs of the other threads here that describe the same defect, RAW from the model
   // (threads.ts `reconcileThreads` keeps only refs it sent). Absent/null = none.
   sameAs?: unknown;

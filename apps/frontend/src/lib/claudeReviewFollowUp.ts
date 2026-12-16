@@ -439,9 +439,10 @@ export const RERAISED_CHIP: Record<ReraisedStatus, { label: string; cls: string 
 // ---- replies on Limn's own findings (reply_accepted / reply_disputed) ----
 
 /** The row's heading for a reply status; null for every other status. */
-export function replyStatusHeading(item: Pick<ClaudeFollowUpItem, 'status' | 'acceptKind'>): string | null {
+export function replyStatusHeading(item: Pick<ClaudeFollowUpItem, 'status' | 'acceptKind' | 'fixRepo'>): string | null {
   if (item.status === 'reply_disputed') return 'Pushed back';
   if (item.status !== 'reply_accepted') return null;
+  if (item.acceptKind === 'deferred' && item.fixRepo) return `Reply accepted: to be fixed in ${item.fixRepo}`;
   return item.acceptKind === 'deferred' ? 'Reply accepted: to be handled later' : 'Reply accepted: not an issue';
 }
 

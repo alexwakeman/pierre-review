@@ -455,7 +455,7 @@ async function runPipeline(
     }
     await saveThreadCheckSuccess(ctx, accountId, checkId, {
       ...telemetry,
-      assessments: reconcileThreads(plan, res.threads ?? []),
+      assessments: reconcileThreads(plan, res.threads ?? [], `${pr.owner}/${pr.name}`),
     });
   } finally {
     await cleanupWorktree?.().catch(() => {});
