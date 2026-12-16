@@ -1163,6 +1163,37 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.lb .mk-qtop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.lb .mk-more { position: relative; }
+.lb .mk-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--raise, #26262b);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+.lb .mk-more-menu > button {
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.lb .mk-more-menu > button:hover { background: rgb(255 255 255 / 0.06); }
 .lb .mk-band-meta {
   display: flex;
   flex-wrap: wrap;

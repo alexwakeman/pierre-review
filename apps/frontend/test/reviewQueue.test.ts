@@ -30,6 +30,7 @@ import {
   queueCountsSentence,
   queueSourceCounts,
   sonarGroup,
+  sonarSeverityGroup,
   sonarQueueItem,
   threadGroup,
   threadMark,
@@ -222,19 +223,25 @@ describe('reviewer threads', () => {
 });
 
 describe('SonarCloud and CI', () => {
-  it('blocker, critical and major are to fix; minor and info minor; a failed gate condition to fix', () => {
-    expect(sonarGroup(sonar({ severity: 'blocker' }))).toBe('to_fix');
-    expect(sonarGroup(sonar({ severity: 'critical' }))).toBe('to_fix');
-    expect(sonarGroup(sonar({ severity: 'major' }))).toBe('to_fix');
-    expect(sonarGroup(sonar({ severity: 'minor' }))).toBe('minor');
-    expect(sonarGroup(sonar({ severity: 'info', kind: 'hotspot' }))).toBe('minor');
-    expect(sonarGroup(sonar({ severity: 'minor', kind: 'gate' }))).toBe('to_fix');
+  it('every SonarCloud item sits in its own group, whatever its severity', () => {
+    for (const severity of ['blocker', 'critical', 'major', 'minor', 'info'] as const) {
+      expect(sonarGroup(sonar({ severity }))).toBe('checks');
+    }
+    expect(sonarGroup(sonar({ severity: 'minor', kind: 'gate' }))).toBe('checks');
+  });
+
+  it('the AI Fix picker still ranks SonarCloud by severity: blocker, critical, major and a failed gate are to fix', () => {
+    expect(sonarSeverityGroup(sonar({ severity: 'blocker' }))).toBe('to_fix');
+    expect(sonarSeverityGroup(sonar({ severity: 'major' }))).toBe('to_fix');
+    expect(sonarSeverityGroup(sonar({ severity: 'minor' }))).toBe('minor');
+    expect(sonarSeverityGroup(sonar({ severity: 'info', kind: 'hotspot' }))).toBe('minor');
+    expect(sonarSeverityGroup(sonar({ severity: 'minor', kind: 'gate' }))).toBe('to_fix');
     expect(sonarQueueItem(sonar())).toMatchObject({ id: 'sonar:AX1', source: 'sonar', who: 'SonarCloud' });
   });
 
-  it('a CI failure is to fix, titled by its cause or its check', () => {
+  it('a CI failure sits in the SonarCloud and CI group, titled by its cause or its check', () => {
     const ci = { id: 3, checkName: 'test (node 22)', cause: null } as unknown as CiReviewItem;
-    expect(ciQueueItem(ci)).toEqual({ id: 'ci:3', source: 'ci', group: 'to_fix', title: 'test (node 22) failed', who: 'test (node 22)', mark: null });
+    expect(ciQueueItem(ci)).toEqual({ id: 'ci:3', source: 'ci', group: 'checks', title: 'test (node 22) failed', who: 'test (node 22)', mark: null });
     expect(ciQueueItem({ ...ci, cause: 'A snapshot is out of date' }).title).toBe('A snapshot is out of date');
   });
 });
@@ -301,17 +308,18 @@ describe('groups, counts and filters', () => {
   it('groups in order, keeping the input order inside a group', () => {
     const g = groupQueue(items);
     expect(g.map((x) => x.group)).toEqual(QUEUE_GROUP_ORDER);
-    expect(g.map((x) => x.items.map((i) => i.id))).toEqual([['finding:2'], ['thread:1', 'finding:4'], ['finding:6', 'finding:7'], ['sonar:AX1'], ['thread:3']]);
+    // Minor is empty here: the SonarCloud item sits in its own group, after Minor.
+    expect(g.map((x) => x.items.map((i) => i.id))).toEqual([['finding:2'], ['thread:1', 'finding:4'], ['finding:6', 'finding:7'], [], ['sonar:AX1'], [], ['thread:3']]);
   });
 
   it('counts, and says them as one sentence', () => {
     const c = queueCounts(items);
-    expect(c).toEqual({ blocker: 1, to_fix: 2, question: 2, minor: 1, done: 1 });
-    expect(queueCountsSentence(c)).toBe('1 blocker, 2 to fix, 2 questions, 1 minor');
-    expect(queueCountsSentence(c, { includeDone: true })).toBe('1 blocker, 2 to fix, 2 questions, 1 minor, 1 done');
-    expect(queueCountsSentence({ blocker: 2, to_fix: 0, question: 0, minor: 0, done: 0 })).toBe('2 blockers');
-    expect(queueCountsSentence({ blocker: 0, to_fix: 0, question: 1, minor: 4, done: 0 })).toBe('1 question, 4 minor');
-    expect(queueCountsSentence({ blocker: 0, to_fix: 0, question: 0, minor: 0, done: 3 })).toBe('');
+    expect(c).toEqual({ blocker: 1, to_fix: 2, question: 2, minor: 0, checks: 1, unresolved: 0, done: 1 });
+    expect(queueCountsSentence(c)).toBe('1 blocker, 2 to fix, 2 questions, 1 SonarCloud and CI');
+    expect(queueCountsSentence(c, { includeDone: true })).toBe('1 blocker, 2 to fix, 2 questions, 1 SonarCloud and CI, 1 done');
+    expect(queueCountsSentence({ blocker: 2, to_fix: 0, question: 0, minor: 0, checks: 0, unresolved: 0, done: 0 })).toBe('2 blockers');
+    expect(queueCountsSentence({ blocker: 0, to_fix: 0, question: 1, minor: 4, checks: 0, done: 0 })).toBe('1 question, 4 minor');
+    expect(queueCountsSentence({ blocker: 0, to_fix: 0, question: 0, minor: 0, checks: 0, done: 3 })).toBe('');
   });
 
   it('counts and filters by source', () => {
@@ -402,7 +410,7 @@ describe('same issue — the fold', () => {
       ['finding:1', 'thread:2'],
       ['thread:2', 'ci:3'],
     ]);
-    expect(queueCounts(sets)).toEqual({ blocker: 1, to_fix: 0, question: 0, minor: 1, done: 0 });
+    expect(queueCounts(sets)).toEqual({ blocker: 1, to_fix: 0, question: 0, minor: 1, checks: 0, unresolved: 0, done: 0 });
     expect(queueSetSourceCounts(sets)).toEqual({ ai: 1, thread: 2, ci: 1 });
     expect(filterQueueSets(sets, 'ci').map((s) => s.id)).toEqual(['finding:1']);
     expect(filterQueueSets(sets, 'thread').map((s) => s.id)).toEqual(['finding:1', 'thread:4']);

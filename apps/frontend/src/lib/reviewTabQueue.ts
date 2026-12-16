@@ -20,6 +20,7 @@ import { CI_CATEGORY_LABEL } from './claudeReviewCi.js';
 import {
   QUEUE_GROUP_ORDER,
   ciGroup,
+  isDoneGroup,
   findingSeverityGroup,
   type QueueGroup,
   type QueueItem,
@@ -140,16 +141,16 @@ export function queueSelection(
 ): string | null {
   if (picked != null && items.some((i) => i.id === picked)) return picked;
   for (const g of QUEUE_GROUP_ORDER) {
-    if (g === 'done') continue;
+    if (isDoneGroup(g)) continue;
     const first = items.find((i) => i.group === g);
     if (first != null) return first.id;
   }
   return null;
 }
 
-/** The groups that start open: every group but Done. */
+/** The groups that start open: every group but Done (Done, not resolved starts open). */
 export function initialOpenGroups(): Record<QueueGroup, boolean> {
-  return { blocker: true, to_fix: true, question: true, minor: true, done: false };
+  return { blocker: true, to_fix: true, question: true, minor: true, checks: true, unresolved: true, done: false };
 }
 
 // ---- the review switcher ----

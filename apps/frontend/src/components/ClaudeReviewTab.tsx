@@ -108,16 +108,21 @@ import { copyFindingsLabel, copyableFindings, findingsMarkdown } from '../lib/fi
 import { Markdown } from './Markdown.js';
 import { MentionTextarea } from './MentionTextarea.js';
 import { ReviewChatSection, SendToChatButton, type ChatPinTarget } from './ClaudeReviewChat.js';
-import { InfoButton } from './InfoModal.js';
+import { useReviewChatPins } from '../store/reviewChatPins.js';
+import { ClickPopover, InfoButton } from './InfoModal.js';
+import { MENU_ROW, MENU_ROW_ICON } from './ui/Menu.js';
 import {
   ArrowIcon,
   CaretIcon,
   CheckIcon,
+  CopyIcon,
+  InfoIcon,
   ChevronIcon,
   ExternalLinkIcon,
   PencilIcon,
   RefreshIcon,
-  SparkleIcon,
+  WrenchIcon,
+  CommentIcon,
   WarningIcon,
 } from './Icons.js';
 import { VerdictIcon } from './VerdictIcon.js';
@@ -503,7 +508,10 @@ function CopyAllFindingsButton({
     });
   };
   return (
-    <button type="button" onClick={copyAll} className={BTN_SECONDARY}>
+    <button type="button" onClick={copyAll} className={MENU_ROW}>
+      <span className={MENU_ROW_ICON}>
+        {copiedCount != null ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+      </span>
       {copiedCount != null ? `Copied ${copiedCount}` : label}
     </button>
   );
@@ -1364,8 +1372,10 @@ export interface ReviewTabSlots {
   actions?: ReactNode;
   // Leading the meta row: the review switcher.
   switcher?: ReactNode;
-  // Trailing the meta row: Add tickets / Story check, Design.
+  // Trailing the meta row: the spend line, Add tickets / Story check.
   meta?: ReactNode;
+  // In the band's first row, always shown: Diagram this PR.
+  pinned?: ReactNode;
   // Lines under the summary the tab must say (an earlier Request changes in force, a teammate on an old Ensemble).
   lines?: ReactNode;
   // The panels opened from the band (the design, the story check).
@@ -1450,9 +1460,9 @@ function pointWho(raised: RaisedBy): string | null {
 }
 
 /** How the queue reads — behind the ⓘ at the foot of the list. */
-function QueueInfo({ by }: { by: string }): JSX.Element {
+function QueueInfoBody({ by }: { by: string }): JSX.Element {
   return (
-    <InfoButton title="The list">
+    <>
       <div className="space-y-2">
         <p>
           Every item on this pull request, in one list: {by}’s findings, other reviewers’ threads, SonarCloud
@@ -1470,7 +1480,71 @@ function QueueInfo({ by }: { by: string }): JSX.Element {
           it done. “Fix from this review” includes the ones still to fix.
         </p>
       </div>
-    </InfoButton>
+    </>
+  );
+}
+
+/**
+ * WHAT THE LIST'S ⋯ MENU HOLDS (2026-12-16), one tool a line: the list's ⓘ, Check threads (with its own
+ * ⓘ and status), Copy all, and "Chat about this review" (reveals the chat section below, which shows
+ * nothing until then). An ⓘ opens over the panel and leaves it open.
+ */
+function QueueMoreTools({
+  info,
+  checkThreadsPrId,
+  copy,
+  chatPrId,
+  close,
+}: {
+  info?: ReactNode;
+  checkThreadsPrId: number | null;
+  copy?: ReactNode;
+  chatPrId: number | null;
+  close: () => void;
+}): JSX.Element {
+  const showChat = useReviewChatPins((s) => s.show);
+  return (
+    <div className="flex min-w-[15rem] flex-col gap-0.5" data-testid="review-queue-more-tools">
+      {checkThreadsPrId != null && <CheckThreadsButton prId={checkThreadsPrId} menuRow />}
+      {copy}
+      {chatPrId != null && (
+        <button
+          type="button"
+          onClick={() => {
+            showChat(chatPrId);
+            close();
+          }}
+          className={MENU_ROW}
+          data-testid="open-review-chat"
+        >
+          <span className={MENU_ROW_ICON}>
+            <CommentIcon size={14} aria-hidden />
+          </span>
+          Chat about this review
+        </button>
+      )}
+      {info != null && (
+        <>
+          <div role="separator" className="my-1 h-px bg-ui-line" />
+          {/* The list's explanation: a row that opens its popover over the menu (the menu stays open). */}
+          <ClickPopover
+            title="The list"
+            triggerLabel="About this list"
+            triggerClassName={(open) => cx(MENU_ROW, open && 'bg-ui-hover')}
+            trigger={
+              <>
+                <span className={MENU_ROW_ICON}>
+                  <InfoIcon size={14} />
+                </span>
+                About this list
+              </>
+            }
+          >
+            {info}
+          </ClickPopover>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -1838,6 +1912,7 @@ export function ClaudesReview({
       heading={review.reviewMode === 'skip' ? 'Skipped' : 'Reviewed'}
       counts={counts}
       summary={leadTeammate != null ? (leadTeammate.summary.trim() !== '' ? leadTeammate.summary : null) : review.summary}
+      pinned={slots.pinned}
       actions={slots.actions}
       lines={
         <>
@@ -1871,13 +1946,9 @@ export function ClaudesReview({
             </>
           ) : (
             <>
-              {currency != null && currency.tone !== 'current' ? (
-                <CurrencyPill currency={currency} />
-              ) : (
-                <span className="font-mono" title={review.headSha}>
-                  {shortSha(review.headSha)}
-                </span>
-              )}
+              {/* NO COMMIT HASH in the band (2026-12-16: the review history rail names each review's commit);
+                  only a review BEHIND the head says so, here in the details row. */}
+              {currency != null && currency.tone !== 'current' && <CurrencyPill currency={currency} />}
               {review.reviewMode !== 'skip' && (
                 <span className="inline-flex items-center gap-1">
                   {review.pair?.halves != null && review.pair.halves.length > 0
@@ -1918,15 +1989,21 @@ export function ClaudesReview({
         chatPrId={chatReviewId != null ? review.prId : null}
         select={slots.select}
         only={slots.only}
+        more={(close) => (
+          <QueueMoreTools
+            info={<QueueInfoBody by={by} />}
+            checkThreadsPrId={
+              checkThreadsPrId != null && (live != null ? live.openCount > 0 : threadItems.length > 0)
+                ? checkThreadsPrId
+                : null
+            }
+            copy={<CopyAllFindingsButton findings={findings} editable={editable} />}
+            chatPrId={chatReviewId != null ? review.prId : null}
+            close={close}
+          />
+        )}
         tools={
           <>
-            <div className="flex flex-wrap items-center gap-2">
-              <QueueInfo by={by} />
-              {checkThreadsPrId != null && (live != null ? live.openCount > 0 : threadItems.length > 0) && (
-                <CheckThreadsButton prId={checkThreadsPrId} />
-              )}
-              <CopyAllFindingsButton findings={findings} editable={editable} />
-            </div>
             {/* SonarCloud, on its own line: the gate and measures always, its buttons folded (its issues are
                 rows above). Absent when the workspace has no SonarCloud set up and nothing was stored. */}
             {slots.sonar != null && <ClaudeReviewSonarTools {...slots.sonar.tools} />}
@@ -2028,6 +2105,7 @@ function NoRunReview({
         heading={heading}
         counts={queueCounts(foldSameIssue(all, sameIssue))}
         summary={lead != null && lead.summary.trim() !== '' ? lead.summary : null}
+        pinned={slots.pinned}
         actions={slots.actions}
         lines={slots.lines}
         meta={
@@ -2054,19 +2132,13 @@ function NoRunReview({
         select={slots.select}
         only={slots.only}
         emptyPane="No review threads found"
-        tools={
-          // Only a tool that is there draws the row (an empty one left a stray rule over an empty list).
-          slots.sonar != null || showCheckThreads ? (
-            <>
-              {showCheckThreads && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <CheckThreadsButton prId={checkThreadsPrId!} />
-                </div>
-              )}
-              {slots.sonar != null && <ClaudeReviewSonarTools {...slots.sonar.tools} />}
-            </>
-          ) : undefined
+        more={
+          showCheckThreads
+            ? (close) => <QueueMoreTools checkThreadsPrId={checkThreadsPrId!} chatPrId={null} close={close} />
+            : null
         }
+        // Only a tool that is there draws the row (an empty one left a stray rule over an empty list).
+        tools={slots.sonar != null ? <ClaudeReviewSonarTools {...slots.sonar.tools} /> : undefined}
       />
       <div className="space-y-7 pt-3">
         {slots.checks}
@@ -2282,14 +2354,18 @@ function FixFromReviewButton({
       <button
         type="button"
         onClick={() => openAiFixFromReview(prId, review.id)}
+        // THE WRENCH ONLY (2026-12-16): the Fix tab's own icon, so the band's first row fits; the name is
+        // its label and tooltip, and the ⓘ beside it says what it does.
+        aria-label="Fix from this review"
+        title="Fix from this review"
+        data-testid="fix-from-review"
         className={cx(
-          'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-ui px-3 text-body font-medium touch:h-11 touch:px-4',
-          primary ? 'bg-ui-accent-fill text-ui-on-accent hover:brightness-110' : 'bg-ui-raise text-ui-ink hover:bg-ui-hover',
+          'inline-flex h-8 w-8 items-center justify-center rounded-ui touch:h-11 touch:w-11',
+          primary ? 'bg-ui-accent-fill text-ui-on-accent hover:brightness-110' : 'bg-ui-raise text-ai-signal hover:bg-ui-hover',
           FOCUS_RING,
         )}
       >
-        <SparkleIcon size={12} className={primary ? undefined : 'text-ai-signal'} />
-        Fix from this review
+        <WrenchIcon size={14} aria-hidden />
       </button>
       <InfoButton title="Fix from this review">
         <p>
@@ -2741,10 +2817,13 @@ export function ClaudeReviewTab({
           {storyPanelLabel}
         </MetaButton>
       )}
-      <MetaButton onClick={() => setDesignOpen((o) => !o)} expanded={designOpen} title="How data moves through this change">
-        Design
-      </MetaButton>
     </>
+  );
+  // IN THE BAND'S FIRST ROW, always shown (the band folds to that row, 2026-12-16).
+  const bandPinned = (
+    <MetaButton onClick={() => setDesignOpen((o) => !o)} expanded={designOpen} title="How data moves through this change">
+      Diagram this PR
+    </MetaButton>
   );
   const bandLines = (
     <>
@@ -2990,6 +3069,7 @@ export function ClaudeReviewTab({
     actions: bandActions,
     switcher,
     meta: bandMeta,
+    pinned: bandPinned,
     lines: bandLines,
     status: runStatus,
     below: (

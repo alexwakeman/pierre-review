@@ -41,6 +41,16 @@
 //   A PR-LEVEL FINDING (posted as a PR comment: no thread; `loadPrLevelOwners`): same paths, same
 //   record and claim — ONE acknowledgement PR comment linking it, then the finding comment is hidden
 //   as RESOLVED (pr-level-writes.ts `closePrLevelFinding`).
+//
+// PATH C — ANY ENSEMBLE'S THREAD, ANY OPEN PR (2026-12-16, `why: 'team'`, the same switch,
+//   "Resolve Ensemble threads when addressed", `resolveOwnPrs`): after paths A/B, every INLINE-POSTED
+//   finding in the TEAM FOLD (team-view.ts: the reader's own AND imported teammates' findings) whose
+//   point stands `addressed` / `no_longer_applies` (`ClaudeTeamPointState`), whose thread is still
+//   unresolved and whose ROOT comment carries Ensemble's hidden marker — whoever posted it — is
+//   replied to and resolved, under the reader's account. The PR is open and not bot-authored (a
+//   draft too). Same claim on the finding row (`auto_resolve`, compare-and-set before any write),
+//   never twice, never retried. ⚠ Never a person's or another bot's thread: the marker is required.
+//   `teamResolve` below.
 // ⚠ Never throws.
 import { and, eq, isNull } from 'drizzle-orm';
 import {
@@ -115,7 +125,7 @@ export function autoResolveReplyBody(
   // Path B is the reader's own run, not an automatic post: the footer says what Limn did.
   const footer = alreadyResolved
     ? `_Checked by Ensemble’s ${by} review._`
-    : why === 'own_pr'
+    : why === 'own_pr' || why === 'team'
       ? `_Resolved by Ensemble’s ${by} review._`
       : autoPostFooter(by);
   return `${lead}\n\n${footer}\n\n${FINDING_MARKER}`;
@@ -195,12 +205,136 @@ export async function maybeAutoResolveFindings(
   postDeps: Pick<AutoPostDeps, 'isAutomation' | 'accountUserId' | 'accountLogin' | 'settle'> = defaultAutoPostDeps,
   deps: AutoResolveDeps = defaultAutoResolveDeps,
 ): Promise<AutoResolveResult | null> {
+  let own: AutoResolveResult | null = null;
   try {
-    return await autoResolve(ctx, a, postDeps, deps);
+    own = await autoResolve(ctx, a, postDeps, deps);
   } catch (err) {
     ctx.log.warn(`auto resolve review ${a.reviewId}: ${errText(err)}`);
-    return null;
   }
+  // PATH C: any Ensemble's thread the team fold now holds addressed (after A/B, so their records win).
+  let team: AutoResolveResult | null = null;
+  try {
+    team = await teamResolve(ctx, a, postDeps, deps);
+  } catch (err) {
+    ctx.log.warn(`team auto resolve review ${a.reviewId}: ${errText(err)}`);
+  }
+  if (own == null && team == null) return null;
+  return {
+    resolved: [...(own?.resolved ?? []), ...(team?.resolved ?? [])],
+    failed: [...(own?.failed ?? []), ...(team?.failed ?? [])],
+  };
+}
+
+/** Is this thread's ROOT comment one an Ensemble posted (its hidden marker, any author)? Pure. */
+export function rootIsEnsemble(comments: ReadonlyArray<Pick<ReplyComment, 'body' | 'createdAt'>>): boolean {
+  const root = [...comments].sort((x, y) => x.createdAt - y.createdAt)[0];
+  return root != null && LIMN_MARKER_RE.test(root.body ?? '');
+}
+
+/** PATH C (the header): resolve every Ensemble finding thread the team fold holds addressed. */
+async function teamResolve(
+  ctx: AgentContext,
+  { accountId, prId, reviewId }: { accountId: number; prId: number; reviewId: number },
+  postDeps: Pick<AutoPostDeps, 'isAutomation' | 'accountUserId' | 'accountLogin' | 'settle'>,
+  deps: AutoResolveDeps,
+): Promise<AutoResolveResult | null> {
+  const ws = await readWorkspaceAutoPostForPr(ctx, accountId, prId);
+  if (!ws || !ws.settings.resolveOwnPrs) return null;
+  const review = await getClaudeReviewById(ctx, reviewId, accountId);
+  if (!review || review.prId !== prId || review.status !== 'succeeded') return null;
+  const facts = await readAutoPostPrFacts(ctx, postDeps, accountId, ws.workspaceId, prId);
+  if (!facts || facts.state !== 'open' || facts.authorIsBot) return null;
+
+  const [{ tabThreadView }, { listTeammateReviews }, { loadTeamReviewView }, { getLatestClaudeReview }] = await Promise.all([
+    import('./thread-judgements.js'),
+    import('../../db/teammate-reviews.js'),
+    import('./team-view.js'),
+    import('./persist.js'),
+  ]);
+  const latest = await getLatestClaudeReview(ctx, prId, accountId);
+  const [threadView, teammates] = await Promise.all([
+    tabThreadView(ctx, accountId, prId),
+    listTeammateReviews(ctx.db, accountId, prId),
+  ]);
+  const view = await loadTeamReviewView(ctx.db, accountId, prId, latest, teammates, threadView.team);
+  const points = (view.allFindings ?? []).filter(
+    (p) =>
+      p.posted &&
+      p.threadId != null &&
+      p.postedCommentKind !== 'pr_comment' &&
+      (p.state.kind === 'addressed' || p.state.kind === 'no_longer_applies'),
+  );
+  if (points.length === 0) return null;
+
+  const t = s(ctx);
+  const crf = t.claudeReviewFindings;
+  const { threads, comments } = await loadPrThreads(ctx, prId);
+  const byThread = new Map(threads.map((th) => [th.id, th]));
+  const result: AutoResolveResult = { resolved: [], failed: [] };
+  let wroteAny = false;
+  for (const p of points) {
+    const thread = byThread.get(p.threadId!);
+    if (!thread || thread.isResolved) continue;
+    const own = comments.filter((c) => c.threadId === thread.id);
+    if (!rootIsEnsemble(own)) continue;
+    // This run's own word on the point, when it has one: an accepted reply says so in its words.
+    const item = review.followUp?.items.find((it) => it.priorFindingId === p.findingId);
+    const outcome: AutoResolveOutcome =
+      item?.status === 'reply_accepted' ? 'reply_accepted' : (p.state.kind as 'addressed' | 'no_longer_applies');
+    const rec: FindingAutoResolveRecord = {
+      status: 'resolving',
+      at: nowIso(),
+      outcome,
+      byReviewId: reviewId,
+      headSha: review.headSha,
+      replyCommentId: null,
+      error: null,
+      why: 'team',
+    };
+    // ⚠ THE CLAIM, BEFORE ANY WRITE (a finding A/B already settled is never touched again).
+    const claimed = (await ctx.db
+      .update(crf)
+      .set({ autoResolve: rec })
+      .where(and(eq(crf.id, p.findingId), isNull(crf.autoResolve)))
+      .returning({ id: crf.id })
+      .execute()) as Array<{ id: number }>;
+    if (claimed.length === 0) continue;
+    let final: FindingAutoResolveRecord = rec;
+    let resolvedAt: Date | null = null;
+    try {
+      const { commentId } = await deps.reply(
+        accountId,
+        thread.githubNodeId,
+        autoResolveReplyBody(outcome, review.headSha, item?.response ?? null, aiRunProviderName(review), 'team', item?.how ?? null),
+      );
+      wroteAny = true;
+      final = { ...final, replyCommentId: commentId };
+      try {
+        await deps.resolve(accountId, thread.githubNodeId);
+        resolvedAt = new Date();
+        final = { ...final, status: 'resolved', at: nowIso() };
+        await deps.stamp(thread.id, accountId).catch((err) =>
+          ctx.log.warn(`team auto resolve finding ${p.findingId}: could not stamp the thread: ${errText(err)}`),
+        );
+      } catch (err) {
+        final = { ...final, status: 'failed', at: nowIso(), error: errText(err) };
+      }
+    } catch (err) {
+      final = { ...final, status: 'failed', at: nowIso(), error: errText(err), refused: isClearReplyRefusal(err) };
+    }
+    (final.status === 'resolved' ? result.resolved : result.failed).push(p.findingId);
+    await ctx.db
+      .update(crf)
+      .set({ autoResolve: final, ...(resolvedAt ? { autoResolvedAt: resolvedAt } : {}) })
+      .where(eq(crf.id, p.findingId))
+      .execute()
+      .catch((err: unknown) => ctx.log.warn(`team auto resolve finding ${p.findingId}: could not record the result: ${errText(err)}`));
+  }
+  if (wroteAny) {
+    await deps.notePrChanged(accountId, [prId]).catch(() => {});
+    await postDeps.settle({ accountId, prId, log: ctx.log }).catch(() => ({ visible: false }));
+  }
+  return result.resolved.length + result.failed.length > 0 ? result : null;
 }
 
 async function autoResolve(

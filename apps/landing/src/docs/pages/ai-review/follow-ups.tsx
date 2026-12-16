@@ -126,11 +126,12 @@ export default function Page(): JSX.Element {
         ]}
       />
       <p>
-        On your own pull requests, <Ui>Resolve my Ensemble threads when addressed</Ui> (on by default) replies "Addressed
-        in" and the commit, with the one-line how, then resolves the thread. It acts after any review you run, and
-        only on your own Ensemble's findings. On other people's pull requests, Ensemble does the same after automatic reviews
-        while posting is on (always, with no setting). Ensemble never resolves a teammate's or a person's
-        thread. See <DocLink to="settings/ai-review">Settings → AI review</DocLink>.
+        <Ui>Resolve Ensemble threads when addressed</Ui> (on by default) replies "Addressed in" and the commit, with the
+        one-line how, then resolves the thread. It acts after any review you run, on any open pull request, on every
+        thread an Ensemble started: yours or a teammate&rsquo;s. Ensemble never resolves a thread a person started. In
+        the <Ui>Review</Ui> tab, a finding that is done but whose thread is still open on GitHub is under{' '}
+        <Ui>Done, not resolved</Ui>. See{' '}
+        <DocLink to="settings/ai-review">Settings → AI review</DocLink>.
       </p>
 
       <H2 id="still-open">When a point is still open</H2>

@@ -11,7 +11,7 @@ function FlowPicture(): JSX.Element {
     <Illustration
       label="The design diagram of pull request 612, drawn as a list. Lanes: Screen, API route, Service and Database. Steps: 1 the screen sends the refund amount to the API route; 2 the route checks the amount; 3 the service reads the order's paid date; 4 the service writes the refund row."
       caption="A design diagram, simplified: the lanes the data reaches, left to right, and each step in the order it happens."
-      title="Design of this pull request"
+      title="Diagram of this PR"
       meta="#612 Partial refunds"
     >
       <p>
@@ -50,7 +50,7 @@ export default function Page(): JSX.Element {
       <H2 id="what-you-see">What you see</H2>
       <FlowPicture />
       <p>
-        In the <Ui>Review</Ui> tab, press <Ui>Design</Ui> in the line of facts under the verdict: the diagram
+        In the <Ui>Review</Ui> tab, press <Ui>Diagram this PR</Ui> in the verdict&rsquo;s row: the diagram
         opens at the tab's full width. It has two to seven lanes, left to right in
         the order the data first reaches them. Each lane is one kind of thing: <Ui>Screen</Ui>, <Ui>API route</Ui>,{' '}
         <Ui>Service</Ui>, <Ui>Queue / job</Ui>, <Ui>Database</Ui>, <Ui>File / cache</Ui> or <Ui>Outside API</Ui>. A
@@ -79,7 +79,7 @@ export default function Page(): JSX.Element {
       <H2 id="draw-or-redraw">Draw or redraw</H2>
       <Steps>
         <li>
-          Open the pull request's <Ui>Review</Ui> tab and press <Ui>Design</Ui>. In a story view, choose the{' '}
+          Open the pull request's <Ui>Review</Ui> tab and press <Ui>Diagram this PR</Ui>. In a story view, choose the{' '}
           <Ui>Design</Ui> tab beside the criteria.
         </li>
         <li>

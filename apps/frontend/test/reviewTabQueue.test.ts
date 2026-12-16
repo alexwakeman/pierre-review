@@ -47,11 +47,11 @@ describe('the reader’s own finding as a queue row', () => {
 });
 
 describe('an older review’s CI diagnosis', () => {
-  it('is to fix, titled by its cause, else "<check> failed"', () => {
+  it('sits in the SonarCloud and CI group, titled by its cause, else "<check> failed"', () => {
     expect(legacyCiQueueItem({ checkName: 'unit', jobId: 3, cause: 'Snapshot drift\nmore' })).toEqual({
       id: 'ci:legacy:unit:3',
       source: 'ci',
-      group: 'to_fix',
+      group: 'checks',
       title: 'Snapshot drift',
       who: 'unit',
       mark: null,
@@ -93,8 +93,8 @@ describe('which row opens', () => {
     // A Question opens before a Minor.
     expect(queueSelection([{ id: 'm', group: 'minor' }, { id: 'q', group: 'question' }], null)).toBe('q');
   });
-  it('Done starts closed', () => {
-    expect(initialOpenGroups()).toEqual({ blocker: true, to_fix: true, question: true, minor: true, done: false });
+  it('Done starts closed; Done, not resolved starts open', () => {
+    expect(initialOpenGroups()).toEqual({ blocker: true, to_fix: true, question: true, minor: true, checks: true, unresolved: true, done: false });
   });
 });
 

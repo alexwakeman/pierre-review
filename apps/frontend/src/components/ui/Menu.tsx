@@ -14,6 +14,12 @@ import { useIsPhone } from './media.js';
 // starting with it, Enter/Space run, Escape and Tab close and return focus to the trigger. On a
 // phone it opens as a bottom sheet with 44px items.
 
+/** A `Menu` item's look, for a panel whose rows are not plain actions (the review list's ⋯ menu):
+ *  icon slot, label, the same height and hover. */
+export const MENU_ROW =
+  'flex w-full items-center gap-2 rounded-ui px-2 h-8 touch:h-11 text-left text-body text-ui-ink hover:bg-ui-hover disabled:cursor-not-allowed disabled:opacity-50';
+export const MENU_ROW_ICON = 'flex w-4 shrink-0 items-center justify-center text-ui-mute';
+
 export type MenuEntry =
   | {
       id: string;

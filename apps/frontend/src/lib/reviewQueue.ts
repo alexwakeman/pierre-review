@@ -12,6 +12,8 @@
 //   minor      everything else still open: an AI finding of severity nit or with no severity; an
 //              open thread Claude says does not hold up ("Needs a reply"), is unclear about, or has
 //              not judged yet; a SonarCloud issue of minor / info; (picker) a style bot's thread
+//   unresolved done here, but its GitHub thread is still unresolved (2026-12-16; the "Likely
+//              addressed" blue dot). Done for every count; its own group so it stays in sight.
 //   done       a finding the latest review found addressed or resolved; a thread addressed or resolved
 //
 // ⚠ NOTHING HERE DECIDES A STATE. A finding's open / closed comes from the server's team fold
@@ -37,10 +39,18 @@ import { authorName } from './teamReview.js';
 
 // ---- the groups ----
 
-export type QueueGroup = 'blocker' | 'to_fix' | 'question' | 'minor' | 'done';
+// `checks` (2026-12-16): the Review tab's SonarCloud and CI rows, a group of their own after the
+// review's severities (`sonarQueueItem`, `ciQueueItem`). The AI Fix picker keeps them in To fix / Minor
+// (`pickerItemGroup`), so its "Blockers and to fix" preset still ticks them.
+export type QueueGroup = 'blocker' | 'to_fix' | 'question' | 'minor' | 'checks' | 'unresolved' | 'done';
+
+/** Done or Done-but-unresolved: the groups that hold no open work. */
+export function isDoneGroup(g: QueueGroup): boolean {
+  return g === 'done' || g === 'unresolved';
+}
 
 /** The order the groups are drawn in, top to bottom (and the segmented bar, left to right). */
-export const QUEUE_GROUP_ORDER: readonly QueueGroup[] = ['blocker', 'to_fix', 'question', 'minor', 'done'];
+export const QUEUE_GROUP_ORDER: readonly QueueGroup[] = ['blocker', 'to_fix', 'question', 'minor', 'checks', 'unresolved', 'done'];
 
 /** A group heading's word. */
 export const QUEUE_GROUP_LABEL: Record<QueueGroup, string> = {
@@ -48,6 +58,8 @@ export const QUEUE_GROUP_LABEL: Record<QueueGroup, string> = {
   to_fix: 'To fix',
   question: 'Question',
   minor: 'Minor',
+  checks: 'SonarCloud and CI',
+  unresolved: 'Done, not resolved',
   done: 'Done',
 };
 
@@ -62,6 +74,10 @@ export function queueGroupCountPhrase(group: QueueGroup, n: number): string {
       return `${n} ${n === 1 ? 'question' : 'questions'}`;
     case 'minor':
       return `${n} minor`;
+    case 'checks':
+      return `${n} SonarCloud and CI`;
+    case 'unresolved':
+      return `${n} done, not resolved`;
     case 'done':
       return `${n} done`;
   }
@@ -69,7 +85,7 @@ export function queueGroupCountPhrase(group: QueueGroup, n: number): string {
 
 export type QueueCounts = Record<QueueGroup, number>;
 
-export const EMPTY_QUEUE_COUNTS: QueueCounts = { blocker: 0, to_fix: 0, question: 0, minor: 0, done: 0 };
+export const EMPTY_QUEUE_COUNTS: QueueCounts = { blocker: 0, to_fix: 0, question: 0, minor: 0, checks: 0, unresolved: 0, done: 0 };
 
 /** How many items each group holds. */
 export function queueCounts(items: ReadonlyArray<{ group: QueueGroup }>): QueueCounts {
@@ -84,7 +100,7 @@ export function queueCounts(items: ReadonlyArray<{ group: QueueGroup }>): QueueC
  * Empty string when every count is zero.
  */
 export function queueCountsSentence(counts: QueueCounts, opts: { includeDone?: boolean } = {}): string {
-  return QUEUE_GROUP_ORDER.filter((g) => (g !== 'done' || opts.includeDone === true) && counts[g] > 0)
+  return QUEUE_GROUP_ORDER.filter((g) => (!isDoneGroup(g) || opts.includeDone === true) && counts[g] > 0)
     .map((g) => queueGroupCountPhrase(g, counts[g]))
     .join(', ');
 }
@@ -146,11 +162,16 @@ export interface QueueItem {
   mark: QueueMark | null;
 }
 
+/** Done here while its GitHub thread is still unresolved ⇒ the `unresolved` group. Pure. */
+export function withGithubState(group: QueueGroup, threadResolved: boolean | null | undefined): QueueGroup {
+  return group === 'done' && threadResolved === false ? 'unresolved' : group;
+}
+
 // ---- one group function per source ----
 
 /** An OPEN AI finding's group, by severity: a question is a Question; a nit, or an unlabelled one (a
  *  teammate's post with no severity lead), is Minor. Praise is not in the queue: null. */
-export function findingSeverityGroup(severity: ClaudeFindingSeverity | null): Exclude<QueueGroup, 'done'> | null {
+export function findingSeverityGroup(severity: ClaudeFindingSeverity | null): Exclude<QueueGroup, 'done' | 'unresolved'> | null {
   switch (severity) {
     case 'blocker':
       return 'blocker';
@@ -203,14 +224,22 @@ const SONAR_GROUP: Record<SonarSeverity, QueueGroup> = {
   info: 'minor',
 };
 
-/** A SonarCloud issue or hotspot by severity; a failed quality-gate condition is always to fix. */
-export function sonarGroup(issue: Pick<SonarIssue, 'kind' | 'severity'>): QueueGroup {
+/**
+ * The AI Fix picker's group for a SonarCloud issue: by severity; a failed quality-gate condition is
+ * always to fix. (The Review tab puts every SonarCloud row under `checks`, `sonarGroup`.)
+ */
+export function sonarSeverityGroup(issue: Pick<SonarIssue, 'kind' | 'severity'>): QueueGroup {
   return issue.kind === 'gate' ? 'to_fix' : SONAR_GROUP[issue.severity];
 }
 
-/** A failing CI check is always to fix. */
+/** The Review tab's group for a SonarCloud issue, hotspot or gate condition: SonarCloud and CI. */
+export function sonarGroup(_issue?: Pick<SonarIssue, 'kind' | 'severity'>): QueueGroup {
+  return 'checks';
+}
+
+/** The Review tab's group for a failing CI check: SonarCloud and CI. */
 export function ciGroup(_failure?: Pick<ClaudeCiFailure, 'status'>): QueueGroup {
-  return 'to_fix';
+  return 'checks';
 }
 
 // ---- exception marks per source ----
@@ -262,7 +291,7 @@ export function pointQueueItem(
   return {
     id: `finding:${p.findingId}`,
     source: 'ai',
-    group: pointGroup(p),
+    group: withGithubState(pointGroup(p), p.openOnGithub === true ? false : null),
     title: p.title,
     who: opts.who !== undefined ? opts.who : p.author.you || p.author.poster == null ? null : authorName(p.author),
     mark: pointMark(p, opts.reraised),
@@ -274,7 +303,7 @@ export function threadQueueItem(t: ClaudeThreadAssessment): QueueItem {
   return {
     id: `thread:${t.threadId}`,
     source: 'thread',
-    group: threadGroup(t),
+    group: withGithubState(threadGroup(t), t.resolved),
     title: firstLine(t.excerpt) || t.path,
     who: t.authorLogin,
     mark: threadMark(t),
@@ -345,7 +374,7 @@ export function pickerItemGroup(item: Pick<AiFixPickerItem, 'section' | 'severit
     case 'ci_failures':
       return 'to_fix';
     case 'sonar':
-      return card?.kind === 'sonar' ? sonarGroup(card.issue) : 'minor';
+      return card?.kind === 'sonar' ? sonarSeverityGroup(card.issue) : 'minor';
     case 'conflicts':
     case 'story':
       return 'to_fix';
@@ -461,7 +490,7 @@ export interface QueueSet<T> {
   group: QueueGroup;
 }
 
-const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, question: 2, minor: 3, done: 4 };
+const GROUP_RANK: Record<QueueGroup, number> = { blocker: 0, to_fix: 1, question: 2, minor: 3, checks: 4, unresolved: 5, done: 6 };
 const SOURCE_RANK = new Map<QueueSource, number>(SAME_ISSUE_SOURCE_ORDER.map((s, i) => [s, i]));
 
 /**

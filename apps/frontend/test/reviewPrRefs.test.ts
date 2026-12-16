@@ -214,14 +214,17 @@ describe('the Review tab wiring', () => {
     expect(section).toMatch(/useState\(false\)/);
     expect(section).not.toMatch(/useState\(true\)/);
     // The ONE section shell, collapsible: its title is the show/hide button (shared chevron, aria-expanded).
-    expect(section).toMatch(/<ReviewSection\s+title="Chat about this review"[\s\S]*?toggle=\{\{ open, onToggle: \(\) => setOpen\(\(v\) => !v\), controls: bodyId \}\}/);
+    // HIDDEN until the list's ⋯ menu or "Add to chat" asks for it; closing it hides it again.
+    expect(section).toMatch(/const \[revealed, setRevealed\] = useState\(false\)/);
+    expect(section).toMatch(/if \(!revealed\) return <div ref=\{ref\} className="hidden"/);
+    expect(section).toMatch(/<ReviewSection\s+title="Chat about this review"[\s\S]*?onToggle: \(\) => \{\s*setOpen\(false\);\s*setRevealed\(false\);/);
     const shell = src('components/ReviewSection.tsx');
     expect(shell).toMatch(/<h3 className=\{cls\}>\s*<button[\s\S]*?aria-expanded=\{toggle\.open\}[\s\S]*?<ChevronIcon dir=\{toggle\.open \? 'down' : 'right'\}/);
     // The thread (its one DB read) mounts only while open; the heading's count only OBSERVES the cache.
     expect(section).toMatch(/\{open && \(\s*<div id=\{bodyId\}[\s\S]*?<ReviewChatThread /);
     expect(section).toMatch(/useClaudeReviewChat\(reviewId, null, false\)/);
     // An item added to the chat expands it and scrolls it into view.
-    expect(section).toMatch(/setOpen\(true\);[\s\S]*?scrollIntoView/);
+    expect(section).toMatch(/setRevealed\(true\);\s*setOpen\(true\);[\s\S]*?scrollIntoView/);
     // No wording ties the chat to the open item.
     expect(chat).not.toMatch(/about\.noun|Ask about this \$\{/);
   });

@@ -1151,14 +1151,21 @@ pre-fill went with it. docs/CLAUDE-REVIEW.md § Auto-posting → "Review and pos
 **THE AI REVIEW TAB: VERDICT BAND, ONE QUEUE, ONE OPEN ITEM** (2026-12-13, the redesign; it replaced
 the 2026-10-31 rail layout — `REVIEW_RAIL`, its slots and its sticky rail are GONE from this tab;
 `ClaudeReviewTab.tsx`, `ClaudeReviewBand.tsx`, `ClaudeReviewQueue.tsx`, pure halves `lib/reviewQueue.ts`
-(the shared five groups) and `lib/reviewTabQueue.ts`; `test/prTabWire.test.ts`, `test/reviewTabQueue.test.ts`).
+(the shared seven groups) and `lib/reviewTabQueue.ts`; `test/prTabWire.test.ts`, `test/reviewTabQueue.test.ts`).
 Top to bottom:
+  - ⚠ **THE BAND IS FOLDED TO ITS FIRST ROW BY DEFAULT** (2026-12-16; `ClaudeReviewBand.tsx`, the choice
+    in localStorage `ensemble.reviewBand.open`): a chevron on the LEFT (`review-band-toggle`, drawn only when
+    there is more), the verdict and the counts; on the RIGHT the `pinned` slot (ONLY "Diagram this PR") and
+    the run buttons. ⚠ NOTHING ELSE in the first row, and NO commit hash anywhere in the band (the review
+    history rail names each review's commit; a review BEHIND the head shows its `CurrencyPill` in the meta
+    row). "Fix from this review" is the WRENCH ALONE (`WrenchIcon`, the Fix tab's; `aria-label` + title carry
+    the name). Everything below in this item is under the chevron.
   - **The verdict band** (`ReviewVerdictBand`): the verdict pill (today's words and `VERDICT_CLASS`
     colours, a step larger) and the queue's counts (`queueCountsSentence`: "1 blocker, 9 to fix, 2
     questions, 4 minor"); on the right the run buttons — the Re-review split button in its
     `AiRunGate kind="review"` (2026-12-16: its caret menu holds the post mode AND the model, under a
     "Model" heading; no ⓘ, no separate picker; the gate draws no meter — `AiBudgetMeter` is in the meta row)
-    and the main button **Fix from this review** (⚠ NO "Post…": see the split button above)
+    and the main button **Fix from this review**, the wrench (⚠ NO "Post…": see the split button above)
     (`openAiFixFromReview`; primary unless a re-review is — no review, or it is behind the head). Under
     them: the must-say lines (not approved, a pair's failed half, an EARLIER Request
     changes still in force — `earlierBlockLine`, a teammate on an old Ensemble, an auto-post failure, and
@@ -1167,8 +1174,8 @@ Top to bottom:
     composer),
     the review's own summary as written, clamped to TWO lines behind More (`ClampedSummary lines={2}`). Then ONE
     quiet meta row: the review switcher ("Review 2 of 2", `reviewSwitcherLabel`; now = the newest review
-    on the PR) which opens and closes THE REVIEW HISTORY RAIL (below); the commit (or the
-    stale-commit pill); the run label (`aiRunLabel` / `pairModelsLabel`) with the run's ⓘ (cost through
+    on the PR) which opens and closes THE REVIEW HISTORY RAIL (below); the stale-commit pill ONLY when
+    the review is behind the head; the run label (`aiRunLabel` / `pairModelsLabel`) with the run's ⓘ (cost through
     `useRunCostText`, tokens, turns, what was cut); the posted state said ONCE (`reviewPostedLine`:
     "Posted automatically · 2 hours ago" / "Posted · …" / "Not posted"); the follow-up line
     (`data-testid="review-follow-up-line"`); the spend line (`AiBudgetMeter`); "Reference docs (n)" only when
@@ -1177,7 +1184,8 @@ Top to bottom:
     with an ident and no ticket review), else "Story check" on a PR whose ticket review has no Ticket tab
     or for an older review's stories no ticket review covers — either opening `TicketCoverageSection` ON
     DEMAND (the paste box, older stories "Checked on this PR only"); and
-    "Design", which mounts `ClaudeReviewDiagramsSection` at the tab's full width ON DEMAND (its read runs
+    "Diagram this PR" (in the FIRST row, the `pinned` slot; it was "Design" until 2026-12-16), which mounts
+    `ClaudeReviewDiagramsSection` ("Diagram of this PR") at the tab's full width ON DEMAND (its read runs
     only then). ⚠ NO segmented bar (2026-12-16): the counts say the same. With nothing to say the band
     is THREE rows: verdict + buttons, the summary, the meta row.
   - **The run status**, between the band and the queue: auto-review holds, the same-commit confirm, the
@@ -1185,8 +1193,10 @@ Top to bottom:
     a failed auto run (Retry), a failed / cancelled run, the replies pass.
   - **The queue and the open item** (`ReviewQueueView`): side by side from the TAB's own width ≥ 900px
     (`useElementWidth`; ALWAYS stacked in the PR drawer, `oneColumn`). ⚠ **Wide, the list and the open
-    item share ONE FIXED HEIGHT** (`QUEUE_BLOCK_HEIGHT` = `h-[min(640px,70vh)]`, `data-testid=
-    "review-queue-block"`; 2026-12-14), each scrolling on its own (the list between its pinned chips and
+    item share ONE HEIGHT that FILLS THE SCROLL PANE** (2026-12-16: `useFillPaneHeight` →
+    `fillPaneHeight`: the pane's height less the block's offset in it and 16px, floor `QUEUE_BLOCK_MIN_PX`
+    480; re-measured when the pane or its content resizes, e.g. the band opening; `QUEUE_BLOCK_HEIGHT`
+    `h-[min(640px,70vh)]` is only the first paint; `data-testid="review-queue-block"`), each scrolling on its own (the list between its pinned chips and
     tools; the open item back to its top when another opens), so the chat, CI and SonarCloud under it
     NEVER MOVE when the reader picks a row; an empty queue keeps its own height. Stacked (narrow, the
     drawer, a phone) there is no fixed height — nested scroll boxes trap the thumb — and picking a row
@@ -1197,7 +1207,8 @@ Top to bottom:
     open-item space says "No review threads found" in grey (`emptyPane`, `data-testid="review-empty-pane"`,
     2026-12-16). Source chips ("All", AI findings, Reviewer threads, SonarCloud, CI —
     each only with rows, `aria-pressed`) show ONLY when the queue mixes TWO or more sources; then the
-    five groups (heading + count, a toggle; Done starts CLOSED), the rows INDENTED under their heading
+    seven groups (heading + count, a toggle; Done starts CLOSED; "Done, not resolved" — done here, its
+    GitHub thread unresolved, a `state-likely` blue dot, `withGithubState` — starts OPEN and counts as done), the rows INDENTED under their heading
     (`pl-8`: the row's mark under the heading's word). A row (`QueueRow`, a real button, `aria-current`
     when open): group mark (shape + colour), the title as plain words (`plainTitle`), ONE exception mark
     ("Still open", "Partly done", "Not posted", "Needs a reply"), who raised it — a PERSON or a BOT
@@ -1206,18 +1217,27 @@ Top to bottom:
     names the run). ⚠ NO tick boxes and NO per-row buttons.
     THE GROUPS, decided in ONE place (`lib/reviewQueue.ts`, 2026-12-14 split of "Your call"):
     **Blocker** (red diamond) a blocker finding; **To fix** (amber triangle) a warning, a thread still to
-    fix, a SonarCloud issue major or worse / a failed gate condition, a CI failure, (picker) merge
-    conflicts and ticket gaps; **Question** (blue ring) ONLY a finding of severity question — a thread is
+    fix, (picker) merge conflicts and ticket gaps; **Question** (blue ring) ONLY a finding of severity question — a thread is
     never a Question (its judgement does not say it asks something; ⚠ never guessed from the words);
     **Minor** (grey bar, `MinorMarkIcon`, quiet) every other open item: a nit or unlabelled finding, a
-    thread that does not hold up / is unclear / is not judged yet, a SonarCloud minor or info issue, a
-    style bot's thread; **Done** (green tick).
+    thread that does not hold up / is unclear / is not judged yet, a style bot's thread; **SonarCloud and
+    CI** (`'checks'`, a grey square, `ChecksMarkIcon`; 2026-12-16) EVERY SonarCloud item and failing CI
+    check, whatever its severity (`sonarGroup` / `ciGroup`); **Done** (green tick). ⚠ The AI FIX PICKER
+    still ranks SonarCloud by severity (`sonarSeverityGroup`) and CI as To fix, so its "Blockers and to
+    fix" preset is unchanged.
     The rows: every finding of the team fold (`teamFindingRows` → `pointQueueItem`; the reader's own
     finding the fold does not name → `ownFindingQueueItem`), the earlier findings no row shows
     (`unplacedEarlier` → `followUpGroup` / `followUpMark`), every judged thread (`threadQueueItem`), the
     SonarCloud snapshot's gate items + issues (`sonarQueueItem`; the same cached `usePrSonar` read) and
-    the CI check's failing checks (`ciQueueItem`, from `useCiCheckRows` — the section's own rule). Under
-    the list: the queue's ⓘ (what each group means), Check threads, Copy all, the left-out line.
+    the CI check's failing checks (`ciQueueItem`, from `useCiCheckRows` — the section's own rule).
+    ⚠ **THE LIST'S ⋯ MENU** (2026-12-16; `QueueMoreMenu` in `ClaudeReviewQueue.tsx`, `more` prop; rows from
+    `QueueMoreTools`, each `MENU_ROW` + `MENU_ROW_ICON` from `ui/Menu.tsx`), at the top right beside the
+    source chips: Check threads (`menuRow`, its ⓘ at the row's end), Copy all, "Chat about this review",
+    then "About this list" (the list's explanation, a `ClickPopover`). It is a floating PANEL, not a
+    `Menu` (its rows have their own states and ⓘ). ⚠ An ⓘ pressed inside NEVER closes it (a press in a
+    `role="dialog"` is not outside), and its Escape is CAPTURED and stopped (the page's Escape would
+    leave the PR view); an open ⓘ takes the first Escape. Under the list stay only SonarCloud's line and
+    the left-out line.
     ⚠ **A ROW IS ITS GROUP MARK AND TITLE ONLY** (2026-12-14). The open item: the group mark and the title,
     then ONE row of chips (`OpenItemChips`), each fact ONCE: the kind line's parts ("AI finding", "Blocker",
     "Impact"; `findingKindLine` / `threadKindLine` / `sonarKindLine` / `ciKindLine`), WHO RAISED IT
@@ -1254,7 +1274,10 @@ Top to bottom:
   - **THE REVIEW CHAT** (2026-12-14; `ReviewChatSection`, rendered by the TAB, not the queue view): ONE
     full-width section under the queue block and ABOVE CI check, about the WHOLE review
     (heading "Chat about this review", placeholder "Ask about this review"; nothing names the open item).
-    ⚠ **COLLAPSED by default**: the title IS the show/hide button (`ReviewSection toggle`, the shared
+    ⚠ **NOT ON THE PAGE until asked for** (2026-12-16): the ⋯ menu's "Chat about this review" (the store's
+    `show(prId)`) or an "Add to chat" press bumps `focus`, which REVEALS, expands and scrolls to it;
+    pressing its title hides it again. It stays MOUNTED while hidden (an empty `hidden` div), so its
+    registration — which "Add to chat" needs — holds. Once shown, the title IS the show/hide button (`ReviewSection toggle`, the shared
     `ChevronIcon`, `aria-expanded`), with a muted count beside it (`chatHeadingCount`: "2 pinned · 4
     messages"). ⚠ **No DB read while collapsed**: `ReviewChatThread` (the one `useClaudeReviewChat(…,
     true)` read) mounts only while open, so the first read is the first expand; the heading's message
@@ -1265,7 +1288,7 @@ Top to bottom:
     `focus` tick). The Ask button keeps its `AiRunGate kind="review_chat" followUp`. Earlier reviews'
     chats stay inside it, collapsed.
   - **Under the queue**: the review chat, then CI check (header, Check / Re-check, summary, Fix with AI — `rowsInQueue`, its rows
-    are queue rows), Open points. SonarCloud is ONE line under the list's tools row (Check threads, Copy all):
+    are queue rows), Open points. SonarCloud is ONE line under the list:
     CLOSED by default, only the OUTCOME shown (the gate, else the issue count); measures, posted line and
     Refresh / Post / Open behind the toggle.
     NO "Reviews and actions" and NO bot-comment summary bar (both removed 2026-12-15: the Overview has them).
@@ -2199,7 +2222,7 @@ reappears.
   `withoutPraise` (`lib/claudeReviewFollowUp.ts`) is applied ONCE where `ClaudesReview` takes the
   run (findings list, counts, story placement, the earlier findings' notes), and `findingTotal` leaves
   it out of the cards' "N of M posted".
-- **Findings' "Copy all"** (`CopyAllFindingsButton`, left in the header beside the count; pure half
+- **Findings' "Copy all"** (`CopyAllFindingsButton`, a row of the list's ⋯ menu with `CopyIcon`; pure half
   `lib/findingsMarkdown.ts`, `test/findingsMarkdown.test.ts`) copies the Findings LIST only — never
   Story check's placed findings or CI — as one markdown string for the reader's own coding agent:
   per finding `### <Severity>: <title>`, `` `path:line` `` (`path` alone with no line, "Whole PR"

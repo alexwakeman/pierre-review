@@ -19,6 +19,12 @@ no internals.
 
 - Review tab: the top of the tab is about a third shorter. The model choice moved into the run button's arrow menu, the summary shows two lines (More opens the rest), the earlier-comments line and your AI usage moved into the details row, and the coloured bar is gone.
 - Review tab: with no AI review and no thread yet, the findings panel still shows, empty, with "No review threads found".
+- Review tab: the verdict is one row; the arrow on its left shows the summary and the details. "Design" is now "Diagram this PR", on the right of that row, and "Fix from this review" is a wrench button. The commit hash is no longer in the band.
+- Review tab: SonarCloud issues and failing CI checks have their own group in the list, "SonarCloud and CI", after Minor.
+- Review tab: Check threads, Copy all and "Chat about this review" moved into a ⋯ menu at the top right of the list. The chat is not on the page until you open it there or press Add to chat.
+- Review tab: the list and the open item now reach down to the bottom of the window.
+- "Resolve my Ensemble threads when addressed" is now "Resolve Ensemble threads when addressed": after a review you run, Ensemble resolves any thread an Ensemble started (yours or a teammate's) once it is judged addressed, on any open pull request. A thread a person started is never touched.
+- Review tab: findings that are done but whose thread is still open on GitHub have their own group, "Done, not resolved" (a blue dot), open by default.
 
 ## [1.0.113] - 2026-12-16
 

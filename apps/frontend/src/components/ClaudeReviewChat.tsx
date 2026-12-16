@@ -533,6 +533,10 @@ export function ReviewChatSection({
   reviewProvider?: AiProviderId | null;
 }): JSX.Element {
   const [open, setOpen] = useState(false);
+  // HIDDEN UNTIL ASKED FOR (2026-12-16): nothing of the chat shows on the page until the list's ⋯ menu
+  // or an "Add to chat" press (both bump `focus`). Closing it hides it again. It stays MOUNTED while
+  // hidden, so "Add to chat" (which needs the registration) still shows.
+  const [revealed, setRevealed] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
   const registerChat = useReviewChatPins((s) => s.registerChat);
   const unregisterChat = useReviewChatPins((s) => s.unregisterChat);
@@ -554,6 +558,7 @@ export function ReviewChatSection({
   useEffect(() => {
     if (focusTick == null || focusTick === lastTick.current) return;
     lastTick.current = focusTick;
+    setRevealed(true);
     setOpen(true);
     // After the open renders (two frames: the thread mounts on the first). Its top at the top of the
     // view, so the pins and the question box show, not only the heading.
@@ -562,13 +567,21 @@ export function ReviewChatSection({
     );
   }, [focusTick]);
 
-  // The ONE section shell, collapsible: its title is the show/hide button.
+  // The ONE section shell, collapsible: its title is the show/hide button; closing it hides the section.
+  if (!revealed) return <div ref={ref} className="hidden" data-testid="review-chat" data-revealed="false" />;
   return (
-    <div ref={ref} className="scroll-mt-4" data-testid="review-chat">
+    <div ref={ref} className="scroll-mt-4" data-testid="review-chat" data-revealed="true">
       <ReviewSection
         title="Chat about this review"
         section="chat"
-        toggle={{ open, onToggle: () => setOpen((v) => !v), controls: bodyId }}
+        toggle={{
+          open,
+          onToggle: () => {
+            setOpen(false);
+            setRevealed(false);
+          },
+          controls: bodyId,
+        }}
         pills={count !== '' ? <span className="text-meta text-ui-mute">{count}</span> : undefined}
       >
         {open && (

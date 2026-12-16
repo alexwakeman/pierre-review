@@ -740,6 +740,15 @@ export function MinorMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
   );
 }
 
+// SonarCloud and CI (a tool's finding, not a reviewer's): a filled rounded square.
+export function ChecksMarkIcon({ size = 12, ...rest }: IconProps): JSX.Element {
+  return (
+    <IconShell size={size} variant="solid" {...rest}>
+      <rect x="5" y="5" width="14" height="14" rx="2.5" />
+    </IconShell>
+  );
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────────────────────
    Git objects
    ───────────────────────────────────────────────────────────────────────────────────────── */

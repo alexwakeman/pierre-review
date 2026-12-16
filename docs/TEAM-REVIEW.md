@@ -362,9 +362,9 @@ flowchart TB
 | Can approve or request changes | **Never.** Always a comment. | Yes, within the settings (§ 5). |
 | Holds the commit against others | **No** — other Ensemble installs ignore its lines. | Yes. |
 | Steps aside for others | Yes, for a reviewer's claim on the same model. | Yes, for another reviewer's claim. |
-| Resolves its own threads when fixed | Yes, on by default ("Resolve my Ensemble threads when addressed"), after any run. | Yes, on automatic runs while posting is on. Always on (no setting since 2026-11-10). |
+| Resolves Ensemble threads when fixed | Yes, on by default ("Resolve Ensemble threads when addressed"), after any run. Any Ensemble's thread (2026-12-16). | Yes, the same setting, after any run: any Ensemble's thread the team view holds addressed. Also on automatic runs while posting is on (always on). |
 | Auto AI Fix | Optional, off by default; at most 3 per PR a day; pushes only if "Push automatically" is on. | Never on someone else's PR. |
-| Writes on the other's threads | Never resolves a teammate's thread. On its own PR, may post "Still open:" but never reopens a thread or starts a new one (decision D2). | Never resolves a teammate's thread. May post one "Still open:" reply per thread per commit and reopen a thread once, ever (§ 6). |
+| Writes on the other's threads | Resolves a teammate's ENSEMBLE thread once it is addressed (2026-12-16); never a thread a person started. On its own PR, may post "Still open:" but never reopens a thread or starts a new one (decision D2). | Resolves a teammate's ENSEMBLE thread once addressed (2026-12-16); never a person's. May post one "Still open:" reply per thread per commit and reopen a thread once, ever (§ 6). |
 
 How the two Ensemble installs read each other:
 
@@ -377,7 +377,7 @@ How the two Ensemble installs read each other:
 - **A teammate's review is followed up** while their "changes requested" still stands on GitHub.
 - **Own PR** means the PR's author login is yours. PRs opened by bots get no auto review and no
   automatic posting (a "Review and post" you press still posts). Drafts get no auto review, no
-  automatic posting and no still-open writes; "Resolve my Ensemble threads" does act on your own drafts.
+  automatic posting and no still-open writes; "Resolve Ensemble threads" does act on drafts.
 - **The author's own threads still close when a reviewer has the commit.** The author's Ensemble steps
   aside, but it reads the reviewer's posted review: each of the author's Ensemble findings that review
   found addressed at the PR's latest commit is resolved by the author's Ensemble (§ 6 Resolving). The
@@ -694,7 +694,8 @@ Ensemble resolves **only its own reader's Ensemble findings**, never a teammate'
 
 | Setting | Default | When | Reply |
 |---|---|---|---|
-| "Resolve my Ensemble threads when addressed" | On | Your own PR, after any of your runs | "Addressed in abc1234: \<how\>" / "No longer applies as of abc1234: \<how\>" — "_Resolved by Ensemble's Claude review._" |
+| "Resolve Ensemble threads when addressed" | On | Your own PR, after any of your runs | "Addressed in abc1234: \<how\>" / "No longer applies as of abc1234: \<how\>" — "_Resolved by Ensemble's Claude review._" |
+| (the same setting, 2026-12-16) | On | ANY open PR, after any of your runs: every thread whose ROOT carries Ensemble's marker (yours or a teammate's) that the team view holds addressed / no longer applies, still unresolved | "Addressed in abc1234." — "_Resolved by Ensemble's Claude review._" |
 | (the same setting) | On | Your own PR, open, when a teammate's posted review found your Ensemble finding addressed or no longer applies **at the PR's latest commit**, and no run of yours at that commit is newer | "Addressed in abc1234 (checked by Robin's Ensemble): \<how\>" — "_Resolved by Ensemble._" |
 | (always on, no setting since 2026-11-10; was "Resolve Ensemble's threads once fixed", off) | On | Any PR, automatic runs with posting on | Same wording, with the automatic-post footer |
 
@@ -919,7 +920,7 @@ All are per workspace, in Settings → Auto review, except where noted.
 | Approve at High / Medium / Low impact | All on | An unticked level gets a comment. |
 | Approve with open findings | Nits and questions | Or nits only, or nothing. |
 | Resolving Ensemble's threads once fixed | Always on, no setting | Any PR, automatic runs with posting on. |
-| Resolve my Ensemble threads when addressed | On | Your own PRs, any run. |
+| Resolve Ensemble threads when addressed | On | Your own PRs, any run; and any open PR, any Ensemble's thread the team view holds addressed (2026-12-16). |
 | Lifting a teammate's Ensemble "changes requested" | Always on, no setting | Once every point is fixed at the latest commit. A post with no consent is still dismissed when its owner is away and your review approves (§ 5). |
 | Dependency updates: merge, approve, resolve conflicts, fix with AI (Settings → Dependencies) | All on; Dependabot and Renovate trusted | Each action is claimed with an `ensemble/deps` line first (§ 3 Dependency updates). Off and an untrusted bot are stored as such and win. |
 | Auto AI Fix on your own PRs / Push automatically | Off / Off | Fix after an auto review; push only if allowed. "Merge conflicts with the base branch" (off) lets it merge the base first; a merge Ensemble's check refuses is never pushed. |

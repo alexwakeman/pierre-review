@@ -21,6 +21,7 @@ describe('stickyRailTop', () => {
     // Wide: the list and the open item share one fixed height, each scrolling on its own (no sticky column).
     const queue = read('components/ClaudeReviewQueue.tsx');
     expect(queue).toMatch(/QUEUE_BLOCK_HEIGHT = 'h-\[min\(640px,70vh\)\]'/);
+    expect(queue).toMatch(/useFillPaneHeight\(blockEl, wide/);
     expect(queue).not.toMatch(/sticky top-0/);
     expect(read('components/Ticket/StoryLayout.tsx')).not.toMatch(/sticky: true/);
   });

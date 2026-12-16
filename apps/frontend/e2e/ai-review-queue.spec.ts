@@ -3,9 +3,10 @@ import type { ClaudeFinding, ClaudeReview, ClaudeReviewResponse, ClaudeThreadAss
 import { fixtures, installMockApi } from './mock-api.js';
 
 // THE AI REVIEW TAB'S MAIN PATH (docs/FRONTEND.md § The AI Review tab): the verdict band with its counts,
-// then ONE queue of every reviewable item in five groups (Blocker, To fix, Question, Minor, Done), each row
+// (folded to its first row until opened), then ONE queue of every reviewable item in groups (Blocker, To fix,
+// Question, Minor, SonarCloud and CI, Done), each row
 // one line with no tick box or per-row button; picking a row opens that item in the pane beside the queue.
-// Wide, the queue and the open item share one fixed height, so what is under them never moves.
+// Wide, the queue and the open item share one height (the pane's), so what is under them never moves.
 
 const PR_ID = fixtures.PRS[0]!.id;
 const HEAD = 'a'.repeat(40);
@@ -91,6 +92,9 @@ test.describe('the AI Review queue', () => {
     const band = page.getByTestId('review-verdict-band');
     await expect(band).toContainText('1 blocker');
     await expect(band).toContainText('1 to fix, 1 question, 1 minor');
+    // Folded to its first row by default: the summary shows once the chevron opens the band.
+    await expect(band).not.toContainText('The export works, but an empty report breaks the file.');
+    await page.getByTestId('review-band-toggle').click();
     await expect(band).toContainText('The export works, but an empty report breaks the file.');
 
     const queue = page.getByTestId('review-queue');

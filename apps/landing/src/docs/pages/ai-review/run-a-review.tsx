@@ -124,8 +124,9 @@ export default function Page(): JSX.Element {
       <p>
         The finished review opens with its verdict and what is left, for example{' '}
         <Ui>1 blocker, 2 to fix, 1 question, 2 minor</Ui>, then the review's summary and one line of facts: the
-        commit it read, the model and the effort. Under it, every finding is a row in one list, in five groups:{' '}
-        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
+        commit it read, the model and the effort. Under it, every finding is a row in one list, in groups:{' '}
+        <Ui>Blocker</Ui>, <Ui>To fix</Ui>, <Ui>Question</Ui>, <Ui>Minor</Ui>, <Ui>SonarCloud and CI</Ui>,{' '}
+        <Ui>Done, not resolved</Ui> and <Ui>Done</Ui>. The list also holds the reviewers'
         threads, SonarCloud issues and failing checks. See{' '}
         <DocLink to="pull-request/ai-review-tab#the-list">The list and the open item</DocLink>.
       </p>
@@ -142,11 +143,11 @@ export default function Page(): JSX.Element {
           <Ui>Ignore</Ui> it, so it is left out of what Ensemble posts and out of AI Fix.
         </li>
         <li>
-          <Ui>Copy</Ui> it as Markdown. <Ui>Copy all</Ui>, under the list, copies every finding you kept.
+          <Ui>Copy</Ui> it as Markdown. <Ui>Copy all</Ui>, in the list&rsquo;s <Ui>⋯</Ui> menu, copies every finding you kept.
         </li>
         <li>
-          Press <Ui>Add to chat</Ui>, under its title, to ask about it in <Ui>Chat about this review</Ui>, under the
-          list. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
+          Press <Ui>Add to chat</Ui>, under its title, to ask about it in <Ui>Chat about this review</Ui>, which opens
+          under the list. See <DocLink to="ai-review/review-chat">Ask about a review</DocLink>.
         </li>
         <li>
           Show it in the <Ui>Changes</Ui> tab, or open the line on GitHub.

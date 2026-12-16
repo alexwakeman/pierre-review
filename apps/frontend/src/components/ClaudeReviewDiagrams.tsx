@@ -214,10 +214,10 @@ export function ClaudeReviewDiagramsSection({
 
   return (
     <ReviewSection
-      title="Design"
+      title="Diagram of this PR"
       section="design"
       info={
-        <InfoButton title="Design">
+        <InfoButton title="Diagram of this PR">
           <DesignLegend story={false} />
         </InfoButton>
       }

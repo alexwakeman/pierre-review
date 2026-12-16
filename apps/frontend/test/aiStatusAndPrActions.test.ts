@@ -56,9 +56,9 @@ describe('Check threads', () => {
     expect(threadCheckActive('running')).toBe(true);
     for (const s of ['succeeded', 'failed', 'cancelled', null] as const) expect(threadCheckActive(s)).toBe(false);
   });
-  it('sits in the Review tab\'s list tools, while threads are open', () => {
+  it('sits in the Review tab\'s list ⋯ menu, while threads are open', () => {
     const tab = src('components/ClaudeReviewTab.tsx');
-    expect(tab).toContain('<CheckThreadsButton prId={checkThreadsPrId} />');
+    expect(tab).toContain('<CheckThreadsButton prId={checkThreadsPrId} menuRow />');
     expect(tab).toContain('live.openCount > 0');
     // Gated like Claude Review.
     expect(src('components/CheckThreadsButton.tsx')).toContain('<AiRunGate kind="thread_check">');

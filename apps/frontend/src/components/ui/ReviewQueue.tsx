@@ -2,13 +2,14 @@ import type { ReactNode, Ref } from 'react';
 import {
   QUEUE_GROUP_LABEL,
   QUEUE_GROUP_ORDER,
+  isDoneGroup,
   QUEUE_MARK_LABEL,
   queueCountsSentence,
   type QueueCounts,
   type QueueGroup,
   type QueueItem,
 } from '../../lib/reviewQueue.js';
-import { BlockerMarkIcon, CheckIcon, ChevronIcon, MinorMarkIcon, QuestionMarkIcon, ToFixMarkIcon } from '../Icons.js';
+import { BlockerMarkIcon, CheckIcon, ChecksMarkIcon, DotIcon, ChevronIcon, MinorMarkIcon, QuestionMarkIcon, ToFixMarkIcon } from '../Icons.js';
 import { cx, FOCUS_RING } from './cx.js';
 
 // THE REVIEW QUEUE'S SHARED PARTS (the redesign brief's "Shared vocabulary"): the group mark, the
@@ -16,7 +17,7 @@ import { cx, FOCUS_RING } from './cx.js';
 // Fix picker both draw with these; the fold that decides the group is `lib/reviewQueue.ts`.
 //
 // A group is SHAPE + COLOUR, never colour alone: Blocker = red diamond, To fix = amber triangle,
-// Question = blue ring, Minor = grey bar (quiet), Done = green tick. Colours are `--ui-*` tokens.
+// Question = blue ring, Minor = grey bar (quiet), SonarCloud and CI = ink square, Done = green tick. Colours are `--ui-*` tokens.
 
 /** The ink of each group's mark (text colour; the icons draw in currentColor). */
 export const QUEUE_GROUP_INK: Record<QueueGroup, string> = {
@@ -24,6 +25,8 @@ export const QUEUE_GROUP_INK: Record<QueueGroup, string> = {
   to_fix: 'text-ui-warn',
   question: 'text-ui-accent',
   minor: 'text-ui-mute',
+  checks: 'text-ui-ink',
+  unresolved: 'text-state-likely',
   done: 'text-ui-success',
 };
 
@@ -33,6 +36,8 @@ export const QUEUE_GROUP_FILL: Record<QueueGroup, string> = {
   to_fix: 'bg-ui-warn',
   question: 'bg-ui-accent',
   minor: 'bg-ui-mute/50',
+  checks: 'bg-ui-ink/60',
+  unresolved: 'bg-state-likely/45',
   done: 'bg-ui-success/45',
 };
 
@@ -60,7 +65,11 @@ export function QueueGroupMark({
           ? QuestionMarkIcon
           : group === 'minor'
             ? MinorMarkIcon
-            : CheckIcon;
+            : group === 'checks'
+              ? ChecksMarkIcon
+              : group === 'unresolved'
+                ? DotIcon
+                : CheckIcon;
   return (
     <span
       className={cx('inline-flex shrink-0 items-center justify-center', QUEUE_GROUP_INK[group], className)}
@@ -107,7 +116,7 @@ export function QueueRow({
   buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
 }): JSX.Element {
-  const quiet = dim ?? item.group === 'done';
+  const quiet = dim ?? isDoneGroup(item.group);
   return (
     <div
       id={id}
