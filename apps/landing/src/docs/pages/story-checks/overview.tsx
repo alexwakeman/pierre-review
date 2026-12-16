@@ -88,13 +88,14 @@ export default function Page(): JSX.Element {
           and the most important thing left.
         </li>
         <li>
-          <strong>Each criterion with a status</strong>: <Ui>Met</Ui>, <Ui>Met outside code changes</Ui>,{' '}
+          <strong>Each criterion with a status</strong>, worked out from the whole ticket: <Ui>Met</Ui>, <Ui>Met outside code changes</Ui>,{' '}
           <Ui>Partly met</Ui>, <Ui>Not met</Ui> or <Ui>Can&rsquo;t tell from the code</Ui>, the pull request that does
           it, and the evidence. See <DocLink to="story-checks/acceptance-criteria">Acceptance criteria</DocLink>.
         </li>
         <li>
-          <strong>Also asked for</strong>: things the title or description asks for that no criterion names and no
-          pull request does. Ticket comments written since the check are listed here too, as <Ui>Not checked</Ui>.
+          <strong>Also asked for</strong>: things the ticket asks for that are not testable criteria and no pull
+          request does. Usually there are none. Ticket comments written since the check are listed here too, as{' '}
+          <Ui>Not checked</Ui>.
         </li>
         <li>
           <strong>Not asked for</strong>: work in the pull requests that the ticket does not ask for.

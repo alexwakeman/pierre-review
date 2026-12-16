@@ -366,7 +366,8 @@ export interface TicketCoverage {
 export function ticketCoverage(state: TicketReviewState | undefined): TicketCoverage | null {
   if (state == null) return null;
   const running = state.status === 'running';
-  // A ticket with no acceptance criteria is judged on its missing pieces alone, so a finished run
+  // A run with no criteria (an empty ticket, or a check from before criteria were always derived from the
+  // whole ticket) is judged on its missing pieces alone, so a finished run
   // has no "n of m" to show: its alignment stands in, or the stack would offer "Check story" again.
   const cov = coverageLabel(state.counts) ?? ((state.status === 'current' || state.status === 'stale') && state.latestRunId != null ? alignmentShort(state.alignment) : null);
   if (cov == null && !running) return null;

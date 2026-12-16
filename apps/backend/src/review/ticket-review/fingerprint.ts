@@ -29,8 +29,10 @@ import type { AgentContext } from '../agent-context.js';
 // ⚠ PURE AND CLOCK-FREE. Nothing derived from `Date.now()` may enter it, or a ticket nobody touched
 // would re-run (and re-bill) on a timer. Bump TICKET_REVIEW_VERSION when what a run produces for the
 // same inputs changes (the prompt's rules, the reconcile) — every stored run then reads stale once.
+//   2 (2026-12): criteria are always derived from the WHOLE ticket (title, description, criteria section),
+//     each requirement once; only an empty ticket has none.
 
-export const TICKET_REVIEW_VERSION = 1;
+export const TICKET_REVIEW_VERSION = 2;
 
 export interface FingerprintMember {
   prId: number;

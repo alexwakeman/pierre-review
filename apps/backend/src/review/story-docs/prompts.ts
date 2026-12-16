@@ -151,7 +151,7 @@ export function inlineSections(
 const SOURCE_WORDS: Record<StoryDocsCriteriaSource, string> = {
   ticket_review: "These are the criteria from Claude's check of the story against its pull requests.",
   brief: 'These are the criteria from the sprint summary of the ticket.',
-  derived: 'The story lists no criteria here: work them out from the description.',
+  derived: 'No check has listed this story\'s criteria yet. Work them out from the whole story above (its title, description and any criteria section), each requirement once.',
 };
 
 function shortlistBody(shortlist: readonly StoryDocsShortlistEntry[], libraryDir: string): string {
@@ -192,7 +192,7 @@ export function buildStoryDocsPrompt(input: StoryDocsPromptInput, t: PromptTools
     SOURCE_WORDS[input.criteriaSource],
     fence('CRITERIA', nonce, criteriaFenceBody(input.criteriaSource, input.criteria)),
     derived
-      ? `Also return \`derivedCriteria\`: up to ${STORY_DOCS_DERIVED_CRITERIA_MAX} one-sentence acceptance criteria worked out from the description, in order. Number \`criteria\` items against THAT list (1 = its first entry).`
+      ? `Also return \`derivedCriteria\`: up to ${STORY_DOCS_DERIVED_CRITERIA_MAX} one-sentence acceptance criteria worked out from the whole story, each requirement once, in reading order. Number \`criteria\` items against THAT list (1 = its first entry).`
       : 'Number `criteria` items by the numbers above.',
     'The sections chosen as likely to matter, with why:',
     fence('SHORTLIST', nonce, shortlistBody(input.shortlist, input.libraryDir)),

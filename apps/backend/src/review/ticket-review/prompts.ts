@@ -33,6 +33,7 @@ import {
 import { capDiff } from '../post-review.js';
 import { docsReviewPromptBlock } from '../../reference-docs/review-refs.js';
 import { cardText } from './cards.js';
+import { ticketHasText } from './reconcile.js';
 import { promptTools, type PromptTools } from '../../ai/prompt-tools.js';
 
 /** The shared budget for every member's inlined diff, in characters. */
@@ -152,14 +153,16 @@ Parts of the user message are wrapped in \`---BEGIN … <tag>---\` / \`---END �
 - A pull request marked "not read" was shown neither way. Read its checkout if it has one; otherwise anything it might deliver is unclear, never not_met.
 
 # How to judge
-- Work out the distinct acceptance criteria yourself, best effort: bullets, numbered lists, Given/When/Then scenarios, tables or prose. One entry per testable requirement, in the order they appear.
+- Derive the acceptance criteria yourself on every run, from the WHOLE ticket: its title, its description and its criteria section when it has one. List every testable requirement the ticket asks for: first those of the criteria section, in their order, then anything else the title or description asks for that they do not cover, in reading order. The requirements can be bullets, numbered lists, Given/When/Then scenarios, tables or prose. Write each criterion as one short, testable statement. A ticket with only a title still gives at least one criterion.
+- Each requirement is ONE criterion. When two parts of the ticket ask for the same thing (a criteria section often repeats the description), merge them into one criterion.
+- Keep the wording stable. When the user message gives the previous check's criteria and a requirement did not change, use that criterion's text again, word for word: people confirm criteria by hand, and a confirmation stays only on the same text. Change the text only when the ticket or a comment changed the requirement.
 - met: at least one pull request delivers it. List every PR that does in \`deliveredBy\` and point at the code in \`evidence\` (PR, file, line). A criterion delivered by no PR you can name is not met, except by code outside the ticket (next rule).
 - met by code outside the ticket: the user message may list code OUTSIDE the ticket (refs X1, X2, …). It is NOT the story's work. Use it to check contracts across repositories, and to see whether a criterion is already delivered. When ONLY that code delivers a criterion, it is met: put that ref in \`metOutsideTicket\` and leave \`deliveredBy\` empty. Never name an X ref in \`deliveredBy\`, \`evidence\` or \`cards\`.
 - partly_met: some of it is delivered. Say what is missing and, in \`expectedIn\`, which PR (or repository) should carry the rest.
 - not_met: ONLY when every pull request could be read and none delivers it. Say in \`expectedIn\` where the work belongs.
 - unclear: you cannot tell from the code you can read. If a pull request is marked "not checked out", anything it might deliver is unclear, never not_met.
 - met_outside_code: no pull request delivers it, and it needs no code, but a person's comment on the ticket says plainly that the work was done outside the code (for example a setting, content, a manual step or a decision). Put that comment's ref in \`metByComment\` (for example 'C3'). Only a comment can give this verdict. Never use it when a pull request should carry code for the criterion: then it is not_met or partly_met.
-- In \`missing\`, list what the title or description asks for that no PR does and no criterion covers, each with \`expectedIn\` where you can tell.
+- In \`missing\`, list only what the ticket asks for that you cannot write as a testable criterion, each with \`expectedIn\` where you can tell. It is usually empty: every requirement you can test is a criterion.
 - In \`notRequested\`, list what the PRs add that the ticket did not ask for, with the PR, file and line. Skip tests, small refactors needed to deliver the ticket, and noise files.
 - Name pull requests ONLY by their ref (PR1, PR2, …) and repositories only as written in the user message.
 - Read the checkouts for what the diffs and descriptions do not show: whether a caller in one repository uses what another repository's PR adds, whether a field the ticket names reaches the screen. Explore deliberately, not exhaustively.
@@ -356,10 +359,15 @@ export function buildTicketReviewPrompt(args: {
   if (ticket.key) fence(lines, 'TICKET KEY', nonce, ticket.key);
   if (ticket.title) fence(lines, 'TICKET TITLE', nonce, ticket.title);
   if (ticket.description) fence(lines, 'TICKET DESCRIPTION', nonce, ticket.description);
-  if (ticket.acceptanceCriteria) {
-    fence(lines, 'ACCEPTANCE CRITERIA', nonce, ticket.acceptanceCriteria);
+  // The ticket's own criteria section (a field, or a section the tracker found in the description) is ONE
+  // part of the ticket: the agent derives the criteria from all of it. Only an empty ticket has none.
+  if (ticket.acceptanceCriteria) fence(lines, "TICKET'S CRITERIA SECTION", nonce, ticket.acceptanceCriteria);
+  if (!ticketHasText(ticket)) {
+    lines.push('This ticket is empty: leave `criteria` out.');
   } else {
-    lines.push('This ticket has no acceptance criteria: leave `criteria` out and judge the title and description.');
+    lines.push(
+      `Derive the criteria from the whole ticket above: the title, the description${ticket.acceptanceCriteria ? ' and the criteria section' : ''}. Each requirement once.${prior && prior.assessment.criteria.length > 0 ? ' Reuse the previous check\'s criterion text, word for word, for every requirement that did not change.' : ''}`,
+    );
   }
   if (comments.length > 0) {
     const block = ticketCommentsBlock(comments, TICKET_COMMENTS_PROMPT_CHARS, { refs: true });

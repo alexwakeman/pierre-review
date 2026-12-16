@@ -16,6 +16,7 @@ no internals.
 ### Changed
 
 - This Sprint's story drawer no longer shows the ticket as written.
+- The story check now always lists acceptance criteria, worked out from the whole ticket: title, description and any criteria section.
 
 ## [1.0.108] - 2026-12-15
 

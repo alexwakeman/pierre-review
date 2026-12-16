@@ -9,6 +9,7 @@ import { DISPATCH_TOOL_NAMES } from '../claude-review/specialists.js';
 import { capDiff } from '../post-review.js';
 import { emptyUsage, type UsageTokens } from '../usage.js';
 import { normaliseCard } from './cards.js';
+import { ticketHasText } from './reconcile.js';
 import { submitPrCardShape } from './schema.js';
 import { promptTools, type PromptTools } from '../../ai/prompt-tools.js';
 import {
@@ -27,8 +28,10 @@ import { fallbackCostUsd, ledgerByProvider, runProvider } from '../run-provider.
 //
 //   model      Sonnet 5 (TICKET_CARD_MODEL) — describing one diff needs no Opus
 //   input      the PR's title, its noise-stripped diff capped at TICKET_CARD_DIFF_CHARS, and the
-//              story's acceptance criteria — all nonce-fenced (untrusted: written by whoever
-//              opened the PR / typed the ticket)
+//              WHOLE story (title, description and criteria section, each capped at
+//              TICKET_CARD_STORY_CHARS) — the story check derives its criteria from all of it, so the
+//              card does too. All nonce-fenced (untrusted: written by whoever opened the PR / typed
+//              the ticket)
 //   tools      ONLY the in-process `submit_pr_card`. No Read/Glob/Grep (it is diff-only), Bash and
 //              every write/web/dispatch tool denied, and the path guard confines even a stray file
 //              tool to an empty scratch directory
@@ -46,6 +49,8 @@ import { fallbackCostUsd, ledgerByProvider, runProvider } from '../run-provider.
 export const TICKET_CARD_MODEL: ClaudeReviewModel = 'claude-sonnet-5';
 export const TICKET_CARD_TOOL_NAME = 'mcp__card__submit_pr_card';
 export const TICKET_CARD_DIFF_CHARS = 60_000;
+/** The story's description and its criteria section in a card prompt: each at most this many characters. */
+export const TICKET_CARD_STORY_CHARS = 6_000;
 export const TICKET_CARD_CONCURRENCY = 3;
 const TICKET_CARD_MAX_TURNS = 3;
 
@@ -99,7 +104,7 @@ Parts of the user message are wrapped in \`---BEGIN … <tag>---\` / \`---END �
 # What to write
 - summary: what the pull request does — its features and behaviour — in two to five plain sentences.
 - interfaces: every contract point another pull request might call or provide: API routes, request or response fields, events or messages, settings and flags, exported functions or types, tables and columns. Name each exactly as in the code, and say whether it was added, changed or removed. This is the most important part.
-- criteria: the story criteria this pull request moves forward, if any, each with one sentence on how and the files. Do not say whether a criterion is met.
+- criteria: the story's requirements this pull request moves forward, if any, each with one sentence on how and the files. Take the requirements from the whole story: its title, its description and its criteria section. Do not say whether a requirement is met.
 - looseEnds: TODOs, stubs, placeholder values, code behind a flag that is off — judged against what this pull request itself sets out to do.
 If part of the diff was left out to fit, describe what you can see and do not guess the rest.
 
@@ -115,13 +120,16 @@ function fence(lines: string[], label: string, nonce: string, body: string): voi
   lines.push(`---END ${label} ${nonce}---`);
 }
 
+const clipStory = (s: string): string => (s.length > TICKET_CARD_STORY_CHARS ? `${s.slice(0, TICKET_CARD_STORY_CHARS)}…` : s);
+
 /** Every string that will sit inside a fence — the nonce-collision scan's input. */
 export function prepassUntrustedTexts(input: PrepassInput, ticket: ClaudeReviewTicket | null): string[] {
   const out: string[] = [];
   if (input.title) out.push(input.title);
   if (input.diff) out.push(input.diff);
   if (ticket?.title) out.push(ticket.title);
-  if (ticket?.acceptanceCriteria) out.push(ticket.acceptanceCriteria);
+  if (ticket?.description) out.push(clipStory(ticket.description));
+  if (ticket?.acceptanceCriteria) out.push(clipStory(ticket.acceptanceCriteria));
   return out;
 }
 
@@ -143,8 +151,10 @@ export function buildPrepassPrompt(
   lines.push('');
   lines.push('# The story it is part of');
   if (ticket?.title) fence(lines, 'STORY TITLE', nonce, ticket.title);
-  if (ticket?.acceptanceCriteria) fence(lines, 'ACCEPTANCE CRITERIA', nonce, ticket.acceptanceCriteria);
-  else lines.push('The story has no acceptance criteria: leave `criteria` out.');
+  if (ticket?.description) fence(lines, 'STORY DESCRIPTION', nonce, clipStory(ticket.description));
+  if (ticket?.acceptanceCriteria) fence(lines, "STORY'S CRITERIA SECTION", nonce, clipStory(ticket.acceptanceCriteria));
+  if (!ticketHasText(ticket ?? {})) lines.push('The story is empty: leave `criteria` out.');
+  else lines.push('The story\'s requirements come from all of its text above: the title, the description and any criteria section.');
   lines.push('');
   lines.push(t.either('Describe this pull request, then call submit_pr_card once.', 'Describe this pull request in your final JSON answer.'));
   return lines.join('\n');

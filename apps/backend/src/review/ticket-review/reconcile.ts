@@ -187,13 +187,20 @@ function expectedInOf(
   return null;
 }
 
+/** The ticket has some text to derive criteria from: a title, a description or a criteria section. */
+export function ticketHasText(t: Partial<Pick<ClaudeReviewTicket, 'title' | 'description' | 'acceptanceCriteria'>>): boolean {
+  return [t.title, t.description, t.acceptanceCriteria].some((v) => (v ?? '').trim() !== '');
+}
+
 export interface ReconciledTicketReview {
   assessment: TicketAssessment;
   items: TicketItemWrite[];
 }
 
 export function reconcileTicketReview(
-  ticket: Pick<ClaudeReviewTicket, 'acceptanceCriteria'>,
+  // The ticket as written. Criteria are kept whenever ANY of its text is there: the agent derives them
+  // from the whole ticket (prompts.ts), so only an EMPTY ticket has none.
+  ticket: Partial<Pick<ClaudeReviewTicket, 'title' | 'description'>> & Pick<ClaudeReviewTicket, 'acceptanceCriteria'>,
   members: readonly ReconcileMember[],
   reported: TicketReport | null | undefined,
   // The PEOPLE's comments IN THE PROMPT by ref (prompts.ts `ticketCommentsBlock(…).shownRefs`): the only
@@ -244,7 +251,7 @@ export function reconcileTicketReview(
 
   const criteria: TicketCriterion[] = [];
   const criterionWhere: Array<{ path: string | null; line: number | null }> = [];
-  if (ticket.acceptanceCriteria) {
+  if (ticketHasText(ticket)) {
     for (const c of reported.criteria ?? []) {
       if (criteria.length >= CLAUDE_REVIEW_TICKET_MAX_CRITERIA) break;
       if (!c || typeof c.status !== 'string' || !STATUSES.has(c.status)) continue;

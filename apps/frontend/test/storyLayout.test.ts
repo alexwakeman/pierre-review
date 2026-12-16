@@ -65,10 +65,13 @@ describe('wiring', () => {
     expect(body).not.toMatch(/window\.innerWidth|useIsDesktop|matchMedia/);
     expect(body).toMatch(/!oneColumn && storyTwoColumn\(width\)/);
     // Two columns only while the Ticket panel is open: the ledger has the full width otherwise.
-    expect(body).toMatch(/const beside = two && details\.open\.ticket;/);
+    expect(body).toMatch(/const ticketOpen = showAsWritten && details\.open\.ticket;/);
+    expect(body).toMatch(/const beside = two && ticketOpen;/);
     // Collapsed (every mount), the Ticket panel is a narrow column on the right where it fits — the PR
     // drawer too — else one compact row above the ledger.
-    expect(body).toMatch(/const rail = !details\.open\.ticket && storyTicketRailFits\(width\);/);
+    expect(body).toMatch(/const rail = showAsWritten && !ticketOpen && storyTicketRailFits\(width\);/);
+    // This Sprint's tray shows no ticket as written at all.
+    expect(src('components/Sprint/SprintStoryTray.tsx')).toMatch(/asWritten=\{false\}/);
     expect(body).toMatch(/<StoryTicketRail details=\{details\}/);
     expect(body).toMatch(/<StoryTicketExpander details=\{details\}/);
     const details = src('components/Ticket/StoryDetails.tsx');

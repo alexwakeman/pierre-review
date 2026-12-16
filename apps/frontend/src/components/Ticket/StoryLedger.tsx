@@ -133,6 +133,7 @@ export function CriteriaLedger({
         info={
           <InfoButton title="Acceptance criteria">
             <p>The AI story check reads the ticket against every pull request on it and says, for each criterion, whether the code meets it.</p>
+            <p>It works the criteria out from the whole ticket on every check: the title, the description and any criteria section, each requirement once.</p>
             <p>Open a criterion to see how the code meets it: the pull requests that do it, their files, and the words of each pull request’s description at its current commit. AI writes those descriptions, so check them before relying on them.</p>
             <p>“Can’t tell” means the code alone cannot show it. Ask the story chat how to test it, or check it yourself and confirm it by hand.</p>
             <p>“Confirmed by hand” is your own statement, not something the code proved: it has its own mark and its own count, and no count of met criteria includes it.</p>

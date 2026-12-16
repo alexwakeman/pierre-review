@@ -188,7 +188,7 @@ export function storyFenceBody(story: StoryText): string {
 }
 
 export function criteriaFenceBody(source: StoryDocsCriteriaSource, criteria: readonly StoryDocsCriterion[]): string {
-  if (source === 'derived' || criteria.length === 0) return 'None listed: work them out from the description.';
+  if (source === 'derived' || criteria.length === 0) return 'None listed: work them out from the whole story.';
   return criteria.map((c) => `${c.n}. ${c.text}`).join('\n');
 }
 

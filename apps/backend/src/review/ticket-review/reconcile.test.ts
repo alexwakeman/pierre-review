@@ -330,3 +330,16 @@ describe('reconcileTicketReview — code outside the ticket', () => {
     expect(storyGapTarget({ ownerPrId: null }, 11)).toBe(11);
   });
 });
+
+describe('reconcileTicketReview — criteria from the whole ticket', () => {
+  const report = { alignment: 'aligned', criteria: [{ text: 'Export as CSV', status: 'met', explanation: 'x', deliveredBy: ['PR1'] }] };
+
+  it('keeps the criteria of a ticket with no criteria section (a title, or a description)', () => {
+    expect(reconcileTicketReview({ title: 'Export as CSV', description: null, acceptanceCriteria: null }, members, report).assessment.criteria.map((c) => c.text)).toEqual(['Export as CSV']);
+    expect(reconcileTicketReview({ title: null, description: 'Export as CSV', acceptanceCriteria: null }, members, report).assessment.criteria).toHaveLength(1);
+  });
+
+  it('keeps none for an EMPTY ticket', () => {
+    expect(reconcileTicketReview({ title: ' ', description: '', acceptanceCriteria: null }, members, report).assessment.criteria).toEqual([]);
+  });
+});

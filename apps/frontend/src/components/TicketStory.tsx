@@ -68,7 +68,7 @@ function JiraStory({
         linkKey={linkKey}
         fieldControl={
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta">
-            <span className={MUTED}>Criteria from:</span>
+            <span className={MUTED}>Criteria section:</span>
             <span className="font-medium text-ui-ink">{acFieldText(draft)}</span>
             {/* The field is chosen per issue type in Settings → Integrations (JiraAcFieldSettings). */}
             {!fixedSource && (

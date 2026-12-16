@@ -122,7 +122,7 @@ function StoryDocsInfo(): JSX.Element {
       </p>
       <p>
         The criteria are the ones shown here: from the AI check against the pull requests, else from the sprint summary,
-        else worked out from the description.
+        else worked out from the whole ticket.
       </p>
       <p>
         It runs only when you press the button, on your own {name}. If nothing has changed since the last check, you get that
@@ -313,7 +313,7 @@ function StoryDocsResultView({ run, attached }: { run: StoryDocsAlignmentRun; at
       {ownList.length > 0 && (
         <div className="space-y-1">
           <h5 className="text-meta font-semibold text-ui-ink">
-            {derived ? 'Criteria worked out from the description' : 'Criteria as they read when checked'}
+            {derived ? 'Criteria worked out from the ticket' : 'Criteria as they read when checked'}
           </h5>
           <ol className="space-y-1" aria-label="Criteria checked against the docs">
             {ownList.map((c) => {

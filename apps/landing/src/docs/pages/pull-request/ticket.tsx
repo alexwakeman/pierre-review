@@ -38,7 +38,7 @@ export default function Page(): JSX.Element {
           an ⓘ on the automatic check, and <Ui>Re-check</Ui>.
         </li>
         <li>
-          The acceptance criteria, each with what the story check found: <Ui>Met</Ui>, <Ui>Partly met</Ui>,{' '}
+          The acceptance criteria, worked out from the whole ticket, each with what the story check found: <Ui>Met</Ui>, <Ui>Partly met</Ui>,{' '}
           <Ui>Not met</Ui>, <Ui>Can&rsquo;t tell</Ui> or <Ui>Not checked</Ui>. Every criterion starts closed. Open one
           for the reason; <Ui>Where in the code</Ui> under it lists the pull requests and files.
         </li>

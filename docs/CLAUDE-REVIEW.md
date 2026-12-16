@@ -3029,8 +3029,23 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
   "AC2: x" is the same item as "x" and inherits its posting (never posted twice). Chat pins
   (`storyPinLabel`) name a missing item by its title, never its M-code. The prior summary fed back to a re-run goes through
   the same fold.
-- **Missing items** (`missing`, refs `M1`…) are what the ticket's title or description asks for that
-  no acceptance criterion covers and no PR does. A reader never sees the M-code: the story view and
+- **The criteria are ALWAYS derived from the WHOLE ticket** (2026-12-16, `TICKET_REVIEW_VERSION` 2): on
+  every run the agent lists every testable requirement of the title, the description and the
+  criteria section (`acceptanceCriteria`, fenced as `TICKET'S CRITERIA SECTION` — a field, or the
+  section the tracker found in the description) — that section's first, in its order, then the rest in
+  reading order — each ONCE (a section that repeats the description is merged), one short testable
+  statement each. A title alone gives at least one criterion; ONLY AN EMPTY TICKET has none ("This
+  ticket is empty: leave `criteria` out"), and the reconcile keeps criteria whenever the ticket has any
+  text (`ticketHasText`). ⚠ **STABLE WORDING**: hand confirmations key on the folded criterion text
+  (`criterionConfirmationKey`), so the prompt tells the agent to reuse the previous check's criterion
+  text word for word (the `PREVIOUS VERDICTS` fence carries each criterion's full text) for every
+  requirement that did not change. The card pre-pass sees the same whole story (title, description and
+  criteria section, each ≤ `TICKET_CARD_STORY_CHARS`), so cards and the check name the same
+  requirements. The fingerprint's story hash already covers title + description + criteria section.
+- **Missing items** (`missing`, refs `M1`…) are what the ticket asks for that the agent cannot write as a
+  testable criterion and no PR does — usually NONE since every testable ask became a criterion
+  (2026-12-16); an older run's list (title/description asks outside its criteria) still shows. The field
+  stays in the schema (stored runs, posted gaps). A reader never sees the M-code: the story view and
   the posted comment head them "Asked for outside the criteria" (shared `STORY_MISSING_HEADING`, its
   explanation behind the ⓘ) and lead each with its own short title (the prompt asks for a few
   descriptive words). The refs stay internal (item refs, AI Fix's `S<t>-M<n>`).

@@ -8,6 +8,8 @@
 //      at their repo's default-branch checkout; `cards` is in the tool shape.
 //   6. The card pre-pass: diff-only (no file tools, no shell), fenced, concurrency-bounded, a
 //      missing diff or an empty card fails WITHOUT dropping the PR, and its cost is summed.
+//   7. Criteria are ALWAYS derived from the whole ticket: a title alone is never told to leave them out;
+//      only an empty ticket is; the earlier check's wording is reused; the pre-pass sees the description.
 //
 //   pnpm --filter @pierre-review/backend test ticket-review/prompts
 import { describe, expect, it } from 'vitest';
@@ -22,6 +24,7 @@ import {
 } from './prompts.js';
 import { ticketToolPolicy } from './agent.js';
 import {
+  TICKET_CARD_STORY_CHARS,
   TICKET_CARD_SYSTEM_PROMPT,
   buildPrepassPrompt,
   prepassCost,
@@ -72,7 +75,7 @@ describe('buildTicketReviewPrompt', () => {
       legacy: [{ prId: 10, ref: 'AC1', title: 'CSV not met', body: 'no' }],
       nonce,
     });
-    for (const label of ['TICKET TITLE', 'ACCEPTANCE CRITERIA', 'PR1 TITLE', 'PR1 DIFF', 'PR2 DIFF', 'PR1 EARLIER STORY ITEMS']) {
+    for (const label of ['TICKET TITLE', "TICKET'S CRITERIA SECTION", 'PR1 TITLE', 'PR1 DIFF', 'PR2 DIFF', 'PR1 EARLIER STORY ITEMS']) {
       expect(p).toContain(`---BEGIN ${label} ${nonce}---`);
       expect(p).toContain(`---END ${label} ${nonce}---`);
     }
@@ -194,8 +197,8 @@ describe('the card pre-pass', () => {
   });
 
   it('fences the title, diff and story', () => {
-    const p = buildPrepassPrompt(input(1), { title: 'Story', description: null, acceptanceCriteria: '- CSV' }, 'zz');
-    for (const label of ['PR TITLE', 'PR DIFF', 'STORY TITLE', 'ACCEPTANCE CRITERIA']) {
+    const p = buildPrepassPrompt(input(1), { title: 'Story', description: 'Export the ledger.', acceptanceCriteria: '- CSV' }, 'zz');
+    for (const label of ['PR TITLE', 'PR DIFF', 'STORY TITLE', 'STORY DESCRIPTION', "STORY'S CRITERIA SECTION"]) {
       expect(p).toContain(`---BEGIN ${label} zz---`);
       expect(p).toContain(`---END ${label} zz---`);
     }
@@ -284,5 +287,71 @@ describe('the card pre-pass', () => {
     });
     expect(called).toBe(false);
     expect(out[0]?.failure).toBe('cancelled');
+  });
+});
+
+// ---- 7. Criteria are ALWAYS derived from the whole ticket (only an empty ticket has none) ----------
+
+describe('criteria from the whole ticket', () => {
+  const base = { members: [member(1)], prior: null, legacy: [], nonce: 'n0' };
+
+  it('the system prompt derives every requirement from the whole ticket, each once, with stable wording', () => {
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('Derive the acceptance criteria yourself on every run, from the WHOLE ticket: its title, its description and its criteria section when it has one.');
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('A ticket with only a title still gives at least one criterion.');
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('Each requirement is ONE criterion.');
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('merge them into one criterion');
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain("use that criterion's text again, word for word");
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).toContain('It is usually empty: every requirement you can test is a criterion.');
+    expect(TICKET_REVIEW_SYSTEM_PROMPT).not.toContain('title or description asks for that no PR does and no criterion covers');
+  });
+
+  it('a ticket with only a title is never told to leave `criteria` out', () => {
+    const p = buildTicketReviewPrompt({ ...base, ticket: { title: 'Export the ledger as CSV', description: null, acceptanceCriteria: null } });
+    expect(p).not.toContain('leave `criteria` out');
+    expect(p).not.toContain('no acceptance criteria');
+    expect(p).toContain('Derive the criteria from the whole ticket above: the title, the description. Each requirement once.');
+  });
+
+  it('a ticket with a description and a criteria section sends both, and names the section', () => {
+    const p = buildTicketReviewPrompt({ ...base, ticket: { title: 'Export', description: 'Users export the ledger.', acceptanceCriteria: '- CSV' } });
+    expect(p).toContain('---BEGIN TICKET DESCRIPTION n0---\nUsers export the ledger.\n---END TICKET DESCRIPTION n0---');
+    expect(p).toContain("---BEGIN TICKET'S CRITERIA SECTION n0---\n- CSV\n---END TICKET'S CRITERIA SECTION n0---");
+    expect(p).toContain('the title, the description and the criteria section. Each requirement once.');
+  });
+
+  it('only an EMPTY ticket leaves `criteria` out', () => {
+    const p = buildTicketReviewPrompt({ ...base, ticket: { title: ' ', description: '', acceptanceCriteria: null } });
+    expect(p).toContain('This ticket is empty: leave `criteria` out.');
+  });
+
+  it("with an earlier check's criteria, asks to reuse their text word for word, and gives that text", () => {
+    const prior = {
+      assessment: {
+        alignment: 'partly_aligned' as const,
+        summary: null,
+        criteria: [{ ref: 'AC1', index: 0, text: 'Users can export the ledger as CSV', status: 'met' as const, explanation: null, deliveredBy: [10], evidence: [], expectedIn: null }],
+        missing: [],
+        notRequested: [],
+      },
+      changedPrIds: [],
+      storyEdited: false,
+    };
+    const p = buildTicketReviewPrompt({ ...base, prior, ticket: { title: 'Export', description: 'd', acceptanceCriteria: null } });
+    expect(p).toContain("Reuse the previous check's criterion text, word for word, for every requirement that did not change.");
+    expect(p).toContain('AC1 [met] Users can export the ledger as CSV');
+  });
+
+  it('the card pre-pass sends the whole story (description included, capped) and says where the requirements come from', () => {
+    const p = buildPrepassPrompt(
+      { prId: 1, repo: 'acme/r1', number: 1, title: 'T', diff: 'diff --git a/x b/x\n+1' },
+      { title: 'Export', description: 'x'.repeat(TICKET_CARD_STORY_CHARS + 50), acceptanceCriteria: null },
+      'zz',
+    );
+    expect(p).toContain('---BEGIN STORY DESCRIPTION zz---');
+    expect(p).not.toContain('x'.repeat(TICKET_CARD_STORY_CHARS + 1));
+    expect(p).not.toContain('leave `criteria` out');
+    expect(p).toContain("The story's requirements come from all of its text above");
+    const empty = buildPrepassPrompt({ prId: 1, repo: 'acme/r1', number: 1, title: 'T', diff: 'd' }, null, 'zz');
+    expect(empty).toContain('The story is empty: leave `criteria` out.');
   });
 });

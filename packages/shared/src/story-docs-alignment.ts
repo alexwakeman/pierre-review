@@ -37,8 +37,9 @@ import type { ReferenceDocCitation } from './reference-docs.js';
 export const STORY_DOCS_SHORTLIST_MODEL = 'claude-haiku-5-5';
 export const STORY_DOCS_ALIGNMENT_MODEL = 'claude-sonnet-5';
 /** Bump when the prompts, the validator or the result shape change what a run produces for the same
- *  inputs: every stored run then reads "Out of date" once. Folded into the fingerprint. */
-export const STORY_DOCS_ALIGNMENT_VERSION = 2;
+ *  inputs: every stored run then reads "Out of date" once. Folded into the fingerprint.
+ *  3 (2026-12): with no check's criteria, the read derives them from the WHOLE story, not the description. */
+export const STORY_DOCS_ALIGNMENT_VERSION = 3;
 
 // ---- caps ----
 

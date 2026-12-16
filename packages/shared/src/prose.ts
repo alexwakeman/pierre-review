@@ -81,10 +81,12 @@ export function criterionTextForMatch(text: string): string {
 }
 
 /**
- * THE TICKET REVIEW'S MISSING ITEMS, named for a reader: what the ticket's title or description asks
- * for that no acceptance criterion covers and no pull request does. Their 'M1'… refs stay internal
+ * THE TICKET REVIEW'S MISSING ITEMS, named for a reader: what the ticket asks for that the check could
+ * not write as a testable criterion, and no pull request does. Since every testable ask is now a
+ * criterion (the check derives them from the whole ticket), this is usually empty; a check from before
+ * that still lists the asks it left out of the criteria here. Their 'M1'… refs stay internal
  * (item refs, AI Fix's `S<t>-M<n>`); a reader sees this heading and each item's own title.
  */
 export const STORY_MISSING_HEADING = 'Asked for outside the criteria';
 export const STORY_MISSING_EXPLAINER =
-  'The ticket’s title or description asks for these, no acceptance criterion covers them, and no pull request does them yet.';
+  'The ticket asks for these, but they are not testable criteria, and no pull request does them yet. Every testable ask is an acceptance criterion. An older check may still list asks here: re-check to make them criteria.';

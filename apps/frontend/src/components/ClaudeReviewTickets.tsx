@@ -56,7 +56,7 @@ export function JiraStoryView({
   capHeight?: boolean;
   // Refresh, when this session can read the ticket.
   actions?: ReactNode;
-  // "Criteria from: <field> · Change", and the picker when open.
+  // "Criteria section: <field> · Change", and the picker when open.
   fieldControl?: ReactNode;
 }): JSX.Element {
   return (
