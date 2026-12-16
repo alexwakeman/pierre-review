@@ -77,7 +77,7 @@ export default function Page(): JSX.Element {
           { _key: 'n', chip: <Chip tone="red">Not addressed</Chip>, means: 'Nothing changed for it. It is raised again, linked to the original.' },
           { _key: 'l', chip: <Chip>No longer applies</Chip>, means: 'The code it was about is gone or changed so much that the point no longer fits.' },
           { _key: 'r', chip: <Chip tone="green">Reply accepted</Chip>, means: 'Someone replied on the thread and the reply settles it.' },
-          { _key: 'f', chip: <Chip>Fix later</Chip>, means: 'The reply says it will be fixed in later work, and that is reasonable. A blocker is never deferred.' },
+          { _key: 'f', chip: <Chip>Fix later</Chip>, means: 'The reply says it will be fixed in later work, and that is reasonable. A blocker is deferred only when its fix belongs in another repository.' },
           { _key: 'b', chip: <Chip tone="red">Pushed back</Chip>, means: 'Someone replied, but the point still stands.' },
           { _key: 'c', chip: <Chip>Not checked</Chip>, means: 'This review did not get to it. It is carried to the next review.' },
         ]}
@@ -143,7 +143,13 @@ export default function Page(): JSX.Element {
       <p>
         <Chip>Fix later</Chip> works on any thread, a teammate's Ensemble point or a person's comment too: when a person
         replies that it will be fixed in later work, such as a named ticket, and the review accepts that, the point is
-        no longer open. It does not stop an approval and gets no <Ui>Still open:</Ui> reply. A blocker is never deferred.
+        no longer open. It does not stop an approval and gets no <Ui>Still open:</Ui> reply.
+      </p>
+      <p>
+        A fix that can only be made in another repository can always wait for that repository, even for a blocker. The
+        review names the repository, for example <Ui>Reply accepted: to be fixed in acme/api</Ui>. A blocker's fix
+        that can be made here is not put off. When the review does not accept a deferral, its reply names one change
+        this pull request can make.
       </p>
       <Note>
         On your own pull request, Ensemble only replies. It never reopens a thread or starts a new one there. On a thread

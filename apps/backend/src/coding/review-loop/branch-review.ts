@@ -173,7 +173,7 @@ export async function runBranchReviewHalf(ctx: AgentContext, i: BranchReviewHalf
     }
     if (res.aborted) return { ...base, ...telemetry, ranOn, status: 'cancelled', reviewMode: mode };
     if (!res.submitted) return { ...base, ...telemetry, ranOn, reviewMode: mode, failureReason: res.failureReason ?? 'The review did not finish.' };
-    const items = plan ? reconcileFollowUp(plan, res.followUp) : null;
+    const items = plan ? reconcileFollowUp(plan, res.followUp, fullName) : null;
     const linked: BranchReviewFinding[] =
       plan && items ? linkReraisedFindings(plan, items, res.findings, new Set(prep.changedFiles)) : res.findings.map((f) => ({ ...f, priorFindingId: null }));
     const { kept } = items ? dropAcceptedReraises(linked, items, similarTitles) : { kept: linked };

@@ -168,7 +168,7 @@ describe('the cover pass', () => {
 
   it('coverReports keeps the code statuses for the review’s gate', () => {
     expect(coverReports([{ ref: 'P1', status: 'addressed', explanation: 'x', how: 'y' }, { ref: 2 } as never])).toEqual([
-      { ref: 'P1', status: 'addressed', explanation: 'x', how: 'y', acceptKind: null, reply: null, replyRef: null },
+      { ref: 'P1', status: 'addressed', explanation: 'x', how: 'y', acceptKind: null, reply: null, replyRef: null, fixRepo: null, remedy: null },
     ]);
   });
 

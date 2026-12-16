@@ -7092,7 +7092,8 @@ export interface ClaudeTicketAssessment {
 // The two REPLY statuses exist only for an earlier finding whose GitHub thread has a person's reply
 // (docs/CLAUDE-REVIEW.md § Replies to Limn's findings): 'reply_accepted' — the reply settles it
 // (`acceptKind` says how), 'reply_disputed' — Claude still thinks it should change here. A blocker
-// may never be accepted as "later": the server turns that into 'reply_disputed'.
+// may be accepted as "later" ONLY when its fix belongs in ANOTHER repository (`fixRepo`): otherwise the
+// server turns that into 'reply_disputed' (docs/CLAUDE-REVIEW.md § A fix that belongs in another repo).
 export type ClaudeFollowUpStatus =
   | 'addressed'
   | 'partly_addressed'
@@ -7156,8 +7157,15 @@ export interface ClaudeFollowUpItemRecord {
   // finding. GitHub does not thread PR comments, so a reply status stands only with a valid ref.
   replyRef?: string | null;
   // true ⇒ Claude accepted a "fix it later" on a BLOCKER and the server refused it (a blocker is
-  // fixed in this PR). `response` is then the server's templated pushback.
+  // fixed in this PR unless its fix belongs in another repository). `response` is then the server's
+  // pushback, with the reviewer's in-PR `remedy` when it gave one.
   deferralRefused?: boolean;
+  // 'reply_accepted' + 'deferred' only: the OTHER repository ('owner/name') the fix belongs in. The
+  // server accepts such a deferral at ANY severity, a blocker included. Absent ⇒ a later fix here.
+  fixRepo?: string | null;
+  // The change THIS pull request could make to deal with the finding, as the reviewer suggested it
+  // when it would not accept a deferral. null / absent when the fix cannot be made here.
+  remedy?: string | null;
   // The local review thread the finding's comment started (review_threads.id), and the finding row
   // that owns it (the first inline-posted one up the re-raise chain). Set whenever a thread was
   // found at run time, whatever the status.
@@ -7188,6 +7196,8 @@ export interface ClaudeSettledFinding {
   severity?: ClaudeFindingSeverity;
   title: string;
   acceptKind: ClaudeReplyAcceptKind | null;
+  // A deferral to ANOTHER repository: where the fix goes ('owner/name'). Absent otherwise.
+  fixRepo?: string | null;
   // The person's reply that was accepted (author login + a short excerpt). null when not recorded.
   reply: { author: string; excerpt: string } | null;
   // The review whose follow-up accepted it.
@@ -7301,9 +7311,12 @@ export interface ClaudeThreadAssessment {
   // ACCEPTED DEFERRAL (docs/CLAUDE-REVIEW.md § A deferral on a thread): the comment holds up and is not
   // (or only partly) dealt with, a PERSON'S reply promises the fix later (a ticket, a follow-up PR), and
   // the reviewer accepts that. Kept only when the server's gate allows it (threads.ts
-  // `reconcileThreads`: never on a blocker, never without a person's reply). A deferred judgement
-  // holds nothing open (`isStillOpenThread`) and is not "to fix" (`isThreadToFix`). Absent = false.
+  // `reconcileThreads`: never on a blocker unless the fix belongs in another repository, never without a
+  // person's reply). A deferred judgement holds nothing open (`isStillOpenThread`) and is not "to fix"
+  // (`isThreadToFix`). Absent = false.
   deferred?: boolean;
+  // With `deferred`: the OTHER repository ('owner/name') the fix belongs in. Absent ⇒ a later fix here.
+  fixRepo?: string;
   // The head the judgement was made at. A carried item keeps the head it was judged at.
   assessedAtHead: string;
   // SAME ISSUE (shared same-issue.ts): the other threads of this run the reviewer said describe the
@@ -8537,6 +8550,8 @@ export interface ClaudeThreadJudgement {
   /** An ACCEPTED DEFERRAL (`ClaudeThreadAssessment.deferred`): a person's reply promises the fix later
    *  and the reviewer accepted it, so it holds nothing open. Absent = false. */
   deferred?: boolean;
+  /** With `deferred`: the OTHER repository ('owner/name') the fix belongs in. */
+  fixRepo?: string;
   /** Who made this judgement as it stands (Phase 4): the provider of the run whose judgement won the
    *  fold (a later Check threads run, else the review). Absent on a finding outcome and from an older
    *  server. Mixed providers fold like any two runs: the newer wins. */

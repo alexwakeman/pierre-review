@@ -875,7 +875,7 @@ async function runCoverGroup(
     }
     reported = coverReports(res.replies);
   }
-  const items = reconcileFollowUp(plan, reported);
+  const items = reconcileFollowUp(plan, reported, `${pr.owner}/${pr.name}`);
   await saveReviewSuccess(ctx, g.reviewId, {
     scope: worktreePath ? 'worktree' : 'diff_only',
     summary: coverSummary(items, failed),
@@ -1129,7 +1129,7 @@ async function runJob(job: Job, controller: AbortController): Promise<void> {
         await markReviewFailed(ctx, g.reviewId, res.failureReason ?? 'The replies check failed.', telemetry);
         continue;
       }
-      const items = reconcileReplies(plan, res.replies ?? []);
+      const items = reconcileReplies(plan, res.replies ?? [], `${pr.owner}/${pr.name}`);
       // Coverage for the sweeper: the newest reply this run judged (and the burst it was started for),
       // held below any reply left out over the cap (stamped after the loop).
       stamps.push({

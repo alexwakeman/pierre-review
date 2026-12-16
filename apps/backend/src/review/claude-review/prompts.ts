@@ -40,6 +40,7 @@ import {
   PRIOR_SUGGESTION_CHARS,
   PRIOR_TITLE_CHARS,
   SINCE_DIFF_CHARS,
+  DEFERRAL_RULE,
   findingHeadMoved,
   hasReplies,
   isResolvedWithReplies,
@@ -355,7 +356,8 @@ function pushPreviousReviewSection(
       "- reply_disputed: the reply does not hold up. Put a short, polite, specific pushback in `reply` that says why, naming the code.",
     );
     lines.push(
-      'A later fix is reasonable only for a non-critical issue. Never accept a deferral for a real bug, a security problem or possible data loss: dispute it. Do not use either status on a finding with no replies. Do not raise a finding you accept again. Raise one you dispute again in `findings` with `priorRef`, exactly like not_addressed.',
+      DEFERRAL_RULE +
+        ' Do not use either status on a finding with no replies. Do not raise a finding you accept again. Raise one you dispute again in `findings` with `priorRef`, exactly like not_addressed.',
     );
     lines.push('With reply_accepted, `how` is the reason you accepted; with reply_disputed, the one thing still needed.');
     if (plan.sent.some((s) => isResolvedWithReplies(s.finding))) {
@@ -574,7 +576,8 @@ function pushSettledSection(lines: string[], settled: readonly SettledFinding[],
       `Reply from @${f.replyAuthor}:`,
       clipBlock(f.reply, SETTLED_REPLY_CHARS),
     ];
-    if (f.acceptKind === 'deferred') body.push('(Accepted: to be handled in a later change.)');
+    if (f.acceptKind === 'deferred' && f.fixRepo) body.push(`(Accepted: to be fixed in ${f.fixRepo}.)`);
+    else if (f.acceptKind === 'deferred') body.push('(Accepted: to be handled in a later change.)');
     else if (f.acceptKind === 'not_valid') body.push('(Accepted: the finding did not apply.)');
     fence(lines, `SETTLED FINDING S${i + 1}`, nonce, body.join('\n'));
   });

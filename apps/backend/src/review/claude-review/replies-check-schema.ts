@@ -58,6 +58,20 @@ export function buildSubmitRepliesShape(z: ZodNs) {
             .describe(
               "Only with a reply_ status on a finding posted as a PR comment: the ref (C1, C2, …) of the PR comment that answers it.",
             ),
+          fixRepo: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              "Only with a reply_ status: when the change the finding asks for cannot be made in this pull request's repository, the other repository it belongs in, as 'owner/name'. In every other case it is null.",
+            ),
+          remedy: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              "Only with a reply_ status: when the reply puts the fix off and you do not accept that, ONE line naming a concrete change this pull request can make to deal with the finding. null when no change in this pull request can deal with it.",
+            ),
           // No `.max()`: the server clips it (shared `oneLineHow`), so a long line never rejects the call.
           how: z
             .string()

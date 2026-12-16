@@ -398,6 +398,14 @@ const REPORTABLE: ReadonlySet<ClaudeFollowUpStatus> = new Set([
 
 export const isReplyStatus = (s: ClaudeFollowUpStatus): boolean => s === 'reply_accepted' || s === 'reply_disputed';
 
+/**
+ * THE DEFERRAL RULE every prompt that judges a reply states (the review's follow-up, the replies
+ * pass): the gate (`judgeReplyReport`) enforces its two hard parts in code — another repository's fix
+ * is accepted at any severity, and a blocker's later fix here is refused with the remedy.
+ */
+export const DEFERRAL_RULE =
+  "A later fix in this repository is reasonable only for a non-critical issue: never accept one for a real bug, a security problem or possible data loss. When the change the finding asks for cannot be made in this pull request's repository because it belongs in another repository, a later fix there is always acceptable, at any severity: reply_accepted with 'deferred', and that repository in `fixRepo` as 'owner/name'. When you do not accept a deferral, put in `remedy` ONE concrete change this pull request can make to deal with the finding. If no change in this pull request can deal with it, accept the deferral.";
+
 // Templated texts, used when Claude gave none (or the server overruled it).
 export const ACCEPT_NOT_VALID_TEXT = 'Thanks for explaining. That makes sense.';
 export const ACCEPT_DEFERRED_TEXT = 'Thanks. Handling this in a follow-up works.';
@@ -405,24 +413,62 @@ export const DISPUTE_TEXT = 'Thanks for the reply. I still think this needs chan
 export const BLOCKER_DEFERRAL_TEXT =
   'Thanks for the reply. This one is a blocker, so it should be fixed in this pull request rather than later.';
 
-function clipResponse(s: unknown): string | null {
+function clipResponse(s: unknown, max: number = RESPONSE_CHARS): string | null {
   if (typeof s !== 'string') return null;
   const t = s.replace(/\s+/g, ' ').trim();
   if (!t) return null;
-  return t.length > RESPONSE_CHARS ? `${t.slice(0, RESPONSE_CHARS)}…` : t;
+  return t.length > max ? `${t.slice(0, max)}…` : t;
 }
+
+/** "owner/name" of a repository, trimmed and lower-cased; null when it is not one. */
+export function normRepo(s: unknown): string | null {
+  if (typeof s !== 'string') return null;
+  const t = s.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(t) ? t.toLowerCase() : null;
+}
+
+/** The model's `fixRepo` when it names a repository OTHER than the PR's own; else null. With no known
+ *  PR repository nothing can be compared, so nothing counts as elsewhere. */
+export function otherFixRepo(fixRepo: unknown, prRepo: string | null | undefined): string | null {
+  const own = normRepo(prRepo);
+  const named = normRepo(fixRepo);
+  return own != null && named != null && named !== own ? named : null;
+}
+
+const REMEDY_CHARS = 300;
+/** The reviewer's in-PR remedy, one clipped line; null when it gave none. */
+export function remedyOf(s: unknown): string | null {
+  return clipResponse(typeof s === 'string' ? s : null, REMEDY_CHARS);
+}
+
+/** The pushback text with the in-PR remedy after it (unless the text already carries it). */
+function withRemedy(text: string, remedy: string | null): string {
+  if (!remedy || text.includes(remedy)) return text;
+  return `${text} One way to fix it in this pull request: ${remedy.replace(/[.\s]+$/, '')}.`;
+}
+
+export const acceptElsewhereText = (repo: string): string => `Thanks. Fixing this in ${repo} works.`;
 
 /**
  * THE SERVER GATE over a reply status (the model is never trusted with it). null ⇒ treat as
  * unreported: the finding has no reply to judge, or an acceptance named no valid kind.
- *   - 'reply_accepted' + 'deferred' on a BLOCKER ⇒ 'reply_disputed' with BLOCKER_DEFERRAL_TEXT;
+ *   - 'reply_accepted' + 'deferred' whose `fixRepo` names ANOTHER repository than `prRepo` ⇒ accepted
+ *     at ANY severity, a blocker included: the fix cannot be made in this pull request;
+ *   - 'reply_accepted' + 'deferred' on a BLOCKER otherwise ⇒ 'reply_disputed', with
+ *     BLOCKER_DEFERRAL_TEXT and the reviewer's in-PR `remedy` when it gave one;
+ *   - 'reply_disputed' with NO in-PR remedy whose `fixRepo` names another repository ⇒ the accepted
+ *     deferral above: a dispute must say what this pull request can do;
  *   - 'reply_accepted' + 'not_valid' is accepted at any severity;
- *   - the posted text is Claude's, clipped, else a templated one.
+ *   - the posted text is the model's, clipped, else a templated one; a dispute adds the remedy.
  */
 export function judgeReplyReport(
   f: Pick<PriorFindingForFollowUp, 'severity' | 'thread' | 'conversation'>,
-  r: Pick<ReviewFollowUpReport, 'status' | 'acceptKind' | 'reply' | 'replyRef'>,
-): Pick<ClaudeFollowUpItemRecord, 'status' | 'acceptKind' | 'response' | 'reply' | 'deferralRefused' | 'replyRef'> | null {
+  r: Pick<ReviewFollowUpReport, 'status' | 'acceptKind' | 'reply' | 'replyRef' | 'fixRepo' | 'remedy'>,
+  prRepo?: string | null,
+): Pick<
+  ClaudeFollowUpItemRecord,
+  'status' | 'acceptKind' | 'response' | 'reply' | 'deferralRefused' | 'replyRef' | 'fixRepo' | 'remedy'
+> | null {
   if (!isReplyStatus(r.status) || !hasReplies(f)) return null;
   const people = judgeableReplies(f.thread?.replies);
   let reply: ClaudeFollowUpItemRecord['reply'];
@@ -438,11 +484,30 @@ export function judgeReplyReport(
     cited = { replyRef: c.ref };
   }
   const text = clipResponse(r.reply);
+  const elsewhere = otherFixRepo(r.fixRepo, prRepo);
+  const remedy = remedyOf(r.remedy);
+  const acceptElsewhere = (response: string | null) => ({
+    status: 'reply_accepted' as const,
+    acceptKind: 'deferred' as const,
+    response: response ?? acceptElsewhereText(elsewhere!),
+    reply,
+    fixRepo: elsewhere,
+    ...cited,
+  });
   if (r.status === 'reply_accepted') {
     const kind = r.acceptKind === 'not_valid' || r.acceptKind === 'deferred' ? r.acceptKind : null;
     if (kind == null) return null;
+    if (kind === 'deferred' && elsewhere) return acceptElsewhere(text);
     if (kind === 'deferred' && f.severity === 'blocker') {
-      return { status: 'reply_disputed', acceptKind: null, response: BLOCKER_DEFERRAL_TEXT, reply, deferralRefused: true, ...cited };
+      return {
+        status: 'reply_disputed',
+        acceptKind: null,
+        response: withRemedy(BLOCKER_DEFERRAL_TEXT, remedy),
+        reply,
+        deferralRefused: true,
+        ...(remedy ? { remedy } : {}),
+        ...cited,
+      };
     }
     return {
       status: 'reply_accepted',
@@ -452,7 +517,17 @@ export function judgeReplyReport(
       ...cited,
     };
   }
-  return { status: 'reply_disputed', acceptKind: null, response: text ?? DISPUTE_TEXT, reply, ...cited };
+  // A dispute that names no change this PR can make, about a fix that belongs elsewhere, is a
+  // deferral to that repository. (The model's text is a pushback, so the acceptance is templated.)
+  if (!remedy && elsewhere) return acceptElsewhere(null);
+  return {
+    status: 'reply_disputed',
+    acceptKind: null,
+    response: withRemedy(text ?? DISPUTE_TEXT, remedy),
+    reply,
+    ...(remedy ? { remedy } : {}),
+    ...cited,
+  };
 }
 
 /** The `prComment` an item of a PR-level finding carries (none for an inline one). */
@@ -537,6 +612,8 @@ function lockFor(
 export function reconcileFollowUp(
   plan: FollowUpPlan,
   reported: ReadonlyArray<ReviewFollowUpReport> | undefined,
+  // The PR's own repository ('owner/name'): a deferral to ANY OTHER one is accepted at any severity.
+  prRepo?: string | null,
 ): ClaudeFollowUpItemRecord[] {
   const known = new Set(plan.sent.map((s) => s.ref));
   const byRef = new Map<
@@ -559,7 +636,7 @@ export function reconcileFollowUp(
     // ⚠ THE REPLY GATE (in code): a reply status is Claude's answer about the replies shown, so it
     // stands only on a finding that had some, and may override a same-head lock.
     if (hit && isReplyStatus(hit.status)) {
-      const judged = judgeReplyReport(finding, hit.raw);
+      const judged = judgeReplyReport(finding, hit.raw, prRepo);
       if (judged && isCrossDispute(finding, judged.status)) {
         // The other provider's finding: never disputed (`isCrossDispute`).
         out.push(recordFor(plan, finding, ref, true, 'not_addressed', hit.explanation, false, { how: hit.how }));
@@ -574,6 +651,8 @@ export function reconcileFollowUp(
             reply: judged.reply ?? null,
             ...(judged.replyRef ? { replyRef: judged.replyRef } : {}),
             ...(judged.deferralRefused ? { deferralRefused: true } : {}),
+            ...(judged.fixRepo ? { fixRepo: judged.fixRepo } : {}),
+            ...(judged.remedy ? { remedy: judged.remedy } : {}),
           }),
         );
         continue;
