@@ -109,7 +109,8 @@ export default function Page(): JSX.Element {
           and info ones under <Ui>Minor</Ui>); open one for its place (a link into Changes), its lines and <Ui>How to fix</Ui>. Under the
           list, beside <Ui>Check threads</Ui> and <Ui>Copy all</Ui>, are <Ui>Refresh SonarCloud</Ui>, <Ui>Post SonarCloud
           findings</Ui> and <Ui>Open in SonarCloud</Ui>, and one line gives the quality gate and the new-code figures.
-          When the review is of an older commit, that line names the latest commit.
+          When the review is of an older commit, that line names the latest commit. With no result it says only{' '}
+          <Ui>Not run</Ui>, <Ui>Not configured</Ui>, <Ui>No access</Ui> or <Ui>Could not read</Ui>; open it for the reason.
         </li>
         <li>
           <strong>AI Fix:</strong> the failing gate conditions and the issues appear under <Ui>SonarCloud issues</Ui> in

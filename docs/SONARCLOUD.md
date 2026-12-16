@@ -101,7 +101,10 @@ The tab has NO SonarCloud section since 2026-12-14: each failing gate condition 
 the review queue (open item: `SonarIssueRow variant="pane"`), and `ClaudeReviewSonarTools` draws the
 rest in the queue's tools — Refresh SonarCloud, "Post SonarCloud findings" and "Open in SonarCloud"
 beside Check threads / Copy all, then ONE quiet line: "SonarCloud · Quality gate failed · Coverage
-61.4% · …", the post state and an ⓘ holding the explanation. Both read the stored snapshot for the PR's
+61.4% · …" and the post state (no ⓘ since 2026-12-16). With no result the line says ONE short word
+(`SONAR_STATE_WORD`: "Not run" — never read, or SonarCloud has not analysed this commit — "Not
+configured", "Token unreadable", "No access", "Could not read"), and the server's full sentence opens
+under the toggle, so the line never wraps. Both read the stored snapshot for the PR's
 LATEST synced head (`review.head.currentHeadSha`, else the PR's head; the reviewed head only when
 neither is known) — never SonarCloud on mount. ⚠ It was the REVIEWED head until 2026-11-11: once the
 PR moved past the review, its Refresh asked about a commit SonarCloud no longer analyses ("Its latest
@@ -143,7 +146,7 @@ button, record and `sonar` auto kind. It replaced one PR-level comment (2026-10-
    error); then `settlePrAfterWrite`. **Never retried.** A post cut off mid-flight stays `posting` for good.
 
 The tab's line says "Posted to GitHub: 12 on the changed lines, 5 in the summary, 3 already there from
-an earlier commit."; the ⓘ explains the split.
+an earlier commit." (inside the line's toggle).
 
 The review BODY: a lead line ("SonarCloud on abc1234: 50 of 132 issues, highest severity first"), the gate's
 failing conditions in words, the new-code measures, a link to the analysis, "N issues are on the changed

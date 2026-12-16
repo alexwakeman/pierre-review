@@ -179,6 +179,18 @@ describe('the Review tab wiring', () => {
     expect(tools).toMatch(/details\.push\(\.\.\.measureParts\(snap\)\)/);
   });
 
+  it('SonarCloud with no result says ONE short word; the reason opens under the toggle; no ⓘ (2026-12-16)', () => {
+    const sonar = src('components/ClaudeReviewSonar.tsx');
+    expect(sonar).not.toMatch(/InfoButton|SonarInfo/);
+    expect(sonar).toMatch(/not_analyzed: 'Not run'/);
+    expect(sonar).toMatch(/not_configured: 'Not configured'/);
+    expect(sonar).toMatch(/if \(snap == null\) outcome = 'Not run';/);
+    // The server's full sentence is never on the line itself.
+    expect(sonar).not.toMatch(/outcome = snap\.message/);
+    const ret = sonar.slice(sonar.indexOf('return (', sonar.indexOf('export function ClaudeReviewSonarTools')));
+    expect(ret.indexOf('{note}')).toBeGreaterThan(ret.indexOf('{open && hasMore'));
+  });
+
   it('starts the review chat collapsed, its heading the show/hide button, and reads only once expanded', () => {
     const chat = src('components/ClaudeReviewChat.tsx');
     const section = chat.slice(chat.indexOf('export function ReviewChatSection'));
