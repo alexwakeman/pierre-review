@@ -4,15 +4,16 @@
 // (Re-review, Fix from this review — no Post…). Under it: the review's own summary (clamped behind
 // More, never rewritten), the follow-up line and the lines the run must say (not approved, a half that
 // failed, what auto-posting did), then ONE quiet meta row (the review switcher, commit, run label,
-// posted state, Add tickets / Story check, Design — never the ticket: the PR's Ticket tab button carries
-// it), then the thin segmented bar.
+// posted state, the follow-up line, the spend line, Add tickets / Story check, Design — never the
+// ticket: the PR's Ticket tab button carries it). THREE ROWS when nothing must be said (2026-12-16):
+// the summary clamps to TWO lines, and the segmented bar is gone (the counts say the same).
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClaudeReviewVerdict } from '@pierre-review/shared';
 import { queueCountsSentence, type QueueCounts } from '../lib/reviewQueue.js';
 import { VERDICT_CLASS } from '../lib/claudeReviewFollowUp.js';
 import { Markdown } from './Markdown.js';
 import { VerdictIcon } from './VerdictIcon.js';
-import { QueueSegmentBar, cx, FOCUS_RING } from './ui/index.js';
+import { cx, FOCUS_RING } from './ui/index.js';
 
 // Today's verdict pill (the Open PRs panel's `VERDICT_PILL` palette, `VERDICT_CLASS`), one step larger:
 // it heads the tab.
@@ -24,8 +25,8 @@ const VERDICT_WORD: Record<ClaudeReviewVerdict, string> = {
   APPROVE: 'Approve',
 };
 
-/** The review's summary, as written (markdown), clamped to a few lines behind More. */
-export function ClampedSummary({ text }: { text: string }): JSX.Element {
+/** The review's summary, as written (markdown), clamped to `lines` lines (default 3) behind More. */
+export function ClampedSummary({ text, lines = 3 }: { text: string; lines?: 2 | 3 }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -35,7 +36,7 @@ export function ClampedSummary({ text }: { text: string }): JSX.Element {
   }, [text, expanded]);
   return (
     <div>
-      <div ref={ref} className={cx('reading-measure', expanded ? undefined : 'line-clamp-3')}>
+      <div ref={ref} className={cx('reading-measure', expanded ? undefined : lines === 2 ? 'line-clamp-2' : 'line-clamp-3')}>
         <Markdown prRefs>{text}</Markdown>
       </div>
       {(clamped || expanded) && (
@@ -76,7 +77,7 @@ export function ReviewVerdictBand({
 }): JSX.Element {
   const sentence = queueCountsSentence(counts);
   return (
-    <div className="space-y-3 rounded-ui bg-ui-surface px-4 py-3.5 max-md:px-3" data-testid="review-verdict-band">
+    <div className="space-y-2 rounded-ui bg-ui-surface px-4 py-3 max-md:px-3" data-testid="review-verdict-band">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {/* A floor on its width: in a narrow tab (the history rail open) the run buttons wrap under it. */}
         <div className="flex min-w-[min(100%,20rem)] flex-1 flex-wrap items-center gap-x-3 gap-y-1">
@@ -95,7 +96,7 @@ export function ReviewVerdictBand({
       {(summary != null || lines != null) && (
         <div className="space-y-1.5 text-body">
           {lines}
-          {summary != null && summary !== '' && <ClampedSummary text={summary} />}
+          {summary != null && summary !== '' && <ClampedSummary text={summary} lines={2} />}
         </div>
       )}
       {meta != null && (
@@ -103,7 +104,6 @@ export function ReviewVerdictBand({
           {meta}
         </div>
       )}
-      <QueueSegmentBar counts={counts} />
     </div>
   );
 }

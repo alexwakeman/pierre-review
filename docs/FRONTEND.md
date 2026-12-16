@@ -1155,28 +1155,31 @@ the 2026-10-31 rail layout — `REVIEW_RAIL`, its slots and its sticky rail are 
 Top to bottom:
   - **The verdict band** (`ReviewVerdictBand`): the verdict pill (today's words and `VERDICT_CLASS`
     colours, a step larger) and the queue's counts (`queueCountsSentence`: "1 blocker, 9 to fix, 2
-    questions, 4 minor"); on the right the run buttons — the model picker, the Re-review split button in its
-    `AiRunGate kind="review"` with its "Review only, or review and post" ⓘ and the main button **Fix from
-    this review** (⚠ NO "Post…": see the split button above)
+    questions, 4 minor"); on the right the run buttons — the Re-review split button in its
+    `AiRunGate kind="review"` (2026-12-16: its caret menu holds the post mode AND the model, under a
+    "Model" heading; no ⓘ, no separate picker; the gate draws no meter — `AiBudgetMeter` is in the meta row)
+    and the main button **Fix from this review** (⚠ NO "Post…": see the split button above)
     (`openAiFixFromReview`; primary unless a re-review is — no review, or it is behind the head). Under
-    them: the must-say lines (not approved, a pair's failed half, the follow-up line, an EARLIER Request
+    them: the must-say lines (not approved, a pair's failed half, an EARLIER Request
     changes still in force — `earlierBlockLine`, a teammate on an old Ensemble, an auto-post failure, and
     on the latest finished run what posting did beyond posting — `AutoPostOutcomeLines`: a skip that still
     says something, the auto verdict, lifted / withdrawn blocks and approvals; these lived in the removed
     composer),
-    the review's own summary as written, clamped to three lines behind More (`ClampedSummary`). Then ONE
+    the review's own summary as written, clamped to TWO lines behind More (`ClampedSummary lines={2}`). Then ONE
     quiet meta row: the review switcher ("Review 2 of 2", `reviewSwitcherLabel`; now = the newest review
     on the PR) which opens and closes THE REVIEW HISTORY RAIL (below); the commit (or the
     stale-commit pill); the run label (`aiRunLabel` / `pairModelsLabel`) with the run's ⓘ (cost through
     `useRunCostText`, tokens, turns, what was cut); the posted state said ONCE (`reviewPostedLine`:
-    "Posted automatically · 2 hours ago" / "Posted · …" / "Not posted"); "Reference docs (n)" only when
+    "Posted automatically · 2 hours ago" / "Posted · …" / "Not posted"); the follow-up line
+    (`data-testid="review-follow-up-line"`); the spend line (`AiBudgetMeter`); "Reference docs (n)" only when
     the run used some; ⚠ NO ticket link (2026-12-14: the PR header's Ticket tab button carries the
     ticket and its criteria count); "Add tickets" ONLY while the PR has no ticket (no `pr.tickets` entry
     with an ident and no ticket review), else "Story check" on a PR whose ticket review has no Ticket tab
     or for an older review's stories no ticket review covers — either opening `TicketCoverageSection` ON
     DEMAND (the paste box, older stories "Checked on this PR only"); and
     "Design", which mounts `ClaudeReviewDiagramsSection` at the tab's full width ON DEMAND (its read runs
-    only then). Then the thin segmented bar (`QueueSegmentBar`, `role="img"` with the full sentence).
+    only then). ⚠ NO segmented bar (2026-12-16): the counts say the same. With nothing to say the band
+    is THREE rows: verdict + buttons, the summary, the meta row.
   - **The run status**, between the band and the queue: auto-review holds, the same-commit confirm, the
     auto fix queue (`AutoFixQueuePanel`), team claims, start errors, live progress + Stop + the agent log,
     a failed auto run (Retry), a failed / cancelled run, the replies pass.

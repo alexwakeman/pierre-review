@@ -86,8 +86,8 @@ const countWords = (g: QueueGroup, n: number): string =>
           : `${n} done`;
 
 /**
- * The AI Review tab: the verdict band (verdict, counts, the review's own summary, the follow-up line,
- * one quiet meta row, the run buttons, the segmented bar), then the queue in its groups beside the
+ * The AI Review tab: the verdict band in three rows (verdict, counts and the run buttons; the review's
+ * own summary; one quiet meta row with the follow-up line — no segmented bar, 2026-12-16), then the queue in its groups beside the
  * open item, then the review chat, collapsed. Done starts closed. "Fix from this review" opens the AI Fix
  * tab; "Add to chat" on an open AI finding pins it and opens the chat.
  */
@@ -136,24 +136,14 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
             </Act>
           </span>
         </div>
-        <p className="mk-note">
-          <b>{REVIEW_TAB.followUp}</b> {REVIEW_TAB.summary}
-        </p>
+        <p className="mk-note">{REVIEW_TAB.summary}</p>
         <p className="mk-band-meta">
           <span>{m.switcher}</span>
           <code>{m.sha}</code>
           <span>{m.posted}</span>
+          <span>{REVIEW_TAB.followUp}</span>
           <span>{m.design}</span>
         </p>
-        <div
-          className="mk-segbar"
-          role="img"
-          aria-label={QUEUE_GROUPS.map((g) => countWords(g.id, count(g.id))).join(', ')}
-        >
-          {QUEUE_GROUPS.map((g) => (
-            <span key={g.id} className={`g-${g.id}`} style={{ flexGrow: count(g.id) }} />
-          ))}
-        </div>
       </div>
       <div className="mk-queue">
         <div className="mk-qlist">

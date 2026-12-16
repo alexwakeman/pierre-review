@@ -20,8 +20,8 @@ export default function Page(): JSX.Element {
 
       <H2 id="run-a-review">Run a review</H2>
       <p>
-        The run buttons sit at the top right of the tab. Choose a model (or leave the default) and press the run
-        button. The button has two modes, on its arrow:
+        The run buttons sit at the top right of the tab. Press the run button, or open its arrow to choose how
+        to run and which model reviews (the default is ticked). The arrow offers two modes:
       </p>
       <ul>
         <li>
@@ -54,15 +54,16 @@ export default function Page(): JSX.Element {
       <ul>
         <li>
           The verdict (<Ui>Comment</Ui>, <Ui>Request changes</Ui> or <Ui>Approve</Ui>) and what is left, for example{' '}
-          <Ui>1 blocker, 8 to fix, 2 questions, 4 minor</Ui>.
+          <Ui>1 blocker, 8 to fix, 2 questions, 4 minor</Ui>, with the run buttons on the right.
         </li>
         <li>
-          The review's own summary, cut to three lines behind <Ui>More</Ui>, and on a follow-up review one line on
-          the earlier findings, for example <Ui>Last review’s 4 comments: 2 addressed, 2 not addressed.</Ui>
+          The review's own summary, cut to two lines behind <Ui>More</Ui>.
         </li>
         <li>
           One line of facts: the review switcher (<Ui>Review 2 of 2</Ui>, below), the commit it read, the model, whether
-          it is posted (said once, for example <Ui>Posted automatically · 2 hours ago</Ui>), and <Ui>Design</Ui>, which
+          it is posted (said once, for example <Ui>Posted automatically · 2 hours ago</Ui>), on a follow-up review what
+          became of the earlier findings (for example <Ui>Last review’s 4 comments: 2 addressed, 2 not addressed.</Ui>),
+          your AI usage, and <Ui>Design</Ui>, which
           opens the diagram of the change at full width. See{' '}
           <DocLink to="ai-review/design-diagrams">Design diagrams</DocLink>. The cost is behind the ⓘ beside the model.
           The ticket is not in this line: the pull request&rsquo;s <DocLink to="pull-request/ticket">Ticket tab</DocLink>{' '}
@@ -72,7 +73,6 @@ export default function Page(): JSX.Element {
           Under the verdict, lines on what auto-posting did, when it did something, for example{' '}
           <Ui>Approved automatically.</Ui> or <Ui>Withdrew Ensemble&rsquo;s earlier approval.</Ui>
         </li>
-        <li>A thin bar, one part per group, sized by how many items each holds.</li>
       </ul>
       <H3 id="the-list">The list and the open item</H3>
       <p>

@@ -78,7 +78,7 @@ import {
 import { unlockReviewSound } from '../lib/sound.js';
 import { useAiCapabilities, useAiProviderName } from '../hooks/useAiCapabilities.js';
 import { AiRunGate } from './AiSetup.js';
-import { ModelPicker } from './ModelPicker.js';
+import { AiBudgetMeter } from './AiBudget.js';
 import { cx, FOCUS_RING, Menu, MetaToggle } from './ui/index.js';
 import {
   pressedPostLine,
@@ -1853,7 +1853,6 @@ export function ClaudesReview({
               {pairHalfFailedLine(review.pair.failedHalf)}
             </div>
           )}
-          {followUpLine != null && <div className="font-medium">{followUpLine}</div>}
           {slots.lines}
         </>
       }
@@ -1890,6 +1889,8 @@ export function ClaudesReview({
               {posted != null && <span data-testid="review-posted">{posted}</span>}
             </>
           )}
+          {/* THE FOLLOW-UP LINE ("2 older comments: …"), in the meta row (2026-12-16, a shorter band). */}
+          {followUpLine != null && <span data-testid="review-follow-up-line">{followUpLine}</span>}
           {refs.length > 0 && (
             <MetaButton onClick={() => setRefsOpen((o) => !o)} expanded={refsOpen}>
               Reference docs ({refs.length})
@@ -2624,14 +2625,16 @@ export function ClaudeReviewTab({
   // credential rungs (an ambient Claude Code session, then ANTHROPIC_API_KEY) live outside the SPA.
   const runButtons = (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <ModelPicker state={modelPick} onPick={modelPick.pick} disabled={isRunning || starting} />
-      <AiRunGate kind="review" auth={data?.auth} anyProvider provider={modelPick.chosen.provider} lockProviders={modelPick.pair ? ['claude', 'codex'] : [modelPick.chosen.provider]}>
+      {/* THE MODEL is chosen in the caret's menu (2026-12-16, a shorter band); the spend line is in the
+          meta row (`AiBudgetMeter` there), so the gate draws no meter of its own. */}
+      <AiRunGate kind="review" auth={data?.auth} anyProvider provider={modelPick.chosen.provider} meter={false} lockProviders={modelPick.pair ? ['claude', 'codex'] : [modelPick.chosen.provider]}>
       {/* THE SPLIT BUTTON: the main part runs the last choice; the caret opens both. */}
       <span className="inline-flex items-stretch">
       <button
         type="button"
         onClick={() => onRunClick(postMode)}
         disabled={runDisabled}
+        title={`Runs on ${modelPick.chosen.label}`}
         // The tab's ONE primary action while there is no review or it is behind the head;
         // a quiet secondary otherwise (a re-run of a current review is rarely the point).
         className={cx(
@@ -2647,14 +2650,30 @@ export function ClaudeReviewTab({
       <Menu
         label="Review choices"
         align="end"
-        items={(['review_only', 'post'] as const).map((m) => ({
-          id: m,
-          label: REVIEW_POST_MODE_LABEL[m],
-          hint: m === 'post' ? 'Posts when done' : 'Kept in Ensemble',
-          icon: m === postMode ? <CheckIcon size={12} /> : <span className="inline-block w-3" />,
-          disabled: runDisabled,
-          onSelect: () => onRunClick(m),
-        }))}
+        items={[
+          ...(['review_only', 'post'] as const).map((m) => ({
+            id: m,
+            label: REVIEW_POST_MODE_LABEL[m],
+            hint: m === 'post' ? 'Posts to GitHub when done' : 'Kept in Ensemble',
+            icon: m === postMode ? <CheckIcon size={12} /> : <span className="inline-block w-3" />,
+            disabled: runDisabled,
+            onSelect: () => onRunClick(m),
+          })),
+          // THE MODEL the next run uses (was a select beside the button).
+          ...(modelPick.picks.length > 1
+            ? [
+                { separator: true as const, id: 'model-sep' },
+                { heading: 'Model', id: 'model-heading' },
+                ...modelPick.picks.map((p) => ({
+                  id: `model:${p.value}`,
+                  label: p.label,
+                  icon: p.value === modelPick.chosen.value ? <CheckIcon size={12} /> : <span className="inline-block w-3" />,
+                  disabled: isRunning || starting,
+                  onSelect: () => modelPick.pick(p.value),
+                })),
+              ]
+            : []),
+        ]}
         trigger={(p) => (
           <button
             {...p}
@@ -2675,16 +2694,6 @@ export function ClaudeReviewTab({
       />
       </span>
       </AiRunGate>
-      <InfoButton title="Review only, or review and post">
-        <p>
-          <strong>Review only</strong> keeps the review in Ensemble. You can still post any finding on its own.
-        </p>
-        <p>
-          <strong>Review and post</strong> posts the review to GitHub when it is done, under your
-          account, the same way an auto review posts: one review, your workspace’s comment kinds and
-          verdict rules. The workspace’s auto-post switch does not need to be on.
-        </p>
-      </InfoButton>
     </span>
   );
   const bandActions = (
@@ -2725,6 +2734,8 @@ export function ClaudeReviewTab({
         : null;
   const bandMeta = (
     <>
+      {/* The spend line (was beside the run button): only where the run button is. */}
+      {ai.enabled && <AiBudgetMeter provider={modelPick.chosen.provider} />}
       {storyPanelLabel != null && (
         <MetaButton onClick={() => setStoryOpen((o) => !o)} expanded={storyOpen}>
           {storyPanelLabel}
