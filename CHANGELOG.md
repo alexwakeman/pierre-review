@@ -13,19 +13,25 @@ no internals.
 
 ## [Unreleased]
 
+### Added
+
+- Code tab: a link in a Markdown file to another file in the repository opens that file, and Back returns. A link to a folder opens it in the file list.
+- Code tab: Ensemble brings its copy of a repository up to date in the background when the default branch moves, so the file list opens at once.
+
+### Removed
+
+- Code tab: the files always come from Ensemble's own copy of the repository. It no longer reads your own clone.
+
 ## [1.0.119] - 2026-12-17
 
 ### Added
 
-- Code tab: a link in a Markdown file to another file in the repository opens that file, and Back returns. A link to a folder opens it in the file list.
 - Code tab: Go to file, above the file list, finds a file by name.
 - Changes tab: a code button on each changed file opens the whole file on the default branch, on the repository's Code tab.
-- Code tab: Ensemble brings its copy of a repository up to date in the background when the default branch moves, so the file list opens at once.
 
 ### Changed
 
 - Repository pages: the Code tab is now after Bots.
-- Code tab: the files always come from Ensemble's own copy of the repository. It no longer reads your own clone.
 
 ### Fixed
 
