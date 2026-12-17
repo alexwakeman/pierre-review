@@ -224,11 +224,23 @@ one walk of the clone cache, cached for a minute. Tests: `worktree-gc-policy.tes
 
 ---
 
-### The repo Code tab (`repo-code/browse.ts`, `api/routes/repo-code.ts`)
+### The repo Code tab (`repo-code/browse.ts`, `repo-code/local-source.ts`, `api/routes/repo-code.ts`)
 
 A repo's default branch, file by file, for the repo console's Code tab. Routes: docs/API.md.
 
-- **Ensemble's OWN clone cache, never the reader's checkout, never the DB.** The cache is blobless
+- **THE READER'S OWN CLONE FIRST, when it holds the synced head** (`local-source.ts`
+  `localSourceFor`; `source: 'local'`, `localPath` on the wire). Found by the workspace session's
+  discovery (`sandbox/workspace/discover.ts` `discoverReaderClones`, through `~/.claude/projects`:
+  a clone Claude Code never opened is not found), accepted only by the sandbox's
+  `checkLocalSource` (COMPLETE: not shallow, not partial, has the commit). Discovery reads the disk
+  synchronously (bounded) and is kept `FOUND_TTL_MS` (5 min) per repo; a (repo, commit) verdict
+  `CHECK_TTL_MS` (1 min). ⚠ **READ, NEVER WRITTEN**: only `ls-tree` / `cat-file` against its git dir
+  (`--git-dir`, so neither the working tree nor the index is looked at: uncommitted work never
+  shows), under the sandbox's hardened source environment (`readerPlace` = `sourceGitEnv()` +
+  `SOURCE_GIT_CONFIG`: no global/system config, hooks, fsmonitor, lazy fetch, optional locks or
+  replace objects). A missing body there is an error, never a download; any failure falls back to
+  the cache. Pinned by `local-source-real.test.ts` (mtimes, `git status`, hook marks).
+- **Else Ensemble's OWN clone cache, never the DB.** The cache is blobless
   (`ensureClone`), so the listing (`git ls-tree -r`) needs no download. Every read runs with
   `GIT_NO_LAZY_FETCH=1`, hooks and fsmonitor off: git's own lazy fetch would go through `origin`,
   which carries no credential by design, so a private body would fail and a public one would
@@ -251,7 +263,8 @@ A repo's default branch, file by file, for the repo console's Code tab. Routes: 
   glob-shaped name reads literally; a folder or submodule is `missing`. Over ~1 MB
   (`MAX_FILE_CONTENT_BYTES`, checked with `cat-file -s` before the body is read) or a NUL byte →
   refused. Tests: `browse.test.ts` (fast, pure), `browse-real.test.ts` (slow, a scratch origin + a
-  blobless clone), `api/routes/repo-code.test.ts`.
+  blobless clone), `local-source.test.ts` (the TTLs), `local-source-real.test.ts` (slow, the
+  reader's clone), `api/routes/repo-code.test.ts`.
 
 ## ⚠ A local write stamp can DELETE the event it exists to record (`markPrReopenedLocally`)
 

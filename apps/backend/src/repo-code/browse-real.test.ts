@@ -169,6 +169,7 @@ describe('codeTreeFor — the background copy', () => {
       cloneDirOf: () => clone,
       prepare,
       now: Date.now,
+      localSource: async () => null,
     });
     expect(res).toMatchObject({ status: 'ready', sha, total: 7, branch: 'main', githubUrl: 'https://github.com/acme/web' });
     expect(prepare).not.toHaveBeenCalled();
@@ -177,7 +178,7 @@ describe('codeTreeFor — the background copy', () => {
   it('says preparing while a copy runs, then reads at the commit it returned', async () => {
     let finish!: (s: string) => void;
     const prepare = vi.fn(() => new Promise<string>((r) => (finish = r)));
-    const deps = { cloneDirOf: () => clone, prepare, now: Date.now };
+    const deps = { cloneDirOf: () => clone, prepare, now: Date.now, localSource: async () => null };
     expect(await codeTreeFor(repo(), async () => 'tok', deps)).toEqual({ status: 'preparing', repoId: 9 });
     expect(await codeTreeFor(repo(), async () => 'tok', deps)).toEqual({ status: 'preparing', repoId: 9 });
     expect(prepare).toHaveBeenCalledTimes(1);
@@ -191,7 +192,7 @@ describe('codeTreeFor — the background copy', () => {
     const prepare = vi.fn(async () => {
       throw new Error('fatal: could not read from https://x-access-token:gho_secret123@github.com/acme/web.git');
     });
-    const deps = { cloneDirOf: () => clone, prepare, now: Date.now };
+    const deps = { cloneDirOf: () => clone, prepare, now: Date.now, localSource: async () => null };
     await codeTreeFor(repo(), async () => 'tok', deps);
     await new Promise((r) => setTimeout(r, 0));
     const failed = await codeTreeFor(repo(), async () => 'tok', deps);
@@ -203,7 +204,7 @@ describe('codeTreeFor — the background copy', () => {
 
   it('copies again once the synced head moves past the prepared one', async () => {
     const prepare = vi.fn(async () => sha);
-    const deps = { cloneDirOf: () => join(root, 'no-clone'), prepare, now: Date.now };
+    const deps = { cloneDirOf: () => join(root, 'no-clone'), prepare, now: Date.now, localSource: async () => null };
     await codeTreeFor(repo({ storedSha: 'a'.repeat(40) }), async () => 'tok', deps);
     await new Promise((r) => setTimeout(r, 0));
     await codeTreeFor(repo({ storedSha: 'b'.repeat(40) }), async () => 'tok', deps);

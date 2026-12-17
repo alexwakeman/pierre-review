@@ -32,6 +32,7 @@ export const SLOW_TESTS = [
   'src/review/worktree-gc.test.ts',
   // The repo Code tab's reads on a scratch origin + blobless clone (repo-code/browse.ts).
   'src/repo-code/browse-real.test.ts',
+  'src/repo-code/local-source-real.test.ts',
   // A local branch review on real git: the client's snapshot in a scratch clone, the bundle intake (~1.6 s).
   'src/local-review/*-real.test.ts',
   // A story build on a real scratch worktree per case (git init/add/commit/diff, ~1.5 s each).

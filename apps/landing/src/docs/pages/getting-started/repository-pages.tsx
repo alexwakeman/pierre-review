@@ -112,8 +112,14 @@ export default function Page(): JSX.Element {
         not shown.
       </p>
       <p>
-        The first time you open it, Ensemble copies the repository from GitHub to your machine. A large
-        repository can take a few minutes; the tab says so while it works. After that the file list is
+        If you have your own clone of the repository and it has that commit, Ensemble reads the files from
+        it, and the header says <Ui>From your clone</Ui>. It reads only what is committed, so uncommitted
+        changes do not show, and it never changes your clone. Ensemble finds your clone through the folders
+        you have opened in Claude Code; pull the default branch to bring it up to date.
+      </p>
+      <p>
+        Otherwise, the first time you open it, Ensemble copies the repository from GitHub to your machine. A
+        large repository can take a few minutes; the tab says so while it works. After that the file list is
         immediate, and each file is downloaded once, the first time you open it.
       </p>
       <ul>
@@ -124,10 +130,7 @@ export default function Page(): JSX.Element {
         <li>
           Files over 1 MB and binary files are not shown. <Ui>GitHub</Ui> opens the file there.
         </li>
-        <li>
-          Ensemble never reads your own clone of the repository, so local changes and other branches do not
-          show.
-        </li>
+        <li>Only the default branch shows, never other branches.</li>
       </ul>
 
       <H2 id="the-bots-tab">The Bots tab</H2>
