@@ -39,6 +39,35 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 }
 
 
+/**
+ * Scroll `row` into view inside its RAIL (its scrolling parent), and only the rail. A row already on
+ * screen stays put; one that is not rests a third of the way down. Shared by the file and the
+ * folder reveal.
+ */
+function scrollRowIntoRail(row: HTMLElement): void {
+  const box = scrollParent(row);
+  if (box == null) return; // rail is short enough to show everything
+  const r = row.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  // The target is the rail ∩ WINDOW, not the rail's own box. The rail is `sticky top-0
+  // max-h-[70vh]` inside PrDetail's pane, which in a bottom-split layout is routinely
+  // shorter than 70vh — so the rail's lower half can sit below the fold. Scrolling a row to
+  // the middle of the BOX then leaves it perfectly "visible" by every measurement and still
+  // off-screen for the user. Measured: rail 810→1661 in a 1215px window.
+  const viewTop = Math.max(b.top, 0);
+  const viewBottom = Math.min(b.bottom, window.innerHeight);
+  const viewH = viewBottom - viewTop;
+  if (viewH <= 0) return; // rail scrolled out of the pane entirely
+  // Already on screen (the common case — the user clicked the row itself): leave the rail
+  // exactly where it is. Scrolling a row that is already visible is pure jitter.
+  if (r.top >= viewTop + REVEAL_MARGIN_PX && r.bottom <= viewBottom - REVEAL_MARGIN_PX) return;
+  // Out of view means we ARRIVED here from somewhere else — a Claude Review finding, most
+  // likely. Rest the row a third of the way down rather than nudging it just inside the
+  // edge: minimal scrolling leaves the thing you navigated to flush against the boundary
+  // with no surrounding context, which reads as "barely made it" rather than "here it is".
+  box.scrollTop += r.top - viewTop - viewH * 0.3;
+}
+
 // `muted` = directory rows: every row shouting saturated green/red made the leaves — the
 // click targets — compete with their own rollups. Grey keeps the subtree-size signal (kept
 // tabular-nums) while restoring hierarchy; file rows keep the colour.
@@ -98,6 +127,7 @@ function TreeRow({
           type="button"
           onClick={() => onToggleDir(node.path)}
           aria-expanded={open}
+          data-dir-path={node.path}
           style={pad}
           className="flex w-full items-center gap-1.5 rounded-ui border-l-2 border-transparent py-0.5 pr-2 text-left text-meta hover:bg-ui-hover touch:min-h-10"
           title={`${node.path} — ${node.fileCount} file${node.fileCount === 1 ? '' : 's'}`}
@@ -195,6 +225,7 @@ export function FileTree({
   revealNonce,
   railHeight,
   mode = 'changes',
+  revealFolder = null,
 }: {
   nodes: FileTreeNode[];
   // The file currently revealed in the diff panel (null = none).
@@ -217,6 +248,11 @@ export function FileTree({
   note?: JSX.Element | null;
   /** `changes` (a PR's changed files, folders open) or `files` (a whole repository, folders closed). */
   mode?: 'changes' | 'files';
+  /**
+   * Open a FOLDER and bring its row into view (the Code tab: a Markdown link to a folder with no
+   * README). A new `nonce` asks again. The selected file stays selected.
+   */
+  revealFolder?: { path: string; nonce: number } | null;
 }): JSX.Element {
   const files = mode === 'files';
   // Folders are open by default for a PR's changes, closed for a whole repository.
@@ -303,31 +339,52 @@ export function FileTree({
     }
     if (row == null) return; // its folders are still closed: STEP 1 opens them, then this runs again
     revealPending.current = false;
-    const box = scrollParent(row);
-    if (box == null) return; // rail is short enough to show everything
-    const r = row.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    // The target is the rail ∩ WINDOW, not the rail's own box. The rail is `sticky top-0
-    // max-h-[70vh]` inside PrDetail's pane, which in a bottom-split layout is routinely
-    // shorter than 70vh — so the rail's lower half can sit below the fold. Scrolling a row to
-    // the middle of the BOX then leaves it perfectly "visible" by every measurement and still
-    // off-screen for the user. Measured: rail 810→1661 in a 1215px window.
-    const viewTop = Math.max(b.top, 0);
-    const viewBottom = Math.min(b.bottom, window.innerHeight);
-    const viewH = viewBottom - viewTop;
-    if (viewH <= 0) return; // rail scrolled out of the pane entirely
-    // Already on screen (the common case — the user clicked the row itself): leave the rail
-    // exactly where it is. Scrolling a row that is already visible is pure jitter.
-    if (r.top >= viewTop + REVEAL_MARGIN_PX && r.bottom <= viewBottom - REVEAL_MARGIN_PX) return;
-    // Out of view means we ARRIVED here from somewhere else — a Claude Review finding, most
-    // likely. Rest the row a third of the way down rather than nudging it just inside the
-    // edge: minimal scrolling leaves the thing you navigated to flush against the boundary
-    // with no surrounding context, which reads as "barely made it" rather than "here it is".
-    box.scrollTop += r.top - viewTop - viewH * 0.3;
+    scrollRowIntoRail(row);
   }, [selectedPath, revealNonce, toggled, railHeight, revealKey]);
 
+  // THE FOLDER REVEAL. The row that shows the folder: its own, or — chain collapsing — the shortest
+  // row below it (`a/b/c` stands for `a/b` when `a/b` holds only `c`). Open it and its ancestors,
+  // then scroll to it once it exists (pending, spent like the file reveal).
+  const folderRow = useMemo(() => {
+    if (revealFolder == null) return null;
+    const f = revealFolder.path;
+    if (dirPaths.includes(f)) return f;
+    const below = dirPaths.filter((d) => d.startsWith(`${f}/`)).sort((a, b) => a.length - b.length);
+    return below[0] ?? null;
+  }, [revealFolder, dirPaths]);
+  useEffect(() => {
+    if (folderRow == null) return;
+    setToggled((cur) => {
+      const want = dirPaths.filter((d) => d === folderRow || folderRow.startsWith(`${d}/`));
+      const closed = want.filter((d) => cur.has(d) === defaultOpen);
+      if (closed.length === 0) return cur;
+      const next = new Set(cur);
+      for (const d of closed) {
+        if (defaultOpen) next.delete(d);
+        else next.add(d);
+      }
+      return next;
+    });
+  }, [folderRow, revealFolder?.nonce, dirPaths, defaultOpen]);
+  const navRef = useRef<HTMLElement>(null);
+  const folderPending = useRef<number | null>(null);
+  const lastFolderNonce = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const nonce = revealFolder?.nonce ?? null;
+    if (nonce !== lastFolderNonce.current) {
+      lastFolderNonce.current = nonce;
+      folderPending.current = nonce;
+    }
+    if (folderPending.current == null || folderRow == null) return;
+    const row = navRef.current?.querySelector<HTMLElement>(`[data-dir-path="${CSS.escape(folderRow)}"]`);
+    if (row == null || row.getAttribute('aria-expanded') !== 'true') return; // STEP above opens it first
+    folderPending.current = null;
+    scrollRowIntoRail(row);
+    row.focus({ preventScroll: true });
+  }, [revealFolder?.nonce, folderRow, toggled]);
+
   return (
-    <nav aria-label={files ? 'Files' : 'Changed files'} className="py-1">
+    <nav ref={navRef} aria-label={files ? 'Files' : 'Changed files'} className="py-1">
       {/* Sticky within the rail (the overflow-y-auto box in ChangesTab IS the scroll
           container): Collapse-all exists for exactly the long trees whose rows would
           otherwise scroll it out of reach. Opaque bg matches the rail's. */}

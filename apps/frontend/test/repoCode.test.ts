@@ -2,7 +2,7 @@
 //
 //   ./apps/backend/node_modules/.bin/vitest run --root apps/frontend
 import { describe, expect, it } from 'vitest';
-import { githubCodeUrl, matchFiles, rootReadme } from '../src/lib/repoCode.js';
+import { buildRepoFileIndex, githubCodeUrl, matchFiles, resolveRepoLink, rootReadme } from '../src/lib/repoCode.js';
 
 describe('rootReadme', () => {
   it('picks the root README, Markdown first', () => {
@@ -46,5 +46,54 @@ describe('matchFiles', () => {
 
   it('cuts at max and says how many matched', () => {
     expect(matchFiles(files, 'a', 2)).toEqual({ matches: ['src/app.ts', 'test/app.test.ts'], total: 6 });
+  });
+});
+
+describe('resolveRepoLink', () => {
+  const index = buildRepoFileIndex([
+    'README.md',
+    'docs/setup.md',
+    'docs/README',
+    'docs/README.md',
+    'docs/guides/deploy.md',
+    'src/app.ts',
+    'my file.md',
+    'empty/x.ts',
+  ]);
+  // The path a link opens, as `file:<path>` or `folder:<path>`.
+  const at = (from: string, href: string | undefined): string | null => {
+    const t = resolveRepoLink(from, href, index);
+    return t == null ? null : `${t.kind}:${t.path}`;
+  };
+
+  it('resolves against the file’s own folder, and from the root for a leading slash', () => {
+    expect(at('README.md', './docs/setup.md')).toBe('file:docs/setup.md');
+    expect(at('README.md', 'docs/setup.md')).toBe('file:docs/setup.md');
+    expect(at('docs/setup.md', 'guides/deploy.md')).toBe('file:docs/guides/deploy.md');
+    expect(at('docs/guides/deploy.md', '../../src/app.ts')).toBe('file:src/app.ts');
+    expect(at('docs/guides/deploy.md', '/src/app.ts')).toBe('file:src/app.ts');
+  });
+
+  it('drops the anchor and query, and decodes escapes', () => {
+    expect(at('README.md', 'docs/setup.md#install')).toBe('file:docs/setup.md');
+    expect(at('README.md', 'docs/setup.md?plain=1')).toBe('file:docs/setup.md');
+    expect(at('README.md', 'my%20file.md')).toBe('file:my file.md');
+  });
+
+  it('opens a folder’s README, Markdown first, else the folder itself', () => {
+    expect(at('README.md', 'docs/')).toBe('file:docs/README.md');
+    expect(at('README.md', './docs')).toBe('file:docs/README.md');
+    expect(at('docs/setup.md', '..')).toBe('file:README.md');
+    expect(at('README.md', 'empty/')).toBe('folder:empty');
+    expect(at('docs/setup.md', 'guides')).toBe('folder:docs/guides');
+  });
+
+  it('leaves web links, anchors, escapes above the root and unknown paths alone', () => {
+    for (const href of ['https://example.com/a.md', 'mailto:a@b.c', '//cdn.example.com/x', '#install', '', undefined]) {
+      expect(at('README.md', href)).toBeNull();
+    }
+    expect(at('README.md', '../outside.md')).toBeNull();
+    expect(at('README.md', 'docs/missing.md')).toBeNull();
+    expect(at('README.md', '%E0%A4%A')).toBeNull();
   });
 });

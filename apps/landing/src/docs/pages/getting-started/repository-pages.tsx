@@ -115,8 +115,9 @@ export default function Page(): JSX.Element {
         A Markdown file shows rendered. <Ui>Plain text</Ui> in the file's header shows its source;{' '}
         <Ui>Rendered</Ui> goes back. This is the same choice as on a pull request's{' '}
         <DocLink to="pull-request/changes">Changes tab</DocLink>, so changing it in one place changes both.
-        Links to other files in the repository show as plain text, and images stored in the repository are
-        not shown.
+        A link to another file in the repository opens that file here; <Ui>Back</Ui> in the file's header
+        returns to the file you came from. A link to a folder opens its README, or, if it has none, opens the
+        folder in the file list. A link to a file that is not on the default branch shows as plain text. Images stored in the repository are not shown.
       </p>
       <p>
         If you have your own clone of the repository and it has that commit, Ensemble reads the files from

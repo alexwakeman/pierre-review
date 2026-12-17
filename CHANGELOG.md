@@ -15,6 +15,7 @@ no internals.
 
 ### Added
 
+- Code tab: a link in a Markdown file to another file in the repository opens that file, and Back returns. A link to a folder opens it in the file list.
 - Code tab: Go to file, above the file list, finds a file by name.
 - Changes tab: a code button on each changed file opens the whole file on the default branch, on the repository's Code tab.
 

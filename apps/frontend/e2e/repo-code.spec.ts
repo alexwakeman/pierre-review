@@ -7,8 +7,11 @@ import { installMockApi, prDetailFor } from './mock-api.js';
 //   • The listing answers `preparing` while the server copies the repository; the tab says so and
 //     asks again until it is ready.
 //   • The root README opens first. A Markdown file RENDERS by default, with the Changes tab's
-//     "Plain text" / "Rendered" toggle and the SAME remembered choice; it is untrusted (no script,
-//     a relative link prints as text). A non-Markdown file has no toggle.
+//     "Plain text" / "Rendered" toggle and the SAME remembered choice; it is untrusted (no script).
+//     A relative link to a file on the branch opens it here (its GitHub address stays the href),
+//     Back returns; one to a folder with no README opens that folder in the file list (scrolled to,
+//     the file still open); one to a file the branch lacks prints as text. A non-Markdown file has
+//     no toggle.
 //   • "Wrap lines" is the Changes tab's switch: off, a long line scrolls sideways.
 //   • A file whose commit left the cache (409) offers Reload, which asks for the listing again.
 //   • "Go to file" filters by name: the rail becomes the list of matches; Enter opens the best one,
@@ -29,7 +32,9 @@ const FILES: Record<string, string[]> = {
   'README.md': [
     '# Acme web',
     '',
-    'Read [the guide](https://example.com/guide) and [setup](./docs/setup.md).',
+    'Read [the guide](https://example.com/guide) and [setup](./docs/setup.md#run).',
+    '',
+    'See [the missing page](./nope.md) and [the docs folder](./docs).',
     '',
     '<script>window.__pwned = true</script>',
   ],
@@ -110,9 +115,9 @@ test.describe('Repo page: the Code tab', () => {
     const rendered = filePane(page).getByTestId('markdown-rendered');
     await expect(rendered.getByRole('heading', { name: 'Acme web' })).toBeVisible();
     await expect(rendered.getByRole('link', { name: 'the guide' })).toHaveAttribute('href', 'https://example.com/guide');
-    // A repository-relative link prints as text; the script never runs.
-    await expect(rendered.getByRole('link', { name: 'setup' })).toHaveCount(0);
-    await expect(rendered).toContainText('setup');
+    // A link to a file the branch does not have prints as text; the script never runs.
+    await expect(rendered.getByRole('link', { name: 'the missing page' })).toHaveCount(0);
+    await expect(rendered).toContainText('the missing page');
     expect(await page.evaluate(() => (window as unknown as { __pwned?: boolean }).__pwned)).toBeUndefined();
     await expect(filePane(page).getByTestId('markdown-view-toggle')).toHaveText('Plain text');
     await expect(page.getByTestId('repo-code-source')).toHaveCount(0);
@@ -123,6 +128,34 @@ test.describe('Repo page: the Code tab', () => {
     const note = page.getByTestId('repo-code-source');
     await expect(note).toHaveText('From your clone');
     await expect(note).toHaveAttribute('title', '/home/dev/code/web');
+  });
+
+  test('a relative Markdown link opens the file here, and Back returns', async ({ page }) => {
+    await openCode(page);
+    const link = filePane(page).getByTestId('markdown-rendered').getByRole('link', { name: 'setup' });
+    await expect(link).toHaveAttribute('href', `https://github.com/acme/web/blob/${SHA}/docs/setup.md`);
+    await link.click();
+    await expect(filePane(page)).toContainText('docs/setup.md');
+    await expect(filePane(page).getByTestId('markdown-rendered').getByRole('heading', { name: 'Setup' })).toBeVisible();
+    // The tree shows where it is.
+    await expect(page.getByRole('button', { name: 'setup.md', pressed: true })).toBeVisible();
+    const back = filePane(page).getByTestId('repo-code-back');
+    await expect(back).toHaveText('README.md');
+    await back.click();
+    await expect(filePane(page).getByTestId('markdown-rendered').getByRole('heading', { name: 'Acme web' })).toBeVisible();
+    await expect(filePane(page).getByTestId('repo-code-back')).toHaveCount(0);
+  });
+
+  test('a link to a folder with no README opens the folder in the file list', async ({ page }) => {
+    await openCode(page);
+    const folder = page.getByRole('button', { name: /^docs\/?/ });
+    await expect(folder).toHaveAttribute('aria-expanded', 'false');
+    await filePane(page).getByTestId('markdown-rendered').getByRole('link', { name: 'the docs folder' }).click();
+    await expect(folder).toHaveAttribute('aria-expanded', 'true');
+    await expect(folder).toBeFocused();
+    await expect(page.getByRole('button', { name: 'setup.md' })).toBeVisible();
+    // The README is still the open file.
+    await expect(filePane(page).getByTestId('markdown-rendered').getByRole('heading', { name: 'Acme web' })).toBeVisible();
   });
 
   test('toggles Markdown to plain text and back, and remembers the choice', async ({ page }) => {
@@ -203,7 +236,7 @@ test.describe('Repo page: the Code tab', () => {
 
 test.describe('Repo page: a large file list', () => {
   // 40 folders of 30 files; the README sits below every folder, so opening one pushes it down.
-  const BIG: Record<string, string[]> = { 'README.md': ['# Big'] };
+  const BIG: Record<string, string[]> = { 'README.md': ['# Big', '', 'See [folder 35](dir35/).'] };
   for (let d = 0; d < 40; d += 1) {
     for (let f = 0; f < 30; f += 1) BIG[`dir${String(d).padStart(2, '0')}/file${f}.ts`] = ['x'];
   }
@@ -234,6 +267,14 @@ test.describe('Repo page: a large file list', () => {
     await page.waitForTimeout(150);
     expect(await rail(page).evaluate((el) => el.scrollTop)).toBe(top);
     expect((await dirRow(page, 'dir30').boundingBox())!.y).toBe(y);
+  });
+
+  test('a link to a folder far down opens it and brings it into view', async ({ page }) => {
+    await openCode(page, { files: BIG });
+    await rail(page).evaluate((el) => (el.scrollTop = 0));
+    await filePane(page).getByTestId('markdown-rendered').getByRole('link', { name: 'folder 35' }).click();
+    await expect(dirRow(page, 'dir35')).toHaveAttribute('aria-expanded', 'true');
+    await expect(dirRow(page, 'dir35')).toBeInViewport();
   });
 
   test('picking a file far down still brings it into view', async ({ page }) => {
