@@ -17,6 +17,11 @@ no internals.
 
 - Code tab: Go to file, above the file list, finds a file by name.
 - Changes tab: a code button on each changed file opens the whole file on the default branch, on the repository's Code tab.
+
+## [1.0.118] - 2026-12-17
+
+### Added
+
 - Code tab: when your own clone has the commit, the files come from it ("From your clone"), with no copy from GitHub. Only committed files show, and your clone is never changed.
 
 ## [1.0.117] - 2026-12-17
