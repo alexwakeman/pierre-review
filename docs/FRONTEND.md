@@ -5743,8 +5743,10 @@ The seven syntax colours that used to live here as `--mr-hl-*` inside `.mr-code`
 
 ### The Code tab (`Activity/RepoCodeView.tsx`, `code/CodeLines.tsx`, `hooks/useRepoCode.ts`)
 
-A repo console's third tab: every file on the repo's default branch, read from Ensemble's own clone
-cache (docs/API.md § `GET /api/repos/:id/code/tree`; the backend is `repo-code/browse.ts`).
+A repo console's third tab: every file on the repo's default branch, read from the reader's own
+clone when it has the synced commit, else from Ensemble's own clone cache (docs/API.md § `GET
+/api/repos/:id/code/tree`; the backend is `repo-code/browse.ts`). A listing with `source: 'local'`
+says "From your clone" in the header, the folder on hover; a cache one says nothing.
 
 - **The listing is asked for only while the tab is on screen** (`useRepoCodeTree`). `status:
   'preparing'` (a 202 while the server copies the repository) re-asks every 3s

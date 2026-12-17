@@ -1,26 +1,29 @@
-// A REPO'S CODE TAB: its default branch, file by file, from ENSEMBLE'S OWN CLONE CACHE
-// (docs/API.md § Repo code, docs/BACKEND.md § The repo Code tab).
+// A REPO'S CODE TAB: its default branch, file by file, from THE READER'S OWN CLONE when it has the
+// synced commit (local-source.ts), else from ENSEMBLE'S OWN CLONE CACHE (docs/API.md § Repo code,
+// docs/BACKEND.md § The repo Code tab).
 //
-// ⚠ NOTHING HERE IS STORED IN THE DATABASE, and nothing reads the reader's own checkout. The clone
-// cache (review/clone-manager.ts) is blobless: the listing (`git ls-tree`) needs only commits and
-// trees, so it costs no download; a file body comes on the reader's click, once, and stays in the
-// cache for the next read.
+// ⚠ NOTHING HERE IS STORED IN THE DATABASE. The clone cache (review/clone-manager.ts) is blobless:
+// the listing (`git ls-tree`) needs only commits and trees, so it costs no download; a file body
+// comes on the reader's click, once, and stays in the cache for the next read. The reader's clone is
+// only READ (object reads under the hardened source environment), and needs no download at all.
 //
 // ⚠ EVERY READ RUNS WITH `GIT_NO_LAZY_FETCH=1`. git's own lazy fetch would go through the clone's
 // `origin`, which carries no credential by design, so a private repository's body would fail
 // (and a public one would download on a read that is meant to be local). The one download is the
-// explicit `fetchObjectsIntoClone`, under the reader's token.
+// explicit `fetchObjectsIntoClone`, under the reader's token, into the cache only.
 //
 // WHICH COMMIT: the default-branch head the sync recorded (`repos.default_branch_head_sha`), so the
-// tab shows what the rest of the app shows. When the cache already holds it, the listing is local
-// and immediate. Otherwise a BACKGROUND JOB copies the repository (a first clone of a large one
-// can outlast the 60s request timeout) and the SPA asks again (`status: 'preparing'`).
+// tab shows what the rest of the app shows. When the reader's clone or the cache already holds it,
+// the listing is local and immediate. Otherwise a BACKGROUND JOB copies the repository (a first
+// clone of a large one can outlast the 60s request timeout) and the SPA asks again
+// (`status: 'preparing'`).
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { REPO_CODE_TREE_MAX_FILES, type RepoCodeTreeResponse } from '@pierre-review/shared';
 import { MAX_FILE_CONTENT_BYTES } from '../github/pr-file-content.js';
+import { SOURCE_GIT_CONFIG, sourceGitEnv } from '../sandbox/workspace/store.js';
 import {
   ensureClone,
   fetchObjectsIntoClone,
@@ -29,6 +32,7 @@ import {
   scrubGitError,
   withRepoLock,
 } from '../review/clone-manager.js';
+import { localSourceFor, type LocalSource } from './local-source.js';
 
 const run = promisify(execFile);
 
@@ -40,24 +44,49 @@ export const READY_TTL_MS = 10 * 60_000;
 
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 
-/** Every read: no hooks, no fsmonitor, no lazy fetch, no prompt, no optional locks. */
-function readEnv(): NodeJS.ProcessEnv {
-  return { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' };
+/**
+ * Where a read runs. A plain string is a folder of Ensemble's clone cache (`-C dir`); a `GitPlace`
+ * built by `readerPlace` is the reader's own git dir.
+ */
+export interface GitPlace {
+  args: readonly string[];
+  env: NodeJS.ProcessEnv;
 }
-const READ_ARGS = ['--literal-pathspecs', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false'];
+export type Where = string | GitPlace;
 
-async function gitText(dir: string, args: string[], maxBuffer = 128 * 1024 * 1024): Promise<string> {
-  const { stdout } = await run('git', [...READ_ARGS, '-C', dir, ...args], {
-    env: readEnv(),
+/** A clone-cache read: no hooks, no fsmonitor, no lazy fetch, no prompt, no optional locks. */
+function cachePlace(dir: string): GitPlace {
+  return {
+    args: ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-C', dir],
+    env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' },
+  };
+}
+
+/**
+ * A read of the READER'S clone: the sandbox's hardened source environment (no `GIT_*` from ours, no
+ * global or system config, no replace objects) and `--git-dir`, so the working tree and its index
+ * are never looked at.
+ */
+export function readerPlace(gitDir: string): GitPlace {
+  return { args: [...SOURCE_GIT_CONFIG, `--git-dir=${gitDir}`], env: sourceGitEnv() };
+}
+
+const placeOf = (w: Where): GitPlace => (typeof w === 'string' ? cachePlace(w) : w);
+
+async function gitText(where: Where, args: string[], maxBuffer = 128 * 1024 * 1024): Promise<string> {
+  const p = placeOf(where);
+  const { stdout } = await run('git', ['--literal-pathspecs', ...p.args, ...args], {
+    env: p.env,
     timeout: 30_000,
     maxBuffer,
   });
   return stdout;
 }
 
-async function gitBuffer(dir: string, args: string[], maxBuffer: number): Promise<Buffer> {
-  const { stdout } = await run('git', [...READ_ARGS, '-C', dir, ...args], {
-    env: readEnv(),
+async function gitBuffer(where: Where, args: string[], maxBuffer: number): Promise<Buffer> {
+  const p = placeOf(where);
+  const { stdout } = await run('git', ['--literal-pathspecs', ...p.args, ...args], {
+    env: p.env,
     timeout: 30_000,
     maxBuffer,
     encoding: 'buffer',
@@ -66,7 +95,7 @@ async function gitBuffer(dir: string, args: string[], maxBuffer: number): Promis
 }
 
 /** True when the object is in the clone's own store (never downloads it). */
-async function hasObject(dir: string, spec: string): Promise<boolean> {
+async function hasObject(dir: Where, spec: string): Promise<boolean> {
   try {
     await gitText(dir, ['cat-file', '-e', spec], 1024 * 1024);
     return true;
@@ -75,7 +104,7 @@ async function hasObject(dir: string, spec: string): Promise<boolean> {
   }
 }
 
-export async function hasCommitLocally(dir: string, sha: string): Promise<boolean> {
+export async function hasCommitLocally(dir: Where, sha: string): Promise<boolean> {
   return SHA.test(sha) && (await hasObject(dir, `${sha}^{commit}`));
 }
 
@@ -102,7 +131,7 @@ export function parseLsTree(out: string): TreeEntry[] {
 
 /** Every file at `sha` (submodules left out), at most `max`. Local only: trees, no bodies. */
 export async function listFilesAtCommit(
-  dir: string,
+  dir: Where,
   sha: string,
   max: number = REPO_CODE_TREE_MAX_FILES,
 ): Promise<{ files: string[]; total: number; truncated: boolean }> {
@@ -130,13 +159,14 @@ export type FileRead =
 /**
  * One file at `sha`. The path is matched EXACTLY (literal pathspecs, then an equality check), so a
  * folder, a submodule or a glob-shaped name reads as `missing`. A body the blobless clone lacks is
- * fetched through `fetchMissing` (the caller's token), once; everything else is local.
+ * fetched through `fetchMissing` (the caller's token), once; everything else is local. `null` (the
+ * reader's clone) never downloads.
  */
 export async function readFileAtCommit(
-  dir: string,
+  dir: Where,
   sha: string,
   path: string,
-  fetchMissing: (oid: string) => Promise<void>,
+  fetchMissing: ((oid: string) => Promise<void>) | null,
 ): Promise<FileRead> {
   if (!SHA.test(sha)) return { kind: 'missing' };
   const entry = parseLsTree(await gitText(dir, ['ls-tree', '-z', '--full-tree', sha, '--', path], 1024 * 1024)).find(
@@ -144,6 +174,8 @@ export async function readFileAtCommit(
   );
   if (entry == null || entry.type !== 'blob') return { kind: 'missing' };
   if (!(await hasObject(dir, entry.oid))) {
+    // The reader's clone is complete: a missing body there is an error, never a download.
+    if (fetchMissing == null) throw new Error('the file is missing from the clone');
     await fetchMissing(entry.oid);
     if (!(await hasObject(dir, entry.oid))) throw new Error('the file did not arrive');
   }
@@ -235,12 +267,38 @@ export interface CodeTreeDeps {
   cloneDirOf: (owner: string, name: string) => string;
   prepare: (repo: BrowseRepo, token: string) => Promise<string>;
   now: () => number;
+  /** The reader's clone that holds the commit, or null (local-source.ts). */
+  localSource: (repo: BrowseRepo, sha: string) => Promise<LocalSource | null>;
 }
 const defaultDeps: CodeTreeDeps = {
   cloneDirOf: repoCloneDir,
   prepare: prepareDefaultBranch,
   now: Date.now,
+  localSource: (repo, sha) => localSourceFor(repo, sha),
 };
+
+type ReadyTree = Extract<RepoCodeTreeResponse, { status: 'ready' }>;
+
+async function listReady(
+  repo: BrowseRepo,
+  where: Where,
+  sha: string,
+  local: LocalSource | null,
+): Promise<ReadyTree> {
+  const listed = await listFilesAtCommit(where, sha);
+  return {
+    status: 'ready',
+    repoId: repo.id,
+    branch: repo.branch,
+    sha,
+    files: listed.files,
+    total: listed.total,
+    truncated: listed.truncated,
+    githubUrl: `https://github.com/${repo.owner}/${repo.name}`,
+    source: local != null ? 'local' : 'cache',
+    localPath: local?.path ?? null,
+  };
+}
 
 /**
  * GET /api/repos/:id/code/tree's answer. Never throws: a failure is `status: 'failed'` with a
@@ -252,9 +310,19 @@ export async function codeTreeFor(
   getToken: () => Promise<string>,
   deps: CodeTreeDeps = defaultDeps,
 ): Promise<RepoCodeTreeResponse> {
-  const githubUrl = `https://github.com/${repo.owner}/${repo.name}`;
-  const dir = deps.cloneDirOf(repo.owner, repo.name);
+  // The reader's own clone first: it needs no copy, so it wins over a running or failed one.
+  if (repo.storedSha != null && SHA.test(repo.storedSha)) {
+    const local = await deps.localSource(repo, repo.storedSha);
+    if (local != null) {
+      try {
+        return await listReady(repo, readerPlace(local.gitDir), repo.storedSha, local);
+      } catch {
+        // Unreadable after all (moved, pruned): the cache answers.
+      }
+    }
+  }
 
+  const dir = deps.cloneDirOf(repo.owner, repo.name);
   const job = jobs.get(repo.id);
   if (job?.state === 'running') return { status: 'preparing', repoId: repo.id };
   if (job?.state === 'failed') {
@@ -289,17 +357,7 @@ export async function codeTreeFor(
   }
 
   try {
-    const listed = await listFilesAtCommit(dir, sha);
-    return {
-      status: 'ready',
-      repoId: repo.id,
-      branch: repo.branch,
-      sha,
-      files: listed.files,
-      total: listed.total,
-      truncated: listed.truncated,
-      githubUrl,
-    };
+    return await listReady(repo, dir, sha, null);
   } catch (err) {
     // The cache can be evicted between the check and the read (its size cap): forget the commit,
     // so the next ask copies again.
@@ -312,25 +370,46 @@ export async function codeTreeFor(
   }
 }
 
-/** The commit is not in the clone cache (never prepared here, or evicted by its size cap). */
+/** Neither the reader's clone nor the cache holds the commit (never prepared here, or evicted by its size cap). */
 export class CommitNotCachedError extends Error {
   constructor() {
     super('commit not in the clone cache');
   }
 }
 
+/** Seams for tests; production passes nothing. */
+export interface CodeFileDeps {
+  cloneDirOf: (owner: string, name: string) => string;
+  localSource: (repo: Pick<BrowseRepo, 'id' | 'owner' | 'name'>, sha: string) => Promise<LocalSource | null>;
+}
+const defaultFileDeps: CodeFileDeps = {
+  cloneDirOf: repoCloneDir,
+  localSource: (repo, sha) => localSourceFor(repo, sha),
+};
+
 /**
- * GET /api/repos/:id/code/file's read: local, plus one download of a missing body. Throws
- * `CommitNotCachedError` when the commit itself is gone (the SPA reloads the file list).
+ * GET /api/repos/:id/code/file's read: the reader's clone when it holds the commit (never a
+ * download), else the cache, plus one download of a missing body. Throws `CommitNotCachedError`
+ * when neither holds the commit (the SPA reloads the file list).
  */
 export async function codeFileFor(
-  repo: Pick<BrowseRepo, 'owner' | 'name'>,
+  repo: Pick<BrowseRepo, 'id' | 'owner' | 'name'>,
   sha: string,
   path: string,
   token: () => Promise<string>,
-  cloneDirOf: (owner: string, name: string) => string = repoCloneDir,
+  deps: CodeFileDeps = defaultFileDeps,
 ): Promise<FileRead> {
-  const dir = cloneDirOf(repo.owner, repo.name);
+  if (SHA.test(sha)) {
+    const local = await deps.localSource(repo, sha);
+    if (local != null) {
+      try {
+        return await readFileAtCommit(readerPlace(local.gitDir), sha, path, null);
+      } catch {
+        // Unreadable after all: the cache answers.
+      }
+    }
+  }
+  const dir = deps.cloneDirOf(repo.owner, repo.name);
   if (!existsSync(join(dir, '.git')) || !(await hasCommitLocally(dir, sha))) throw new CommitNotCachedError();
   return readFileAtCommit(dir, sha, path, async (oid) => {
     const t = await token();

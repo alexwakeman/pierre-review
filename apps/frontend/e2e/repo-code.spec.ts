@@ -11,6 +11,8 @@ import { installMockApi } from './mock-api.js';
 //     a relative link prints as text). A non-Markdown file has no toggle.
 //   • "Wrap lines" is the Changes tab's switch: off, a long line scrolls sideways.
 //   • A file whose commit left the cache (409) offers Reload, which asks for the listing again.
+//   • A listing read from the reader's own clone says so ("From your clone", the folder on hover);
+//     one from Ensemble's copy says nothing.
 
 const REPO_ID = 10; // mock-api's acme/web
 const SHA = 'a'.repeat(40);
@@ -28,7 +30,7 @@ const FILES: Record<string, string[]> = {
   'src/app.ts': ['export const a = 1;', LONG],
 };
 
-async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: string } = {}): Promise<{ treeReads: () => number }> {
+async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: string; local?: boolean } = {}): Promise<{ treeReads: () => number }> {
   let treeReads = 0;
   await installMockApi(page);
   // The repo page opens on its Activity tab, whose charts read `/api/insights/:id/analytics`. The
@@ -54,6 +56,8 @@ async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: 
             total: Object.keys(FILES).length,
             truncated: false,
             githubUrl: 'https://github.com/acme/web',
+            source: opts.local === true ? 'local' : 'cache',
+            localPath: opts.local === true ? '/home/dev/code/web' : null,
           };
       return route.fulfill({ status: preparing ? 202 : 200, contentType: 'application/json', body: JSON.stringify(body) });
     },
@@ -66,7 +70,7 @@ async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: 
         return route.fulfill({
           status: 409,
           contentType: 'application/json',
-          body: JSON.stringify({ error: 'NotCached', message: 'Ensemble’s copy of this commit is gone. Reload the file list.' }),
+          body: JSON.stringify({ error: 'NotCached', message: 'This commit is no longer on this computer. Reload the file list.' }),
         });
       }
       const lines = FILES[path] ?? null;
@@ -96,6 +100,14 @@ test.describe('Repo page: the Code tab', () => {
     await expect(rendered).toContainText('setup');
     expect(await page.evaluate(() => (window as unknown as { __pwned?: boolean }).__pwned)).toBeUndefined();
     await expect(filePane(page).getByTestId('markdown-view-toggle')).toHaveText('Plain text');
+    await expect(page.getByTestId('repo-code-source')).toHaveCount(0);
+  });
+
+  test('a listing from the reader’s clone says so, with the folder on hover', async ({ page }) => {
+    await openCode(page, { local: true });
+    const note = page.getByTestId('repo-code-source');
+    await expect(note).toHaveText('From your clone');
+    await expect(note).toHaveAttribute('title', '/home/dev/code/web');
   });
 
   test('toggles Markdown to plain text and back, and remembers the choice', async ({ page }) => {
