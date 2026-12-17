@@ -1,0 +1,156 @@
+import { test, expect, type Page } from '@playwright/test';
+import type { RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/shared';
+import { installMockApi } from './mock-api.js';
+
+// A REPO PAGE'S CODE TAB (Activity/RepoCodeView.tsx; docs/FRONTEND.md § The Code tab).
+//
+//   • The listing answers `preparing` while the server copies the repository; the tab says so and
+//     asks again until it is ready.
+//   • The root README opens first. A Markdown file RENDERS by default, with the Changes tab's
+//     "Plain text" / "Rendered" toggle and the SAME remembered choice; it is untrusted (no script,
+//     a relative link prints as text). A non-Markdown file has no toggle.
+//   • "Wrap lines" is the Changes tab's switch: off, a long line scrolls sideways.
+//   • A file whose commit left the cache (409) offers Reload, which asks for the listing again.
+
+const REPO_ID = 10; // mock-api's acme/web
+const SHA = 'a'.repeat(40);
+const LONG = `const long = '${'x'.repeat(400)}';`;
+
+const FILES: Record<string, string[]> = {
+  'README.md': [
+    '# Acme web',
+    '',
+    'Read [the guide](https://example.com/guide) and [setup](./docs/setup.md).',
+    '',
+    '<script>window.__pwned = true</script>',
+  ],
+  'docs/setup.md': ['# Setup', '', 'Run it.'],
+  'src/app.ts': ['export const a = 1;', LONG],
+};
+
+async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: string } = {}): Promise<{ treeReads: () => number }> {
+  let treeReads = 0;
+  await installMockApi(page);
+  // The repo page opens on its Activity tab, whose charts read `/api/insights/:id/analytics`. The
+  // mock answers that with `{}`, and the charts throw on it (no fixture yet; no other spec opens a
+  // repo page). A failed read leaves the panel out, which is all this spec needs.
+  await page.route(
+    (url) => url.pathname === `/api/insights/${REPO_ID}/analytics`,
+    (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"NotMocked","message":"not mocked"}' }),
+  );
+  await page.route(
+    (url) => url.pathname === `/api/repos/${REPO_ID}/code/tree`,
+    (route) => {
+      treeReads += 1;
+      const preparing = opts.preparingFirst === true && treeReads === 1;
+      const body: RepoCodeTreeResponse = preparing
+        ? { status: 'preparing', repoId: REPO_ID }
+        : {
+            status: 'ready',
+            repoId: REPO_ID,
+            branch: 'main',
+            sha: SHA,
+            files: Object.keys(FILES),
+            total: Object.keys(FILES).length,
+            truncated: false,
+            githubUrl: 'https://github.com/acme/web',
+          };
+      return route.fulfill({ status: preparing ? 202 : 200, contentType: 'application/json', body: JSON.stringify(body) });
+    },
+  );
+  await page.route(
+    (url) => url.pathname === `/api/repos/${REPO_ID}/code/file`,
+    (route) => {
+      const path = new URL(route.request().url()).searchParams.get('path') ?? '';
+      if (path === opts.goneFor) {
+        return route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'NotCached', message: 'Ensemble’s copy of this commit is gone. Reload the file list.' }),
+        });
+      }
+      const lines = FILES[path] ?? null;
+      const body: RepoCodeFileResponse = { path, sha: SHA, lines, refused: lines == null ? 'missing' : null, bytes: 10 };
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    },
+  );
+  await page.goto(`/app/?view=activity&activityRepo=${REPO_ID}`);
+  await page.getByRole('tab', { name: 'Code' }).click();
+  return { treeReads: () => treeReads };
+}
+
+const filePane = (page: Page) => page.getByTestId('repo-code-file');
+
+test.describe('Repo page: the Code tab', () => {
+  test('says it is copying, then lists the files and opens the README rendered', async ({ page }) => {
+    const { treeReads } = await openCode(page, { preparingFirst: true });
+    await expect(page.getByTestId('repo-code-preparing')).toBeVisible();
+    await expect(page.getByTestId('repo-code')).toBeVisible({ timeout: 10_000 });
+    expect(treeReads()).toBeGreaterThanOrEqual(2);
+
+    const rendered = filePane(page).getByTestId('markdown-rendered');
+    await expect(rendered.getByRole('heading', { name: 'Acme web' })).toBeVisible();
+    await expect(rendered.getByRole('link', { name: 'the guide' })).toHaveAttribute('href', 'https://example.com/guide');
+    // A repository-relative link prints as text; the script never runs.
+    await expect(rendered.getByRole('link', { name: 'setup' })).toHaveCount(0);
+    await expect(rendered).toContainText('setup');
+    expect(await page.evaluate(() => (window as unknown as { __pwned?: boolean }).__pwned)).toBeUndefined();
+    await expect(filePane(page).getByTestId('markdown-view-toggle')).toHaveText('Plain text');
+  });
+
+  test('toggles Markdown to plain text and back, and remembers the choice', async ({ page }) => {
+    await openCode(page);
+    const toggle = filePane(page).getByTestId('markdown-view-toggle');
+    await toggle.click();
+    await expect(filePane(page).getByTestId('markdown-rendered')).toHaveCount(0);
+    await expect(filePane(page).getByTestId('code-lines')).toContainText('# Acme web');
+    await expect(toggle).toHaveText('Rendered');
+
+    // Another Markdown file opens the same way.
+    await page.getByRole('button', { name: /^docs\/?$/ }).click();
+    await page.getByRole('button', { name: 'setup.md' }).click();
+    await expect(filePane(page)).toContainText('docs/setup.md');
+    await expect(filePane(page).getByTestId('code-lines')).toContainText('# Setup');
+
+    // A non-Markdown file has no toggle.
+    await page.getByRole('button', { name: /^src\/?$/ }).click();
+    await page.getByRole('button', { name: 'app.ts' }).click();
+    await expect(filePane(page)).toContainText('src/app.ts');
+    await expect(filePane(page).getByTestId('markdown-view-toggle')).toHaveCount(0);
+
+    // Back to rendered, and it stays across a reload.
+    await page.getByRole('button', { name: 'README.md' }).click();
+    await filePane(page).getByTestId('markdown-view-toggle').click();
+    await expect(filePane(page).getByTestId('markdown-rendered')).toBeVisible();
+    await page.reload();
+    await page.getByRole('tab', { name: 'Code' }).click();
+    await expect(filePane(page).getByTestId('markdown-rendered')).toBeVisible();
+  });
+
+  test('Wrap lines off scrolls a long line sideways; on wraps it', async ({ page }) => {
+    await openCode(page);
+    await page.getByRole('button', { name: /^src\/?$/ }).click();
+    await page.getByRole('button', { name: 'app.ts' }).click();
+    const code = filePane(page).getByTestId('code-lines');
+    await expect(code).toContainText('export const a');
+    const sideways = (): Promise<boolean> => code.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    const wrap = page.getByRole('switch', { name: 'Wrap lines' });
+    if (!(await wrap.isChecked())) await wrap.click();
+    await expect(wrap).toBeChecked();
+    await expect.poll(sideways).toBe(false);
+    await wrap.click();
+    await expect(wrap).not.toBeChecked();
+    await expect.poll(sideways).toBe(true);
+  });
+
+  test('a file whose commit left the cache offers Reload, which lists the files again', async ({ page }) => {
+    const { treeReads } = await openCode(page, { goneFor: 'src/app.ts' });
+    await expect(page.getByTestId('repo-code')).toBeVisible();
+    await page.getByRole('button', { name: /^src\/?$/ }).click();
+    await page.getByRole('button', { name: 'app.ts' }).click();
+    await expect(filePane(page)).toContainText('Reload the file list.');
+    const before = treeReads();
+    await filePane(page).getByRole('button', { name: 'Reload' }).click();
+    await expect.poll(treeReads).toBeGreaterThan(before);
+  });
+});

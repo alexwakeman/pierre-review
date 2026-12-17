@@ -2313,7 +2313,8 @@ body {
   padding: 0;
 }
 
-/* ── THE CHANGES TAB'S RENDERED MARKDOWN FILE (`FileDiffView`'s `MarkdownFileView`) ──────────────
+/* ── A RENDERED MARKDOWN FILE: the Changes tab (`FileDiffView`'s `MarkdownFileView`) and a repo's
+   Code tab (`code/MarkdownFile.tsx` `MarkdownWholeFile`, which has no gutter: nothing changed).
    Drawn like the diff it replaces, and ONLY here (`.md-file`; every other Markdown keeps `.md-body`
    as above). The gutter is one column wide; `rehypeMarkAddedBlocks` (lib/markdownFile.ts) puts
    `.md-file-added` on each block built from an ADDED line and this draws its `+` in the gutter —

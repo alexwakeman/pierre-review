@@ -54,21 +54,18 @@ import { revealIntoView } from '../../lib/settleScroll.js';
 import { DERIVED_STATE_META, relativeTime, safeExternalUrl, userLabel } from '../../lib/ui.js';
 import {
   ChevronIcon,
-  CodeIcon,
-  EyeIcon,
   ExternalLinkIcon,
   FoldIcon,
   PendingClaudeReviewIcon,
   UnfoldIcon,
 } from '../Icons.js';
 import { Markdown, type RehypePlugins } from '../Markdown.js';
+import { MARKDOWN_FILE_REHYPE, MarkdownViewToggle, renderMarkdownFileLink } from '../code/MarkdownFile.js';
 import { FOCUS_RING, cx } from '../ui/cx.js';
 import {
   addedNewLines,
   isMarkdownPath,
-  markdownFileLinkHref,
   markdownFromPatch,
-  rehypeDropRelativeImages,
   rehypeMarkAddedBlocks,
   type MarkdownSegment,
 } from '../../lib/markdownFile.js';
@@ -908,51 +905,8 @@ function InlineCommentBox({
   );
 }
 
-// ---- the rendered view of a Markdown file (Changes tab only) ----
-
-const MARKDOWN_FILE_REHYPE: RehypePlugins = [rehypeDropRelativeImages];
-
-/** Links in a PR's Markdown file: only an absolute http(s) URL is a link (`markdownFileLinkHref`);
- *  a repository-relative one prints as its text. Module-level, so `Markdown`'s memo holds. */
-function renderMarkdownFileLink(href: string | undefined, children: ReactNode): ReactNode {
-  const safe = markdownFileLinkHref(href);
-  if (safe == null) return <span>{children}</span>;
-  return (
-    <a href={safe} target="_blank" rel="noreferrer noopener">
-      {children}
-    </a>
-  );
-}
-
-/**
- * The header switch between the rendered Markdown and the diff. The visible word is the view it
- * switches TO; the accessible name is the action.
- */
-function MarkdownViewToggle({
-  rendered,
-  onToggle,
-}: {
-  rendered: boolean;
-  onToggle: () => void;
-}): JSX.Element {
-  const label = rendered ? 'Show as plain text' : 'Show rendered';
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={label}
-      title={label}
-      data-testid="markdown-view-toggle"
-      className={cx(
-        'hit inline-flex shrink-0 items-center gap-1 rounded-ui px-1.5 py-0.5 text-meta text-ui-mute hover:bg-ui-hover hover:text-ui-ink',
-        FOCUS_RING,
-      )}
-    >
-      {rendered ? <CodeIcon size={12} /> : <EyeIcon size={12} />}
-      {rendered ? 'Plain text' : 'Rendered'}
-    </button>
-  );
-}
+// ---- the rendered view of a Markdown file (Changes tab) ----
+// The toggle and the link rule are shared with the repo Code tab (code/MarkdownFile.tsx).
 
 /**
  * A Markdown file's NEW side, rendered. The whole file once it is loaded (`wholeLines`, the same

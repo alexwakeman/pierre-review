@@ -105,13 +105,21 @@ export default function Page(): JSX.Element {
         README opens first.
       </p>
       <p>
+        A Markdown file shows rendered. <Ui>Plain text</Ui> in the file's header shows its source;{' '}
+        <Ui>Rendered</Ui> goes back. This is the same choice as on a pull request's{' '}
+        <DocLink to="pull-request/changes">Changes tab</DocLink>, so changing it in one place changes both.
+        Links to other files in the repository show as plain text, and images stored in the repository are
+        not shown.
+      </p>
+      <p>
         The first time you open it, Ensemble copies the repository from GitHub to your machine. A large
         repository can take a few minutes; the tab says so while it works. After that the file list is
         immediate, and each file is downloaded once, the first time you open it.
       </p>
       <ul>
         <li>
-          <Ui>Wrap lines</Ui> is the same switch as on a pull request's Changes tab.
+          <Ui>Wrap lines</Ui> at the top wraps long lines; turn it off to scroll them sideways instead. It is the
+          same switch as on a pull request's Changes tab.
         </li>
         <li>
           Files over 1 MB and binary files are not shown. <Ui>GitHub</Ui> opens the file there.

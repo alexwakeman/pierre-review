@@ -5767,6 +5767,15 @@ cache (docs/API.md § `GET /api/repos/:id/code/tree`; the backend is `repo-code/
   then "Show all".
 - Below `md` the rail stacks above the file (40vh) instead of hiding: a menu of a whole repository's
   files is not a usable picker.
+- **A Markdown file renders by default** (`code/MarkdownFile.tsx` `MarkdownWholeFile`: the whole
+  file in the Changes tab's `.md-file` panel, no `+` gutter). The header toggle
+  (`MarkdownViewToggle`) and the link rule (`renderMarkdownFileLink`, `MARKDOWN_FILE_REHYPE`) are
+  the Changes tab's, moved out of `FileDiffView` so the two tabs share ONE copy, and both drive ONE
+  remembered choice (`useMarkdownView`). The toggle shows only once the file has text. Wrap has no
+  effect on the rendered view, as on the Changes tab.
+- E2E: `e2e/repo-code.spec.ts`. ⚠ The mock answers the repo page's charts read
+  (`/api/insights/:id/analytics`) with `{}` and the Activity tab's charts throw on it (a BLANK PAGE);
+  the spec fails that one read. A spec that needs the Activity tab needs a `RepoAnalytics` fixture.
 
 ### Where code is rendered, and which surfaces highlight it
 

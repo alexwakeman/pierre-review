@@ -3,12 +3,15 @@ import type { RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/
 import { ApiError } from '../../api/client.js';
 import { useRepoCodeFile, useRepoCodeTree } from '../../hooks/useRepoCode.js';
 import { useDiffWrap } from '../../hooks/useDiffWrap.js';
+import { useMarkdownView } from '../../hooks/useMarkdownView.js';
+import { isMarkdownPath } from '../../lib/markdownFile.js';
 import { useResizablePane } from '../../hooks/useResizablePane.js';
 import { buildFileTree } from '../../lib/diff.js';
 import { githubCodeUrl, rootReadme } from '../../lib/repoCode.js';
 import { safeExternalUrl } from '../../lib/ui.js';
 import { useFilters } from '../../store/filters.js';
 import { CodeLines } from '../code/CodeLines.js';
+import { MarkdownViewToggle, MarkdownWholeFile } from '../code/MarkdownFile.js';
 import { CopyButton } from '../CopyButton.js';
 import { FileTree } from '../diff/FileTree.js';
 import { DiffWrapToggle } from '../diff/FileDiffView.js';
@@ -20,7 +23,9 @@ import { Button } from '../ui/index.js';
 // /api/repos/:id/code/tree); a file is read on the reader's click (GET …/code/file), at the commit
 // the listing named.
 //
-// The rail is the Changes tab's FileTree in `files` mode (folders start closed). The open file is
+// The rail is the Changes tab's FileTree in `files` mode (folders start closed). A Markdown file
+// renders by default, with the Changes tab's toggle and rules (code/MarkdownFile.tsx); the wrap
+// switch in the top bar is the Changes tab's too (`useDiffWrap`). The open file is
 // remembered per repo in the store (`repoCodePaths`). With nothing picked, the root README opens:
 // that choice is DERIVED on every render and never written back.
 
@@ -82,7 +87,12 @@ function FilePane({
 }): JSX.Element {
   const file = useRepoCodeFile(repoId, sha, path);
   const [wrap] = useDiffWrap();
+  // A Markdown file renders by default, like on the Changes tab, and the two tabs share the ONE
+  // remembered choice. The toggle shows only once there is text to render.
+  const [markdownView, setMarkdownView] = useMarkdownView();
   if (path == null) return <Notice>Pick a file.</Notice>;
+  const markdownCapable = isMarkdownPath(path) && file.data?.lines != null && file.data.lines.length > 0;
+  const showRendered = markdownCapable && markdownView === 'rendered';
   const href = safeExternalUrl(githubCodeUrl(githubUrl, sha, path));
   return (
     <div className="min-w-0 flex-1" data-testid="repo-code-file">
@@ -91,6 +101,12 @@ function FilePane({
           {path}
         </span>
         <CopyButton text={path} what="file path" title="Copy file path" />
+        {markdownCapable && (
+          <MarkdownViewToggle
+            rendered={showRendered}
+            onToggle={() => setMarkdownView(showRendered ? 'plain' : 'rendered')}
+          />
+        )}
         <span className="ml-auto">
           <GithubLink href={href}>GitHub</GithubLink>
         </span>
@@ -117,6 +133,8 @@ function FilePane({
         <Notice>Loading…</Notice>
       ) : file.data.lines == null ? (
         <Notice>{refusalText(file.data)}</Notice>
+      ) : showRendered ? (
+        <MarkdownWholeFile lines={file.data.lines} />
       ) : (
         <CodeLines key={`${sha}:${path}`} path={path} lines={file.data.lines} wrap={wrap} />
       )}
