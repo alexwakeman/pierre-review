@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.118] - 2026-12-17
+
 ### Added
 
 - Code tab: when your own clone has the commit, the files come from it ("From your clone"), with no copy from GitHub. Only committed files show, and your clone is never changed.
