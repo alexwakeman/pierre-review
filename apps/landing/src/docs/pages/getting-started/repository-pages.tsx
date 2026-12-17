@@ -12,7 +12,7 @@ export default function Page(): JSX.Element {
       <p>
         Choose a repository under <Ui>Repositories</Ui> in the sidebar to open its page. The page shows one
         repository only: what needs attention in it, its default branch, its charts, its open pull requests and
-        its activity. It has three tabs, <Ui>Activity</Ui>, <Ui>Code</Ui> and <Ui>Bots</Ui>.
+        its activity. It has three tabs, <Ui>Activity</Ui>, <Ui>Bots</Ui> and <Ui>Code</Ui>.
       </p>
 
 
@@ -47,10 +47,10 @@ export default function Page(): JSX.Element {
       </p>
 
       <Illustration
-        label="A repository page for acme/payments: the Activity, Code and Bots tabs, a Status panel with two lines, and the default branch row."
+        label="A repository page for acme/payments: the Activity, Bots and Code tabs, a Status panel with two lines, and the default branch row."
         caption="The top of the acme/payments page."
       >
-        <Tabs tabs={[{ label: 'Activity', on: true }, { label: 'Code' }, { label: 'Bots' }]} />
+        <Tabs tabs={[{ label: 'Activity', on: true }, { label: 'Bots' }, { label: 'Code' }]} />
         <FindingRow chip="Red" tone="red">
           1 pull request is waiting for your review
         </FindingRow>
@@ -98,6 +98,13 @@ export default function Page(): JSX.Element {
         whole repository again.
       </Note>
 
+      <H2 id="the-bots-tab">The Bots tab</H2>
+      <p>
+        <Ui>Bots</Ui> is <DocLink to="bots-monitoring/overview">Bots Monitoring</DocLink> for this repository:
+        which review bots comment here, how much, and how often people act on what they say. The page
+        remembers which tab you last used for each repository.
+      </p>
+
       <H2 id="the-code-tab">The Code tab</H2>
       <p>
         <Ui>Code</Ui> shows every file on the repository's default branch, at the commit Ensemble last synced.
@@ -124,6 +131,15 @@ export default function Page(): JSX.Element {
       </p>
       <ul>
         <li>
+          <Ui>Go to file</Ui> above the file list finds a file by name. Type part of its name or path; words can
+          come in any order. The arrow keys move through the matches, Enter opens one, and Escape clears the box.
+        </li>
+        <li>
+          From a pull request's <DocLink to="pull-request/changes">Changes tab</DocLink>, the code button on a
+          changed file opens it here. If the default branch does not have that file, the README opens and the tab
+          says so.
+        </li>
+        <li>
           <Ui>Wrap lines</Ui> at the top wraps long lines; turn it off to scroll them sideways instead. It is the
           same switch as on a pull request's Changes tab.
         </li>
@@ -132,13 +148,6 @@ export default function Page(): JSX.Element {
         </li>
         <li>Only the default branch shows, never other branches.</li>
       </ul>
-
-      <H2 id="the-bots-tab">The Bots tab</H2>
-      <p>
-        <Ui>Bots</Ui> is <DocLink to="bots-monitoring/overview">Bots Monitoring</DocLink> for this repository:
-        which review bots comment here, how much, and how often people act on what they say. The page
-        remembers which tab you last used for each repository.
-      </p>
 
       <H2 id="docs-offers">If Ensemble cannot read the files</H2>
       <p>

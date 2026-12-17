@@ -11,7 +11,7 @@ import {
 } from 'react';
 import type { PrDetail, PrFileChange, PrFileDiff } from '@pierre-review/shared';
 import { usePrFiles, usePrMoreFiles } from '../hooks/usePr.js';
-import { useUsers } from '../hooks/useTimeline.js';
+import { useRepos, useUsers } from '../hooks/useTimeline.js';
 import { buildFileTree, indexThreadsByPath, type FileTreeEntry } from '../lib/diff.js';
 import { useResizablePane } from '../hooks/useResizablePane.js';
 import { indexUsers } from '../lib/ui.js';
@@ -31,6 +31,7 @@ import {
 import { CopyButton } from './CopyButton.js';
 import { cx, FOCUS_RING, Menu, shortcutBlocked, useRegisterCommands, type Command, type MenuEntry } from './ui/index.js';
 import { FileTypeIcon } from './FileTypeIcons.js';
+import { openRepoCode } from './Activity/openRepoCode.js';
 
 // The "Changes" tab: every file the PR touches with its inline diff hunks and per-line
 // review-comment affordances. The per-file rendering lives in the shared FileDiffView
@@ -291,9 +292,15 @@ export function ChangesTab({
   const commenting = useMemo(() => ({ prId: pr.id }), [pr.id]);
   // Where a block may load more of its own file (a gap's hidden lines, a full diff GitHub would not
   // send) — every read click-gated inside the block. Stable for the memo, like the two above.
+  const { data: repos } = useRepos();
+  const repoWorkspaceId = repos?.find((r) => r.id === pr.repoId)?.workspaceId ?? null;
   const fileSource = useMemo(
-    () => ({ prId: pr.id, headSha: data?.headSha ?? null }),
-    [pr.id, data?.headSha],
+    () => ({
+      prId: pr.id,
+      headSha: data?.headSha ?? null,
+      openInCode: (path: string) => openRepoCode(pr.repoId, path, repoWorkspaceId),
+    }),
+    [pr.id, data?.headSha, pr.repoId, repoWorkspaceId],
   );
 
   // The focus target is STICKY (never cleared once shown): it doubles as the rail's selected

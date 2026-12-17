@@ -93,6 +93,11 @@ export default function Page(): JSX.Element {
         <li>
           <b>Copy file path</b>, or <b>view this file</b> on GitHub.
         </li>
+        <li>
+          <b>Read the whole file on the default branch.</b> The code button in a file's header opens it on the
+          repository's <DocLink to="getting-started/repository-pages#the-code-tab">Code tab</DocLink>. A renamed file
+          opens under its old name. A file the pull request adds has no button.
+        </li>
       </ul>
 
       <H3>Very large pull requests</H3>

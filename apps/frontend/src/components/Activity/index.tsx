@@ -41,7 +41,7 @@ function RepoConsole({ repo }: { repo: ActivityRepo }): JSX.Element {
   const isolated = useFilters((s) => s.feedIsolatedPrId != null);
   return (
     <div className="space-y-3" data-testid="repo-console">
-      {/* The page header: the repo's name, then its Activity | Code | Bots tabs. */}
+      {/* The page header: the repo's name, then its Activity | Bots | Code tabs. */}
       <PageHeader inset={false} title={repo.repoFullName} testId="repo-console-header">
         <div className="mt-3">
         <Tabs
@@ -50,8 +50,8 @@ function RepoConsole({ repo }: { repo: ActivityRepo }): JSX.Element {
           onChange={(t) => setRepoConsoleTab(repo.repoId, t)}
           tabs={[
             { id: 'activity', label: 'Activity' },
-            { id: 'code', label: 'Code', icon: <CodeIcon size={13} /> },
             { id: 'bots', label: 'Bots', icon: <BotIcon size={13} /> },
+            { id: 'code', label: 'Code', icon: <CodeIcon size={13} /> },
           ]}
         />
         </div>

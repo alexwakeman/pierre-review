@@ -54,6 +54,7 @@ import { revealIntoView } from '../../lib/settleScroll.js';
 import { DERIVED_STATE_META, relativeTime, safeExternalUrl, userLabel } from '../../lib/ui.js';
 import {
   ChevronIcon,
+  CodeIcon,
   ExternalLinkIcon,
   FoldIcon,
   PendingClaudeReviewIcon,
@@ -142,6 +143,11 @@ export interface DiffFile {
 export interface DiffFileSource {
   prId: number;
   headSha: string | null;
+  /**
+   * Open the whole file, as it is on the repository's default branch, in the repo page's Code tab
+   * (`Activity/openRepoCode.ts`). Not offered for a file the PR adds: the branch has no such file.
+   */
+  openInCode?: ((path: string) => void) | null;
 }
 
 // Review threads to render inline in the diff (Changes tab only), pre-bucketed by RENDERED
@@ -1585,6 +1591,9 @@ function FileDiffBlock({
   const meta = STATUS_META[file.status];
   const path = file.previousPath ? `${file.previousPath} → ${file.path}` : file.path;
   const githubUrl = file.githubUrl ?? null;
+  // The default branch holds the file under its OLD name (a rename) and has none for an added file.
+  const openInCode = fileSource?.openInCode ?? null;
+  const defaultBranchPath = file.status === 'added' ? null : (file.previousPath ?? file.path);
 
   // One chunk's rows (`DiffChunk` calls this once it is live, with that chunk's highlighting).
   // Indices are the FILE's row indices, so anchoring, the reveal and the gap reveals address rows
@@ -1712,6 +1721,18 @@ function FileDiffBlock({
             the new one for a rename — not the "old → new" display string. */}
         <CopyButton text={file.path} what="file path" title="Copy file path" />
         {markdownCapable && <MarkdownViewToggle rendered={showRendered} onToggle={toggleMarkdownView} />}
+        {openInCode != null && defaultBranchPath != null && (
+          <button
+            type="button"
+            onClick={() => openInCode(defaultBranchPath)}
+            className="hit inline-flex shrink-0 items-center text-ui-ink hover:text-ui-accent"
+            title="Open the whole file on the default branch"
+            aria-label="Open the whole file on the default branch"
+            data-testid="open-in-code"
+          >
+            <CodeIcon size={13} />
+          </button>
+        )}
         {/* The full 4-state mix with counts — the old binary split (amber `N 💬` + grey `✓N`)
             blended untouched, replied and likely-addressed into one number. Same footprint,
             strictly more information; the `unresolvedCount > 0` auto-expand heuristic below

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/shared';
-import { installMockApi } from './mock-api.js';
+import type { PrDetail, PrFileDiff, PrFilesResponse, RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/shared';
+import { installMockApi, prDetailFor } from './mock-api.js';
 
 // A REPO PAGE'S CODE TAB (Activity/RepoCodeView.tsx; docs/FRONTEND.md § The Code tab).
 //
@@ -11,6 +11,13 @@ import { installMockApi } from './mock-api.js';
 //     a relative link prints as text). A non-Markdown file has no toggle.
 //   • "Wrap lines" is the Changes tab's switch: off, a long line scrolls sideways.
 //   • A file whose commit left the cache (409) offers Reload, which asks for the listing again.
+//   • "Go to file" filters by name: the rail becomes the list of matches; Enter opens the best one,
+//     Escape clears and the tree comes back.
+//   • A PR's Changes tab opens a changed file here, on the default branch: a modified file by its
+//     path, a renamed one by its OLD path, never an added one. A path the branch does not have
+//     opens the README, and the tab says so.
+//   • ⚠ Opening or closing a folder NEVER moves the file list: only a reveal (a new file picked) may
+//     scroll it. A big tree, the README (selected) below every folder, folders opened one by one.
 //   • A listing read from the reader's own clone says so ("From your clone", the folder on hover);
 //     one from Ensemble's copy says nothing.
 
@@ -30,8 +37,11 @@ const FILES: Record<string, string[]> = {
   'src/app.ts': ['export const a = 1;', LONG],
 };
 
-async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: string; local?: boolean } = {}): Promise<{ treeReads: () => number }> {
+type CodeOpts = { preparingFirst?: boolean; goneFor?: string; local?: boolean; files?: Record<string, string[]> };
+
+async function installCodeRoutes(page: Page, opts: CodeOpts = {}): Promise<{ treeReads: () => number }> {
   let treeReads = 0;
+  const FILES_NOW = opts.files ?? FILES;
   await installMockApi(page);
   // The repo page opens on its Activity tab, whose charts read `/api/insights/:id/analytics`. The
   // mock answers that with `{}`, and the charts throw on it (no fixture yet; no other spec opens a
@@ -52,8 +62,8 @@ async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: 
             repoId: REPO_ID,
             branch: 'main',
             sha: SHA,
-            files: Object.keys(FILES),
-            total: Object.keys(FILES).length,
+            files: Object.keys(FILES_NOW),
+            total: Object.keys(FILES_NOW).length,
             truncated: false,
             githubUrl: 'https://github.com/acme/web',
             source: opts.local === true ? 'local' : 'cache',
@@ -73,14 +83,19 @@ async function openCode(page: Page, opts: { preparingFirst?: boolean; goneFor?: 
           body: JSON.stringify({ error: 'NotCached', message: 'This commit is no longer on this computer. Reload the file list.' }),
         });
       }
-      const lines = FILES[path] ?? null;
+      const lines = FILES_NOW[path] ?? null;
       const body: RepoCodeFileResponse = { path, sha: SHA, lines, refused: lines == null ? 'missing' : null, bytes: 10 };
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     },
   );
+  return { treeReads: () => treeReads };
+}
+
+async function openCode(page: Page, opts: CodeOpts = {}): Promise<{ treeReads: () => number }> {
+  const got = await installCodeRoutes(page, opts);
   await page.goto(`/app/?view=activity&activityRepo=${REPO_ID}`);
   await page.getByRole('tab', { name: 'Code' }).click();
-  return { treeReads: () => treeReads };
+  return got;
 }
 
 const filePane = (page: Page) => page.getByTestId('repo-code-file');
@@ -164,5 +179,134 @@ test.describe('Repo page: the Code tab', () => {
     const before = treeReads();
     await filePane(page).getByRole('button', { name: 'Reload' }).click();
     await expect.poll(treeReads).toBeGreaterThan(before);
+  });
+
+  test('Go to file lists matches; Enter opens the best one; Escape brings the tree back', async ({ page }) => {
+    await openCode(page);
+    const box = page.getByRole('combobox', { name: 'Go to file' });
+    await box.fill('app');
+    const results = page.getByTestId('go-to-file-results');
+    await expect(results.getByRole('option')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'README.md' })).toHaveCount(0);
+    await box.press('Enter');
+    await expect(filePane(page)).toContainText('src/app.ts');
+    await expect(filePane(page).getByTestId('code-lines')).toContainText('export const a');
+
+    await box.fill('nothing-like-this');
+    await expect(results).toContainText('No file matches.');
+    await box.press('Escape');
+    await expect(box).toHaveValue('');
+    await expect(results).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'README.md' })).toBeVisible();
+  });
+});
+
+test.describe('Repo page: a large file list', () => {
+  // 40 folders of 30 files; the README sits below every folder, so opening one pushes it down.
+  const BIG: Record<string, string[]> = { 'README.md': ['# Big'] };
+  for (let d = 0; d < 40; d += 1) {
+    for (let f = 0; f < 30; f += 1) BIG[`dir${String(d).padStart(2, '0')}/file${f}.ts`] = ['x'];
+  }
+  const rail = (page: Page) => page.getByRole('navigation', { name: 'Files' }).locator('xpath=..');
+  const dirRow = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}/?`) });
+
+  test('opening and closing folders never moves the list', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openCode(page, { files: BIG });
+    await expect(filePane(page)).toContainText('README.md');
+    await rail(page).evaluate((el) => (el.scrollTop = 0));
+    await expect.poll(() => rail(page).evaluate((el) => el.scrollTop)).toBe(0);
+
+    for (const name of ['dir02', 'dir05', 'dir01', 'dir30']) {
+      await dirRow(page, name).scrollIntoViewIfNeeded();
+      const top = await rail(page).evaluate((el) => el.scrollTop);
+      const y = (await dirRow(page, name).boundingBox())!.y;
+      await dirRow(page, name).click();
+      await expect(page.getByRole('button', { name: 'file29.ts' }).first()).toBeVisible();
+      await page.waitForTimeout(150);
+      expect(await rail(page).evaluate((el) => el.scrollTop)).toBe(top);
+      expect((await dirRow(page, name).boundingBox())!.y).toBe(y);
+    }
+    // Closing one moves nothing either.
+    const top = await rail(page).evaluate((el) => el.scrollTop);
+    const y = (await dirRow(page, 'dir30').boundingBox())!.y;
+    await dirRow(page, 'dir30').click();
+    await page.waitForTimeout(150);
+    expect(await rail(page).evaluate((el) => el.scrollTop)).toBe(top);
+    expect((await dirRow(page, 'dir30').boundingBox())!.y).toBe(y);
+  });
+
+  test('picking a file far down still brings it into view', async ({ page }) => {
+    await openCode(page, { files: BIG });
+    await rail(page).evaluate((el) => (el.scrollTop = 0));
+    const box = page.getByRole('combobox', { name: 'Go to file' });
+    await box.fill('dir39 file29');
+    await box.press('Enter');
+    await box.press('Escape');
+    const row = page.getByRole('button', { name: 'file29.ts', pressed: true });
+    await expect(row).toBeInViewport();
+  });
+});
+
+test.describe('Changes tab → the Code tab', () => {
+  const PR_ID = 101;
+  const PATCH = ['@@ -1,1 +1,1 @@', '-x', '+y'].join('\n');
+
+  async function openChanges(page: Page): Promise<void> {
+    await installCodeRoutes(page);
+    const base = prDetailFor(PR_ID);
+    const f = (path: string, status: PrFileDiff['status'], previousPath?: string): PrFileDiff => ({
+      path,
+      status,
+      additions: 1,
+      deletions: 1,
+      patch: PATCH,
+      githubUrl: `https://github.com/acme/web/pull/1/files#diff-${path}`,
+      blobUrl: `https://github.com/acme/web/blob/deadbeef/${path}`,
+      ...(previousPath != null ? { previousPath } : {}),
+    });
+    const files: PrFileDiff[] = [
+      f('src/app.ts', 'modified'),
+      f('docs/install.md', 'renamed', 'docs/setup.md'),
+      f('src/brand-new.ts', 'added'),
+      f('src/gone.ts', 'modified'),
+    ];
+    const detail: PrDetail = { ...base, headSha: 'b'.repeat(40) };
+    const body: PrFilesResponse = { files, truncated: false, nextPage: null, headSha: detail.headSha };
+    await page.route(
+      (url) => url.pathname === `/api/prs/${PR_ID}`,
+      (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(detail) }),
+    );
+    await page.route(
+      (url) => url.pathname === `/api/prs/${PR_ID}/files`,
+      (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }),
+    );
+    await page.goto(`/app/?view=pr-detail:${PR_ID}&prTab=changes`);
+  }
+  const block = (page: Page, path: string) => page.locator(`[data-file-block="${path}"]`);
+
+  test('a modified file opens on the default branch; an added file offers nothing', async ({ page }) => {
+    await openChanges(page);
+    await expect(block(page, 'src/brand-new.ts')).toBeVisible();
+    await expect(block(page, 'src/brand-new.ts').getByTestId('open-in-code')).toHaveCount(0);
+    await block(page, 'src/app.ts').getByTestId('open-in-code').click();
+    await expect(page.getByTestId('repo-code')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
+    await expect(filePane(page)).toContainText('src/app.ts');
+    await expect(filePane(page).getByTestId('code-lines')).toContainText('export const a');
+  });
+
+  test('a renamed file opens under its old name', async ({ page }) => {
+    await openChanges(page);
+    await block(page, 'docs/install.md').getByTestId('open-in-code').click();
+    await expect(filePane(page)).toContainText('docs/setup.md');
+    await expect(page.getByTestId('repo-code-not-on-branch')).toHaveCount(0);
+  });
+
+  test('a path the branch does not have opens the README and says so', async ({ page }) => {
+    await openChanges(page);
+    await block(page, 'src/gone.ts').getByTestId('open-in-code').click();
+    await expect(page.getByTestId('repo-code-not-on-branch')).toHaveText('src/gone.ts isn’t on main. Showing the README.');
+    await expect(filePane(page)).toContainText('README.md');
   });
 });
