@@ -18,6 +18,14 @@ no internals.
 - Code tab: Go to file, above the file list, finds a file by name.
 - Changes tab: a code button on each changed file opens the whole file on the default branch, on the repository's Code tab.
 
+### Changed
+
+- Repository pages: the Code tab is now after Bots.
+
+### Fixed
+
+- Code tab and Changes tab: opening or closing a folder in the file list no longer makes the list jump.
+
 ## [1.0.118] - 2026-12-17
 
 ### Added

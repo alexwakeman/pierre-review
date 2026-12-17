@@ -5743,7 +5743,7 @@ The seven syntax colours that used to live here as `--mr-hl-*` inside `.mr-code`
 
 ### The Code tab (`Activity/RepoCodeView.tsx`, `code/CodeLines.tsx`, `hooks/useRepoCode.ts`)
 
-A repo console's third tab: every file on the repo's default branch, read from the reader's own
+A repo console's third tab (after Activity and Bots): every file on the repo's default branch, read from the reader's own
 clone when it has the synced commit, else from Ensemble's own clone cache (docs/API.md § `GET
 /api/repos/:id/code/tree`; the backend is `repo-code/browse.ts`). A listing with `source: 'local'`
 says "From your clone" in the header, the folder on hover; a cache one says nothing.
@@ -5759,6 +5759,12 @@ says "From your clone" in the header, the folder on hover; a cache one says noth
   `toggled` set holds the folders set away from the mode's default, so the reveal, the toggle and
   Collapse all serve both defaults), no counts or status glyph, and only "Collapse all" is offered —
   "Expand all" on a large repository would draw every file at once.
+- ⚠ **Opening or closing a folder NEVER scrolls the rail** (both tabs). `FileTree` scrolls the
+  selected row into view only for a REVEAL (a new `selectedPath`, a `revealNonce` bump or a rail
+  resize marks one pending; the first render with the row spends it). The effect still re-runs on
+  `toggled`, because a reveal may first open the row's folders. Before: opening a big folder above
+  the selected README pushed it out of view and the rail chased it, ~1,000px. Pinned by
+  `e2e/repo-code.spec.ts` § a large file list.
 - **The open file is remembered per repo** in `filters.repoCodePaths` (transient, like
   `repoConsoleTabs`). With nothing picked, or a picked path not on the branch, the root README
   opens (`lib/repoCode.ts` `rootReadme`) — DERIVED on every render, never written back. A picked

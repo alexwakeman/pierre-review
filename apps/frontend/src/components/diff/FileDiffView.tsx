@@ -1727,7 +1727,7 @@ function FileDiffBlock({
             onClick={() => openInCode(defaultBranchPath)}
             className="hit inline-flex shrink-0 items-center text-ui-ink hover:text-ui-accent"
             title="Open the whole file on the default branch"
-            aria-label={`Open ${defaultBranchPath} on the default branch`}
+            aria-label="Open the whole file on the default branch"
             data-testid="open-in-code"
           >
             <CodeIcon size={13} />

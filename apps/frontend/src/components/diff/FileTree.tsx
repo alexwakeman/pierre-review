@@ -280,10 +280,29 @@ export function FileTree({
   // would also scroll every ancestor, including PrDetail's main scroll container, which
   // FileDiffView is concurrently driving to the same file — the two fight and the diff pane
   // lands in the wrong place. Adjusting `scrollTop` by hand touches nothing else.
-  // Runs after the expansion above has rendered, hence the dependency on `collapsed`.
+  //
+  // ⚠ ONLY FOR A REVEAL: a new `selectedPath`, a `revealNonce` bump or a rail resize marks one
+  // PENDING; it is spent the first time the row exists. The effect still re-runs on `toggled`,
+  // because STEP 1 may have to open the row's folders before there is a row to scroll to — but a
+  // folder the READER opens or closes spends nothing, so it never moves the list. (It did: opening
+  // a big folder above the selected file pushed that file out of view, and the old effect scrolled
+  // the rail after it — the list jumped and the reader lost their place. e2e/repo-code.spec.ts.)
+  const revealKey = `${selectedPath ?? ''}\u0000${revealNonce ?? ''}\u0000${railHeight ?? ''}`;
+  const lastRevealKey = useRef<string | null>(null);
+  const revealPending = useRef(false);
   useLayoutEffect(() => {
+    if (lastRevealKey.current !== revealKey) {
+      lastRevealKey.current = revealKey;
+      revealPending.current = true;
+    }
+    if (!revealPending.current) return;
     const row = selectedRef.current;
-    if (selectedPath == null || row == null) return;
+    if (selectedPath == null) {
+      revealPending.current = false;
+      return;
+    }
+    if (row == null) return; // its folders are still closed: STEP 1 opens them, then this runs again
+    revealPending.current = false;
     const box = scrollParent(row);
     if (box == null) return; // rail is short enough to show everything
     const r = row.getBoundingClientRect();
@@ -305,7 +324,7 @@ export function FileTree({
     // edge: minimal scrolling leaves the thing you navigated to flush against the boundary
     // with no surrounding context, which reads as "barely made it" rather than "here it is".
     box.scrollTop += r.top - viewTop - viewH * 0.3;
-  }, [selectedPath, revealNonce, toggled, railHeight]);
+  }, [selectedPath, revealNonce, toggled, railHeight, revealKey]);
 
   return (
     <nav aria-label={files ? 'Files' : 'Changed files'} className="py-1">

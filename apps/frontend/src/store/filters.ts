@@ -37,7 +37,7 @@ import {
 // the shared FeedAuthors). Transient, URL-silent: every session opens on people.
 export type FeedAuthors = SharedFeedAuthors;
 
-// The Activity repo-console sub-tab strip (Activity | Code | Bots). Store-remembered (see
+// The Activity repo-console sub-tab strip (Activity | Bots | Code). Store-remembered (see
 // repoConsoleTabs) so returning to a rail entry restores its last-active sub-tab.
 //
 // `InsightsSubTab` ('overview' | 'sprint' | 'reports') is GONE, with its whole apparatus
