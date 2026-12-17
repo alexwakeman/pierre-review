@@ -419,11 +419,6 @@ export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFul
             {data.sha.slice(0, 7)}
           </span>
         </span>
-        {data.source === 'local' && data.localPath != null && (
-          <span title={data.localPath} data-testid="repo-code-source">
-            From your clone
-          </span>
-        )}
         {data.truncated && (
           <span>
             Showing {data.files.length.toLocaleString()} of {data.total.toLocaleString()} files.

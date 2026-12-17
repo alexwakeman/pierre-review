@@ -7,8 +7,7 @@ import { codeFileFor, codeTreeFor, CommitNotCachedError } from '../../repo-code/
 import { accountIdOf } from '../plugins/auth.js';
 
 // THE REPO CODE TAB (docs/API.md § Repo code; repo-code/browse.ts): a repo's default branch, file
-// by file, read from the reader's own clone when it has the commit, else from Ensemble's own clone
-// cache. Nothing is stored in the database.
+// by file, read from Ensemble's own clone cache. Nothing is stored in the database.
 //
 // Ownership: the repo row is read with the caller's accountId, so another account's repo is a 404
 // before anything touches git. Both routes can reach GitHub (the first copy of a repository, a
@@ -77,7 +76,7 @@ export async function repoCodeRoutes(app: FastifyInstance): Promise<void> {
     } catch (err) {
       if (err instanceof CommitNotCachedError) {
         reply.status(409);
-        return { error: 'NotCached', message: 'This commit is no longer on this computer. Reload the file list.' };
+        return { error: 'NotCached', message: 'Ensemble’s copy of this commit is gone. Reload the file list.' };
       }
       reply.status(502);
       return { error: 'ReadFailed', message: 'Couldn’t read this file. Try again.' };

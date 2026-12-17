@@ -21,8 +21,6 @@ import { installMockApi, prDetailFor } from './mock-api.js';
 //     opens the README, and the tab says so.
 //   • ⚠ Opening or closing a folder NEVER moves the file list: only a reveal (a new file picked) may
 //     scroll it. A big tree, the README (selected) below every folder, folders opened one by one.
-//   • A listing read from the reader's own clone says so ("From your clone", the folder on hover);
-//     one from Ensemble's copy says nothing.
 
 const REPO_ID = 10; // mock-api's acme/web
 const SHA = 'a'.repeat(40);
@@ -42,7 +40,7 @@ const FILES: Record<string, string[]> = {
   'src/app.ts': ['export const a = 1;', LONG],
 };
 
-type CodeOpts = { preparingFirst?: boolean; goneFor?: string; local?: boolean; files?: Record<string, string[]> };
+type CodeOpts = { preparingFirst?: boolean; goneFor?: string; files?: Record<string, string[]> };
 
 async function installCodeRoutes(page: Page, opts: CodeOpts = {}): Promise<{ treeReads: () => number }> {
   let treeReads = 0;
@@ -71,8 +69,6 @@ async function installCodeRoutes(page: Page, opts: CodeOpts = {}): Promise<{ tre
             total: Object.keys(FILES_NOW).length,
             truncated: false,
             githubUrl: 'https://github.com/acme/web',
-            source: opts.local === true ? 'local' : 'cache',
-            localPath: opts.local === true ? '/home/dev/code/web' : null,
           };
       return route.fulfill({ status: preparing ? 202 : 200, contentType: 'application/json', body: JSON.stringify(body) });
     },
@@ -85,7 +81,7 @@ async function installCodeRoutes(page: Page, opts: CodeOpts = {}): Promise<{ tre
         return route.fulfill({
           status: 409,
           contentType: 'application/json',
-          body: JSON.stringify({ error: 'NotCached', message: 'This commit is no longer on this computer. Reload the file list.' }),
+          body: JSON.stringify({ error: 'NotCached', message: 'Ensemble’s copy of this commit is gone. Reload the file list.' }),
         });
       }
       const lines = FILES_NOW[path] ?? null;
@@ -120,14 +116,6 @@ test.describe('Repo page: the Code tab', () => {
     await expect(rendered).toContainText('the missing page');
     expect(await page.evaluate(() => (window as unknown as { __pwned?: boolean }).__pwned)).toBeUndefined();
     await expect(filePane(page).getByTestId('markdown-view-toggle')).toHaveText('Plain text');
-    await expect(page.getByTestId('repo-code-source')).toHaveCount(0);
-  });
-
-  test('a listing from the reader’s clone says so, with the folder on hover', async ({ page }) => {
-    await openCode(page, { local: true });
-    const note = page.getByTestId('repo-code-source');
-    await expect(note).toHaveText('From your clone');
-    await expect(note).toHaveAttribute('title', '/home/dev/code/web');
   });
 
   test('a relative Markdown link opens the file here, and Back returns', async ({ page }) => {

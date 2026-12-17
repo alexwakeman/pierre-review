@@ -224,23 +224,11 @@ one walk of the clone cache, cached for a minute. Tests: `worktree-gc-policy.tes
 
 ---
 
-### The repo Code tab (`repo-code/browse.ts`, `repo-code/local-source.ts`, `api/routes/repo-code.ts`)
+### The repo Code tab (`repo-code/browse.ts`, `api/routes/repo-code.ts`)
 
 A repo's default branch, file by file, for the repo console's Code tab. Routes: docs/API.md.
 
-- **THE READER'S OWN CLONE FIRST, when it holds the synced head** (`local-source.ts`
-  `localSourceFor`; `source: 'local'`, `localPath` on the wire). Found by the workspace session's
-  discovery (`sandbox/workspace/discover.ts` `discoverReaderClones`, through `~/.claude/projects`:
-  a clone Claude Code never opened is not found), accepted only by the sandbox's
-  `checkLocalSource` (COMPLETE: not shallow, not partial, has the commit). Discovery reads the disk
-  synchronously (bounded) and is kept `FOUND_TTL_MS` (5 min) per repo; a (repo, commit) verdict
-  `CHECK_TTL_MS` (1 min). ⚠ **READ, NEVER WRITTEN**: only `ls-tree` / `cat-file` against its git dir
-  (`--git-dir`, so neither the working tree nor the index is looked at: uncommitted work never
-  shows), under the sandbox's hardened source environment (`readerPlace` = `sourceGitEnv()` +
-  `SOURCE_GIT_CONFIG`: no global/system config, hooks, fsmonitor, lazy fetch, optional locks or
-  replace objects). A missing body there is an error, never a download; any failure falls back to
-  the cache. Pinned by `local-source-real.test.ts` (mtimes, `git status`, hook marks).
-- **Else Ensemble's OWN clone cache, never the DB.** The cache is blobless
+- **Ensemble's OWN clone cache, never the reader's checkout, never the DB.** The cache is blobless
   (`ensureClone`), so the listing (`git ls-tree -r`) needs no download. Every read runs with
   `GIT_NO_LAZY_FETCH=1`, hooks and fsmonitor off: git's own lazy fetch would go through `origin`,
   which carries no credential by design, so a private body would fail and a public one would
@@ -252,6 +240,18 @@ A repo's default branch, file by file, for the repo console's Code tab. Routes: 
   true})` — into `refs/pierre/browse/default`, under the repo lock) runs and the route answers
   `preparing`; a cold clone of a large repository outlasts Fastify's 60s request timeout. If the
   synced head is not on GitHub any more (or not synced yet), the fetched tip is shown.
+- **KEPT UP TO DATE IN THE BACKGROUND** (`repo-code/refresh.ts`): after `sync/branch-status.ts`
+  writes a new default-branch head (after its transaction, lazily imported, never awaited, never
+  fatal — like story chat's `noteDefaultBranchHead`), `noteDefaultBranchHeadForCode` queues
+  `prepareDefaultBranch` for that commit, so the next open lists at once (express: 0.8 s in the
+  background, then the tab answered `ready` in 17 ms). ⚠ ONLY a repository whose copy already exists
+  (opened on the tab before, or cloned by a review): sync never clones a repository nobody looked
+  at. Blobless (commits + trees, no bodies); a head the copy already has costs nothing; ONE at a
+  time, the newest head per repository wins; a failure is ONE `warn` (git's line, token masked).
+  Tests: `refresh.test.ts`.
+- **The reader's own clone is NOT read** (removed 2026-12-17, after one release: Ensemble's copy
+  is enough, kept fresh as above, and finding a clone needed Claude Code's project list, which a
+  Codex-only reader does not have).
 - **One copy per repo per process**, in memory (`jobs`): claimed with a re-check after the last
   `await`; a ready copy is reused for `READY_TTL_MS` (10 min) while the synced head does not move; a
   failure is reported ONCE, as git's own `fatal:` line with the credential masked (`gitReason` —
@@ -263,8 +263,7 @@ A repo's default branch, file by file, for the repo console's Code tab. Routes: 
   glob-shaped name reads literally; a folder or submodule is `missing`. Over ~1 MB
   (`MAX_FILE_CONTENT_BYTES`, checked with `cat-file -s` before the body is read) or a NUL byte →
   refused. Tests: `browse.test.ts` (fast, pure), `browse-real.test.ts` (slow, a scratch origin + a
-  blobless clone), `local-source.test.ts` (the TTLs), `local-source-real.test.ts` (slow, the
-  reader's clone), `api/routes/repo-code.test.ts`.
+  blobless clone), `api/routes/repo-code.test.ts`.
 
 ## ⚠ A local write stamp can DELETE the event it exists to record (`markPrReopenedLocally`)
 
