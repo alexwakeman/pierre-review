@@ -135,6 +135,15 @@ describe('the format', () => {
     expect(parsed(JSON.parse(exportTeamConfig(c)))).toEqual(c);
   });
 
+  it('reads a sprint start written as a UTC-midnight timestamp (earlier exports) as its date', () => {
+    const c = parsed({ version: 2, workspace: { name: 'W', repos: ['acme/web'] }, reporting: { sprint: { cadence_days: 14, start_date: '2026-09-02T00:00:00.000Z' } } });
+    expect(c.reporting?.sprint?.start_date).toBe('2026-09-02');
+    for (const bad of ['2026-09-02T13:00:00.000Z', '2026-09-02T00:00:00+01:00', '2026-13-40T00:00:00.000Z', 'soon']) {
+      const r = parseTeamConfig(JSON.stringify({ version: 2, workspace: { name: 'W', repos: ['acme/web'] }, reporting: { sprint: { start_date: bad } } }));
+      expect(r.ok).toBe(false);
+    }
+  });
+
   it('reads the link forms GitHub gives, and only GitHub links', () => {
     const blob = parseTeamConfigLink('https://github.com/acme/platform/blob/release/2.0/ensemble/team.json?plain=1#L3');
     expect(blob.ok && teamConfigRefCandidates(blob.link).map((c) => `${c.ref} | ${c.path}`)).toEqual([
@@ -329,6 +338,23 @@ describe('apply, check and accept (sqlite)', () => {
     expect(c.workspace?.repos?.['acme/infra']).toBe('external');
     expect(c.review?.effort).toBe('high');
     expect(c.dependencies?.auto_merge).toBe(true);
+  });
+
+  it('exports a stored sprint start as a bare date that reads back', async () => {
+    const { registerTeamConfigPlatformSettings } = await import('./platform-settings.js');
+    // The platform store's own answer shape: the anchor as `toISOString()` of UTC midnight.
+    registerTeamConfigPlatformSettings({
+      read: async (_a, workspaceId) => ({ workspaceId, cadenceDays: 14, startDate: '2026-09-02T00:00:00.000Z', comparisonMode: 'rolling_14', hourlyCostUsd: null }),
+      write: async () => undefined,
+    });
+    try {
+      const res = await app.inject({ method: 'GET', url: `/api/team-config/export?workspace=${paymentsId}` });
+      const raw = JSON.parse(res.json().json);
+      expect(raw.reporting.sprint).toEqual({ cadence_days: 14, start_date: '2026-09-02' });
+      expect(parsed(raw).reporting?.sprint?.start_date).toBe('2026-09-02');
+    } finally {
+      registerTeamConfigPlatformSettings(null);
+    }
   });
 
   it('unlinking keeps the workspace and its settings', async () => {

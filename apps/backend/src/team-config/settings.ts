@@ -490,7 +490,9 @@ export async function readTeamConfigOfWorkspace(ctx: AgentContext, accountId: nu
   const platform = teamConfigPlatformSettings();
   if (platform != null) {
     const p = await platform.read(accountId, workspaceId);
-    if (p.cadenceDays != null || p.startDate != null) reporting.sprint = { cadence_days: p.cadenceDays, start_date: p.startDate };
+    // The store answers a full ISO timestamp (the anchor is kept as UTC midnight); the file holds the bare
+    // date, the only form the reader accepts as written.
+    if (p.cadenceDays != null || p.startDate != null) reporting.sprint = { cadence_days: p.cadenceDays, start_date: p.startDate == null ? null : p.startDate.slice(0, 10) };
     reporting.comparison = p.comparisonMode;
     if (p.hourlyCostUsd != null) reporting.hourly_cost_usd = p.hourlyCostUsd;
   }

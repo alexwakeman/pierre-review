@@ -18,6 +18,10 @@ no internals.
 - Repository pages: a new Code tab shows every file on the default branch, with line numbers and syntax colouring. The README opens first; Ensemble copies the repository from GitHub the first time you open the tab.
 - Code tab: Markdown files show rendered, with the Changes tab's Plain text / Rendered switch, and Wrap lines turns line wrapping on or off.
 
+### Fixed
+
+- Settings → Team config: a file exported with a sprint start date was refused when loaded ("must be a date"). Export now writes the date as "2026-09-02", and files exported before this fix load as they are.
+
 ## [1.0.115] - 2026-12-16
 
 ### Changed
