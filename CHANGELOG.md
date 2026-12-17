@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.116] - 2026-12-17
+
 ### Fixed
 
 - Settings → Team config: a file exported with a sprint start date was refused when loaded ("must be a date"). Export now writes the date as "2026-09-02", and files exported before this fix load as they are.
