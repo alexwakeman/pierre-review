@@ -171,14 +171,22 @@ export async function fetchRefIntoClone(args: {
   token: string;
   remoteRef: string;
   destRef: string;
+  /**
+   * Keep the fetch blobless (`--filter=blob:none`): commits and trees only, file bodies on
+   * demand. The repo Code tab lists a whole branch and reads files one at a time, so the
+   * bodies of every file a new commit touched are wasted bytes. Off by default: every
+   * other caller checks the commit out right after, which needs the bodies anyway.
+   */
+  blobless?: boolean;
 }): Promise<string> {
-  const { cloneDir, owner, name, token, remoteRef, destRef } = args;
+  const { cloneDir, owner, name, token, remoteRef, destRef, blobless = false } = args;
   await git([
     '-C',
     cloneDir,
     'fetch',
     '--no-tags',
     '--force',
+    ...(blobless ? ['--filter=blob:none'] : []),
     tokenizedUrl(owner, name, token),
     `${remoteRef}:${destRef}`,
   ]);
@@ -187,6 +195,42 @@ export async function fetchRefIntoClone(args: {
     maxBuffer: 1024 * 1024,
   });
   return stdout.trim();
+}
+
+/**
+ * Fetch git objects BY ID (today: file bodies the blobless clone lacks) into the clone, under the
+ * caller's own token. The repo Code tab's one-file read.
+ *
+ * Why not git's own lazy fetch: it goes through the clone's `origin`, which carries no
+ * credential BY DESIGN (see ensureClone), so a private repository's object would not come. This
+ * is the same request lazy fetch makes (negotiation off, no tags, no submodules), sent to the
+ * tokenized URL. `--no-write-fetch-head`: FETCH_HEAD is one file per repository, shared by every
+ * job (see fetchRefIntoClone). Nothing is written but the objects.
+ */
+export async function fetchObjectsIntoClone(args: {
+  cloneDir: string;
+  owner: string;
+  name: string;
+  token: string;
+  oids: readonly string[];
+}): Promise<void> {
+  const { cloneDir, owner, name, token, oids } = args;
+  if (oids.length === 0) return;
+  for (const oid of oids) {
+    if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(oid)) throw new Error(`not an object id: ${oid}`);
+  }
+  await git([
+    '-C',
+    cloneDir,
+    '-c',
+    'fetch.negotiationAlgorithm=noop',
+    'fetch',
+    '--no-tags',
+    '--no-write-fetch-head',
+    '--recurse-submodules=no',
+    tokenizedUrl(owner, name, token),
+    ...oids,
+  ]);
 }
 
 /**

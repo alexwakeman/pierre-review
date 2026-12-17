@@ -896,6 +896,15 @@ describe('tierFor — GitHub quota spenders', () => {
     expect(tiers('GET', '/api/prs/42/files/content/x')).toEqual(['read']);
   });
 
+  // A repo's Code tab: the listing can clone, a file read can download one body. Both on the
+  // detail bucket; neighbours spelled differently stay on read.
+  it('puts the repo Code tab reads on the detail bucket', () => {
+    expect(tiers('GET', '/api/repos/7/code/tree')).toEqual(['pr_detail', 'read']);
+    expect(tiers('GET', '/api/repos/7/code/file')).toEqual(['pr_detail', 'read']);
+    expect(tiers('GET', '/api/repos/7/code/files')).toEqual(['read']);
+    expect(tiers('GET', '/api/repos/7/code/tree/x')).toEqual(['read']);
+  });
+
   // The bare id must keep matching, and a sibling that is NOT in the alternation must not be
   // swept in by the optional group — the regex has to stay anchored at both ends.
   it('does not widen the detail bucket beyond the listed sub-routes', () => {

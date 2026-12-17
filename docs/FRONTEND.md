@@ -684,7 +684,7 @@ One sidebar, one slim top bar, the page (`components/shell/`, docs/redesign/DESI
   `pierre:metricsFastestFirst`, try/catch-wrapped — and a duration with no figure sorts LAST either
   way) share `Activity/sortableTable.tsx`
   (`SortHeader`/`compare`/`nextSort`; numeric columns MUST return a number from `sortValue`, or
-  `compare` localeCompares lexicographically). The rail's per-repo console remembers its Activity|Bots sub-tab in
+  `compare` localeCompares lexicographically). The rail's per-repo console remembers its Activity|Code|Bots sub-tab in
   `filters.repoConsoleTabs` (`insightsSubTab` is GONE — the Insights pane is Reports-first, no sub-tabs) — surviving rail
   switches and tab round-trips; cross-view jumps set it explicitly (e.g. Show-in-feed →
   `setRepoConsoleTab(repoId,'bots')` BEFORE `setActivityRepo`, isolation set AFTER — the
@@ -5741,6 +5741,33 @@ The seven syntax colours that used to live here as `--mr-hl-*` inside `.mr-code`
   installed `github-dark.css` and fails on any coloured class the palette does not match, so a
   highlight.js bump cannot reopen it silently.
 
+### The Code tab (`Activity/RepoCodeView.tsx`, `code/CodeLines.tsx`, `hooks/useRepoCode.ts`)
+
+A repo console's third tab: every file on the repo's default branch, read from Ensemble's own clone
+cache (docs/API.md § `GET /api/repos/:id/code/tree`; the backend is `repo-code/browse.ts`).
+
+- **The listing is asked for only while the tab is on screen** (`useRepoCodeTree`). `status:
+  'preparing'` (a 202 while the server copies the repository) re-asks every 3s
+  (`REPO_CODE_PREPARING_POLL_MS`) until it changes; `failed` shows the server's sentence and a Try
+  again. Not persisted (main.tsx's dehydrate allowlist), not URL-synced.
+- **A file is read on the reader's click**, keyed `['repo-code-file', repoId, sha, path]` with
+  `staleTime: Infinity`: a file at a commit never changes. A `409 NotCached` (the commit was evicted
+  from the cache) offers Reload, which refetches the listing.
+- **The rail is the Changes tab's `FileTree` in `mode="files"`**: folders start CLOSED (one
+  `toggled` set holds the folders set away from the mode's default, so the reveal, the toggle and
+  Collapse all serve both defaults), no counts or status glyph, and only "Collapse all" is offered —
+  "Expand all" on a large repository would draw every file at once.
+- **The open file is remembered per repo** in `filters.repoCodePaths` (transient, like
+  `repoConsoleTabs`). With nothing picked, or a remembered path no longer on the branch, the root
+  README opens (`lib/repoCode.ts` `rootReadme`) — DERIVED on every render, never written back.
+- **`CodeLines` is NOT `FileDiffView`.** A file that did not change has no hunks, threads or comment
+  boxes; drawing it as one all-added hunk would paint every line green and offer commenting. It
+  shares the highlighter (`highlightLines`, whole file in one pass, `MAX_FILE_DIFF_HIGHLIGHT_LINES`),
+  the type scale and the Changes tab's wrap switch (`useDiffWrap`). It draws the first 5,000 lines,
+  then "Show all".
+- Below `md` the rail stacks above the file (40vh) instead of hiding: a menu of a whole repository's
+  files is not a usable picker.
+
 ### Where code is rendered, and which surfaces highlight it
 
 Every surface that shows source goes through **`lib/hljsLines.ts`** — one highlighter, three gates,
@@ -5749,6 +5776,7 @@ and the `.code-hl` palette above — with exactly one deliberate exception, `Mar
 | Surface | Component | Path comes from |
 |---|---|---|
 | Changes tab + AI Fix diff | `diff/FileDiffView.tsx` | `file.path` |
+| A repo's Code tab (one whole file) | `code/CodeLines.tsx` | the picked path |
 | Thread code anchor (collapsed line and expanded hunk) | `ThreadView/CodeAnchor.tsx` → `DiffHunk.tsx` | `thread.path` |
 | Timeline marker popover's anchor line | `Timeline/MarkerPopover.tsx` | `thread.path` |
 | Claude Review finding hunk + its suggestion | `ClaudeReviewTab.tsx` | `finding.path` |

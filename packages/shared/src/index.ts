@@ -81,3 +81,4 @@ export * from './local-review.js';
 export * from './ai-vendor-detect.js';
 export * from './ai-adoption-report.js';
 export * from './criterion-confirmations.js';
+export * from './repo-code.js';

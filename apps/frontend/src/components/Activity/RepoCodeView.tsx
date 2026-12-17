@@ -1,0 +1,239 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/shared';
+import { ApiError } from '../../api/client.js';
+import { useRepoCodeFile, useRepoCodeTree } from '../../hooks/useRepoCode.js';
+import { useDiffWrap } from '../../hooks/useDiffWrap.js';
+import { useResizablePane } from '../../hooks/useResizablePane.js';
+import { buildFileTree } from '../../lib/diff.js';
+import { githubCodeUrl, rootReadme } from '../../lib/repoCode.js';
+import { safeExternalUrl } from '../../lib/ui.js';
+import { useFilters } from '../../store/filters.js';
+import { CodeLines } from '../code/CodeLines.js';
+import { CopyButton } from '../CopyButton.js';
+import { FileTree } from '../diff/FileTree.js';
+import { DiffWrapToggle } from '../diff/FileDiffView.js';
+import { ExternalLinkIcon } from '../Icons.js';
+import { Button } from '../ui/index.js';
+
+// THE REPO CONSOLE'S CODE TAB: the repo's default branch, file by file (docs/FRONTEND.md § The
+// Code tab). The listing comes from Ensemble's own copy of the repository (GET
+// /api/repos/:id/code/tree); a file is read on the reader's click (GET …/code/file), at the commit
+// the listing named.
+//
+// The rail is the Changes tab's FileTree in `files` mode (folders start closed). The open file is
+// remembered per repo in the store (`repoCodePaths`). With nothing picked, the root README opens:
+// that choice is DERIVED on every render and never written back.
+
+const RAIL_W_KEY = 'pierre:codeRailWidth';
+const DEFAULT_RAIL_W_PX = 260;
+const MIN_RAIL_W_PX = 160;
+const MAX_RAIL_W_PX = 720;
+const MIN_CODE_W_PX = 320;
+
+type ReadyListing = Extract<RepoCodeTreeResponse, { status: 'ready' }>;
+function readyListing(d: RepoCodeTreeResponse | undefined): ReadyListing | null {
+  return d != null && d.status === 'ready' ? d : null;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} bytes`;
+}
+
+function GithubLink({ href, children }: { href: string | undefined; children: string }): JSX.Element | null {
+  if (href == null) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="inline-flex items-center gap-1 text-ui-ink hover:underline text-link-phone touch:min-h-10"
+    >
+      {children} <ExternalLinkIcon size={11} className="inline-block align-[-0.1em]" />
+    </a>
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }): JSX.Element {
+  return <div className="px-4 py-6 text-center text-body text-ui-mute">{children}</div>;
+}
+
+function refusalText(file: RepoCodeFileResponse): string {
+  if (file.refused === 'too_large') {
+    return `This file is too large to show here${file.bytes != null ? ` (${formatBytes(file.bytes)})` : ''}.`;
+  }
+  if (file.refused === 'binary') return 'This is a binary file.';
+  return 'This file isn’t on the branch.';
+}
+
+function FilePane({
+  repoId,
+  sha,
+  path,
+  githubUrl,
+  onReloadTree,
+}: {
+  repoId: number;
+  sha: string;
+  path: string | null;
+  githubUrl: string;
+  onReloadTree: () => void;
+}): JSX.Element {
+  const file = useRepoCodeFile(repoId, sha, path);
+  const [wrap] = useDiffWrap();
+  if (path == null) return <Notice>Pick a file.</Notice>;
+  const href = safeExternalUrl(githubCodeUrl(githubUrl, sha, path));
+  return (
+    <div className="min-w-0 flex-1" data-testid="repo-code-file">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ui-line bg-ui-raise px-4 py-1.5 text-meta">
+        <span className="min-w-0 truncate font-mono text-ui-ink" title={path}>
+          {path}
+        </span>
+        <CopyButton text={path} what="file path" title="Copy file path" />
+        <span className="ml-auto">
+          <GithubLink href={href}>GitHub</GithubLink>
+        </span>
+      </div>
+      {file.isLoading ? (
+        <Notice>Loading {path.split('/').at(-1)}…</Notice>
+      ) : file.isError ? (
+        file.error instanceof ApiError && file.error.status === 409 ? (
+          <Notice>
+            {file.error.message}{' '}
+            <Button size="sm" variant="secondary" onClick={onReloadTree}>
+              Reload
+            </Button>
+          </Notice>
+        ) : (
+          <Notice>
+            {file.error instanceof Error ? file.error.message : 'Couldn’t read this file.'}{' '}
+            <Button size="sm" variant="secondary" onClick={() => void file.refetch()}>
+              Try again
+            </Button>
+          </Notice>
+        )
+      ) : file.data == null ? (
+        <Notice>Loading…</Notice>
+      ) : file.data.lines == null ? (
+        <Notice>{refusalText(file.data)}</Notice>
+      ) : (
+        <CodeLines key={`${sha}:${path}`} path={path} lines={file.data.lines} wrap={wrap} />
+      )}
+    </div>
+  );
+}
+
+export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFullName: string }): JSX.Element {
+  const tree = useRepoCodeTree(repoId);
+  const picked = useFilters((s) => s.repoCodePaths[repoId] ?? null);
+  const setPicked = useFilters((s) => s.setRepoCodePath);
+  const ready = readyListing(tree.data);
+
+  const nodes = useMemo(
+    () => (ready == null ? [] : buildFileTree(ready.files.map((path) => ({ path, additions: 0, deletions: 0 })))),
+    [ready],
+  );
+  const fileSet = useMemo(() => new Set(ready?.files ?? []), [ready]);
+  // A remembered file that is no longer on the branch falls back to the README (derived).
+  const selected = picked != null && fileSet.has(picked) ? picked : ready != null ? rootReadme(ready.files) : null;
+
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [rowW, setRowW] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = rowRef.current;
+    if (el == null) return;
+    const measure = (): void => setRowW(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // The row exists only once the listing is ready.
+  }, [ready != null]);
+  const { width: railW, paneRef: railRef, separatorProps } = useResizablePane({
+    storageKey: RAIL_W_KEY,
+    defaultWidth: DEFAULT_RAIL_W_PX,
+    minWidth: MIN_RAIL_W_PX,
+    maxWidth: rowW != null && rowW > 0 ? Math.min(MAX_RAIL_W_PX, rowW - MIN_CODE_W_PX) : MAX_RAIL_W_PX,
+    label: 'Resize the file list',
+  });
+
+  const reload = (): void => void tree.refetch();
+
+  if (tree.isLoading) return <Notice>Loading files…</Notice>;
+  if (tree.isError || tree.data == null) {
+    return (
+      <Notice>
+        {tree.error instanceof Error ? tree.error.message : 'Couldn’t list the files.'}{' '}
+        <Button size="sm" variant="secondary" onClick={reload}>
+          Try again
+        </Button>
+      </Notice>
+    );
+  }
+  if (tree.data.status === 'preparing') {
+    return (
+      <Notice>
+        <span data-testid="repo-code-preparing">
+          Copying {repoFullName} from GitHub. A large repository can take a few minutes.
+        </span>
+      </Notice>
+    );
+  }
+  if (tree.data.status === 'failed') {
+    return (
+      <Notice>
+        {tree.data.message}{' '}
+        <Button size="sm" variant="secondary" onClick={reload}>
+          Try again
+        </Button>
+      </Notice>
+    );
+  }
+  const data = tree.data;
+  if (data.files.length === 0) return <Notice>This branch has no files.</Notice>;
+
+  return (
+    <section aria-label={`${repoFullName} code`} className="rounded-ui border border-ui-line bg-ui-surface" data-testid="repo-code">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ui-line px-4 py-1.5 text-meta text-ui-mute">
+        <span className="text-ui-ink">
+          {data.branch ?? 'Default branch'}{' '}
+          <span className="font-mono text-ui-faint" title={data.sha}>
+            {data.sha.slice(0, 7)}
+          </span>
+        </span>
+        {data.truncated && (
+          <span>
+            Showing {data.files.length.toLocaleString()} of {data.total.toLocaleString()} files.
+          </span>
+        )}
+        <span className="ml-auto flex items-center gap-3">
+          <DiffWrapToggle />
+          <GithubLink href={safeExternalUrl(githubCodeUrl(data.githubUrl, data.sha, null))}>Browse on GitHub</GithubLink>
+        </span>
+      </div>
+      <div ref={rowRef} className="flex flex-col md:flex-row md:items-start">
+        {/* The rail scrolls on its own and stays in view while a long file scrolls the page. */}
+        <div className="flex shrink-0 md:sticky md:top-0 md:self-start">
+          <div
+            ref={railRef}
+            className="max-h-[40vh] w-full overflow-y-auto border-b border-ui-line md:max-h-[calc(100dvh-8rem)] md:w-[var(--rail-w)] md:border-b-0 md:border-r"
+            style={{ '--rail-w': `${railW}px` } as React.CSSProperties}
+          >
+            <FileTree
+              nodes={nodes}
+              selectedPath={selected}
+              onSelectFile={(p) => setPicked(repoId, p)}
+              mode="files"
+            />
+          </div>
+          <div
+            {...separatorProps}
+            className="hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-ui-bg motion-safe:transition-colors hover:bg-ui-accent/40 focus-visible:bg-ui-accent focus-visible:outline-none md:block"
+          />
+        </div>
+        <FilePane repoId={repoId} sha={data.sha} path={selected} githubUrl={data.githubUrl} onReloadTree={reload} />
+      </div>
+    </section>
+  );
+}

@@ -11,6 +11,10 @@ import { SELECTED_BORDER, SELECTED_FILL, STATUS_META, UNSELECTED_BORDER } from '
 // project directory hierarchy so you can see where each file sits. Clicking a file reveals it
 // in the diff panel (the caller turns that into a `DiffFocusTarget`).
 //
+// `mode="files"` is the SAME rail for a whole repository (the repo console's Code tab): every
+// folder starts CLOSED (a repository has thousands of files; open folders would draw them all),
+// and the rows carry no change counts or status glyph, because nothing changed.
+//
 // Styling is the house left-rail idiom (Activity/index.tsx): `border-l-2` rows with a sky
 // selected state, `aria-pressed`, a disclosure chevron per directory, and a `dark:` twin on
 // every colour.
@@ -65,7 +69,8 @@ function Counts({
 function TreeRow({
   node,
   depth,
-  collapsed,
+  isOpen,
+  files,
   onToggleDir,
   selectedPath,
   onSelectFile,
@@ -73,7 +78,9 @@ function TreeRow({
 }: {
   node: FileTreeNode;
   depth: number;
-  collapsed: ReadonlySet<string>;
+  isOpen: (path: string) => boolean;
+  /** A whole repository (`mode="files"`): no counts, no status glyph. */
+  files: boolean;
   onToggleDir: (path: string) => void;
   selectedPath: string | null;
   onSelectFile: (path: string) => void;
@@ -84,7 +91,7 @@ function TreeRow({
   const pad = { paddingLeft: BASE_PAD_PX + depth * INDENT_PX };
 
   if (node.kind === 'dir') {
-    const open = !collapsed.has(node.path);
+    const open = isOpen(node.path);
     return (
       <>
         <button
@@ -105,10 +112,12 @@ function TreeRow({
           {/* Trailing cluster pinned as ONE group: narrow widths are absorbed by name
               truncation, never by column drift. Dots even on a collapsed dir — a `▸` row
               with a red dot says an untouched thread hides inside it. */}
-          <span className="ml-auto flex shrink-0 items-center gap-1.5">
-            <ThreadCountChips counts={node.threadCounts} compact />
-            <Counts additions={node.additions} deletions={node.deletions} muted />
-          </span>
+          {!files && (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+              <ThreadCountChips counts={node.threadCounts} compact />
+              <Counts additions={node.additions} deletions={node.deletions} muted />
+            </span>
+          )}
         </button>
         {open &&
           node.children.map((child) => (
@@ -116,7 +125,8 @@ function TreeRow({
               key={child.path}
               node={child}
               depth={depth + 1}
-              collapsed={collapsed}
+              isOpen={isOpen}
+              files={files}
               onToggleDir={onToggleDir}
               selectedPath={selectedPath}
               onSelectFile={onSelectFile}
@@ -152,20 +162,27 @@ function TreeRow({
           : node.path
       }
     >
-      <span
-        className={`w-3 shrink-0 select-none text-center font-mono font-bold ${
-          meta ? meta.cls : 'text-ui-faint'
-        }`}
-        title={meta?.label}
-      >
-        {meta ? meta.icon : '·'}
-      </span>
+      {files ? (
+        // Keeps the file icon under the folder icon of the row above (the chevron's slot).
+        <span className="w-3 shrink-0" aria-hidden="true" />
+      ) : (
+        <span
+          className={`w-3 shrink-0 select-none text-center font-mono font-bold ${
+            meta ? meta.cls : 'text-ui-faint'
+          }`}
+          title={meta?.label}
+        >
+          {meta ? meta.icon : '·'}
+        </span>
+      )}
       <FileTypeIcon path={node.path} />
       <span className="min-w-0 flex-1 truncate font-mono">{node.name}</span>
-      <span className="ml-auto flex shrink-0 items-center gap-1.5">
-        <ThreadCountChips counts={node.threadCounts} compact />
-        <Counts additions={node.additions} deletions={node.deletions} />
-      </span>
+      {!files && (
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          <ThreadCountChips counts={node.threadCounts} compact />
+          <Counts additions={node.additions} deletions={node.deletions} />
+        </span>
+      )}
     </button>
   );
 }
@@ -177,6 +194,7 @@ export function FileTree({
   note,
   revealNonce,
   railHeight,
+  mode = 'changes',
 }: {
   nodes: FileTreeNode[];
   // The file currently revealed in the diff panel (null = none).
@@ -197,12 +215,19 @@ export function FileTree({
   // disclosure, which belongs INSIDE the tree: a tree implies a completeness a scrolling
   // list does not.
   note?: JSX.Element | null;
+  /** `changes` (a PR's changed files, folders open) or `files` (a whole repository, folders closed). */
+  mode?: 'changes' | 'files';
 }): JSX.Element {
-  // Directory collapse is EPHEMERAL local state, never the global store: a store slice is
-  // unkeyed by PR, and directory paths collide across repos. Default: everything open.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set<string>());
+  const files = mode === 'files';
+  // Folders are open by default for a PR's changes, closed for a whole repository.
+  const defaultOpen = !files;
+  // Directory open/closed is EPHEMERAL local state, never the global store: a store slice is
+  // unkeyed by PR, and directory paths collide across repos. `toggled` holds the folders the
+  // reader set AWAY from the default, so one set serves both defaults.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(() => new Set<string>());
+  const isOpen = (path: string): boolean => toggled.has(path) !== defaultOpen;
   const toggleDir = (path: string): void => {
-    setCollapsed((cur) => {
+    setToggled((cur) => {
       const next = new Set(cur);
       if (next.has(path)) next.delete(path);
       else next.add(path);
@@ -229,24 +254,27 @@ export function FileTree({
     return out;
   }, [nodes]);
   const fileCount = useMemo(() => nodes.reduce((sum, n) => sum + n.fileCount, 0), [nodes]);
-  const anyExpanded = dirPaths.some((p) => !collapsed.has(p));
+  const anyExpanded = dirPaths.some((p) => isOpen(p));
 
   const selectedRef = useRef<HTMLButtonElement>(null);
 
-  // STEP 1 — a revealed file inside a directory the user collapsed has no row to scroll to at
-  // all. Re-open its ancestors first. Prefix matching rather than walking the tree: chain
-  // collapsing means a dir node's `path` may be `src/api/routes` in one row, so any collapsed
-  // entry that is a proper path prefix of the target is an ancestor of it.
+  // STEP 1 — a revealed file inside a closed directory has no row to scroll to at all. Re-open
+  // its ancestors first. Prefix matching rather than walking the tree: chain collapsing means a
+  // dir node's `path` may be `src/api/routes` in one row, so any dir path that is a proper path
+  // prefix of the target is an ancestor of it.
   useEffect(() => {
     if (selectedPath == null) return;
-    setCollapsed((cur) => {
-      const stale = [...cur].filter((d) => selectedPath.startsWith(`${d}/`));
-      if (stale.length === 0) return cur; // identity preserved — no re-render
+    setToggled((cur) => {
+      const closed = dirPaths.filter((d) => selectedPath.startsWith(`${d}/`) && cur.has(d) === defaultOpen);
+      if (closed.length === 0) return cur; // identity preserved — no re-render
       const next = new Set(cur);
-      for (const d of stale) next.delete(d);
+      for (const d of closed) {
+        if (defaultOpen) next.delete(d);
+        else next.add(d);
+      }
       return next;
     });
-  }, [selectedPath, revealNonce]);
+  }, [selectedPath, revealNonce, dirPaths, defaultOpen]);
 
   // STEP 2 — scroll the row into view inside the RAIL, and only the rail. `scrollIntoView`
   // would also scroll every ancestor, including PrDetail's main scroll container, which
@@ -277,10 +305,10 @@ export function FileTree({
     // edge: minimal scrolling leaves the thing you navigated to flush against the boundary
     // with no surrounding context, which reads as "barely made it" rather than "here it is".
     box.scrollTop += r.top - viewTop - viewH * 0.3;
-  }, [selectedPath, revealNonce, collapsed, railHeight]);
+  }, [selectedPath, revealNonce, toggled, railHeight]);
 
   return (
-    <nav aria-label="Changed files" className="py-1">
+    <nav aria-label={files ? 'Files' : 'Changed files'} className="py-1">
       {/* Sticky within the rail (the overflow-y-auto box in ChangesTab IS the scroll
           container): Collapse-all exists for exactly the long trees whose rows would
           otherwise scroll it out of reach. Opaque bg matches the rail's. */}
@@ -288,11 +316,14 @@ export function FileTree({
         <span>
           {fileCount} file{fileCount === 1 ? '' : 's'}
         </span>
-        {dirPaths.length > 0 && (
+        {/* A whole repository offers only "Collapse all": opening every folder of a large one
+            would draw every file at once. */}
+        {dirPaths.length > 0 && (!files || anyExpanded) && (
           <button
             type="button"
             onClick={() =>
-              setCollapsed(anyExpanded ? new Set(dirPaths) : new Set<string>())
+              // Open all = every folder away from a closed default, or none away from an open one.
+              setToggled(anyExpanded === defaultOpen ? new Set(dirPaths) : new Set<string>())
             }
             className="hit ml-auto hover:text-ui-mute hover:underline"
           >
@@ -306,7 +337,8 @@ export function FileTree({
           key={node.path}
           node={node}
           depth={0}
-          collapsed={collapsed}
+          isOpen={isOpen}
+          files={files}
           onToggleDir={toggleDir}
           selectedPath={selectedPath}
           onSelectFile={onSelectFile}
