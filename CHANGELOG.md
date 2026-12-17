@@ -13,13 +13,16 @@ no internals.
 
 ## [Unreleased]
 
+### Added
+
+- Code tab: when your own clone has the commit, the files come from it ("From your clone"), with no copy from GitHub. Only committed files show, and your clone is never changed.
+
 ## [1.0.117] - 2026-12-17
 
 ### Added
 
 - Repository pages: a new Code tab shows every file on the default branch, with line numbers and syntax colouring. The README opens first; Ensemble copies the repository from GitHub the first time you open the tab.
 - Code tab: Markdown files show rendered, with the Changes tab's Plain text / Rendered switch, and Wrap lines turns line wrapping on or off.
-- Code tab: when your own clone has the commit, the files come from it ("From your clone"), with no copy from GitHub. Only committed files show, and your clone is never changed.
 
 ## [1.0.116] - 2026-12-17
 
