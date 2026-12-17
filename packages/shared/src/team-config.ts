@@ -159,6 +159,8 @@ const SITE = /^https:\/\/[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(\/[A-Za-z0-9._~%/-]{
 const HOST = /^(\*\.)?[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+(:[0-9]{1,5})?$/;
 const CLOCK = /^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** What older exports wrote for the sprint anchor: UTC midnight as `Date#toISOString` gives it. */
+const SPRINT_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T00:00:00(\.000)?Z$/;
 const KIND = /^[a-z][a-z0-9_]{0,40}$/;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -439,8 +441,11 @@ export function parseTeamConfig(text: string): TeamConfigParse {
       }
       if (sp.start_date === null) sprint.start_date = null;
       else if (sp.start_date !== undefined) {
-        if (typeof sp.start_date !== 'string' || !DATE.test(sp.start_date) || Number.isNaN(Date.parse(sp.start_date))) errors.push('"reporting.sprint.start_date" must be a date, for example "2026-01-05".');
-        else sprint.start_date = sp.start_date;
+        // Earlier exports wrote the stored anchor as a full UTC timestamp ("2026-09-02T00:00:00.000Z").
+        // Such a file is still read, as its date: the store keeps only the day anyway.
+        const day = typeof sp.start_date === 'string' && SPRINT_TIMESTAMP.test(sp.start_date) ? sp.start_date.slice(0, 10) : sp.start_date;
+        if (typeof day !== 'string' || !DATE.test(day) || Number.isNaN(Date.parse(day))) errors.push('"reporting.sprint.start_date" must be a date, for example "2026-01-05".');
+        else sprint.start_date = day;
       }
     }
     let cost: number | null | undefined;
