@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.119] - 2026-12-17
+
 ### Added
 
 - Code tab: Go to file, above the file list, finds a file by name.
