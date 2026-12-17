@@ -124,6 +124,15 @@ export default function Page(): JSX.Element {
       </p>
       <ul>
         <li>
+          <Ui>Go to file</Ui> above the file list finds a file by name. Type part of its name or path; words can
+          come in any order. The arrow keys move through the matches, Enter opens one, and Escape clears the box.
+        </li>
+        <li>
+          From a pull request's <DocLink to="pull-request/changes">Changes tab</DocLink>, the code button on a
+          changed file opens it here. If the default branch does not have that file, the README opens and the tab
+          says so.
+        </li>
+        <li>
           <Ui>Wrap lines</Ui> at the top wraps long lines; turn it off to scroll them sideways instead. It is the
           same switch as on a pull request's Changes tab.
         </li>

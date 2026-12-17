@@ -5760,8 +5760,22 @@ says "From your clone" in the header, the folder on hover; a cache one says noth
   Collapse all serve both defaults), no counts or status glyph, and only "Collapse all" is offered —
   "Expand all" on a large repository would draw every file at once.
 - **The open file is remembered per repo** in `filters.repoCodePaths` (transient, like
-  `repoConsoleTabs`). With nothing picked, or a remembered path no longer on the branch, the root
-  README opens (`lib/repoCode.ts` `rootReadme`) — DERIVED on every render, never written back.
+  `repoConsoleTabs`). With nothing picked, or a picked path not on the branch, the root README
+  opens (`lib/repoCode.ts` `rootReadme`) — DERIVED on every render, never written back. A picked
+  path the branch lacks also shows one line, "`<path>` isn't on `<branch>`. Showing the README."
+  (not when the listing is truncated: the path may be past the cut).
+- **"Go to file"** (`GoToFile`, above the rail; `matchFiles`, pure): every whitespace-separated
+  word must be in the path, case ignored; best first = the name IS the query, then starts with its
+  last word, then contains it, then a folder match; shorter paths first; at most 100
+  (`GO_TO_FILE_MAX`) with "Showing 100 of N". While it holds text the rail is the match list
+  (an ARIA combobox + listbox) instead of the tree; ↑/↓ move, Enter opens, Escape clears. The
+  query is component state, never stored.
+- **From a PR's Changes tab**: the file header's code button (`data-testid="open-in-code"`) calls
+  `DiffFileSource.openInCode` → `Activity/openRepoCode.ts` (switches the workspace if the repo is
+  in another, sets `repoCodePaths` + the console tab to `code`, then `goTo(repoId)`). The path is
+  the DEFAULT BRANCH's: `previousPath ?? path`, so a rename opens under its old name; an `added`
+  file has no button. Only the Changes tab passes `fileSource`, so AI Fix / build diffs never
+  show it.
 - **`CodeLines` is NOT `FileDiffView`.** A file that did not change has no hunks, threads or comment
   boxes; drawing it as one all-added hunk would paint every line green and offer commenting. It
   shares the highlighter (`highlightLines`, whole file in one pass, `MAX_FILE_DIFF_HIGHLIGHT_LINES`),
