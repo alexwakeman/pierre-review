@@ -3,7 +3,7 @@ import { CheckRow, DocLink, FindingRow, H2, H3, Illustration, Note, Tabs, Ui } f
 
 export const meta: DocMeta = {
   title: 'Repository pages',
-  summary: 'Each repository in the sidebar opens its own page: its open pull requests, its default branch and its sync state.',
+  summary: 'Each repository in the sidebar opens its own page: its open pull requests, its default branch, its code and its sync state.',
 };
 
 export default function Page(): JSX.Element {
@@ -12,7 +12,7 @@ export default function Page(): JSX.Element {
       <p>
         Choose a repository under <Ui>Repositories</Ui> in the sidebar to open its page. The page shows one
         repository only: what needs attention in it, its default branch, its charts, its open pull requests and
-        its activity. It has two tabs, <Ui>Activity</Ui> and <Ui>Bots</Ui>.
+        its activity. It has three tabs, <Ui>Activity</Ui>, <Ui>Code</Ui> and <Ui>Bots</Ui>.
       </p>
 
 
@@ -47,10 +47,10 @@ export default function Page(): JSX.Element {
       </p>
 
       <Illustration
-        label="A repository page for acme/payments: the Activity and Bots tabs, a Status panel with two lines, and the default branch row."
+        label="A repository page for acme/payments: the Activity, Code and Bots tabs, a Status panel with two lines, and the default branch row."
         caption="The top of the acme/payments page."
       >
-        <Tabs tabs={[{ label: 'Activity', on: true }, { label: 'Bots' }]} />
+        <Tabs tabs={[{ label: 'Activity', on: true }, { label: 'Code' }, { label: 'Bots' }]} />
         <FindingRow chip="Red" tone="red">
           1 pull request is waiting for your review
         </FindingRow>
@@ -98,11 +98,43 @@ export default function Page(): JSX.Element {
         whole repository again.
       </Note>
 
+      <H2 id="the-code-tab">The Code tab</H2>
+      <p>
+        <Ui>Code</Ui> shows every file on the repository's default branch, at the commit Ensemble last synced.
+        Folders start closed. Choose a file to read it, with line numbers and syntax colouring. The repository's
+        README opens first.
+      </p>
+      <p>
+        A Markdown file shows rendered. <Ui>Plain text</Ui> in the file's header shows its source;{' '}
+        <Ui>Rendered</Ui> goes back. This is the same choice as on a pull request's{' '}
+        <DocLink to="pull-request/changes">Changes tab</DocLink>, so changing it in one place changes both.
+        Links to other files in the repository show as plain text, and images stored in the repository are
+        not shown.
+      </p>
+      <p>
+        The first time you open it, Ensemble copies the repository from GitHub to your machine. A large
+        repository can take a few minutes; the tab says so while it works. After that the file list is
+        immediate, and each file is downloaded once, the first time you open it.
+      </p>
+      <ul>
+        <li>
+          <Ui>Wrap lines</Ui> at the top wraps long lines; turn it off to scroll them sideways instead. It is the
+          same switch as on a pull request's Changes tab.
+        </li>
+        <li>
+          Files over 1 MB and binary files are not shown. <Ui>GitHub</Ui> opens the file there.
+        </li>
+        <li>
+          Ensemble never reads your own clone of the repository, so local changes and other branches do not
+          show.
+        </li>
+      </ul>
+
       <H2 id="the-bots-tab">The Bots tab</H2>
       <p>
         <Ui>Bots</Ui> is <DocLink to="bots-monitoring/overview">Bots Monitoring</DocLink> for this repository:
         which review bots comment here, how much, and how often people act on what they say. The page
-        remembers which of the two tabs you last used for each repository.
+        remembers which tab you last used for each repository.
       </p>
 
       <H2 id="docs-offers">If Ensemble cannot read the files</H2>

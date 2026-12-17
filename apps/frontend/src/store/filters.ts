@@ -37,7 +37,7 @@ import {
 // the shared FeedAuthors). Transient, URL-silent: every session opens on people.
 export type FeedAuthors = SharedFeedAuthors;
 
-// The Activity repo-console sub-tab strip (Activity | Bots). Store-remembered (see
+// The Activity repo-console sub-tab strip (Activity | Code | Bots). Store-remembered (see
 // repoConsoleTabs) so returning to a rail entry restores its last-active sub-tab.
 //
 // `InsightsSubTab` ('overview' | 'sprint' | 'reports') is GONE, with its whole apparatus
@@ -46,7 +46,7 @@ export type FeedAuthors = SharedFeedAuthors;
 // inside it as "Ask about this period" was removed 2026-10-22). Safe to delete outright because the field was
 // transient (freshDefaults only, never persisted, never URL-emitted — `?report=` reads into
 // `insightsReportKey` alone), so no stored blob or link can carry a stale value anywhere.
-export type RepoConsoleTab = 'activity' | 'bots';
+export type RepoConsoleTab = 'activity' | 'code' | 'bots';
 
 // The Reports pane's OWN sub-tab strip, reintroduced with two members and nothing in common with
 // the deleted `InsightsSubTab` above except the surface it sits on:
@@ -760,6 +760,10 @@ export interface FilterState {
   // (freshDefaults() only — not persisted, not URL-synced); deliberately NOT cleared by
   // setActivityRepo — surviving rail switches is the point.
   repoConsoleTabs: Record<number, RepoConsoleTab>;
+  // Per-repo memory of the Code tab's open file (a repo-relative path), so leaving the tab and
+  // coming back reopens it. Transient like repoConsoleTabs (freshDefaults() only — not persisted,
+  // not URL-synced).
+  repoCodePaths: Record<number, string>;
 
   // diff hunks (PR detail thread view). Thread collapse is NOT here: a resolved thread's
   // open/closed state is local component state in ThreadList, scoped to one PR view.
@@ -1150,6 +1154,8 @@ export interface FilterState {
   setActivityThreadFilter: (s: DerivedState | null) => void;
   // Remember a repo console's Activity|Bots sub-tab (see repoConsoleTabs).
   setRepoConsoleTab: (repoId: number, tab: RepoConsoleTab) => void;
+  // Remember the Code tab's open file for a repo (see repoCodePaths).
+  setRepoCodePath: (repoId: number, path: string) => void;
   // Select the Reports period (see insightsReportKey). `null` = the newest completed period.
   setInsightsReportKey: (periodKey: string | null) => void;
   // Switch the Reports period GRID. ⚠ It CLEARS the selected period: a `sprint-…` key names no
@@ -1412,6 +1418,7 @@ function freshDefaults(): FilterData {
     docsSearch: { ...DOCS_SEARCH_DEFAULT },
     activityThreadFilter: null,
     repoConsoleTabs: {},
+    repoCodePaths: {},
     expandedDiffHunks: [],
     timelineFocusPr: null,
     timelineFocusAt: null,
@@ -2011,6 +2018,8 @@ export const useFilters = create<FilterState>((set, get) => ({
     set((s) => ({ activityThreadFilter: s.activityThreadFilter === st ? null : st })),
   setRepoConsoleTab: (repoId, tab) =>
     set((s) => ({ repoConsoleTabs: { ...s.repoConsoleTabs, [repoId]: tab } })),
+  setRepoCodePath: (repoId, path) =>
+    set((s) => (s.repoCodePaths[repoId] === path ? {} : { repoCodePaths: { ...s.repoCodePaths, [repoId]: path } })),
   setInsightsReportKey: (periodKey) => set({ insightsReportKey: periodKey }),
   // ⚠ CLEARING THE KEY IS PART OF THE SWITCH, not a convenience. The two grains share one key
   // space but not one grid: `sprint-2026-08-18` resolves to nothing on the calendar and

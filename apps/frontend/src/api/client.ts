@@ -1,4 +1,5 @@
 import type { AskablePeopleResponse } from '@pierre-review/shared';
+import type { RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/shared';
 import type { AdoptionCommentaryRequest, AdoptionCommentaryResponse, AiAdoptionReport } from '@pierre-review/shared';
 import type {
   JiraAcFieldSettingsBody,
@@ -1134,6 +1135,13 @@ export const api = {
     ),
   // The repo's panel in Repos & workspaces: PRs synced by state, authors, bot scoring counts. DB only.
   repoOverview: (repoId: number) => get<RepoOverviewResponse>(`/api/repos/${repoId}/overview`),
+  // A repo's Code tab: every file on its default branch (`preparing` while Ensemble copies it), and
+  // one file's lines at the commit the listing named.
+  repoCodeTree: (repoId: number) => get<RepoCodeTreeResponse>(`/api/repos/${repoId}/code/tree`),
+  repoCodeFile: (repoId: number, path: string, sha: string) =>
+    get<RepoCodeFileResponse>(
+      `/api/repos/${repoId}/code/file?path=${encodeURIComponent(path)}&sha=${encodeURIComponent(sha)}`,
+    ),
   setFeatureSettings: (settings: FeatureSettings | null) =>
     fetch('/api/me/feature-settings', jsonBody('PUT', { settings } as FeatureSettingsBody)).then((r) =>
       handle<FeatureSettingsResponse>(r),

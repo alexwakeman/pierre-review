@@ -224,6 +224,35 @@ one walk of the clone cache, cached for a minute. Tests: `worktree-gc-policy.tes
 
 ---
 
+### The repo Code tab (`repo-code/browse.ts`, `api/routes/repo-code.ts`)
+
+A repo's default branch, file by file, for the repo console's Code tab. Routes: docs/API.md.
+
+- **Ensemble's OWN clone cache, never the reader's checkout, never the DB.** The cache is blobless
+  (`ensureClone`), so the listing (`git ls-tree -r`) needs no download. Every read runs with
+  `GIT_NO_LAZY_FETCH=1`, hooks and fsmonitor off: git's own lazy fetch would go through `origin`,
+  which carries no credential by design, so a private body would fail and a public one would
+  download silently. The ONE download is `fetchObjectsIntoClone` (clone-manager): the missing body
+  by object id, under the reader's token, once; it is local from then on.
+- **The commit is the SYNCED default-branch head** (`repos.default_branch_head_sha`), so the tab
+  matches the trunk strip. When the cache holds it the listing is immediate. Otherwise a background
+  copy (`prepareDefaultBranch`: `ensureClone`, then a BLOBLESS fetch — `fetchRefIntoClone({blobless:
+  true})` — into `refs/pierre/browse/default`, under the repo lock) runs and the route answers
+  `preparing`; a cold clone of a large repository outlasts Fastify's 60s request timeout. If the
+  synced head is not on GitHub any more (or not synced yet), the fetched tip is shown.
+- **One copy per repo per process**, in memory (`jobs`): claimed with a re-check after the last
+  `await`; a ready copy is reused for `READY_TTL_MS` (10 min) while the synced head does not move; a
+  failure is reported ONCE, as git's own `fatal:` line with the credential masked (`gitReason` —
+  never the command line, which names local folders), then forgotten so Try again copies afresh.
+- **The cache's LRU can evict the clone at any time** (`CLONE_CACHE_MAX_BYTES`). A listing that
+  fails to read forgets its copy; a file read whose commit is gone throws `CommitNotCachedError`
+  (→ 409, the SPA reloads the listing).
+- Paths are matched EXACTLY (`--literal-pathspecs` + an equality check on the `ls-tree` record): a
+  glob-shaped name reads literally; a folder or submodule is `missing`. Over ~1 MB
+  (`MAX_FILE_CONTENT_BYTES`, checked with `cat-file -s` before the body is read) or a NUL byte →
+  refused. Tests: `browse.test.ts` (fast, pure), `browse-real.test.ts` (slow, a scratch origin + a
+  blobless clone), `api/routes/repo-code.test.ts`.
+
 ## ⚠ A local write stamp can DELETE the event it exists to record (`markPrReopenedLocally`)
 
 **The rule.** A GitHub-write route stamps its row locally so the SPA's re-read from the local DB

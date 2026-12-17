@@ -25,6 +25,7 @@ import { registerTracker } from './tracker/index.js';
 import { registerSonar } from './sonar/index.js';
 import { registerFigma } from './figma/index.js';
 import { repoRoutes } from './api/routes/repos.js';
+import { repoCodeRoutes } from './api/routes/repo-code.js';
 import { workspaceRoutes } from './api/routes/workspaces.js';
 import { releaseRoutes } from './api/routes/releases.js';
 import { sandboxSettingsRoutes } from './api/routes/sandbox-settings.js';
@@ -179,6 +180,8 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(healthRoutes);
   await app.register(repoRoutes);
+  // A repo's Code tab (repo-code/browse.ts): its default branch, read from the clone cache. Core.
+  await app.register(repoCodeRoutes);
   // Workspaces (CORE, always registered): THE ONE SCOPE. A workspace groups an account's repos and
   // a repo belongs to exactly one — so assignment is a MOVE and there is no "unassign" route.
   // Account-scoped, no AI, no GitHub calls.

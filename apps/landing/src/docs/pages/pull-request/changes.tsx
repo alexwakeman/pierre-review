@@ -78,7 +78,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           <b>Switch a Markdown file's view.</b> <Ui>Plain text</Ui> in the file's header shows its diff;{' '}
-          <Ui>Rendered</Ui> goes back. Ensemble remembers your choice for every Markdown file.
+          <Ui>Rendered</Ui> goes back. Ensemble remembers your choice for every Markdown file, here and on a repository's Code tab.
         </li>
         <li>
           <b>Wrap lines.</b> <Ui>Wrap lines</Ui> wraps long lines instead of scrolling sideways.

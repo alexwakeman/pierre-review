@@ -173,6 +173,13 @@ check('getPrDetail(B.pr, A) returns null (IDOR blocked)', (await q.getPrDetail(B
   check('getRepoOverview(B.repo, A) returns null (IDOR blocked)', (await getRepoOverview(1, B.repoId)) === null);
   check('setRepoBotScoring(B.repo) as A is refused', (await setRepoBotScoring(1, B.repoId, true)) === false);
 }
+// A repo's Code tab (GET /api/repos/:id/code/tree|file): the repo row is the only ownership gate
+// before git is touched.
+{
+  const { getBrowseRepo } = await import('../src/db/repo-code.js');
+  check('getBrowseRepo(A.repo, A) returns the repo', (await getBrowseRepo(A.repoId, 1))?.id === A.repoId);
+  check('getBrowseRepo(B.repo, A) returns null (IDOR blocked)', (await getBrowseRepo(B.repoId, 1)) === null);
+}
 
 check(
   'getMentionCandidates(A.pr, A) returns candidates',

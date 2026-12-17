@@ -227,6 +227,7 @@ every PR that can affect it, and in full on main and nightly); it never leaves t
 | Every Ensemble finding reaches the fix seed: a failed pair half's cover pass joins the follow-up (`P` items) | `coding/ai-fix/cover-seed.test.ts` | fast |
 | AI Fix's MERGE: only a merge with parents (PR head, base tip), no marker left and fixes on top is pushable; the item in an auto fix only with `include.conflicts` (OFF by default) | `coding/ai-fix/merge-verify.test.ts`, `sandbox/session/fix-merge-session-flow-db.test.ts` (slow), `coding/ai-fix/review-seed.test.ts`, `merge/dependency-automation-ai.test.ts` (fast) | both |
 | The worktree sweep keeps a tree a live job uses | `review/worktree-gc-policy.test.ts` (fast), `review/worktree-gc.test.ts` (slow) | both |
+| The repo Code tab: the listing downloads no file body; a body is fetched once, by id; paths match exactly; binary and over-1 MB refused; one background copy per repo, a failure reported once with no credential | `repo-code/browse.test.ts`, `api/routes/repo-code.test.ts` (fast), `repo-code/browse-real.test.ts` (slow) | both |
 | `isRetryableGithubError` keeps 403/429 out | `github/client.test.ts` | fast |
 | One backend per data dir (live holder refuses, stale lock taken over) | `instance-lock.test.ts` | fast |
 | A scratch backend refuses the real DB / data dir / ports, and writes nothing (fetch guard, `limnWrite`, git push, tracker transport) | `scratch.test.ts` | fast |

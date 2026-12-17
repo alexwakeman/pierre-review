@@ -865,6 +865,13 @@ function tierFor(method: string, path: string): readonly Tier[] {
   // `/mention-candidates`, `/claude-review` (retrieval).
   //   `/reviewer-candidate`       "Ask someone else": the same suggestion pipeline as
   //                               `/suggested-reviewers` (CODEOWNERS + team history), on a click.
+  // A repo's Code tab (api/routes/repo-code.ts): `/code/tree` can start a CLONE + a blobless fetch
+  // of the default branch (the first copy of a repository), and `/code/file` downloads one file
+  // body the blobless cache lacks, both under the reader's token. Following the token: the detail
+  // bucket, like the Changes tab's whole-file reads. Spelled exactly.
+  if (!mutating && /^\/api\/repos\/\d+\/code\/(tree|file)$/.test(path)) {
+    return [TIERS.prDetail, TIERS.read];
+  }
   const prGithubGet =
     /^\/api\/prs\/\d+(\/(merge-options|files|files\/content|files\/diff|suggested-reviewers|reviewer-candidate|checks\/[^/]+\/logs))?$/;
   if (!mutating && prGithubGet.test(path)) {

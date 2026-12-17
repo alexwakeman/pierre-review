@@ -2,7 +2,7 @@ import type { ActivityRepo } from '@pierre-review/shared';
 import { useActivity } from '../../hooks/useActivity.js';
 import { useRepos } from '../../hooks/useTimeline.js';
 import { useFilters } from '../../store/filters.js';
-import { BotIcon, GearIcon } from '../Icons.js';
+import { BotIcon, CodeIcon, GearIcon } from '../Icons.js';
 import { Tabs } from '../ui/Tabs.js';
 import { PAGE_GUTTER, PageHeader } from '../ui/PageHeader.js';
 import { openWorkspaceManager } from '../WorkspaceSelector.js';
@@ -16,6 +16,7 @@ import { InsightsView } from './InsightsView.js';
 import { DocsView } from './DocsView.js';
 import { AttentionView } from './AttentionView.js';
 import { BotsView } from './BotsView.js';
+import { RepoCodeView } from './RepoCodeView.js';
 import { FirstRunOnboarding } from './FirstRunOnboarding.js';
 import { OpenPrsDetail } from './OpenPrsDetail.js';
 
@@ -40,7 +41,7 @@ function RepoConsole({ repo }: { repo: ActivityRepo }): JSX.Element {
   const isolated = useFilters((s) => s.feedIsolatedPrId != null);
   return (
     <div className="space-y-3" data-testid="repo-console">
-      {/* The page header: the repo's name, then its Activity | Bots tabs. */}
+      {/* The page header: the repo's name, then its Activity | Code | Bots tabs. */}
       <PageHeader inset={false} title={repo.repoFullName} testId="repo-console-header">
         <div className="mt-3">
         <Tabs
@@ -49,6 +50,7 @@ function RepoConsole({ repo }: { repo: ActivityRepo }): JSX.Element {
           onChange={(t) => setRepoConsoleTab(repo.repoId, t)}
           tabs={[
             { id: 'activity', label: 'Activity' },
+            { id: 'code', label: 'Code', icon: <CodeIcon size={13} /> },
             { id: 'bots', label: 'Bots', icon: <BotIcon size={13} /> },
           ]}
         />
@@ -82,6 +84,8 @@ function RepoConsole({ repo }: { repo: ActivityRepo }): JSX.Element {
           )}
           <FeedView repoId={repo.repoId} />
         </>
+      ) : tab === 'code' ? (
+        <RepoCodeView repoId={repo.repoId} repoFullName={repo.repoFullName} />
       ) : (
         <BotsView repoId={repo.repoId} />
       )}
