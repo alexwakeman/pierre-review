@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.120] - 2026-12-17
+
 ### Added
 
 - Code tab: a link in a Markdown file to another file in the repository opens that file, and Back returns. A link to a folder opens it in the file list.
