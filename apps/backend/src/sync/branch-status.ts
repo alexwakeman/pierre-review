@@ -749,6 +749,17 @@ export async function syncBranchStatus(
     void import('../story-chat/trees.js')
       .then((m) => m.noteDefaultBranchHead({ owner, name, branch: branchName ?? null, headSha }))
       .catch(() => {});
+    // The CODE TAB's copy (repo-code/refresh.ts): a repository Ensemble already has a copy of fetches
+    // the new commit in the background, so the tab opens at once. Same rules: after the
+    // transaction, lazy, never awaited, never fatal.
+    void import('../repo-code/refresh.js')
+      .then((m) =>
+        m.noteDefaultBranchHeadForCode(
+          { accountId, repoId, owner, name, branch: branchName ?? null, headSha },
+          { ...m.REFRESH_DEFAULTS, log: opts.log },
+        ),
+      )
+      .catch(() => {});
   }
 
   // The trunk CI transition log — AFTER the snapshot's transaction and inside its own guard, so

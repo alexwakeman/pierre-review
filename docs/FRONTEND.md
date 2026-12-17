@@ -5743,10 +5743,10 @@ The seven syntax colours that used to live here as `--mr-hl-*` inside `.mr-code`
 
 ### The Code tab (`Activity/RepoCodeView.tsx`, `code/CodeLines.tsx`, `hooks/useRepoCode.ts`)
 
-A repo console's third tab (after Activity and Bots): every file on the repo's default branch, read from the reader's own
-clone when it has the synced commit, else from Ensemble's own clone cache (docs/API.md § `GET
-/api/repos/:id/code/tree`; the backend is `repo-code/browse.ts`). A listing with `source: 'local'`
-says "From your clone" in the header, the folder on hover; a cache one says nothing.
+A repo console's third tab (after Activity and Bots): every file on the repo's default branch, read
+from Ensemble's own clone cache (docs/API.md § `GET /api/repos/:id/code/tree`; the backend is
+`repo-code/browse.ts`), which sync keeps up to date in the background (docs/BACKEND.md § The repo
+Code tab). The reader's own clone is never read (removed 2026-12-17: Ensemble's copy is enough).
 
 - **The listing is asked for only while the tab is on screen** (`useRepoCodeTree`). `status:
   'preparing'` (a 202 while the server copies the repository) re-asks every 3s
@@ -5795,6 +5795,17 @@ says "From your clone" in the header, the folder on hover; a cache one says noth
   the Changes tab's, moved out of `FileDiffView` so the two tabs share ONE copy, and both drive ONE
   remembered choice (`useMarkdownView`). The toggle shows only once the file has text. Wrap has no
   effect on the rendered view, as on the Changes tab.
+- **A relative Markdown link opens the file in the tab** (Code tab only; the Changes tab keeps
+  them as text). `lib/repoCode.ts` `resolveRepoLink` (pure) resolves like GitHub: against the file's
+  folder, a leading `/` from the root; `?query`/`#anchor` dropped (the target opens at its top);
+  escapes decoded; `..` above the root, a web address or an unknown path → null (the shared
+  `renderMarkdownFileLink`: text). A folder → its README (`buildRepoFileIndex`, once per listing,
+  Markdown first), else `{kind:'folder'}`: `FileTree`'s `revealFolder` ({path, nonce}) opens that
+  folder's row (or, chain-collapsed, the shortest row below it) and its ancestors, scrolls it into
+  the rail and focuses it; the open file stays (express's `examples/README.md`: 25 such links). The element is a real `<a>` whose href is the file on GitHub, so a modified or
+  middle click opens it there; a plain click opens it here. "Back" (`repo-code-back`) walks the
+  trail of links followed; any other pick (tree, Go to file) clears it. The `renderLink` is
+  memoised (`Markdown` re-parses on a new one).
 - E2E: `e2e/repo-code.spec.ts`. ⚠ The mock answers the repo page's charts read
   (`/api/insights/:id/analytics`) with `{}` and the Activity tab's charts throw on it (a BLANK PAGE);
   the spec fails that one read. A spec that needs the Activity tab needs a `RepoAnalytics` fixture.

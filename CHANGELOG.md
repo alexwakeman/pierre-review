@@ -13,6 +13,15 @@ no internals.
 
 ## [Unreleased]
 
+### Added
+
+- Code tab: a link in a Markdown file to another file in the repository opens that file, and Back returns. A link to a folder opens it in the file list.
+- Code tab: Ensemble brings its copy of a repository up to date in the background when the default branch moves, so the file list opens at once.
+
+### Removed
+
+- Code tab: the files always come from Ensemble's own copy of the repository. It no longer reads your own clone.
+
 ## [1.0.119] - 2026-12-17
 
 ### Added

@@ -79,7 +79,7 @@ beforeEach(() => {
 
 describe('GET /api/repos/:id/code/tree', () => {
   it('hands the git layer the synced branch and head, and returns its answer', async () => {
-    const ready = { status: 'ready', repoId, branch: 'main', sha: SHA, files: ['a.ts'], total: 1, truncated: false, githubUrl: 'https://github.com/acme/web', source: 'cache', localPath: null };
+    const ready = { status: 'ready', repoId, branch: 'main', sha: SHA, files: ['a.ts'], total: 1, truncated: false, githubUrl: 'https://github.com/acme/web' };
     codeTreeFor.mockResolvedValueOnce(ready);
     const res = await app.inject({ method: 'GET', url: `/api/repos/${repoId}/code/tree` });
     expect(res.statusCode).toBe(200);

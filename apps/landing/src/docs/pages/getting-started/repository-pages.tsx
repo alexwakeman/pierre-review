@@ -115,19 +115,18 @@ export default function Page(): JSX.Element {
         A Markdown file shows rendered. <Ui>Plain text</Ui> in the file's header shows its source;{' '}
         <Ui>Rendered</Ui> goes back. This is the same choice as on a pull request's{' '}
         <DocLink to="pull-request/changes">Changes tab</DocLink>, so changing it in one place changes both.
-        Links to other files in the repository show as plain text, and images stored in the repository are
-        not shown.
+        A link to another file in the repository opens that file here; <Ui>Back</Ui> in the file's header
+        returns to the file you came from. A link to a folder opens its README, or, if it has none, opens the
+        folder in the file list. A link to a file that is not on the default branch shows as plain text. Images stored in the repository are not shown.
       </p>
       <p>
-        If you have your own clone of the repository and it has that commit, Ensemble reads the files from
-        it, and the header says <Ui>From your clone</Ui>. It reads only what is committed, so uncommitted
-        changes do not show, and it never changes your clone. Ensemble finds your clone through the folders
-        you have opened in Claude Code; pull the default branch to bring it up to date.
+        The first time you open it, Ensemble copies the repository from GitHub to your machine. A large
+        repository can take a few minutes; the tab says so while it works. After that, Ensemble brings its copy
+        up to date in the background whenever the default branch moves, so the file list opens at once. Each
+        file is downloaded the first time you open it.
       </p>
       <p>
-        Otherwise, the first time you open it, Ensemble copies the repository from GitHub to your machine. A
-        large repository can take a few minutes; the tab says so while it works. After that the file list is
-        immediate, and each file is downloaded once, the first time you open it.
+        The files come from Ensemble's own copy, never from your clone, so your local changes do not show.
       </p>
       <ul>
         <li>

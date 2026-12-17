@@ -15,7 +15,9 @@ import { FOCUS_RING, cx } from '../ui/cx.js';
 //     (`markdownFileLinkHref`; a repository-relative one prints as its text), relative images are
 //     dropped.
 //   • `MarkdownWholeFile` — the Code tab's view: the whole file, in the Changes tab's `.md-file`
-//     panel (diff type for fenced code), without its `+` gutter, since nothing here changed.
+//     panel (diff type for fenced code), without its `+` gutter, since nothing here changed. The
+//     Code tab passes its own `renderLink`, which opens a link to another file on the branch in the
+//     tab (`lib/repoCode.ts` `resolveRepoLink`) and falls back to `renderMarkdownFileLink`.
 
 export const MARKDOWN_FILE_REHYPE: RehypePlugins = [rehypeDropRelativeImages];
 
@@ -60,12 +62,18 @@ export function MarkdownViewToggle({
   );
 }
 
-/** One whole Markdown file, rendered (the repo Code tab). */
-export function MarkdownWholeFile({ lines }: { lines: readonly string[] }): JSX.Element {
+/** One whole Markdown file, rendered (the repo Code tab). `renderLink` must be memoised. */
+export function MarkdownWholeFile({
+  lines,
+  renderLink = renderMarkdownFileLink,
+}: {
+  lines: readonly string[];
+  renderLink?: (href: string | undefined, children: ReactNode) => ReactNode;
+}): JSX.Element {
   const text = useMemo(() => lines.join('\n'), [lines]);
   return (
     <div data-testid="markdown-rendered" className="md-file code-hl px-6 py-4">
-      <Markdown rehypeExtra={MARKDOWN_FILE_REHYPE} renderLink={renderMarkdownFileLink} wideTables>
+      <Markdown rehypeExtra={MARKDOWN_FILE_REHYPE} renderLink={renderLink} wideTables>
         {text}
       </Markdown>
     </div>

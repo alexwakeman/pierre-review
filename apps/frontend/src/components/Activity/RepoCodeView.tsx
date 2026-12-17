@@ -1,4 +1,4 @@
-import { useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { RepoCodeFileResponse, RepoCodeTreeResponse } from '@pierre-review/shared';
 import { ApiError } from '../../api/client.js';
 import { useRepoCodeFile, useRepoCodeTree } from '../../hooks/useRepoCode.js';
@@ -7,15 +7,15 @@ import { useMarkdownView } from '../../hooks/useMarkdownView.js';
 import { isMarkdownPath } from '../../lib/markdownFile.js';
 import { useResizablePane } from '../../hooks/useResizablePane.js';
 import { buildFileTree } from '../../lib/diff.js';
-import { githubCodeUrl, matchFiles, rootReadme } from '../../lib/repoCode.js';
+import { buildRepoFileIndex, githubCodeUrl, matchFiles, resolveRepoLink, rootReadme, type RepoFileIndex } from '../../lib/repoCode.js';
 import { safeExternalUrl } from '../../lib/ui.js';
 import { useFilters } from '../../store/filters.js';
 import { CodeLines } from '../code/CodeLines.js';
-import { MarkdownViewToggle, MarkdownWholeFile } from '../code/MarkdownFile.js';
+import { MarkdownViewToggle, MarkdownWholeFile, renderMarkdownFileLink } from '../code/MarkdownFile.js';
 import { CopyButton } from '../CopyButton.js';
 import { FileTree } from '../diff/FileTree.js';
 import { DiffWrapToggle } from '../diff/FileDiffView.js';
-import { ExternalLinkIcon } from '../Icons.js';
+import { ChevronIcon, ExternalLinkIcon } from '../Icons.js';
 import { Button } from '../ui/index.js';
 
 // THE REPO CONSOLE'S CODE TAB: the repo's default branch, file by file (docs/FRONTEND.md § The
@@ -30,6 +30,11 @@ import { Button } from '../ui/index.js';
 // that choice is DERIVED on every render and never written back. A picked path the branch does not
 // have (a PR's Changes tab can send one, `openRepoCode.ts`) opens the README too, with a line
 // saying so.
+//
+// A link in a rendered Markdown file to another file on the branch opens it here (`resolveRepoLink`:
+// against the file's folder; a folder → its README, else the folder opened in the file list); a
+// modified click still opens it on GitHub.
+// "Back" returns along the links followed; any other pick clears that trail.
 //
 // "Go to file" above the rail filters by name (`matchFiles`): while it holds text, the rail is the
 // list of matches instead of the tree. Arrow keys move, Enter opens, Escape clears.
@@ -183,15 +188,56 @@ function FilePane({
   path,
   githubUrl,
   onReloadTree,
+  index,
+  onFollow,
+  onFollowFolder,
+  backTo,
+  onBack,
 }: {
   repoId: number;
   sha: string;
   path: string | null;
   githubUrl: string;
   onReloadTree: () => void;
+  index: RepoFileIndex;
+  /** Open a file a Markdown link named. */
+  onFollow: (path: string) => void;
+  /** Show a folder a Markdown link named, in the file list. */
+  onFollowFolder: (path: string) => void;
+  /** The file "Back" returns to, or null. */
+  backTo: string | null;
+  onBack: () => void;
 }): JSX.Element {
   const file = useRepoCodeFile(repoId, sha, path);
   const [wrap] = useDiffWrap();
+  // Memoised: `Markdown` re-parses the file when this changes.
+  const renderLink = useCallback(
+    (href: string | undefined, children: ReactNode): ReactNode => {
+      const target = path == null ? null : resolveRepoLink(path, href, index);
+      if (target == null) return renderMarkdownFileLink(href, children);
+      const onGithub =
+        target.kind === 'file'
+          ? githubCodeUrl(githubUrl, sha, target.path)
+          : `${githubUrl}/tree/${sha}/${target.path.split('/').map(encodeURIComponent).join('/')}`;
+      return (
+        <a
+          href={safeExternalUrl(onGithub)}
+          data-repo-path={target.path}
+          title={target.kind === 'file' ? target.path : `${target.path}/`}
+          onClick={(e) => {
+            // A modified or middle click keeps the browser's own behaviour: GitHub, in a new tab.
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (target.kind === 'file') onFollow(target.path);
+            else onFollowFolder(target.path);
+          }}
+        >
+          {children}
+        </a>
+      );
+    },
+    [path, index, githubUrl, sha, onFollow, onFollowFolder],
+  );
   // A Markdown file renders by default, like on the Changes tab, and the two tabs share the ONE
   // remembered choice. The toggle shows only once there is text to render.
   const [markdownView, setMarkdownView] = useMarkdownView();
@@ -202,6 +248,18 @@ function FilePane({
   return (
     <div className="min-w-0 flex-1" data-testid="repo-code-file">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ui-line bg-ui-raise px-4 py-1.5 text-meta">
+        {backTo != null && (
+          <button
+            type="button"
+            onClick={onBack}
+            title={`Back to ${backTo}`}
+            data-testid="repo-code-back"
+            className="hit inline-flex shrink-0 items-center gap-1 text-ui-mute hover:text-ui-ink"
+          >
+            <ChevronIcon dir="left" />
+            {backTo.slice(backTo.lastIndexOf('/') + 1)}
+          </button>
+        )}
         <span className="min-w-0 truncate font-mono text-ui-ink" title={path}>
           {path}
         </span>
@@ -239,7 +297,7 @@ function FilePane({
       ) : file.data.lines == null ? (
         <Notice>{refusalText(file.data)}</Notice>
       ) : showRendered ? (
-        <MarkdownWholeFile lines={file.data.lines} />
+        <MarkdownWholeFile lines={file.data.lines} renderLink={renderLink} />
       ) : (
         <CodeLines key={`${sha}:${path}`} path={path} lines={file.data.lines} wrap={wrap} />
       )}
@@ -262,6 +320,40 @@ export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFul
   const pickedMissing = ready != null && picked != null && !fileSet.has(picked) && !ready.truncated;
   const selected = picked != null && fileSet.has(picked) ? picked : ready != null ? rootReadme(ready.files) : null;
   const [query, setQuery] = useState('');
+  const index = useMemo(() => buildRepoFileIndex(ready?.files ?? []), [ready]);
+  // The files left by following Markdown links, newest last ("Back"). Any other pick clears it.
+  const [trail, setTrail] = useState<string[]>([]);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const pick = useCallback((p: string) => {
+    setTrail([]);
+    setPicked(repoId, p);
+  }, [repoId, setPicked]);
+  // A link low in a long file: bring the new file's header into view.
+  const showPaneTop = (): void => {
+    const el = paneRef.current;
+    if (el != null && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+  };
+  const follow = useCallback(
+    (p: string) => {
+      if (selected != null && selected !== p) setTrail((t) => [...t, selected]);
+      setPicked(repoId, p);
+      showPaneTop();
+    },
+    [selected, repoId, setPicked],
+  );
+  // A link to a folder with no README: open it in the file list (the tree, so Go to file clears).
+  const [revealFolder, setRevealFolder] = useState<{ path: string; nonce: number } | null>(null);
+  const followFolder = useCallback((p: string) => {
+    setQuery('');
+    setRevealFolder((r) => ({ path: p, nonce: (r?.nonce ?? 0) + 1 }));
+  }, []);
+  const back = (): void => {
+    const prev = trail[trail.length - 1];
+    if (prev == null) return;
+    setTrail(trail.slice(0, -1));
+    setPicked(repoId, prev);
+    showPaneTop();
+  };
 
   const rowRef = useRef<HTMLDivElement>(null);
   const [rowW, setRowW] = useState<number | null>(null);
@@ -327,11 +419,6 @@ export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFul
             {data.sha.slice(0, 7)}
           </span>
         </span>
-        {data.source === 'local' && data.localPath != null && (
-          <span title={data.localPath} data-testid="repo-code-source">
-            From your clone
-          </span>
-        )}
         {data.truncated && (
           <span>
             Showing {data.files.length.toLocaleString()} of {data.total.toLocaleString()} files.
@@ -353,7 +440,7 @@ export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFul
             <GoToFile
               files={data.files}
               selected={selected}
-              onOpen={(p) => setPicked(repoId, p)}
+              onOpen={pick}
               query={query}
               setQuery={setQuery}
             />
@@ -361,8 +448,9 @@ export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFul
               <FileTree
                 nodes={nodes}
                 selectedPath={selected}
-                onSelectFile={(p) => setPicked(repoId, p)}
+                onSelectFile={pick}
                 mode="files"
+                revealFolder={revealFolder}
               />
             )}
           </div>
@@ -371,14 +459,25 @@ export function RepoCodeView({ repoId, repoFullName }: { repoId: number; repoFul
             className="hidden w-1.5 shrink-0 cursor-col-resize touch-none bg-ui-bg motion-safe:transition-colors hover:bg-ui-accent/40 focus-visible:bg-ui-accent focus-visible:outline-none md:block"
           />
         </div>
-        <div className="min-w-0 flex-1">
+        <div ref={paneRef} className="min-w-0 flex-1">
           {pickedMissing && (
             <p className="border-b border-ui-line px-4 py-1.5 text-meta text-ui-mute" data-testid="repo-code-not-on-branch">
               <span className="font-mono text-ui-ink">{picked}</span> isn’t on {data.branch ?? 'the default branch'}
               {selected != null ? '. Showing the README.' : '.'}
             </p>
           )}
-          <FilePane repoId={repoId} sha={data.sha} path={selected} githubUrl={data.githubUrl} onReloadTree={reload} />
+          <FilePane
+            repoId={repoId}
+            sha={data.sha}
+            path={selected}
+            githubUrl={data.githubUrl}
+            onReloadTree={reload}
+            index={index}
+            onFollow={follow}
+            onFollowFolder={followFolder}
+            backTo={trail[trail.length - 1] ?? null}
+            onBack={back}
+          />
         </div>
       </div>
     </section>

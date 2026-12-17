@@ -2,8 +2,7 @@ import type { PrFileContentRefusal } from './types.js';
 
 // ---- A repo's Code tab: its default branch, file by file (docs/API.md § Repo code) ----
 //
-// Read from the reader's own clone when it holds the synced commit, else from Ensemble's own clone
-// cache; never stored in the database. Every read names the COMMIT
+// Read from Ensemble's own clone cache, never stored in the database. Every read names the COMMIT
 // it is for, so the SPA can cache a file forever under (repo, sha, path).
 
 /** Paths listed at most. Past it the list is cut and `truncated` is true. */
@@ -32,10 +31,6 @@ export type RepoCodeTreeResponse =
       truncated: boolean;
       /** `https://github.com/<owner>/<name>`. */
       githubUrl: string;
-      /** `local`: read from the reader's own clone (its commits, never its working tree). `cache`: Ensemble's copy. */
-      source: 'local' | 'cache';
-      /** The reader's clone folder when `source` is `local`, else null. */
-      localPath: string | null;
     };
 
 /** GET /api/repos/:id/code/file?path=&sha= — one file's text at that commit. */
