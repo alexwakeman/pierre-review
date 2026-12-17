@@ -13,6 +13,8 @@ no internals.
 
 ## [Unreleased]
 
+## [1.0.117] - 2026-12-17
+
 ### Added
 
 - Repository pages: a new Code tab shows every file on the default branch, with line numbers and syntax colouring. The README opens first; Ensemble copies the repository from GitHub the first time you open the tab.
