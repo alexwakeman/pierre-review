@@ -70,7 +70,7 @@ const start = (acct = 1) =>
     wantDiagram: true,
     wantDocs: false,
     provider: 'claude',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
   });
 
 describe('story build storage', () => {

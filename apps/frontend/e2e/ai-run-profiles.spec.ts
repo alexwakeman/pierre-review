@@ -77,7 +77,7 @@ test('Codex not signed in: its sign-in line, no controls; Claude stays on (the o
   await expect(codex.getByRole('combobox')).toHaveCount(0);
   const claude = settings.getByTestId('ai-profile-review-claude');
   await expect(claude.getByRole('checkbox', { name: 'Claude reviews' })).toBeDisabled();
-  await expect(claude.getByRole('combobox', { name: 'Claude review model' })).toContainText('Claude Opus 5.5');
+  await expect(claude.getByRole('combobox', { name: 'Claude review model' })).toContainText('Claude Opus 5.6');
   // The old single Effort control is gone.
   await expect(settings.locator('#ai-effort')).toHaveCount(0);
 });
@@ -90,7 +90,7 @@ test('a review change writes the review block only; the other blocks stay as sto
   await expect.poll(() => seen.puts.length).toBe(1);
   expect(seen.puts[0]).toEqual({
     review: {
-      claude: { enabled: true, model: 'claude-opus-5-5', effort: 'high' },
+      claude: { enabled: true, model: 'claude-opus-5-6', effort: 'high' },
       codex: { enabled: true, model: 'gpt-6.1-sol', effort: null },
     },
   });
@@ -115,7 +115,7 @@ test('AI Fix and Implement story: vendor, model, effort and the review rounds', 
   await expect.poll(() => seen.puts.length).toBe(2);
   expect(seen.puts[1]).toEqual({
     fix: { provider: 'codex', model: 'gpt-6.1-sol', effort: null },
-    build: { provider: 'claude', model: 'claude-opus-5-5', effort: null, rounds: 3 },
+    build: { provider: 'claude', model: 'claude-opus-5-6', effort: null, rounds: 3 },
   });
 });
 

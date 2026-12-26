@@ -461,7 +461,7 @@ export interface SprintTheme {
 
 // ── The sprint builder: critical paths ───────────────────────────────────────────────────────────
 //
-// ONE agentic Sonnet 5 run per sprint (review/sprint-paths/, LOCAL + aiEnabled) after the theme pass:
+// ONE agentic Sonnet 5.6 run per sprint (review/sprint-paths/, LOCAL + aiEnabled) after the theme pass:
 // up to SPRINT_PATHS_CAPS.maxPaths CRITICAL PATHS ranked by risk to the sprint (each an ordered list of
 // ticket keys, a short title, one sentence of advice and a risk level) and up to
 // SPRINT_PATHS_CAPS.maxCallouts CALL-OUTS (a short title and the tickets it is about). ⚠ CODE owns every
@@ -471,7 +471,7 @@ export interface SprintTheme {
 // an INPUT HASH over everything it was sent except the now-derived day facts + SPRINT_PATHS_VERSION.
 
 /** The sprint builder's model. */
-export const SPRINT_PATHS_MODEL = 'claude-sonnet-5';
+export const SPRINT_PATHS_MODEL = 'claude-sonnet-5-6';
 
 /** Bumped when the builder's prompt, input or answer shape changes: the stored paths stop counting
  *  (still shown, marked stale, until the next pass replaces them). */

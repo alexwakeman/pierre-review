@@ -55,7 +55,7 @@ const insertAccount = (sqlite: Database.Database): void => {
 const insertUsage = (sqlite: Database.Database, usd: number, tokens: number | null): void => {
   sqlite
     .prepare(
-      "INSERT INTO ai_usage (account_id, seam, feature, model, cost_usd, input_tokens, output_tokens) VALUES (1, 'agent', 'claude_review', 'claude-opus-5-5', ?, ?, ?)",
+      "INSERT INTO ai_usage (account_id, seam, feature, model, cost_usd, input_tokens, output_tokens) VALUES (1, 'agent', 'claude_review', 'claude-opus-5-6', ?, ?, ?)",
     )
     .run(usd, tokens, tokens);
 };

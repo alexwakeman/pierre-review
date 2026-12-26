@@ -13,6 +13,11 @@ no internals.
 
 ## [Unreleased]
 
+### Changed
+
+- AI Review, AI Fix and every other Claude feature: Claude Opus 5.6 replaces Opus 5.5 and Claude Sonnet 5.6 replaces Sonnet 5. Your choices in Settings → AI move to the new models, and past runs still show the model they used. The Claude download updates the next time Ensemble starts.
+- Claude Opus 5.6 needs 30-day data retention. If your Anthropic organisation has zero data retention, pick Claude Sonnet 5.6 in Settings → AI.
+
 ## [1.0.120] - 2026-12-17
 
 ### Added

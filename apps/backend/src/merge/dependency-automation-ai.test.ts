@@ -380,7 +380,7 @@ describe('the dependency fix follows Settings → AI → AI Fix', () => {
       expect(auto.dependencyFixChoice(ok)).toEqual({ model: DEFAULT_AI_FIX_MODEL, provider: activeProviderId() });
       // A stored Codex choice: Codex at the stored depth (Terra = the standard depth) — never the old fixed model.
       rp.setStoredAiRunProfiles({ fix: { provider: 'codex', model: 'gpt-6.1-terra' } });
-      expect(auto.dependencyFixChoice(ok)).toEqual({ model: 'claude-sonnet-5', provider: 'codex' });
+      expect(auto.dependencyFixChoice(ok)).toEqual({ model: 'claude-sonnet-5-6', provider: 'codex' });
       // Codex signed out ⇒ Claude at ITS usual fix model, not the stored Codex depth.
       const codexOut = {
         llm: {

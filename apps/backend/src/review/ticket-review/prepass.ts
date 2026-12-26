@@ -26,7 +26,7 @@ import { fallbackCostUsd, ledgerByProvider, runProvider } from '../run-provider.
 // head, typically the first run on a big ticket). It runs BEFORE the ticket review, inside that
 // run's slot, and its spend is added to that run's cost (one ledger entry, the run's).
 //
-//   model      Sonnet 5 (TICKET_CARD_MODEL) — describing one diff needs no Opus
+//   model      Sonnet 5.6 (TICKET_CARD_MODEL) — describing one diff needs no Opus
 //   input      the PR's title, its noise-stripped diff capped at TICKET_CARD_DIFF_CHARS, and the
 //              WHOLE story (title, description and criteria section, each capped at
 //              TICKET_CARD_STORY_CHARS) — the story check derives its criteria from all of it, so the
@@ -46,7 +46,7 @@ import { fallbackCostUsd, ledgerByProvider, runProvider } from '../run-provider.
 // read roots are these, `submit_*` becomes the strict final answer handed to the SAME handler, the
 // tool lists below are Claude's only, and the provider writes the ledger row (`ledgerByProvider`).
 
-export const TICKET_CARD_MODEL: ClaudeReviewModel = 'claude-sonnet-5';
+export const TICKET_CARD_MODEL: ClaudeReviewModel = 'claude-sonnet-5-6';
 export const TICKET_CARD_TOOL_NAME = 'mcp__card__submit_pr_card';
 export const TICKET_CARD_DIFF_CHARS = 60_000;
 /** The story's description and its criteria section in a card prompt: each at most this many characters. */
@@ -188,7 +188,7 @@ export type RunCardAgent = (args: {
   ledgerByProvider?: boolean;
 }>;
 
-/** One card via the Agent SDK (Sonnet 5, diff-only, one tool). Never throws. */
+/** One card via the Agent SDK (Sonnet 5.6, diff-only, one tool). Never throws. */
 export const runCardAgent: RunCardAgent = async ({ input, ticket, nonce, signal, applyAuthEnv, ...rest }) => {
   const model = TICKET_CARD_MODEL;
   const provider = runProvider(rest.provider);

@@ -1,6 +1,6 @@
 // DESIGN DIAGRAMS (CORE, free, LOCAL ONLY — agentic; docs/CLAUDE-REVIEW.md § Design diagrams).
 //
-// A SEPARATE agentic process (Sonnet 5), never inside the PR review, the ticket review or the CI
+// A SEPARATE agentic process (Sonnet 5.6), never inside the PR review, the ticket review or the CI
 // review. After every finished Claude Review of a pull request with CODE changes it draws:
 //   'pr'     ONE diagram of how data moves through this PR's change, at its head;
 //   'story'  when the PR is on a ticket with MORE THAN ONE open or merged PR, ONE diagram of the whole

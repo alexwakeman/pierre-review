@@ -420,20 +420,20 @@ function tierFor(method: string, path: string): readonly Tier[] {
   if (method === 'POST' && /^\/api\/prs\/\d+\/sonar\/post$/.test(path)) return [TIERS.githubWrite];
   // ---- SEQUENCE DIAGRAMS (review/diagrams/routes.ts, LOCAL ONLY), anchored at BOTH ends ----
   //   GET  /api/prs/:id/sequence-diagrams          stored rows, no model                → read
-  //   POST /api/prs/:id/sequence-diagrams/redraw   queues ONE Sonnet 5 agent run         → ai + ai_hourly
+  //   POST /api/prs/:id/sequence-diagrams/redraw   queues ONE Sonnet 5.6 agent run         → ai + ai_hourly
   //   GET  /api/sequence-diagrams/story            stored rows, no model                → read
-  //   POST /api/sequence-diagrams/story/redraw     queues ONE Sonnet 5 agent run         → ai + ai_hourly
+  //   POST /api/sequence-diagrams/story/redraw     queues ONE Sonnet 5.6 agent run         → ai + ai_hourly
   if (!mutating && /^\/api\/prs\/\d+\/sequence-diagrams$/.test(path)) return [TIERS.read];
   if (method === 'POST' && /^\/api\/prs\/\d+\/sequence-diagrams\/redraw$/.test(path)) return [TIERS.ai, TIERS.aiHourly];
   if (!mutating && path === '/api/sequence-diagrams/story') return [TIERS.read];
   if (method === 'POST' && path === '/api/sequence-diagrams/story/redraw') return [TIERS.ai, TIERS.aiHourly];
 
   // ---- REFERENCE DOCS (reference-docs/routes.ts, LOCAL ONLY), anchored at BOTH ends ----
-  //   POST   /api/docs/upload           stores a file (≤ 25 MB) + queues ONE Sonnet 5 build  → ai + ai_hourly
+  //   POST   /api/docs/upload           stores a file (≤ 25 MB) + queues ONE Sonnet 5.6 build  → ai + ai_hourly
   //   POST   /api/docs/url              queues ONE build (which fetches the page)            → ai + ai_hourly
   //   POST   /api/docs/:id/rebuild      queues ONE build                                     → ai + ai_hourly
-  //   POST   /api/docs/chat             ONE Sonnet 5 agent answer                            → ai + ai_hourly
-  //   POST   /api/docs/story-alignment  ONE Haiku shortlist + ONE Sonnet 5 read of a story   → ai + ai_hourly
+  //   POST   /api/docs/chat             ONE Sonnet 5.6 agent answer                            → ai + ai_hourly
+  //   POST   /api/docs/story-alignment  ONE Haiku shortlist + ONE Sonnet 5.6 read of a story   → ai + ai_hourly
   //   GET    /api/docs/story-alignment  the stored runs (DB + disk)                          → read
   //   GET    /api/docs/search           full-text search of the library (DB only)            → read
   //   everything else (list, tree, section, stream, cancel, delete, chats, settings)         → read

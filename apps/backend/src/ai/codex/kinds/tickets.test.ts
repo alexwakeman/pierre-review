@@ -272,7 +272,7 @@ describe('ticket_review on Codex', () => {
     const lib = scratch('lib');
     const progress: any[] = [];
     const res = await runTicketReviewAgent({
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       cwd,
       worktrees: [wt],
       systemPrompt: 'SYS',
@@ -397,7 +397,7 @@ describe('ci_review on Codex', () => {
     const cwd = scratch('ci');
     const wt = scratch('ciwt');
     const res = await runCiReviewAgent({
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       cwd,
       worktrees: [wt],
       systemPrompt: 'SYS',

@@ -142,20 +142,20 @@ beforeAll(async () => {
       findings: [],
     } as any);
 
-  await succeed(await persist.insertQueuedReview(ctx, current, HEAD, 'claude-opus-5-5', 1, [ticket]), 'APPROVE');
-  await succeed(await persist.insertQueuedReview(ctx, moved, OLD, 'claude-opus-5-5', 1), 'REQUEST_CHANGES');
-  await succeed(await persist.insertQueuedReview(ctx, rerun, OLD, 'claude-opus-5-5', 1), 'APPROVE');
-  await persist.insertQueuedReview(ctx, rerun, HEAD, 'claude-opus-5-5', 1);
-  await succeed(await persist.insertQueuedReview(ctx, foreign, HEAD, 'claude-opus-5-5', 2), 'APPROVE');
+  await succeed(await persist.insertQueuedReview(ctx, current, HEAD, 'claude-opus-5-6', 1, [ticket]), 'APPROVE');
+  await succeed(await persist.insertQueuedReview(ctx, moved, OLD, 'claude-opus-5-6', 1), 'REQUEST_CHANGES');
+  await succeed(await persist.insertQueuedReview(ctx, rerun, OLD, 'claude-opus-5-6', 1), 'APPROVE');
+  await persist.insertQueuedReview(ctx, rerun, HEAD, 'claude-opus-5-6', 1);
+  await succeed(await persist.insertQueuedReview(ctx, foreign, HEAD, 'claude-opus-5-6', 2), 'APPROVE');
   // The auto runs: one still queued in the DB (the manager says it is running), one finished.
-  await persist.insertQueuedReview(ctx, autoRunning, HEAD, 'claude-opus-5-5', 1, [], 'auto');
+  await persist.insertQueuedReview(ctx, autoRunning, HEAD, 'claude-opus-5-6', 1, [], 'auto');
   await succeed(
-    await persist.insertQueuedReview(ctx, autoDone, HEAD, 'claude-opus-5-5', 1, [], 'auto'),
+    await persist.insertQueuedReview(ctx, autoDone, HEAD, 'claude-opus-5-6', 1, [], 'auto'),
     'APPROVE',
   );
 
   // The rich run: reviewed at OLD; two commits since (OLD < mid < HEAD by time).
-  richReview = await persist.insertQueuedReview(ctx, rich, OLD, 'claude-opus-5-5', 1, [
+  richReview = await persist.insertQueuedReview(ctx, rich, OLD, 'claude-opus-5-6', 1, [
     { ...ticket, source: 'jira', key: 'FIN-1' },
     { title: 'Second story', description: null, acceptanceCriteria: null },
   ]);
@@ -445,7 +445,7 @@ describe('POST /api/claude-review/states — the AI Fix pill', () => {
         prId,
         baseSha: HEAD,
         status: 'succeeded',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         seed: 'review',
         patch: 'diff --git a b',
         ...over,
@@ -510,12 +510,12 @@ describe('POST /api/claude-review/states — a teammate review leads', () => {
     const own = async (prId: number, status: string, at: Date) =>
       db
         .insert(claudeReviews)
-        .values({ accountId: 1, prId, headSha: HEAD, status, model: 'claude-opus-5-5', verdict: status === 'succeeded' ? 'APPROVE' : null, createdAt: at, finishedAt: status === 'succeeded' || status === 'failed' ? at : null })
+        .values({ accountId: 1, prId, headSha: HEAD, status, model: 'claude-opus-5-6', verdict: status === 'succeeded' ? 'APPROVE' : null, createdAt: at, finishedAt: status === 'succeeded' || status === 'failed' ? at : null })
         .execute();
     const mate = async (prId: number, at: Date, headSha = HEAD) =>
       db
         .insert(claudeReviews)
-        .values({ accountId: 1, prId, headSha, status: 'succeeded', model: 'claude-opus-5-5', kind: 'teammate', sourceUserId: robin, verdict: 'REQUEST_CHANGES', postedAt: at, createdAt: at, finishedAt: at })
+        .values({ accountId: 1, prId, headSha, status: 'succeeded', model: 'claude-opus-5-6', kind: 'teammate', sourceUserId: robin, verdict: 'REQUEST_CHANGES', postedAt: at, createdAt: at, finishedAt: at })
         .execute();
     await own(mateNewer, 'succeeded', T_OLD);
     await mate(mateNewer, T_NEW);

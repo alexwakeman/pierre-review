@@ -66,7 +66,7 @@ async function half(
   pair: { role: 'first' } | { role: 'second'; pairId: number },
   verdict: 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES' = 'COMMENT',
 ): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'auto', provider, false, pair);
+  const id = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'auto', provider, false, pair);
   if (provider === 'codex') await persist.markReviewRanOn(ctx, id, { provider: 'codex', model: 'gpt-6.1-sol' });
   await persist.saveReviewSuccess(ctx, id, {
     scope: 'diff_only',
@@ -423,7 +423,7 @@ describe('the routes: Claude + Codex start, Post (one review)', () => {
   it('a pair still running cannot be posted (409); a merged-away finding cannot be posted alone (409)', async () => {
     const prId = await makePr();
     const first = await half(prId, 'claude', [{ severity: 'warning', title: 'A' }], { role: 'first' });
-    const second = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'manual', 'codex', false, { role: 'second', pairId: first });
+    const second = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'manual', 'codex', false, { role: 'second', pairId: first });
     const a = await app({ claude: true, codex: true });
     const r = await a.inject({ method: 'POST', url: `/api/claude-reviews/${second}/post`, payload: { userVerdict: 'COMMENT' } });
     expect(r.statusCode).toBe(409);

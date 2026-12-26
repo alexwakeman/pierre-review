@@ -153,7 +153,7 @@ describe.skipIf(!daemon)('a workspace session, live', () => {
 
   it('boots, chats once, builds, extracts the patch and discards', async () => {
     const t0 = Date.now();
-    const start = await post('/api/story-builds', { workspaceId: wsId, ident: IDENT, provider: 'claude', model: 'claude-sonnet-5' });
+    const start = await post('/api/story-builds', { workspaceId: wsId, ident: IDENT, provider: 'claude', model: 'claude-sonnet-5-6' });
     expect(start.statusCode).toBe(202);
     const id = start.json().buildId as number;
     const ready = await until(id, (b) => b.session?.phase === 'ready', 'ready', 10 * 60_000);

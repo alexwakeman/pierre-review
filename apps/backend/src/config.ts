@@ -454,7 +454,7 @@ export const config = {
   // every member's worktree.
   ticketReviewBudgetUsd: floatFromEnv('TICKET_REVIEW_BUDGET_USD', 4),
   ticketReviewMaxTurns: intFromEnv('TICKET_REVIEW_MAX_TURNS', 40),
-  // The per-card spend cap of the ticket review's CARD PRE-PASS (Sonnet 5, diff-only, one tool —
+  // The per-card spend cap of the ticket review's CARD PRE-PASS (Sonnet 5.6, diff-only, one tool —
   // review/ticket-review/prepass.ts). Its spend is added to the ticket run's cost. Env only.
   ticketCardBudgetUsd: floatFromEnv('TICKET_CARD_BUDGET_USD', 0.4),
   // ⚠ NO DAILY COUNTS (removed 2026-11-24): TICKET_REVIEW_DAILY_CAP, CI_REVIEW_DAILY_CAP,
@@ -466,10 +466,10 @@ export const config = {
   ciReviewBudgetUsd: floatFromEnv('CI_REVIEW_BUDGET_USD', 2),
   ciReviewMaxTurns: intFromEnv('CI_REVIEW_MAX_TURNS', 25),
   // ---- Check threads (a light, threads-only pass — review/claude-review/thread-check.ts) ----
-  // Its OWN spend and turn caps (Sonnet 5, read-only). Env only — no route sets them.
+  // Its OWN spend and turn caps (Sonnet 5.6, read-only). Env only — no route sets them.
   threadCheckBudgetUsd: floatFromEnv('THREAD_CHECK_BUDGET_USD', 1),
   threadCheckMaxTurns: intFromEnv('THREAD_CHECK_MAX_TURNS', 20),
-  // ---- Sequence diagrams (one Sonnet 5 run per PR head / per ticket's member set —
+  // ---- Sequence diagrams (one Sonnet 5.6 run per PR head / per ticket's member set —
   // review/diagrams/, docs/CLAUDE-REVIEW.md § Design diagrams) ----
   // Its OWN spend and turn caps. Env only — no route sets them.
   sequenceDiagramBudgetUsd: floatFromEnv('SEQUENCE_DIAGRAM_BUDGET_USD', 1.5),
@@ -483,17 +483,17 @@ export const config = {
   // workspace folders out of it ONCE (reference-docs/owner.ts `migrateLegacyDocs`). Never when
   // LIMN_DOCS_DIR is set — the user chose where the library lives.
   legacyDocsDir: readEnv(process.env, 'DOCS_DIR')?.trim() ? null : join(resolveDataDir(), 'docs'),
-  // One Sonnet 5 build per document: its OWN spend and turn caps (a long PDF is read in 20-page
+  // One Sonnet 5.6 build per document: its OWN spend and turn caps (a long PDF is read in 20-page
   // slices and written out section by section). Env only — no route sets them.
   docsBuildBudgetUsd: floatFromEnv('DOCS_BUILD_BUDGET_USD', 6),
   docsBuildMaxTurns: intFromEnv('DOCS_BUILD_MAX_TURNS', 250),
   // A PDF longer than this is refused before any model runs (when its page count can be read).
   docsPdfMaxPages: intFromEnv('DOCS_PDF_MAX_PAGES', 300),
-  // One docs-chat answer (Sonnet 5, read-only over the library).
+  // One docs-chat answer (Sonnet 5.6, read-only over the library).
   docsChatBudgetUsd: floatFromEnv('DOCS_CHAT_BUDGET_USD', 1),
   docsChatMaxTurns: intFromEnv('DOCS_CHAT_MAX_TURNS', 30),
   // "Check against docs" on a story (review/story-docs/, docs/REFERENCE-DOCS.md § Check a story
-  // against the docs): a Haiku shortlist, then ONE Sonnet 5 read of only those documents. Every run is
+  // against the docs): a Haiku shortlist, then ONE Sonnet 5.6 read of only those documents. Every run is
   // a click: no daily count (removed 2026-11-24). Env only.
   storyDocsBudgetUsd: floatFromEnv('STORY_DOCS_ALIGNMENT_BUDGET_USD', 1.5),
   storyDocsMaxTurns: intFromEnv('STORY_DOCS_ALIGNMENT_MAX_TURNS', 16),
@@ -504,7 +504,7 @@ export const config = {
   // The per-PASS spending cap (US$) of the Haiku brief pass after each sprint read. Env only.
   sprintBriefBudgetUsd: floatFromEnv('SPRINT_BRIEF_BUDGET_USD', 1),
   // ---- The sprint builder (Activity → This Sprint, critical paths — review/sprint-paths/) ----
-  // One agentic Sonnet 5 pass after the theme pass. Its OWN spend and turn caps, and the passes per
+  // One agentic Sonnet 5.6 pass after the theme pass. Its OWN spend and turn caps, and the passes per
   // workspace per UTC day (a pass runs only when its input hash moved; this bounds a flapping one).
   // Env only — no route sets them.
   sprintPathsBudgetUsd: floatFromEnv('SPRINT_PATHS_BUDGET_USD', SPRINT_PATHS_BUDGET_USD_DEFAULT),

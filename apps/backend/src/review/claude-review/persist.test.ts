@@ -142,17 +142,17 @@ const ticket: ClaudeReviewTicket = {
 
 describe('ticket + follow-up persistence', () => {
   it('insertQueuedReview stores the ticket at queue time', async () => {
-    const id = await persist.insertQueuedReview(ctx, otherPrId, 'q'.repeat(40), 'claude-opus-5-5', 1, [ticket]);
+    const id = await persist.insertQueuedReview(ctx, otherPrId, 'q'.repeat(40), 'claude-opus-5-6', 1, [ticket]);
     const latest = await persist.getLatestClaudeReview(ctx, otherPrId, 1);
     expect(latest?.id).toBe(id);
     expect(latest?.ticket).toEqual(ticket);
-    expect(latest?.model).toBe('claude-opus-5-5');
+    expect(latest?.model).toBe('claude-opus-5-6');
     expect(latest?.followUp).toBeNull();
     expect(latest?.ticketAssessment).toBeNull();
   });
 
   it('saveReviewSuccess writes followUp and priorFindingId (never a story); reraisedFindingId is derived', async () => {
-    const first = await persist.insertQueuedReview(ctx, prId, 'a'.repeat(40), 'claude-sonnet-5', 1);
+    const first = await persist.insertQueuedReview(ctx, prId, 'a'.repeat(40), 'claude-sonnet-5-6', 1);
     await persist.markReviewRouted(ctx, first, 'diff_only', {} as any);
     await persist.saveReviewSuccess(
       ctx,
@@ -174,7 +174,7 @@ describe('ticket + follow-up persistence', () => {
     // `kept` reaches GitHub as an inline comment of a posted REVIEW (no per-comment id).
     await persist.markReviewPosted(ctx, first, 'rv1', [kept!.id]);
 
-    const second = await persist.insertQueuedReview(ctx, prId, 'b'.repeat(40), 'claude-opus-5-5', 1);
+    const second = await persist.insertQueuedReview(ctx, prId, 'b'.repeat(40), 'claude-opus-5-6', 1);
     const followUp: ClaudeReviewFollowUpRecord = {
       priorReviewId: first,
       priorHeadSha: 'a'.repeat(40),
@@ -210,15 +210,15 @@ describe('ticket + follow-up persistence', () => {
     expect(r.followUp?.priorReviewId).toBe(first);
 
     // ---- loadPriorReviewForFollowUp, as the NEXT run would call it ----
-    const third = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-5', 1);
+    const third = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-6', 1);
     // A later SKIP run between them never read code and must be passed over.
-    const skip = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-5', 1);
+    const skip = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-6', 1);
     await persist.markReviewRouted(ctx, skip, 'skip', {} as any);
     await persist.saveReviewSuccess(ctx, skip, success([finding({ title: 'never' })]));
     // A later FAILED run is passed over too.
-    const failed = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-5', 1);
+    const failed = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-6', 1);
     await persist.markReviewFailed(ctx, failed, 'boom');
-    const current = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-5', 1);
+    const current = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-6', 1);
 
     const prior = await persist.loadPriorReviewForFollowUp(ctx, prId, 1, current);
     expect(prior?.reviewId).toBe(second);
@@ -261,21 +261,21 @@ describe('ticket + follow-up persistence', () => {
     await persist.saveReviewSuccess(ctx, legacy, success([finding({ title: 'legacy' })]));
     const legacyFinding = (await persist.getClaudeReviewById(ctx, legacy, 1))!.findings[0]!;
     await persist.markFindingPosted(ctx, legacyFinding.id, 'c-legacy', 'pr_comment');
-    const next = await persist.insertQueuedReview(ctx, otherPrId, 'm'.repeat(40), 'claude-opus-5-5', 1);
+    const next = await persist.insertQueuedReview(ctx, otherPrId, 'm'.repeat(40), 'claude-opus-5-6', 1);
     const prior = await persist.loadPriorReviewForFollowUp(ctx, otherPrId, 1, next);
     expect(prior?.reviewId).toBe(legacy);
     expect(prior?.findings.map((f) => f.title)).toEqual(['legacy']);
   });
 
   it('with a provider named, anchors on that provider’s latest earlier run and carries the other’s open findings', async () => {
-    const claudeRun = await persist.insertQueuedReview(ctx, otherPrId, 'p'.repeat(40), 'claude-opus-5-5', 1);
+    const claudeRun = await persist.insertQueuedReview(ctx, otherPrId, 'p'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, claudeRun, success([finding({ title: 'from claude' })]));
     await persist.markFindingPosted(ctx, (await persist.getClaudeReviewById(ctx, claudeRun, 1))!.findings[0]!.id, 'c-cl', 'pr_comment');
-    const codexRun = await persist.insertQueuedReview(ctx, otherPrId, 'p'.repeat(40), 'claude-opus-5-5', 1);
+    const codexRun = await persist.insertQueuedReview(ctx, otherPrId, 'p'.repeat(40), 'claude-opus-5-6', 1);
     await persist.markReviewRanOn(ctx, codexRun, { provider: 'codex', model: 'gpt-6-astra' });
     await persist.saveReviewSuccess(ctx, codexRun, success([finding({ title: 'from codex' })]));
     await persist.markFindingPosted(ctx, (await persist.getClaudeReviewById(ctx, codexRun, 1))!.findings[0]!.id, 'c-cx', 'pr_comment');
-    const next = await persist.insertQueuedReview(ctx, otherPrId, 'p'.repeat(40), 'claude-opus-5-5', 1);
+    const next = await persist.insertQueuedReview(ctx, otherPrId, 'p'.repeat(40), 'claude-opus-5-6', 1);
     // Unnamed: the latest run, whichever provider ran it.
     expect((await persist.loadPriorReviewForFollowUp(ctx, otherPrId, 1, next))?.reviewId).toBe(codexRun);
     expect((await persist.loadPriorReviewForFollowUp(ctx, otherPrId, 1, next, new Set(), 'codex'))?.reviewId).toBe(codexRun);
@@ -299,17 +299,17 @@ describe('ticket + follow-up persistence', () => {
   });
 
   it("another account's PR ⇒ null", async () => {
-    const foreign = await persist.insertQueuedReview(ctx, foreignPrId, 'f'.repeat(40), 'claude-sonnet-5', 2);
+    const foreign = await persist.insertQueuedReview(ctx, foreignPrId, 'f'.repeat(40), 'claude-sonnet-5-6', 2);
     await persist.saveReviewSuccess(ctx, foreign, success([finding({ title: 'foreign' })]));
     expect(await persist.loadPriorReviewForFollowUp(ctx, foreignPrId, 1, foreign + 100)).toBeNull();
     expect((await persist.loadPriorReviewForFollowUp(ctx, foreignPrId, 2, foreign + 100))?.reviewId).toBe(foreign);
   });
 
   it('a carried id from another PR is NOT loaded (re-scoped by the query)', async () => {
-    const other = await persist.insertQueuedReview(ctx, otherPrId, 'o'.repeat(40), 'claude-sonnet-5', 1);
+    const other = await persist.insertQueuedReview(ctx, otherPrId, 'o'.repeat(40), 'claude-sonnet-5-6', 1);
     await persist.saveReviewSuccess(ctx, other, success([finding({ title: 'other-pr finding' })]));
     const otherFinding = (await persist.getClaudeReviewById(ctx, other, 1))!.findings[0]!;
-    const run = await persist.insertQueuedReview(ctx, prId, 'p'.repeat(40), 'claude-sonnet-5', 1);
+    const run = await persist.insertQueuedReview(ctx, prId, 'p'.repeat(40), 'claude-sonnet-5-6', 1);
     await persist.saveReviewSuccess(
       ctx,
       run,
@@ -325,7 +325,7 @@ describe('ticket + follow-up persistence', () => {
         } satisfies ClaudeReviewFollowUpRecord,
       }),
     );
-    const next = await persist.insertQueuedReview(ctx, prId, 'q'.repeat(40), 'claude-sonnet-5', 1);
+    const next = await persist.insertQueuedReview(ctx, prId, 'q'.repeat(40), 'claude-sonnet-5-6', 1);
     const prior = await persist.loadPriorReviewForFollowUp(ctx, prId, 1, next);
     expect(prior?.reviewId).toBe(run);
     expect(prior?.findings).toEqual([]);
@@ -334,14 +334,14 @@ describe('ticket + follow-up persistence', () => {
   it('a re-raise left out because its comment is already on this commit keeps the original in the chain', async () => {
     const HEAD_A = 'a'.repeat(40);
     // R1 at A: F is posted; G is never posted.
-    const r1 = await persist.insertQueuedReview(ctx, chainPrId, HEAD_A, 'claude-opus-5-5', 1);
+    const r1 = await persist.insertQueuedReview(ctx, chainPrId, HEAD_A, 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r1, success([finding({ title: 'F' }), finding({ title: 'G' })]));
     const [F, G] = (await persist.getClaudeReviewById(ctx, r1, 1))!.findings;
     await persist.markFindingPosted(ctx, F!.id, 'c-f', 'inline');
 
     // R2, a same-head re-run: both still open. F's re-raise arrives left out (already on this
     // commit); G's is included, and the reader then ignores it.
-    const r2 = await persist.insertQueuedReview(ctx, chainPrId, HEAD_A, 'claude-opus-5-5', 1);
+    const r2 = await persist.insertQueuedReview(ctx, chainPrId, HEAD_A, 'claude-opus-5-6', 1);
     const item = (id: number, title: string, priorPosted: boolean) => ({
       ref: 'P1', priorFindingId: id, sent: true, carried: false, status: 'not_addressed' as const,
       explanation: 'x', path: 'src/a.ts', line: 3, side: 'RIGHT' as const, severity: 'warning' as const,
@@ -379,7 +379,7 @@ describe('ticket + follow-up persistence', () => {
 
     // R3 after a push: F' is not eligible, but F is ON the pull request, so F is carried (with
     // its own head). G was never posted and the reader ignored its reminder: it drops out.
-    const r3 = await persist.insertQueuedReview(ctx, chainPrId, 'b'.repeat(40), 'claude-opus-5-5', 1);
+    const r3 = await persist.insertQueuedReview(ctx, chainPrId, 'b'.repeat(40), 'claude-opus-5-6', 1);
     const prior = await persist.loadPriorReviewForFollowUp(ctx, chainPrId, 1, r3);
     expect(prior?.reviewId).toBe(r2);
     expect(prior?.findings.map((f) => [f.id, f.carried, f.headSha, f.posted])).toEqual([
@@ -423,7 +423,7 @@ describe('posted findings, and unposted ones still waiting to be posted, are fol
 
   it('mixed: posted (in a review, or one by one) and included-unposted are in; ignored-unposted is out and named', async () => {
     const pr = await freshPr();
-    const r1 = await persist.insertQueuedReview(ctx, pr, 'a'.repeat(40), 'claude-opus-5-5', 1);
+    const r1 = await persist.insertQueuedReview(ctx, pr, 'a'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(
       ctx,
       r1,
@@ -440,7 +440,7 @@ describe('posted findings, and unposted ones still waiting to be posted, are fol
     await persist.markReviewPosted(ctx, r1, 'rv', [inReview!.id]);
     await persist.markFindingPosted(ctx, alone!.id, 'c-alone', 'pr_comment');
 
-    const r2 = await persist.insertQueuedReview(ctx, pr, 'b'.repeat(40), 'claude-opus-5-5', 1);
+    const r2 = await persist.insertQueuedReview(ctx, pr, 'b'.repeat(40), 'claude-opus-5-6', 1);
     const prior = (await persist.loadPriorReviewForFollowUp(ctx, pr, 1, r2))!;
     expect(prior.findings.map((f) => [f.title, f.posted])).toEqual([
       ['in posted review', true],
@@ -463,7 +463,7 @@ describe('posted findings, and unposted ones still waiting to be posted, are fol
 
   it('an unposted not_checked finding from an older review is carried while included, not once ignored', async () => {
     const pr = await freshPr();
-    const r1 = await persist.insertQueuedReview(ctx, pr, 'a'.repeat(40), 'claude-opus-5-5', 1);
+    const r1 = await persist.insertQueuedReview(ctx, pr, 'a'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r1, success([finding({ title: 'posted' }), finding({ title: 'copied only' })]));
     const [posted, copied] = (await persist.getClaudeReviewById(ctx, r1, 1))!.findings;
     await persist.markFindingPosted(ctx, posted!.id, 'c-p', 'inline');
@@ -472,7 +472,7 @@ describe('posted findings, and unposted ones still waiting to be posted, are fol
       explanation: null, path: 'src/a.ts', line: 3, side: 'RIGHT' as const, severity: 'warning' as const, title,
     });
     // An older follow-up record that (from before this rule) names both.
-    const r2 = await persist.insertQueuedReview(ctx, pr, 'b'.repeat(40), 'claude-opus-5-5', 1);
+    const r2 = await persist.insertQueuedReview(ctx, pr, 'b'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(
       ctx,
       r2,
@@ -483,7 +483,7 @@ describe('posted findings, and unposted ones still waiting to be posted, are fol
         } satisfies ClaudeReviewFollowUpRecord,
       }),
     );
-    const r3 = await persist.insertQueuedReview(ctx, pr, 'c'.repeat(40), 'claude-opus-5-5', 1);
+    const r3 = await persist.insertQueuedReview(ctx, pr, 'c'.repeat(40), 'claude-opus-5-6', 1);
     const prior = await persist.loadPriorReviewForFollowUp(ctx, pr, 1, r3);
     // 'copied only' was never posted but is still included: it is still waiting to be posted.
     expect(prior?.findings.map((f) => [f.id, f.carried, f.posted])).toEqual([
@@ -498,12 +498,12 @@ describe('posted findings, and unposted ones still waiting to be posted, are fol
 
   it('none posted and every one ignored: the previous review yields no findings, so the run is an ordinary review', async () => {
     const pr = await freshPr();
-    const r1 = await persist.insertQueuedReview(ctx, pr, 'a'.repeat(40), 'claude-opus-5-5', 1);
+    const r1 = await persist.insertQueuedReview(ctx, pr, 'a'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r1, success([finding({ title: 'never posted' }), finding({ title: 'ignored' })]));
     for (const f of (await persist.getClaudeReviewById(ctx, r1, 1))!.findings) {
       await persist.updateFinding(ctx, f.id, { included: false });
     }
-    const r2 = await persist.insertQueuedReview(ctx, pr, 'b'.repeat(40), 'claude-opus-5-5', 1);
+    const r2 = await persist.insertQueuedReview(ctx, pr, 'b'.repeat(40), 'claude-opus-5-6', 1);
     const prior = await persist.loadPriorReviewForFollowUp(ctx, pr, 1, r2);
     expect(prior?.reviewId).toBe(r1);
     // manager.ts builds a plan only when `prior.findings.length > 0`: no plan ⇒ no "Previous
@@ -539,7 +539,7 @@ describe('several tickets, story findings, and the outdated read', () => {
 
   it('HISTORY: a stored run with N tickets + N assessments reads one entry per ticket', async () => {
     const pr = await newPr('h1');
-    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-5', 1, [t1, t2]);
+    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-6', 1, [t1, t2]);
     await persist.saveReviewSuccess(ctx, id, success([]));
     // A run from before the ticket review wrote its assessments itself; seed them as it did.
     await db
@@ -559,7 +559,7 @@ describe('several tickets, story findings, and the outdated read', () => {
 
   it('a LEGACY run (one ticket object, one assessment object) reads as a one-element list', async () => {
     const pr = await newPr('h1');
-    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-5', 1);
+    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-6', 1);
     await db
       .update(schema.claudeReviews)
       .set({ ticket: t2, ticketAssessment: assess('legacy'), status: 'succeeded' })
@@ -571,7 +571,7 @@ describe('several tickets, story findings, and the outdated read', () => {
 
   it('an OLD row carrying the retired per-ticket `posted` record still reads; the record is ignored', async () => {
     const pr = await newPr('h1');
-    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-5', 1, [t1]);
+    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-6', 1, [t1]);
     const posted = { githubCommentId: '5', url: null, postedAt: '2026-10-01T00:00:00.000Z' };
     await db
       .update(schema.claudeReviews)
@@ -585,7 +585,7 @@ describe('several tickets, story findings, and the outdated read', () => {
 
   it('a NEW run writes no story: no ticket, no assessment, no story origin on its findings', async () => {
     const pr = await newPr('h1');
-    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-5', 1);
+    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(
       ctx,
       id,
@@ -603,7 +603,7 @@ describe('several tickets, story findings, and the outdated read', () => {
 
   it('HISTORY: a legacy story finding round-trips its origin; an ordinary one reads story: null', async () => {
     const pr = await newPr('h1');
-    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-5', 1, [t1]);
+    const id = await persist.insertQueuedReview(ctx, pr, 'h1', 'claude-opus-5-6', 1, [t1]);
     const base = {
       path: '', line: null, side: 'RIGHT' as const, title: 'Rate limit', body: 'ENG-1 · Not done: Rate limit',
       suggestion: null, diffHunk: null, anchored: false, fileInDiff: false,
@@ -640,15 +640,15 @@ describe('several tickets, story findings, and the outdated read', () => {
         { sha: 'c3', prId: pr, committedAt: t(3) },
       ])
       .execute();
-    const atC1 = await persist.insertQueuedReview(ctx, pr, 'c1', 'claude-opus-5-5', 1);
+    const atC1 = await persist.insertQueuedReview(ctx, pr, 'c1', 'claude-opus-5-6', 1);
     expect((await persist.getClaudeReviewById(ctx, atC1, 1))!.head).toEqual({
       currentHeadSha: 'c3', outdated: true, commitsSince: 2,
     });
-    const atC3 = await persist.insertQueuedReview(ctx, pr, 'c3', 'claude-opus-5-5', 1);
+    const atC3 = await persist.insertQueuedReview(ctx, pr, 'c3', 'claude-opus-5-6', 1);
     expect((await persist.getClaudeReviewById(ctx, atC3, 1))!.head).toEqual({
       currentHeadSha: 'c3', outdated: false, commitsSince: 0,
     });
-    const gone = await persist.insertQueuedReview(ctx, pr, 'force-pushed-away', 'claude-opus-5-5', 1);
+    const gone = await persist.insertQueuedReview(ctx, pr, 'force-pushed-away', 'claude-opus-5-6', 1);
     expect((await persist.getClaudeReviewById(ctx, gone, 1))!.head).toEqual({
       currentHeadSha: 'c3', outdated: true, commitsSince: null,
     });
@@ -665,7 +665,7 @@ describe('several tickets, story findings, and the outdated read', () => {
         { sha: 'r1b', prId: pr, committedAt: t(5), messageHeadline: 'Add reset' },
       ])
       .execute();
-    const atR1 = await persist.insertQueuedReview(ctx, pr, 'r1', 'claude-opus-5-5', 1);
+    const atR1 = await persist.insertQueuedReview(ctx, pr, 'r1', 'claude-opus-5-6', 1);
     expect((await persist.getClaudeReviewById(ctx, atR1, 1))!.head).toEqual({
       currentHeadSha: 'r1b', outdated: true, commitsSince: null,
     });
@@ -712,7 +712,7 @@ describe('same issue persistence', () => {
         .returning()
         .execute()
     )[0].id as number;
-    const run = await persist.insertQueuedReview(ctx, samePrId, 's'.repeat(40), 'claude-opus-5-5', 1);
+    const run = await persist.insertQueuedReview(ctx, samePrId, 's'.repeat(40), 'claude-opus-5-6', 1);
     await persist.markReviewRouted(ctx, run, 'diff_only', {} as any);
     await persist.saveReviewSuccess(
       ctx,

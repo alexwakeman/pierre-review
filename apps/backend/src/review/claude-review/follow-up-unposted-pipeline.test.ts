@@ -91,7 +91,7 @@ async function save(rid: number, findings: object[], extra: object = {}): Promis
 }
 
 async function runToEnd(prId: number, opts: { fresh?: boolean } = {}): Promise<ClaudeReview> {
-  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'claude', opts);
+  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'claude', opts);
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
     const r = await persist.getClaudeReviewById(ctx, started.reviewId, 1);
@@ -159,13 +159,13 @@ describe('a previous review whose five findings are all unposted (one still incl
   it('the included one is sent, raised again INCLUDED; the four left-out re-raises are named', async () => {
     const prId = await newPr('unposted');
     // R0: four findings, all POSTED.
-    const r0 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+    const r0 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
     const titles = ["Edit page loses the 'View baseline' link", 'Back/Cancel ignore returnUrl', 'Dead Created entry', 'No max length on ref'];
     const originals = (await save(r0, titles.map((t, i) => finding(t, i >= 2 ? { severity: 'nit' } : {})))).findings;
     await persist.markReviewPosted(ctx, r0, 'rv0', originals.map((f) => f.id));
 
     // R1, SAME head: the four re-raised (saved left out — already on this commit) and one NEW.
-    const r1 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+    const r1 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
     const followUp: ClaudeReviewFollowUpRecord = {
       priorReviewId: r0, priorHeadSha: HEAD, headMoved: false, changesSinceShown: false,
       items: originals.map((f, i) => ({
@@ -228,7 +228,7 @@ describe('a FROM-SCRATCH run (`fresh`)', () => {
     const prId = await newPr('fresh');
     threadsByPr.set(prId, [otherThread]);
     // An earlier review with a POSTED finding and a judgement of the other reviewer's thread.
-    const r0 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+    const r0 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
     const earlier = await save(r0, [finding('Posted earlier')], { threadAssessments: [judgedThread] });
     await persist.markFindingPosted(ctx, earlier.findings[0]!.id, 'c-1', 'inline');
 

@@ -78,7 +78,7 @@ const build = (o: Partial<StoryBuild> = {}): StoryBuild => ({
   status: 'plan_ready',
   phase: null,
   error: null,
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   effort: null,
   wantDiagram: true,
   wantDocs: false,

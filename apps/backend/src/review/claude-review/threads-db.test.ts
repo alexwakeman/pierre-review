@@ -84,7 +84,7 @@ async function run(
       prId,
       headSha,
       status: opts.status ?? 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       trigger: 'auto',
       createdAt: new Date(opts.createdAt ?? RUN),
       commentsThrough: opts.commentsThrough != null ? new Date(opts.commentsThrough) : null,
@@ -284,7 +284,7 @@ beforeAll(async () => {
         repoId,
         headSha,
         status: 'succeeded',
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
         commentsThrough: new Date(through),
       })
       .execute();
@@ -310,7 +310,7 @@ beforeAll(async () => {
   const pass = (prId: number, headSha: string, through: number) =>
     db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha, status: 'succeeded', model: 'claude-sonnet-5', trigger: 'auto', kind: 'replies', createdAt: new Date(through), commentsThrough: new Date(through) })
+      .values({ accountId: 1, prId, headSha, status: 'succeeded', model: 'claude-sonnet-5-6', trigger: 'auto', kind: 'replies', createdAt: new Date(through), commentsThrough: new Date(through) })
       .execute();
   {
     const id = await run(await seedPr('replies-covered'), 'head_replies-covered');

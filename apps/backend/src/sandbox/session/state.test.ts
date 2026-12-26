@@ -18,7 +18,7 @@ const row = {
   sessionPhase: 'ready',
   runtime: 'docker',
   provider: 'claude',
-  model: 'claude-sonnet-5',
+  model: 'claude-sonnet-5-6',
   effort: 'medium',
   planCostUsd: 0.1,
   buildCostUsd: 0.25,

@@ -72,7 +72,7 @@ beforeAll(async () => {
       }),
       chat: async (a: ReviewChatArgs) => {
         calls.push(a);
-        return { ...answer(`Answered on ${a.provider}.`), ranOn: { provider: a.provider, model: a.provider === 'codex' ? 'gpt-6.1-sol' : 'claude-opus-5-5' } } as any;
+        return { ...answer(`Answered on ${a.provider}.`), ranOn: { provider: a.provider, model: a.provider === 'codex' ? 'gpt-6.1-sol' : 'claude-opus-5-6' } } as any;
       },
     },
   } as any as AgentContext;
@@ -122,7 +122,7 @@ beforeAll(async () => {
         .execute()
     )[0].id as number;
 
-  firstId = await run({ model: 'claude-opus-5-5', provider: 'claude', summary: 'Claude says.', pairRole: 'first' });
+  firstId = await run({ model: 'claude-opus-5-6', provider: 'claude', summary: 'Claude says.', pairRole: 'first' });
   await db.update(cr).set({ pairId: firstId }).where((await import('drizzle-orm')).eq(cr.id, firstId)).execute();
   secondId = await run({ model: 'gpt-6.1-sol', provider: 'codex', summary: 'Codex says.', pairRole: 'second', pairId: firstId });
   claudeFinding = await finding(firstId, 'Claude found this');
@@ -143,7 +143,7 @@ beforeAll(async () => {
     .where((await import('drizzle-orm')).eq(cr.id, firstId))
     .execute();
 
-  failedFirstId = await run({ model: 'claude-opus-5-5', provider: 'claude', status: 'failed', summary: null, verdict: null, pairRole: 'first' });
+  failedFirstId = await run({ model: 'claude-opus-5-6', provider: 'claude', status: 'failed', summary: null, verdict: null, pairRole: 'first' });
   await db.update(cr).set({ pairId: failedFirstId }).where((await import('drizzle-orm')).eq(cr.id, failedFirstId)).execute();
   okSecondId = await run({ model: 'gpt-6.1-sol', provider: 'codex', summary: 'Only Codex.', pairRole: 'second', pairId: failedFirstId });
   await finding(okSecondId, 'Codex alone');

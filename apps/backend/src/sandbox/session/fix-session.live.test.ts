@@ -183,7 +183,7 @@ describe.skipIf(!daemon)('an AI Fix session, live', () => {
     const start = await app.inject({
       method: 'POST',
       url: `/api/pro/prs/${prId}/ai-fix`,
-      payload: { provider: 'claude', model: 'claude-sonnet-5', instruction: "In src/hello.js, hello() returns 'helo'. Make it return 'hello'. Change nothing else. Do not run tests: there are none." },
+      payload: { provider: 'claude', model: 'claude-sonnet-5-6', instruction: "In src/hello.js, hello() returns 'helo'. Make it return 'hello'. Change nothing else. Do not run tests: there are none." },
     });
     expect(start.statusCode).toBe(202);
     const built = await until((f) => f.session?.phase === 'built', 'built', 12 * 60_000);

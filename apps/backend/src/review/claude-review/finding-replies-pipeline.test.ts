@@ -116,7 +116,7 @@ beforeAll(async () => {
       .execute()
   )[0].id;
 
-  const r1 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+  const r1 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
   await persist.saveReviewSuccess(ctx, r1, {
     scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
     numTurns: 1, excludedFiles: [],
@@ -144,7 +144,7 @@ afterAll(async () => {
 });
 
 async function runToEnd(): Promise<ClaudeReview> {
-  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5');
+  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6');
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
     const r = await persist.getClaudeReviewById(ctx, started.reviewId, 1);

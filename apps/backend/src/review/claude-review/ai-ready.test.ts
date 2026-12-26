@@ -24,13 +24,13 @@ describe('singleReviewProvider — the vendor the gates ask about', () => {
   it('the first switched-on, signed-in Review vendor (a review block stored)', () => {
     setStoredAiRunProfiles({ review: { claude: { enabled: false } } });
     expect(singleReviewProvider(ctxWith(['claude', 'codex']))).toBe('codex');
-    setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-5' } } });
+    setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-6' } } });
     expect(singleReviewProvider(ctxWith(['codex']))).toBe('codex');
     expect(singleReviewProvider(ctxWith(['claude', 'codex']))).toBe('claude');
   });
 
   it('⚠ a vendor over its usage limit is passed over for one with capacity', () => {
-    setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-5' } } });
+    setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-6' } } });
     noteProviderFailure('claude', "You've hit your usage limit");
     expect(singleReviewProvider(ctxWith(['claude', 'codex']))).toBe('codex');
   });

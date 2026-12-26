@@ -162,7 +162,7 @@ export function specialistAgents(
       prompt: specialistPrompt(lens),
       tools: [...SPECIALIST_TOOLS],
       disallowedTools: [...SPECIALIST_DISALLOWED_TOOLS],
-      // The review's own model (Opus 5.5 or Sonnet 5): a specialist never runs on a cheaper one.
+      // The review's own model (Opus 5.6 or Sonnet 5.6): a specialist never runs on a cheaper one.
       model: 'inherit',
       maxTurns: SPECIALIST_MAX_TURNS,
       ...(effort ? { effort } : {}),

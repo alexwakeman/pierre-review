@@ -40,7 +40,7 @@ if (wanted) {
   process.env.STORY_BUILD_MAX_TURNS = '16';
   delete process.env.LIMN_AI_DISABLED;
 }
-const MODEL = process.env.LIMN_PLAN_LIVE_MODEL ?? 'claude-sonnet-5';
+const MODEL = process.env.LIMN_PLAN_LIVE_MODEL ?? 'claude-sonnet-5-6';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let app: FastifyInstance;

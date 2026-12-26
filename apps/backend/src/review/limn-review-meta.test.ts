@@ -31,7 +31,7 @@ describe('limnReviewMarker / parseLimnReviewMarker', () => {
       headSha: SHA,
       run: 'auto',
       pair: false,
-      runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }],
+      runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }],
       verdict: 'REQUEST_CHANGES',
       limnVersion: '0.1.174',
     });
@@ -42,7 +42,7 @@ describe('limnReviewMarker / parseLimnReviewMarker', () => {
       headSha: SHA,
       run: 'auto',
       pair: false,
-      runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }],
+      runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }],
       verdict: 'REQUEST_CHANGES',
       limnVersion: '0.1.174',
     });
@@ -54,17 +54,17 @@ describe('limnReviewMarker / parseLimnReviewMarker', () => {
       run: 'manual',
       pair: true,
       runs: [
-        { provider: 'claude', model: 'claude-opus-5-5', effort: null },
+        { provider: 'claude', model: 'claude-opus-5-6', effort: null },
         { provider: 'codex', model: 'gpt-5.5', effort: 'high' },
       ],
       verdict: 'COMMENT',
       limnVersion: null,
     });
-    expect(m).toContain('s=pair p=claude,codex m=claude-opus-5-5,gpt-5.5 e=-,high');
+    expect(m).toContain('s=pair p=claude,codex m=claude-opus-5-6,gpt-5.5 e=-,high');
     const p = parseLimnReviewMarker(m)!;
     expect(p.pair).toBe(true);
     expect(p.runs).toEqual([
-      { provider: 'claude', model: 'claude-opus-5-5', effort: null },
+      { provider: 'claude', model: 'claude-opus-5-6', effort: null },
       { provider: 'codex', model: 'gpt-5.5', effort: 'high' },
     ]);
     expect(p.limnVersion).toBeNull();

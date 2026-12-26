@@ -48,7 +48,7 @@ function gqlPr(n: number, threadOver: Record<string, unknown> = {}): GqlPullRequ
     headSha: HEAD,
     run: 'manual',
     pair: false,
-    runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: null }],
+    runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: null }],
     verdict: 'COMMENT',
     limnVersion: '0.1.180',
   })}`;
@@ -209,7 +209,7 @@ describe("a reminder of a teammate's finding", () => {
     expect(await reminder.postTeammateReminder(ctx(), 2, findingId)).toEqual({ kind: 'not_found' });
     const [own] = await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', trigger: 'manual', createdAt: new Date() })
+      .values({ accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', trigger: 'manual', createdAt: new Date() })
       .returning()
       .execute();
     const [ownF] = await db

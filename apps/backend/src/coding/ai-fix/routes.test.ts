@@ -78,7 +78,7 @@ const SUCCEEDED_FIX = {
   baseSha: 'base123',
   commitMessage: 'fix: the thing',
   summary: 'Fixed the thing.',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   // A row from the REMOVED comments seed, with its legacy JSON still on it.
   seed: 'comments',
   commentTargets: '[{"ref":"C1"}]',
@@ -169,8 +169,8 @@ beforeEach(() => {
 });
 
 describe('POST /api/pro/prs/:id/ai-fix — the model', () => {
-  it('the default is Opus 5.5, and it is on the offered list', () => {
-    expect(DEFAULT_AI_FIX_MODEL).toBe('claude-opus-5-5');
+  it('the default is Opus 5.6, and it is on the offered list', () => {
+    expect(DEFAULT_AI_FIX_MODEL).toBe('claude-opus-5-6');
     expect(CLAUDE_REVIEW_MODELS).toContain(DEFAULT_AI_FIX_MODEL);
   });
 
@@ -193,9 +193,9 @@ describe('POST /api/pro/prs/:id/ai-fix — the model', () => {
 
   it('an offered model ⇒ that model', async () => {
     const app = await build();
-    const res = await start(app, { model: 'claude-sonnet-5', instruction: 'Fix the typo.' });
+    const res = await start(app, { model: 'claude-sonnet-5-6', instruction: 'Fix the typo.' });
     expect(res.statusCode).toBe(202);
-    expect(startArg().model).toBe('claude-sonnet-5');
+    expect(startArg().model).toBe('claude-sonnet-5-6');
     await app.close();
   });
 
@@ -213,7 +213,7 @@ describe('POST /api/pro/prs/:id/ai-fix — the model', () => {
 
   it('a non-string model ⇒ 400, no run (the body has no schema, so anything can arrive)', async () => {
     const app = await build();
-    for (const model of [5, { id: 'claude-opus-5-5' }, ['claude-opus-5-5'], true]) {
+    for (const model of [5, { id: 'claude-opus-5-6' }, ['claude-opus-5-6'], true]) {
       const res = await start(app, { model });
       expect(res.statusCode).toBe(400);
     }
@@ -235,11 +235,11 @@ describe('POST /api/pro/prs/:id/ai-fix — the model', () => {
     expect(startArg().instruction).toBeUndefined();
 
     startFix.mockClear();
-    const plain = await start(app, { model: 'claude-sonnet-5', instruction: '  Rename the helper. ' });
+    const plain = await start(app, { model: 'claude-sonnet-5-6', instruction: '  Rename the helper. ' });
     expect(plain.statusCode).toBe(202);
     expect(startArg()).toMatchObject({
       seed: 'plain',
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       instruction: 'Rename the helper.',
       sourceReviewId: null,
     });
@@ -532,7 +532,7 @@ describe('plan mode routes', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/pro/prs/7/ai-fix/plan',
-      payload: { seed: 'review', sourceReviewId: 41, include: ['finding:31'], model: 'claude-sonnet-5' },
+      payload: { seed: 'review', sourceReviewId: 41, include: ['finding:31'], model: 'claude-sonnet-5-6' },
     });
     expect(res.statusCode).toBe(202);
     expect(res.json()).toEqual({ fixId: 56, status: 'queued' });
@@ -540,7 +540,7 @@ describe('plan mode routes', () => {
     expect((startPlan.mock.calls[0] as unknown[])[1]).toMatchObject({
       seed: 'review',
       sourceReviewId: 41,
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       trigger: 'manual',
       selection: { kind: 'keys', keys: ['finding:31'] },
     });
@@ -617,14 +617,14 @@ describe('POST /api/pro/prs/:id/ai-fix — the provider', () => {
   it('Codex and its model ⇒ Codex, asked at the same depth (fix and Plan first alike)', async () => {
     const app = await build();
     expect((await start(app, { provider: 'codex', model: 'gpt-6.1-terra', instruction: 'Fix it.' })).statusCode).toBe(202);
-    expect(startArg()).toMatchObject({ provider: 'codex', model: 'claude-sonnet-5' });
+    expect(startArg()).toMatchObject({ provider: 'codex', model: 'claude-sonnet-5-6' });
     const plan = await app.inject({
       method: 'POST',
       url: '/api/pro/prs/7/ai-fix/plan',
       payload: { provider: 'codex', model: 'gpt-6.1-sol', instruction: 'Fix it.' },
     });
     expect(plan.statusCode).toBe(202);
-    expect((startPlan.mock.calls.at(-1) as unknown[])[1]).toMatchObject({ provider: 'codex', model: 'claude-opus-5-5' });
+    expect((startPlan.mock.calls.at(-1) as unknown[])[1]).toMatchObject({ provider: 'codex', model: 'claude-opus-5-6' });
     await app.close();
   });
 

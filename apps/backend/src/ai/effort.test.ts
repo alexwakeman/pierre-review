@@ -162,14 +162,14 @@ describe('the environment reaches only what the control reaches', () => {
 
 describe('the run label', () => {
   it('adds the effort the run stored, in plain words', () => {
-    expect(aiRunLabel('claude', 'claude-opus-5-5', 'high')).toBe('Claude Opus 5.5 · high');
+    expect(aiRunLabel('claude', 'claude-opus-5-6', 'high')).toBe('Claude Opus 5.6 · high');
     expect(aiRunLabel('codex', 'gpt-6-astra', 'xhigh')).toBe('Codex · GPT-6 Astra · extra high');
     expect(aiEffortWord('max')).toBe('max');
   });
 
   it('an older run (no effort) or an unknown word reads as before', () => {
-    expect(aiRunLabel('claude', 'claude-opus-5-5')).toBe('Claude Opus 5.5');
-    expect(aiRunLabel('claude', 'claude-opus-5-5', null)).toBe('Claude Opus 5.5');
+    expect(aiRunLabel('claude', 'claude-opus-5-6')).toBe('Claude Opus 5.6');
+    expect(aiRunLabel('claude', 'claude-opus-5-6', null)).toBe('Claude Opus 5.6');
     expect(aiRunLabel('codex', 'gpt-6-astra', 'ultra')).toBe('Codex · GPT-6 Astra');
   });
 });

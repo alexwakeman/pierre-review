@@ -143,20 +143,20 @@ beforeAll(async () => {
 
   // `judged`: an OLDER run's judgements, then the newest run's (which wins); the newest run also
   // carries a not_checked thread (dropped) and an earlier-head judgement.
-  olderReview = await persist.insertQueuedReview(ctx, judged, OLD, 'claude-opus-5-5', 1);
+  olderReview = await persist.insertQueuedReview(ctx, judged, OLD, 'claude-opus-5-6', 1);
   await succeed(olderReview, [assessment(1, { addressed: 'not_addressed', assessedAtHead: OLD })]);
-  judgedReview = await persist.insertQueuedReview(ctx, judged, HEAD, 'claude-opus-5-5', 1);
+  judgedReview = await persist.insertQueuedReview(ctx, judged, HEAD, 'claude-opus-5-6', 1);
   await succeed(judgedReview, [
     assessment(1),
     assessment(2, { validity: 'not_checked', addressed: 'not_checked', sent: false, ref: null }),
     assessment(3, { validity: 'not_valid', carried: true, assessedAtHead: OLD }),
   ]);
   // `newerRunning`: a succeeded run with judgements, then a newer run still queued — the older stands.
-  const first = await persist.insertQueuedReview(ctx, newerRunning, OLD, 'claude-opus-5-5', 1);
+  const first = await persist.insertQueuedReview(ctx, newerRunning, OLD, 'claude-opus-5-6', 1);
   await succeed(first, [assessment(9, { assessedAtHead: OLD })]);
-  await persist.insertQueuedReview(ctx, newerRunning, HEAD, 'claude-opus-5-5', 1);
+  await persist.insertQueuedReview(ctx, newerRunning, HEAD, 'claude-opus-5-6', 1);
   // `foreign`: another account's run.
-  await succeed(await persist.insertQueuedReview(ctx, foreign, HEAD, 'claude-opus-5-5', 2), [assessment(5)]);
+  await succeed(await persist.insertQueuedReview(ctx, foreign, HEAD, 'claude-opus-5-6', 2), [assessment(5)]);
 
   // CHECK THREADS (claude_thread_checks): folded over the latest review, per thread, when newer.
   const later = new Date(Date.now() + 60_000);
@@ -177,7 +177,7 @@ beforeAll(async () => {
           repoId: r1,
           headSha: HEAD,
           status: 'succeeded',
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           threadAssessments: items,
           startedAt,
           completedAt,
@@ -186,7 +186,7 @@ beforeAll(async () => {
         .execute()
     )[0].id as number;
   withCheck = await pr(1, r1, 'with-check', 4);
-  const wcReview = await persist.insertQueuedReview(ctx, withCheck, HEAD, 'claude-opus-5-5', 1);
+  const wcReview = await persist.insertQueuedReview(ctx, withCheck, HEAD, 'claude-opus-5-6', 1);
   await succeed(wcReview, [assessment(11, { addressed: 'not_addressed' }), assessment(12)]);
   withCheckId = await check(withCheck, 1, [assessment(11, { addressed: 'addressed', reason: 'Fixed in the rename.', resolved: true })], later);
   checkOnly = await pr(1, r1, 'check-only', 5);
@@ -194,12 +194,12 @@ beforeAll(async () => {
   // A check that finished BEFORE the review it would overlay does not apply.
   staleCheck = await pr(1, r1, 'stale-check', 6);
   await check(staleCheck, 1, [assessment(31, { validity: 'not_valid' })], new Date(Date.now() - 3_600_000));
-  await succeed(await persist.insertQueuedReview(ctx, staleCheck, HEAD, 'claude-opus-5-5', 1), [assessment(31)]);
+  await succeed(await persist.insertQueuedReview(ctx, staleCheck, HEAD, 'claude-opus-5-6', 1), [assessment(31)]);
   // A check that STARTED before the review finished (planned against an older review) but finished
   // after it does not apply either: its carried items are the older review's.
   plannedEarly = await pr(1, r1, 'planned-early', 7);
   await check(plannedEarly, 1, [assessment(41, { validity: 'not_valid', carried: true })], later, new Date(Date.now() - 3_600_000));
-  await succeed(await persist.insertQueuedReview(ctx, plannedEarly, HEAD, 'claude-opus-5-5', 1), [assessment(41)]);
+  await succeed(await persist.insertQueuedReview(ctx, plannedEarly, HEAD, 'claude-opus-5-6', 1), [assessment(41)]);
 
   const { default: Fastify } = await import('fastify');
   const { registerClaudeReviewRoutes } = await import('./routes.js');
@@ -347,7 +347,7 @@ describe("Claude's own findings on their thread cards", () => {
           accountId,
           prId,
           headSha,
-          model: 'claude-opus-5-5',
+          model: 'claude-opus-5-6',
           status: 'succeeded',
           reviewMode: 'worktree',
           followUp: fu,

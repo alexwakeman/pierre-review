@@ -133,7 +133,7 @@ beforeAll(async () => {
           prId: forPr,
           headSha: 'h'.repeat(40),
           status: 'succeeded',
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           reviewMode: 'diff_only',
           summary: 'Looks fine except one thing.',
           verdict: 'COMMENT',
@@ -183,7 +183,7 @@ describe('answerReviewChat', () => {
     // The review's own mode + model; the reviewed head.
     const a = chatCalls[0]!;
     expect(a.mode).toBe('diff_only');
-    expect(a.model).toBe('claude-sonnet-5');
+    expect(a.model).toBe('claude-sonnet-5-6');
     expect(a.headSha).toBe('h'.repeat(40));
     // The PR text is fenced with the nonce; the diff was fetched (head unchanged).
     const nonce = /---BEGIN PULL REQUEST ([0-9a-f]{16})---/.exec(a.prompt)?.[1];
@@ -239,7 +239,7 @@ describe('answerReviewChat', () => {
     expect(chat.chatInFlightFor(1)).toBeNull();
     // A pre-routing review (null mode) ran with a worktree; a retired model falls back.
     expect(chatCalls[0]!.mode).toBe('worktree');
-    expect(chatCalls[0]!.model).toBe('claude-opus-5-5');
+    expect(chatCalls[0]!.model).toBe('claude-opus-5-6');
   });
 
   it('meters a failed turn and stores nothing', async () => {
@@ -353,7 +353,7 @@ describe('explain turns (pins)', () => {
     explainReviewId = (
       await db
         .insert(claudeReviews)
-        .values({ accountId: 1, prId, headSha: 'h'.repeat(40), status: 'succeeded', model: 'claude-sonnet-5', reviewMode: 'diff_only', summary: 's', verdict: 'COMMENT' })
+        .values({ accountId: 1, prId, headSha: 'h'.repeat(40), status: 'succeeded', model: 'claude-sonnet-5-6', reviewMode: 'diff_only', summary: 's', verdict: 'COMMENT' })
         .returning()
         .execute()
     )[0].id;
@@ -368,7 +368,7 @@ describe('explain turns (pins)', () => {
       const id = (
         await db
           .insert(ticketReviews)
-          .values({ accountId, workspaceId: 1, ticketIdent: `manual:${accountId}:${memberPr}`, ticketKey: 'PROJ-7', ticketTitle: 'Save drafts', status: 'succeeded', model: 'claude-sonnet-5' })
+          .values({ accountId, workspaceId: 1, ticketIdent: `manual:${accountId}:${memberPr}`, ticketKey: 'PROJ-7', ticketTitle: 'Save drafts', status: 'succeeded', model: 'claude-sonnet-5-6' })
           .returning()
           .execute()
       )[0].id as number;

@@ -6,7 +6,7 @@
 // ⚠ THE DEFAULT MODEL THINKS UNLESS TOLD OTHERWISE. Its adaptive thinking is on by default and its
 // thinking tokens count toward `max_tokens`, so a small cap tuned for the previous Haiku could stop
 // after a thinking block with no text at all. Every call to it therefore goes out at effort 'low'
-// (it may skip thinking entirely on a simple prompt) with THINKING_HEADROOM added to the cap. It
+// (it may skip thinking entirely on a simple prompt) with headroom added to the cap. It
 // also 400s on a non-default temperature/top_p/top_k and on an assistant prefill: send neither.
 //
 // ⚠ ONE CREDENTIAL LADDER (ai/credentials.ts), the same one every agent run uses:

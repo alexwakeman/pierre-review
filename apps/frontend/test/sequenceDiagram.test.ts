@@ -103,6 +103,6 @@ describe('the status line', () => {
     const refused = (o: Record<string, unknown>) =>
       slotStatusLine({ diagram: null, latest: view({ status: 'refused', refusal: 'invalid_diagram', design: null, ...o }) }, false);
     expect(refused({ provider: 'codex', model: 'gpt-6.1-sol' })).toBe('Codex did not return a usable design.');
-    expect(refused({ provider: 'claude', model: 'claude-sonnet-5' })).toBe('Claude did not return a usable design.');
+    expect(refused({ provider: 'claude', model: 'claude-sonnet-5-6' })).toBe('Claude did not return a usable design.');
   });
 });

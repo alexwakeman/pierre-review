@@ -311,7 +311,7 @@ async function runClaudeReview(
         return {
           submitted: true,
           ...mapped,
-          ranOn: s.ranOn ?? { provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' },
+          ranOn: s.ranOn ?? { provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' },
           costUsd: s.costUsd,
           inputTokens: s.inputTokens,
           outputTokens: s.outputTokens,
@@ -328,7 +328,7 @@ async function runClaudeReview(
     },
   });
   // The run's provider, as a reader's model pick would name it (the per-run choice).
-  const res = await startReview(ctx, 1, s.prId, 'claude-opus-5-5' as never, s.ranOn?.provider ?? 'claude');
+  const res = await startReview(ctx, 1, s.prId, 'claude-opus-5-6' as never, s.ranOn?.provider ?? 'claude');
   if (!res.ok) throw new Error(`claude review #${s.prId}: ${res.reason}`);
   const { eq } = await import('drizzle-orm');
   const status = await settle(async () => {
@@ -555,7 +555,7 @@ export async function seedDemoAgentic(c: AgenticSeedCtx): Promise<Record<string,
     outputTokens: 2_300,
     numTurns: 7,
     // Run at Effort = High, beside Astra at high: the comparison the effort label names.
-    ranOn: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' },
+    ranOn: { provider: 'claude', model: 'claude-opus-5-6', effort: 'high' },
   });
   await db.update(schema.claudeReviews).set({ createdAt: at(20), finishedAt: at(19.8) }).where(eq(schema.claudeReviews.id, run105)).execute();
 
@@ -623,7 +623,7 @@ export async function seedDemoAgentic(c: AgenticSeedCtx): Promise<Record<string,
         findingId: m.findingId,
         role: m.role,
         content: m.content,
-        ...(m.role === 'assistant' ? { provider: 'claude', model: 'claude-sonnet-5', costUsd: 0.012, inputTokens: 9_100, outputTokens: 240 } : {}),
+        ...(m.role === 'assistant' ? { provider: 'claude', model: 'claude-sonnet-5-6', costUsd: 0.012, inputTokens: 9_100, outputTokens: 240 } : {}),
         createdAt: at(m.at),
       })
       .execute();
@@ -825,7 +825,7 @@ async function seedCiReview(base: any, c: AgenticSeedCtx): Promise<number> {
   const { reconcileCiReview } = await import('../src/review/ci-review/reconcile.js');
   const inputs = await readCiInputs(ctx, { accountId: 1, prId: 114, owner: 'acme', name: 'infrastructure', headSha: head, prior: null });
   if (!inputs.ok) throw new Error(`ci review inputs refused: ${inputs.reason}`);
-  const id = await insertQueuedCiReview(ctx, { accountId: 1, workspaceId: c.platformWs, prId: 114, repoId: 3, headSha: head, triggerKey: inputs.failingChecks.slice().sort().join('\u0000'), trigger: 'auto', model: 'claude-opus-5-5' } as never);
+  const id = await insertQueuedCiReview(ctx, { accountId: 1, workspaceId: c.platformWs, prId: 114, repoId: 3, headSha: head, triggerKey: inputs.failingChecks.slice().sort().join('\u0000'), trigger: 'auto', model: 'claude-opus-5-6' } as never);
   await markCiReviewRunning(ctx, 1, id, { headSha: head, failingChecks: inputs.failingChecks, ciState: inputs.ciState, clearTrigger: false });
   const payload = {
     summary: '`terraform plan` fails because the worker node group’s `max_size` (4) is below its `min_size` (6). The fix is in this pull request.',
@@ -922,7 +922,7 @@ async function seedAiFix(base: any, c: AgenticSeedCtx, runs: { run114: number; r
       repoId: pr.repoId,
       prId: o.prId,
       baseSha: pr.headSha,
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       seed: 'review',
       sourceReviewId: o.reviewId,
       prompt: loaded.seed.text,
@@ -1158,7 +1158,7 @@ async function seedTicketReviews(base: any, c: AgenticSeedCtx): Promise<number> 
       ticketTitle: ticket.title ?? null,
       originPrId: members[0]?.prId ?? null,
       trigger: 'manual',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
     } as never);
     // The comments the run saw: those written before it ran (a later one reads "1 new comment since
     // this check" — PLAT-292). docs/TRACKERS.md § Ticket comments.
@@ -1266,7 +1266,7 @@ async function seedDesigns(base: any, c: AgenticSeedCtx): Promise<number> {
     const files = (DIFFS[prId] ?? []).map((f) => f.path);
     const v = validateDesign({ ...flow, title, caption } as never, designContextFor('pr', [{ ref: 'PR1', changedFiles: files } as never]));
     if (!v.ok || v.value.flow == null) throw new Error(`flow #${prId}: ${JSON.stringify(v)}`);
-    const id = await insertQueuedDiagram(ctx, { accountId: 1, kind: 'pr', subject: String(prId), prId, ticketKey: null, fingerprint: prDiagramFingerprint(prId, pr.headSha as string), trigger: 'review', headSha: pr.headSha, model: 'claude-sonnet-5' } as never);
+    const id = await insertQueuedDiagram(ctx, { accountId: 1, kind: 'pr', subject: String(prId), prId, ticketKey: null, fingerprint: prDiagramFingerprint(prId, pr.headSha as string), trigger: 'review', headSha: pr.headSha, model: 'claude-sonnet-5-6' } as never);
     await markDiagramRunning(ctx, 1, id, { headSha: pr.headSha as string });
     if (codex) await markDiagramRanOn(ctx, 1, id, CODEX_STANDARD);
     await saveDiagramSuccess(ctx, 1, id, { title: v.value.title, caption: v.value.caption, design: v.value.flow }, { costUsd: codex ? 0 : 0.14, inputTokens: 18_000, outputTokens: 1_300, numTurns: 4 });
@@ -1329,7 +1329,7 @@ async function seedDesigns(base: any, c: AgenticSeedCtx): Promise<number> {
   // one refused case the demo shows.
   {
     const pr = await prRow(114);
-    const id = await insertQueuedDiagram(ctx, { accountId: 1, kind: 'pr', subject: '114', prId: 114, ticketKey: null, fingerprint: prDiagramFingerprint(114, pr.headSha as string), trigger: 'review', headSha: pr.headSha, model: 'claude-sonnet-5' } as never);
+    const id = await insertQueuedDiagram(ctx, { accountId: 1, kind: 'pr', subject: '114', prId: 114, ticketKey: null, fingerprint: prDiagramFingerprint(114, pr.headSha as string), trigger: 'review', headSha: pr.headSha, model: 'claude-sonnet-5-6' } as never);
     await markDiagramRunning(ctx, 1, id, { headSha: pr.headSha as string });
     await markDiagramRefused(ctx, 1, id, 'no_flow', { costUsd: 0.03, inputTokens: 6_000, outputTokens: 120, numTurns: 2 }, 'this change only resizes the node-group limits');
     await backdate(id, 20);
@@ -1361,7 +1361,7 @@ async function seedDesigns(base: any, c: AgenticSeedCtx): Promise<number> {
     const v = validateDesign({ ...flow, title: 'Terraform state moves to S3, guarded by a lock', caption: 'Every run takes a lock first. State is read from and written to the versioned bucket.' } as never, designContextFor('story', refs as never));
     if (!v.ok || v.value.flow == null) throw new Error(`story flow: ${JSON.stringify(v)}`);
     const { toDiagramMembers } = await import('../src/review/diagrams/trigger.js');
-    const id = await insertQueuedDiagram(ctx, { accountId: 1, kind: 'story', subject: ident, prId: null, ticketKey: 'INFRA-260', fingerprint: fp, trigger: 'review', headSha: null, model: 'claude-sonnet-5' } as never);
+    const id = await insertQueuedDiagram(ctx, { accountId: 1, kind: 'story', subject: ident, prId: null, ticketKey: 'INFRA-260', fingerprint: fp, trigger: 'review', headSha: null, model: 'claude-sonnet-5-6' } as never);
     await markDiagramRunning(ctx, 1, id, { members: toDiagramMembers(members) });
     await saveDiagramSuccess(ctx, 1, id, { title: v.value.title, caption: v.value.caption, design: v.value.flow }, { costUsd: 0.21, inputTokens: 24_000, outputTokens: 1_600, numTurns: 5 });
     n++;
@@ -1677,7 +1677,7 @@ async function seedReferenceDocs(c: AgenticSeedCtx): Promise<number> {
     if (!v.ok) throw new Error(`docs ${d.slug}: ${v.problems.join(' | ')}`);
     installDocFolder(1, ws, d.slug, out);
     // The first document was built on Claude, the second on Codex.
-    const builtOn = di === 1 ? { ...CODEX_STANDARD, costUsd: 0 } : { provider: 'claude' as const, model: 'claude-sonnet-5', costUsd: 0.31 };
+    const builtOn = di === 1 ? { ...CODEX_STANDARD, costUsd: 0 } : { provider: 'claude' as const, model: 'claude-sonnet-5-6', costUsd: 0.31 };
     await saveDocBuilt(1, row.id, { title: d.title, summary: d.summary, topics: d.topics, sections: entries }, { ...builtOn, inputTokens: 22_000, outputTokens: 2_800, numTurns: 6 } as never);
     rmSync(join(stagingRoot(1, ws), `${d.slug}-seed`), { recursive: true, force: true });
     if (d.wiki) {
@@ -1745,7 +1745,7 @@ async function seedReferenceDocs(c: AgenticSeedCtx): Promise<number> {
     const citations = extractCitations(t.a, docs, read);
     if (!citations.some((x) => x.quote)) throw new Error(`docs chat: no checked quote in "${t.a.slice(0, 40)}" — ${JSON.stringify(citations)}`);
     // The first answer came from Claude, the second from Codex.
-    const answeredBy = ti === 1 ? { ...CODEX_STANDARD, costUsd: 0 } : { provider: 'claude' as const, model: 'claude-sonnet-5', costUsd: 0.05 };
+    const answeredBy = ti === 1 ? { ...CODEX_STANDARD, costUsd: 0 } : { provider: 'claude' as const, model: 'claude-sonnet-5-6', costUsd: 0.05 };
     await insertChatTurn(1, ws, conversationId, t.q, { text: t.a, citations, ...answeredBy, inputTokens: 12_000, outputTokens: 310 } as never);
   }
   void now;
@@ -1939,7 +1939,7 @@ async function seedStoryBuilds(c: AgenticSeedCtx): Promise<Record<string, number
       wantDiagram: false,
       wantDocs: false,
       provider: 'claude',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
     });
     const id = claim.id;
     out.ready = id;
@@ -2109,7 +2109,7 @@ async function seedStoryBuilds(c: AgenticSeedCtx): Promise<Record<string, number
       pushedCommitSha: pushedSha,
       pushedAt: at(3.9),
       provider: 'claude',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       costUsd: 3.42,
       inputTokens: 388_000,
       outputTokens: 14_200,
@@ -2132,7 +2132,7 @@ async function seedStoryBuilds(c: AgenticSeedCtx): Promise<Record<string, number
         notReported: [],
       },
       provider: 'claude',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       costUsd: 1.18,
       inputTokens: 141_000,
       outputTokens: 4_900,

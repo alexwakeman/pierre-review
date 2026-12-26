@@ -97,7 +97,7 @@ async function half(
   o: { trigger?: 'auto' | 'manual'; postOnFinish?: boolean } = {},
 ): Promise<number> {
   const id = await persist.insertQueuedReview(
-    ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], o.trigger ?? 'auto', provider, false, pair, null, o.postOnFinish === true,
+    ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], o.trigger ?? 'auto', provider, false, pair, null, o.postOnFinish === true,
   );
   if (provider === 'codex') await persist.markReviewRanOn(ctx, id, { provider: 'codex', model: 'gpt-6.1-sol' });
   if (end === 'succeeded') {

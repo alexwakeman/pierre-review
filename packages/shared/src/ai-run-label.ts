@@ -3,7 +3,7 @@
 // diagrams, sprint paths, AI Fix runs and plans, Resolve with Claude). docs/CODEX-PLAN.md Phase 4.
 //
 // A run row stores `provider` ('claude' | 'codex', NULL on rows from before the column) and `model`
-// (the id that ACTUALLY ran: 'claude-opus-5-5', 'gpt-6-astra', …). Rows from before the column are
+// (the id that ACTUALLY ran: 'claude-opus-5-6', 'gpt-6-astra', …). Rows from before the column are
 // Claude's, EXCEPT a few Phase 3 Codex runs that already stored their Codex model id — so a NULL
 // provider is read from the model id (`aiRunProvider`), never assumed blindly.
 //
@@ -52,8 +52,8 @@ export function aiRunProvider(provider: string | null | undefined, model: string
 const CLAUDE_FAMILIES: Record<string, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' };
 
 /**
- * A model id's short display name, WITHOUT the provider: 'claude-opus-5-5' → 'Opus 5.5',
- * 'claude-sonnet-5' → 'Sonnet 5', 'opus' → 'Opus', 'gpt-6-astra' → 'GPT-6 Astra',
+ * A model id's short display name, WITHOUT the provider: 'claude-opus-5-6' → 'Opus 5.6',
+ * 'claude-sonnet-5-6' → 'Sonnet 5.6', 'opus' → 'Opus', 'gpt-6-astra' → 'GPT-6 Astra',
  * 'gpt-6.1-sol' → 'GPT-6.1 Sol'. Any other id is returned as stored (a retired or unknown model
  * still names itself).
  */
@@ -81,10 +81,10 @@ export function aiModelName(model: string): string {
 }
 
 /**
- * THE RUN LABEL: "Claude Opus 5.5", "Claude Sonnet 5", "Codex · GPT-6 Astra". `provider` is the stored
+ * THE RUN LABEL: "Claude Opus 5.6", "Claude Sonnet 5.6", "Codex · GPT-6 Astra". `provider` is the stored
  * value (NULL/absent on older rows, read through `aiRunProvider`). A model id Limn does not know is
  * shown as stored, still named by its provider ("Codex · some-model"). `effort` (a run that stored the
- * effort it used: Claude Review runs, AI Fix builds and plans) is added last: "Claude Opus 5.5 · high",
+ * effort it used: Claude Review runs, AI Fix builds and plans) is added last: "Claude Opus 5.6 · high",
  * "Codex · GPT-6 Astra · extra high"; absent, NULL or unknown adds nothing.
  */
 export function aiRunLabel(
@@ -115,7 +115,7 @@ export type AiModelRole = 'deep' | 'standard' | 'fast';
  * Codex's are pinned for @openai/codex 0.164.0 (docs/CODEX-SPIKE.md § 8).
  */
 export const AI_MODEL_FOR_ROLE: Readonly<Record<AiProviderId, Readonly<Record<AiModelRole, string>>>> = {
-  claude: { deep: 'claude-opus-5-5', standard: 'claude-sonnet-5', fast: 'claude-haiku-5-5' },
+  claude: { deep: 'claude-opus-5-6', standard: 'claude-sonnet-5-6', fast: 'claude-haiku-5-5' },
   // Owner's choice 2026-10-26: Sol is the default (deep) and Terra the standard; Astra is no longer
   // offered (it spent a ChatGPT Plus 5-hour window in about two reviews). Old Astra rows still label.
   codex: { deep: 'gpt-6.1-sol', standard: 'gpt-6.1-terra', fast: 'gpt-6-luna' },
@@ -130,7 +130,7 @@ export function claudeModelRole(model: string): AiModelRole {
 
 /**
  * A model PICKER's option, for the provider that will run it: the Claude label as it always was on
- * Claude ("Claude Opus 5.5 (most thorough)"), and on Codex the Codex model of the same depth, with
+ * Claude ("Claude Opus 5.6 (most thorough)"), and on Codex the Codex model of the same depth, with
  * the same reason ("Codex · GPT-6 Astra (most thorough)") — so the picker names what will run.
  */
 export function aiModelChoiceLabel(model: ClaudeReviewModel, provider: AiProviderId | null | undefined): string {
@@ -178,8 +178,8 @@ export function aiPickerModelProvider(model: unknown): AiProviderId | null {
  * returned as it is.
  */
 export function aiPickerRequestModel(model: AiPickerModel): ClaudeReviewModel {
-  if (model === 'gpt-6.1-sol') return 'claude-opus-5-5';
-  if (model === 'gpt-6.1-terra') return 'claude-sonnet-5';
+  if (model === 'gpt-6.1-sol') return 'claude-opus-5-6';
+  if (model === 'gpt-6.1-terra') return 'claude-sonnet-5-6';
   return model;
 }
 
@@ -214,7 +214,7 @@ export function parseAiModelPickValue(value: string): { provider: AiProviderId; 
 
 /**
  * THE PICKER'S OPTIONS for the providers that can run the surface's kind, in the order given (the
- * caller puts the default provider first). Labels name what will run ("Claude Opus 5.5 (most
+ * caller puts the default provider first). Labels name what will run ("Claude Opus 5.6 (most
  * thorough)", "Codex · GPT-6 Astra (most thorough)"), so with one provider the picker reads as it
  * always did.
  */

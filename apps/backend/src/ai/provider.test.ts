@@ -238,7 +238,7 @@ describe('Codex models are roles (docs/CODEX-SPIKE.md § 8)', () => {
     const codex = P.getProvider('codex');
     expect(P.CODEX_MODEL_FOR_ROLE).toEqual({ deep: 'gpt-6.1-sol', standard: 'gpt-6.1-terra', fast: 'gpt-6-luna' });
     expect(codex.resolveModel({ role: 'fast' })).toBe('gpt-6-luna');
-    expect(codex.resolveModel(P.claudeModelChoice('claude-opus-5-5'))).toBe('gpt-6.1-sol');
+    expect(codex.resolveModel(P.claudeModelChoice('claude-opus-5-6'))).toBe('gpt-6.1-sol');
     expect(codex.resolveModel({ role: 'standard', id: 'gpt-6-sol' })).toBe('gpt-6-sol');
   });
 });
@@ -246,24 +246,24 @@ describe('Codex models are roles (docs/CODEX-SPIKE.md § 8)', () => {
 describe('models are roles, and an explicit id always wins', () => {
   it('resolves each role to its Claude model', () => {
     expect(claudeProvider.resolveModel({ role: 'deep' })).toBe(CLAUDE_MODEL_FOR_ROLE.deep);
-    expect(CLAUDE_MODEL_FOR_ROLE).toEqual({ deep: 'claude-opus-5-5', standard: 'claude-sonnet-5', fast: 'claude-haiku-5-5' });
+    expect(CLAUDE_MODEL_FOR_ROLE).toEqual({ deep: 'claude-opus-5-6', standard: 'claude-sonnet-5-6', fast: 'claude-haiku-5-5' });
   });
 
   it('keeps every call site’s exact model', () => {
-    for (const id of ['claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-5-5', 'claude-some-future-model']) {
+    for (const id of ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-some-future-model']) {
       const choice = P.claudeModelChoice(id);
       expect(choice.id).toBe(id);
       expect(claudeProvider.resolveModel(choice)).toBe(id);
     }
-    expect(P.claudeModelChoice('claude-opus-5-5').role).toBe('deep');
-    expect(P.claudeModelChoice('claude-sonnet-5').role).toBe('standard');
+    expect(P.claudeModelChoice('claude-opus-5-6').role).toBe('deep');
+    expect(P.claudeModelChoice('claude-sonnet-5-6').role).toBe('standard');
     expect(P.claudeModelChoice('claude-haiku-5-5').role).toBe('fast');
   });
 });
 
 const baseSpec = (over: Partial<Parameters<typeof claudeProvider.runAgent>[0]> = {}) => ({
   kind: 'ci_review' as const,
-  model: P.claudeModelChoice('claude-sonnet-5'),
+  model: P.claudeModelChoice('claude-sonnet-5-6'),
   effort: 'worktree' as const,
   prompt: 'PROMPT',
   system: 'SYS',
@@ -307,7 +307,7 @@ describe('the Claude provider builds the same query() options the runners did', 
     const o = captured!.options;
     expect(captured!.prompt).toBe('PROMPT');
     expect(o).toMatchObject({
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       // The caller's system prompt, then the writing rules (ai/writing-rules.ts) — a CI review gets the
       // review set.
       systemPrompt: withWritingRules('SYS', 'review'),
@@ -372,8 +372,8 @@ describe('the Claude provider builds the same query() options the runners did', 
   });
 
   it('per-model effort comes from the run’s effort profile (review/model-options.ts)', async () => {
-    await claudeProvider.runAgent({ ...baseSpec({ model: P.claudeModelChoice('claude-opus-5-5'), effort: 'diff_only' }) });
-    expect(captured!.options).toMatchObject({ model: 'claude-opus-5-5', effort: 'medium', thinking: { type: 'adaptive' } });
+    await claudeProvider.runAgent({ ...baseSpec({ model: P.claudeModelChoice('claude-opus-5-6'), effort: 'diff_only' }) });
+    expect(captured!.options).toMatchObject({ model: 'claude-opus-5-6', effort: 'medium', thinking: { type: 'adaptive' } });
   });
 
   it('a throw from onMessage ends the run like a throw in the loop body did', async () => {
@@ -422,7 +422,7 @@ describe('the neutral stream (Claude): steps and the outcome, derived from the S
         result: 'All done.',
         total_cost_usd: 0.25,
         num_turns: 3,
-        modelUsage: { 'claude-opus-5-5': { inputTokens: 13, outputTokens: 7, cacheReadInputTokens: 7, cacheCreationInputTokens: 0 } },
+        modelUsage: { 'claude-opus-5-6': { inputTokens: 13, outputTokens: 7, cacheReadInputTokens: 7, cacheCreationInputTokens: 0 } },
       },
     ];
     const progress: any[] = [];

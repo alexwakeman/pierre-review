@@ -1786,7 +1786,7 @@ export async function resumeSession(ctx: AgentContext, accountId: number, buildI
     return { status: 'not_resumable', message: 'Only a session with stored changes or a plan can be resumed. Start again instead.' };
   }
   const provider: AiProviderId = row.provider === 'codex' ? 'codex' : 'claude';
-  const choice = resolveSandboxAgentChoice({ provider, model: row.model ?? 'claude-sonnet-5', surface: 'build' });
+  const choice = resolveSandboxAgentChoice({ provider, model: row.model ?? 'claude-sonnet-5-6', surface: 'build' });
   const r = await resumeLive(() => {
     const state = readSessionState(row.sessionJson);
     state.boot = [];

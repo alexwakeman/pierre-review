@@ -102,7 +102,7 @@ const defaultDeps: TriggerDeps = {
   fileStats: getPrFileStats,
   enqueue: async (ctx, a) => (await manager()).startDiagram(ctx, a),
   refuseNoCode: async (ctx, a) => {
-    const id = await insertQueuedDiagram(ctx, { ...a, model: 'claude-sonnet-5' });
+    const id = await insertQueuedDiagram(ctx, { ...a, model: 'claude-sonnet-5-6' });
     await markDiagramRefused(ctx, a.accountId, id, 'no_code');
   },
   subjectCap: SEQUENCE_DIAGRAM_SUBJECT_DAILY_DRAWS,

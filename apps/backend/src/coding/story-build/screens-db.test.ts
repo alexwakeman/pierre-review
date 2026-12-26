@@ -44,7 +44,7 @@ beforeAll(async () => {
   }
   ctx = { db, schema, runTransaction: client.runTransaction };
   const P = await import('./persist.js');
-  const r = await P.insertStoryBuild(ctx, { accountId: 1, workspaceId: ws[1]!, ident: 'jira:https://acme.atlassian.net#ACME-1', ticketKey: 'ACME-1', ticketTitle: 'Refunds', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-opus-5-5' });
+  const r = await P.insertStoryBuild(ctx, { accountId: 1, workspaceId: ws[1]!, ident: 'jira:https://acme.atlassian.net#ACME-1', ticketKey: 'ACME-1', ticketTitle: 'Refunds', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-opus-5-6' });
   buildId = r.id;
   S = await import('./screens.js');
 });

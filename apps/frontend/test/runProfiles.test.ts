@@ -50,29 +50,29 @@ function me(stored: AiRunProfiles | null, o: { codex?: boolean; envEffort?: bool
 
 describe('the run menus open on Settings', () => {
   it('AI Fix and Implement story open on their profile; a pick overrides it for one run', () => {
-    const m = me({ fix: { provider: 'codex', model: 'gpt-6.1-terra' }, build: { provider: 'claude', model: 'claude-sonnet-5' } }, { codex: true });
-    expect(resolveModelPick(m, 'fix', 'claude-opus-5-5', null).chosen).toMatchObject({ provider: 'codex', model: 'gpt-6.1-terra' });
-    expect(resolveModelPick(m, 'plan', 'claude-opus-5-5', null).chosen).toMatchObject({ provider: 'codex', model: 'gpt-6.1-terra' });
-    expect(resolveModelPick(m, 'story_build', 'claude-opus-5-5', null).chosen).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5' });
-    expect(resolveModelPick(m, 'fix', 'claude-opus-5-5', 'claude:claude-sonnet-5').chosen).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5' });
+    const m = me({ fix: { provider: 'codex', model: 'gpt-6.1-terra' }, build: { provider: 'claude', model: 'claude-sonnet-5-6' } }, { codex: true });
+    expect(resolveModelPick(m, 'fix', 'claude-opus-5-6', null).chosen).toMatchObject({ provider: 'codex', model: 'gpt-6.1-terra' });
+    expect(resolveModelPick(m, 'plan', 'claude-opus-5-6', null).chosen).toMatchObject({ provider: 'codex', model: 'gpt-6.1-terra' });
+    expect(resolveModelPick(m, 'story_build', 'claude-opus-5-6', null).chosen).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-6' });
+    expect(resolveModelPick(m, 'fix', 'claude-opus-5-6', 'claude:claude-sonnet-5-6').chosen).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-6' });
   });
 
   it('a profile vendor that cannot run ⇒ the first ready provider at the usual depth', () => {
     const m = me({ fix: { provider: 'codex', model: 'gpt-6.1-terra' } });
-    expect(resolveModelPick(m, 'fix', 'claude-opus-5-5', null).chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5' });
+    expect(resolveModelPick(m, 'fix', 'claude-opus-5-6', null).chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6' });
   });
 
   it('no profiles (an older server) ⇒ as before', () => {
     const m = me(null);
     delete (m.ai as { runProfiles?: unknown }).runProfiles;
     expect(profileOpening(m, 'fix')).toBeNull();
-    expect(resolveModelPick(m, 'fix', 'claude-opus-5-5', null).chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5' });
+    expect(resolveModelPick(m, 'fix', 'claude-opus-5-6', null).chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6' });
   });
 
   it('AI Review: the pair while both are on and signed in, else the one vendor at its model', () => {
-    expect(resolveReviewModelPick(me(null, { codex: true }), 'claude-opus-5-5', null).chosen.value).toBe(PAIR_PICK_VALUE);
+    expect(resolveReviewModelPick(me(null, { codex: true }), 'claude-opus-5-6', null).chosen.value).toBe(PAIR_PICK_VALUE);
     const claudeOff = me({ review: { claude: { enabled: false }, codex: { model: 'gpt-6.1-terra' } } }, { codex: true });
-    const pick = resolveReviewModelPick(claudeOff, 'claude-opus-5-5', null);
+    const pick = resolveReviewModelPick(claudeOff, 'claude-opus-5-6', null);
     expect(pick.pairOffered).toBe(false);
     expect(pick.chosen).toMatchObject({ provider: 'codex', model: 'gpt-6.1-terra' });
   });
@@ -98,7 +98,7 @@ describe('a Settings block writes its own surface', () => {
   it('a review change leaves a missing AI Fix block missing', () => {
     const next = withReviewVendor(status(null), 'codex', { effort: 'low' });
     expect(next).toEqual({
-      review: { claude: { enabled: true, model: 'claude-opus-5-5', effort: null }, codex: { enabled: true, model: 'gpt-6.1-sol', effort: 'low' } },
+      review: { claude: { enabled: true, model: 'claude-opus-5-6', effort: null }, codex: { enabled: true, model: 'gpt-6.1-sol', effort: 'low' } },
     });
   });
 
@@ -109,8 +109,8 @@ describe('a Settings block writes its own surface', () => {
   });
 
   it('under REVIEW_EFFORT the env level is never copied in', () => {
-    const next = withSurfaceChoice(status(null, true), 'fix', { model: 'claude-sonnet-5' });
-    expect(next).toEqual({ fix: { provider: 'claude', model: 'claude-sonnet-5' } });
+    const next = withSurfaceChoice(status(null, true), 'fix', { model: 'claude-sonnet-5-6' });
+    expect(next).toEqual({ fix: { provider: 'claude', model: 'claude-sonnet-5-6' } });
   });
 
   it('AI Fix review rounds alone write ONLY the rounds (a missing vendor choice stays missing); a vendor change keeps them', () => {

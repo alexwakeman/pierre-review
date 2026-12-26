@@ -265,7 +265,7 @@ beforeAll(async () => {
   ): Promise<void> => {
     const [run] = await db
       .insert(ciReviews)
-      .values({ accountId: 1, workspaceId: 1, prId, repoId, headSha, status, model: 'claude-sonnet-5' })
+      .values({ accountId: 1, workspaceId: 1, prId, repoId, headSha, status, model: 'claude-sonnet-5-6' })
       .returning()
       .execute();
     for (const i of items) {

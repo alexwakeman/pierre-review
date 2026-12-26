@@ -72,16 +72,16 @@ const item = (priorFindingId: number, title: string, status: ClaudeFollowUpItemR
 /** An earlier Codex review with one finding, then a pair at HEAD whose Codex half failed. */
 async function pairWithFailedCodex(o: { codexFails?: boolean; pairJudges?: ClaudeFollowUpItemRecord['status'] } = {}) {
   const prId = await makePr();
-  const earlier = await persist.insertQueuedReview(ctx, prId, 'OLD', 'claude-opus-5-5' as any, 1, [], 'manual', 'codex');
+  const earlier = await persist.insertQueuedReview(ctx, prId, 'OLD', 'claude-opus-5-6' as any, 1, [], 'manual', 'codex');
   await persist.markReviewRanOn(ctx, earlier, { provider: 'codex', model: 'gpt-6.1-sol' });
   await persist.saveReviewSuccess(ctx, earlier, success('Codex: lock leak'));
   const old = (await persist.getClaudeReviewById(ctx, earlier, 1))!.findings[0]!;
-  const first = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'auto', 'claude', false, { role: 'first' });
+  const first = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'auto', 'claude', false, { role: 'first' });
   const pairFollowUp: ClaudeReviewFollowUpRecord | null = o.pairJudges
     ? { priorReviewId: earlier, priorHeadSha: 'OLD', headMoved: true, changesSinceShown: false, items: [item(old.id, 'Codex: lock leak', o.pairJudges)] }
     : null;
   await persist.saveReviewSuccess(ctx, first, success('Claude: null deref', pairFollowUp));
-  const second = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'auto', 'codex', false, { role: 'second', pairId: first });
+  const second = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'auto', 'codex', false, { role: 'second', pairId: first });
   if (o.codexFails === false) {
     await persist.markReviewRanOn(ctx, second, { provider: 'codex', model: 'gpt-6.1-sol' });
     await persist.saveReviewSuccess(ctx, second, success(null));
@@ -92,7 +92,7 @@ async function pairWithFailedCodex(o: { codexFails?: boolean; pairJudges?: Claud
 }
 
 async function cover(prId: number, oldId: number, earlier: number, o: { head?: string; fail?: boolean; status?: ClaudeFollowUpItemRecord['status'] } = {}) {
-  const id = await persist.insertQueuedReview(ctx, prId, o.head ?? 'HEAD', 'claude-opus-5-5' as any, 1, [], 'auto', 'claude', false, null, 'replies');
+  const id = await persist.insertQueuedReview(ctx, prId, o.head ?? 'HEAD', 'claude-opus-5-6' as any, 1, [], 'auto', 'claude', false, null, 'replies');
   if (o.fail) {
     await persist.markReviewFailed(ctx, id, 'stopped');
     return id;
@@ -173,7 +173,7 @@ describe('a pair with a failed half: the cover pass counts in the fix', () => {
     expect(pItems(await fixManager.withCoverFollowUp(ctx, 1, a.prId, va))).toEqual([]);
 
     const b = await pairWithFailedCodex();
-    const next = await persist.insertQueuedReview(ctx, b.prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'manual', 'claude');
+    const next = await persist.insertQueuedReview(ctx, b.prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'manual', 'claude');
     await persist.saveReviewSuccess(ctx, next, success(null));
     await cover(b.prId, b.oldId, b.earlier);
     const vb = (await persist.getReviewView(ctx, b.second, 1))!;

@@ -20,7 +20,7 @@ import { aiPickerModelFor, aiPickerModelProvider, type AiPickerModel } from './a
 import { isAiEffort, type AiEffort } from './ai-effort.js';
 import { STORY_BUILD_LOOP_ROUNDS_DEFAULT, STORY_BUILD_LOOP_ROUNDS_MAX, STORY_BUILD_LOOP_ROUNDS_MIN } from './story-build-loop.js';
 import { AI_FIX_LOOP_ROUNDS_DEFAULT, AI_FIX_LOOP_ROUNDS_MAX, AI_FIX_LOOP_ROUNDS_MIN } from './ai-fix-loop.js';
-import { DEFAULT_AI_FIX_MODEL, DEFAULT_CLAUDE_REVIEW_MODEL, type AiProviderId } from './types.js';
+import { currentClaudeModel, DEFAULT_AI_FIX_MODEL, DEFAULT_CLAUDE_REVIEW_MODEL, type AiProviderId } from './types.js';
 
 /** The three surfaces a profile decides. */
 export type AiRunSurface = 'review' | 'fix' | 'build';
@@ -103,8 +103,12 @@ export function usualRunProfileModel(surface: AiRunSurface, provider: AiProvider
   return aiPickerModelFor(provider, surface === 'fix' ? DEFAULT_AI_FIX_MODEL : DEFAULT_CLAUDE_REVIEW_MODEL);
 }
 
-const modelOn = (model: unknown, provider: AiProviderId): AiPickerModel | null =>
-  aiPickerModelProvider(model) === provider ? (model as AiPickerModel) : null;
+// A replaced id (Opus 5.5, Sonnet 5) reads as its successor: the boot drops a WHOLE stored object the
+// validator refuses, so without this an upgrade would lose every choice the reader made.
+const modelOn = (model: unknown, provider: AiProviderId): AiPickerModel | null => {
+  const now = typeof model === 'string' ? currentClaudeModel(model) : model;
+  return aiPickerModelProvider(now) === provider ? (now as AiPickerModel) : null;
+};
 
 /** A stored rounds number, or the default (missing, or out of range). */
 export function profileLoopRounds(stored: AiRunProfiles | null | undefined): number {

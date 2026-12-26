@@ -135,7 +135,7 @@ describe('claude_reviews ticket / ticket_assessment / follow_up + findings.prior
         prId,
         headSha: 'bbb',
         status: 'succeeded',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         ticket,
         ticketAssessment,
         followUp,
@@ -155,7 +155,7 @@ describe('claude_reviews ticket / ticket_assessment / follow_up + findings.prior
       .execute();
 
     const [back] = await db.select().from(claudeReviews).where(eq(claudeReviews.id, review.id)).execute();
-    expect(back.model).toBe('claude-opus-5-5');
+    expect(back.model).toBe('claude-opus-5-6');
     expect(back.ticket).toEqual(ticket);
     expect(back.ticketAssessment).toEqual(ticketAssessment);
     expect(back.followUp).toEqual(followUp);

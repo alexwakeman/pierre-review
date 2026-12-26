@@ -98,7 +98,7 @@ async function setup(o: { author?: string; state?: 'open' | 'closed'; threadBy?:
   const [mine] = await db
     .insert(schema.claudeReviews)
     .values({
-      accountId: 1, prId: pr.id, headSha: 'OLDHEAD', status: 'succeeded', model: 'claude-opus-5-5', trigger: 'auto',
+      accountId: 1, prId: pr.id, headSha: 'OLDHEAD', status: 'succeeded', model: 'claude-opus-5-6', trigger: 'auto',
       finishedAt: new Date('2026-11-01T10:00:00Z'), kind: o.ownKind ?? null,
     })
     .returning()
@@ -227,7 +227,7 @@ describe('maybeResolveOnTeammateWord', () => {
     await teammateReview(x.pr, [{ commentId: x.dbId, outcome: 'addressed' }]);
     await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId: x.pr, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', trigger: 'manual', finishedAt: new Date('2026-11-03T10:00:00Z') })
+      .values({ accountId: 1, prId: x.pr, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', trigger: 'manual', finishedAt: new Date('2026-11-03T10:00:00Z') })
       .execute();
     await tr.maybeResolveOnTeammateWord(ctx, { accountId: 1, prId: x.pr }, pdeps(), rdeps(), tdeps());
     expect(reply).not.toHaveBeenCalled();

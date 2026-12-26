@@ -190,8 +190,8 @@ describe('templated sentences', () => {
 });
 
 describe('the model list', () => {
-  it('Opus 5.5 is the default and the first offered model', () => {
-    expect(DEFAULT_CLAUDE_REVIEW_MODEL).toBe('claude-opus-5-5');
+  it('Opus 5.6 is the default and the first offered model', () => {
+    expect(DEFAULT_CLAUDE_REVIEW_MODEL).toBe('claude-opus-5-6');
     expect(CLAUDE_REVIEW_MODELS[0]).toBe(DEFAULT_CLAUDE_REVIEW_MODEL);
   });
 
@@ -201,12 +201,12 @@ describe('the model list', () => {
     expect(Object.keys(CLAUDE_REVIEW_MODEL_LABELS)).not.toContain('claude-opus-4-8');
     // Every offered model has a label, and nothing else does.
     expect(Object.keys(CLAUDE_REVIEW_MODEL_LABELS).sort()).toEqual([...CLAUDE_REVIEW_MODELS].sort());
-    expect(CLAUDE_REVIEW_MODEL_LABELS['claude-opus-5-5']).toBe('Claude Opus 5.5 (most thorough)');
+    expect(CLAUDE_REVIEW_MODEL_LABELS['claude-opus-5-6']).toBe('Claude Opus 5.6 (most thorough)');
   });
 
-  it('AI Fix opens on Opus 5.5, on effort medium by Default', () => {
+  it('AI Fix opens on Opus 5.6, on effort medium by Default', () => {
     // ONE spelling, read by the fixer picker, the CI card's "Fix it" and the plugin's start route.
-    expect(DEFAULT_AI_FIX_MODEL).toBe('claude-opus-5-5');
+    expect(DEFAULT_AI_FIX_MODEL).toBe('claude-opus-5-6');
     expect(CLAUDE_REVIEW_MODELS).toContain(DEFAULT_AI_FIX_MODEL);
     // "On medium" is not a field of the default — it is Settings → AI → Effort's Default (no level
     // chosen, no REVIEW_EFFORT), which the fixer reads through agenticRunEffort. There is no pin.

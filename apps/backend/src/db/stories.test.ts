@@ -192,7 +192,7 @@ beforeAll(async () => {
           ticketKey: key,
           ticketSnapshot: { title: `Judged ${key}`, description: 'As judged {color:blue}x{color}', acceptanceCriteria: '* a\n* b\n* c', source: 'jira', key },
           status,
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           createdAt: at(createdAt),
           completedAt: status === 'succeeded' ? at(createdAt) : null,
           alignment: assessment?.alignment ?? null,

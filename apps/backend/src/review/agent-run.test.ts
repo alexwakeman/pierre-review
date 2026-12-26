@@ -94,7 +94,7 @@ const args = (over: Partial<RunReviewArgs> = {}): RunReviewArgs => ({
   name: 'api',
   prNumber: 7,
   headSha: 'a'.repeat(40),
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   mode: 'worktree',
   systemPrompt: 'sys',
   prompt: 'PROMPT',
@@ -219,7 +219,7 @@ describe('runReview — the effort (Settings → AI → Effort)', () => {
     expect(captured!.options.thinking).toEqual({ type: 'adaptive' });
     expect(captured!.options.maxTurns).toBeUndefined(); // no turn limit on a worktree review
     expect(captured!.options.agents.security).not.toHaveProperty('effort');
-    expect(r.ranOn).toEqual({ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' });
+    expect(r.ranOn).toEqual({ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' });
   });
 
   it('a chosen level reaches the lead and its specialists, has no turn limit, and is stored', async () => {

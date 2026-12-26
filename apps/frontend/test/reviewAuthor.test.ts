@@ -12,7 +12,7 @@ type Who = Pick<ClaudeReview, 'provider' | 'model' | 'pair'>;
 const half = (reviewId: number, provider: 'claude' | 'codex') => ({
   reviewId,
   provider,
-  model: provider === 'codex' ? 'gpt-6.1-sol' : 'claude-opus-5-5',
+  model: provider === 'codex' ? 'gpt-6.1-sol' : 'claude-opus-5-6',
   effort: null,
   status: 'succeeded' as const,
   costUsd: null,
@@ -25,7 +25,7 @@ const pair = {
   model: 'gpt-6.1-sol',
   pair: { pairId: 10, role: 'second', otherReviewId: 10, halves: [half(10, 'claude'), half(11, 'codex')] },
 } as Who;
-const single = { provider: 'claude', model: 'claude-opus-5-5', pair: null } as unknown as Who;
+const single = { provider: 'claude', model: 'claude-opus-5-6', pair: null } as unknown as Who;
 
 describe('reviewAuthor', () => {
   it('a pair is "Claude + Codex"; a single run is its provider', () => {

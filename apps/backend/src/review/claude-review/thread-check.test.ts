@@ -126,7 +126,7 @@ async function reviewWith(prId: number, items: ClaudeThreadAssessment[]): Promis
       accountId: 1,
       prId,
       headSha: HEAD,
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       status: 'succeeded',
       threadAssessments: items,
       finishedAt: new Date(Date.now() - 60_000),

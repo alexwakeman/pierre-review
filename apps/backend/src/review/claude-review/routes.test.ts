@@ -57,12 +57,12 @@ const post = (app: FastifyInstance, payload: unknown) =>
 beforeEach(() => startReview.mockClear());
 
 describe('the model', () => {
-  it('no model ⇒ Opus 5.5, the default', async () => {
+  it('no model ⇒ Opus 5.6, the default', async () => {
     const { app } = await build();
     const res = await post(app, {});
     expect(res.statusCode).toBe(202);
     expect(startReview).toHaveBeenCalledTimes(1);
-    expect((startReview.mock.calls[0] as unknown[])[3]).toBe('claude-opus-5-5');
+    expect((startReview.mock.calls[0] as unknown[])[3]).toBe('claude-opus-5-6');
   });
 
   it("a retired id ('claude-opus-4-8', the old Opus) ⇒ 400, no run", async () => {
@@ -72,9 +72,9 @@ describe('the model', () => {
     expect(startReview).not.toHaveBeenCalled();
   });
 
-  it("'claude-opus-5-5' and 'claude-sonnet-5' ⇒ 202", async () => {
+  it("'claude-opus-5-6' and 'claude-sonnet-5-6' ⇒ 202", async () => {
     const { app } = await build();
-    for (const model of ['claude-opus-5-5', 'claude-sonnet-5']) {
+    for (const model of ['claude-opus-5-6', 'claude-sonnet-5-6']) {
       startReview.mockClear();
       const res = await post(app, { model });
       expect(res.statusCode).toBe(202);
@@ -135,7 +135,7 @@ describe('a from-scratch review (`fresh`)', () => {
     expect((await post(app, { fresh: false })).statusCode).toBe(202);
     expect(opts()).toEqual({ fresh: false });
     startReview.mockClear();
-    expect((await post(app, { model: 'claude-sonnet-5' })).statusCode).toBe(202);
+    expect((await post(app, { model: 'claude-sonnet-5-6' })).statusCode).toBe(202);
     expect(opts()).toEqual({ fresh: false });
   });
 
@@ -217,17 +217,17 @@ describe('the per-run provider', () => {
 
   it('no provider ⇒ the default provider (Settings → AI), the model as sent', async () => {
     const { app } = await build();
-    expect((await post(app, { model: 'claude-sonnet-5' })).statusCode).toBe(202);
-    expect(call().slice(3, 5)).toEqual(['claude-sonnet-5', 'claude']);
+    expect((await post(app, { model: 'claude-sonnet-5-6' })).statusCode).toBe(202);
+    expect(call().slice(3, 5)).toEqual(['claude-sonnet-5-6', 'claude']);
   });
 
   it('Codex named with its model ⇒ runs on Codex, asked at the same depth', async () => {
     const { app } = await build();
     expect((await post(app, { provider: 'codex', model: 'gpt-6.1-sol' })).statusCode).toBe(202);
-    expect(call().slice(3, 5)).toEqual(['claude-opus-5-5', 'codex']);
+    expect(call().slice(3, 5)).toEqual(['claude-opus-5-6', 'codex']);
     startReview.mockClear();
     expect((await post(app, { provider: 'codex', model: 'gpt-6.1-terra' })).statusCode).toBe(202);
-    expect(call().slice(3, 5)).toEqual(['claude-sonnet-5', 'codex']);
+    expect(call().slice(3, 5)).toEqual(['claude-sonnet-5-6', 'codex']);
   });
 
   it('a Codex model with no provider ⇒ Codex (the model names it)', async () => {
@@ -239,7 +239,7 @@ describe('the per-run provider', () => {
   it('Codex named with no model ⇒ Codex at the default depth', async () => {
     const { app } = await build();
     expect((await post(app, { provider: 'codex' })).statusCode).toBe(202);
-    expect(call().slice(3, 5)).toEqual(['claude-opus-5-5', 'codex']);
+    expect(call().slice(3, 5)).toEqual(['claude-opus-5-6', 'codex']);
   });
 
   it('a model of the other provider ⇒ 400 in one sentence, no run', async () => {
@@ -247,9 +247,9 @@ describe('the per-run provider', () => {
     let res = await post(app, { provider: 'claude', model: 'gpt-6.1-sol' });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ error: 'ModelNotOnProvider', message: 'GPT-6.1 Sol runs on Codex, not Claude.' });
-    res = await post(app, { provider: 'codex', model: 'claude-opus-5-5' });
+    res = await post(app, { provider: 'codex', model: 'claude-opus-5-6' });
     expect(res.statusCode).toBe(400);
-    expect(res.json().message).toBe('Opus 5.5 runs on Claude, not Codex.');
+    expect(res.json().message).toBe('Opus 5.6 runs on Claude, not Codex.');
     expect(startReview).not.toHaveBeenCalled();
   });
 

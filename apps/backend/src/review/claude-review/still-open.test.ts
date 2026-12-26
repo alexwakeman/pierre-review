@@ -434,7 +434,7 @@ async function thread(prId: number, o: { resolved: boolean; comments: Array<{ by
 }
 
 async function judgingRun(prId: number, threadId: number, addressed: 'not_addressed' | 'addressed' = 'not_addressed'): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5' as any, 1, [], 'auto');
+  const id = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6' as any, 1, [], 'auto');
   await persist.saveReviewSuccess(ctx, id, {
     scope: 'diff_only',
     summary: 'One point is still open.',
@@ -555,7 +555,7 @@ describe('claim before write, never retried (real DB)', () => {
       ],
     });
     const open = await thread(p, { resolved: false, comments: [{ by: 'bob', body: 'Rename this.' }] });
-    const id = await persist.insertQueuedReview(ctx, p, HEAD, 'claude-opus-5-5' as any, 1, [], 'auto');
+    const id = await persist.insertQueuedReview(ctx, p, HEAD, 'claude-opus-5-6' as any, 1, [], 'auto');
     const a = (threadId: number) => ({
       ref: 'R1', threadId, sent: true, carried: false, authorLogin: 'x', authorIsBot: true, path: 'src/a.ts', line: 4, resolved: false,
       excerpt: 'x', commentCount: 1, lastCommentAt: null, url: null, validity: 'valid', addressed: 'not_addressed',
@@ -619,7 +619,7 @@ describe('D2: the reader\'s own PR (real DB)', () => {
 
 describe('gap 2: a disputed reply on a resolved thread (real DB)', () => {
   async function disputedRun(prId: number, threadId: number): Promise<number> {
-    const id = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5' as any, 1, [], 'auto');
+    const id = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6' as any, 1, [], 'auto');
     await persist.saveReviewSuccess(ctx, id, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null, numTurns: 1,
       excludedFiles: [], findings: [],
@@ -790,7 +790,7 @@ describe("a teammate's still-open on the thread cards (real DB)", () => {
         { by: 'robin', poster: 'robin', body: stillOpenReplyBody('The null case is still open.', HEAD, '_f_', false), at: now - 300_000 },
       ],
     });
-    const mate = await persist.insertQueuedReview(ctx, p, HEAD, 'claude-opus-5-5' as any, 1, [], 'manual');
+    const mate = await persist.insertQueuedReview(ctx, p, HEAD, 'claude-opus-5-6' as any, 1, [], 'manual');
     await db
       .update(schema.claudeReviews)
       .set({

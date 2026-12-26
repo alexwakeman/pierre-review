@@ -246,7 +246,7 @@ let identSeq = 0;
 let prSeq = 0;
 /** A built session with both repositories ready and the option on. */
 async function readyBuild(o: { rounds?: number; autoPush?: boolean; only?: 'api'; endToEnd?: boolean } = {}): Promise<number> {
-  const started = await P.insertStoryBuild(ctx, { accountId: 1, workspaceId: ws, ident: `${IDENT}-${++identSeq}`, ticketKey: 'PAY-142', ticketTitle: 'Refunds', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-opus-5-5' });
+  const started = await P.insertStoryBuild(ctx, { accountId: 1, workspaceId: ws, ident: `${IDENT}-${++identSeq}`, ticketKey: 'PAY-142', ticketTitle: 'Refunds', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-opus-5-6' });
   const id = started.id;
   await P.updateStoryBuild(ctx, 1, id, {
     status: 'ready',

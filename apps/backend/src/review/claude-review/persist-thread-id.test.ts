@@ -130,7 +130,7 @@ afterAll(async () => {
 
 describe('ClaudeFinding.threadId', () => {
   it('is the synced thread of a posted inline comment, and null otherwise', async () => {
-    const r = await persist.insertQueuedReview(ctx, prId, 'a'.repeat(40), 'claude-opus-5-5', 1);
+    const r = await persist.insertQueuedReview(ctx, prId, 'a'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(
       ctx,
       r,
@@ -196,7 +196,7 @@ describe('ClaudeFinding.threadId — findings posted INSIDE a review', () => {
   });
 
   it('the comment ids read back after the submit are stamped, and resolve the thread', async () => {
-    const r = await persist.insertQueuedReview(ctx, prId, 'b'.repeat(40), 'claude-opus-5-5', 1);
+    const r = await persist.insertQueuedReview(ctx, prId, 'b'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r, success([finding({ title: 'read back', body: 'rb' }), finding({ title: 'no id', body: 'zz-nothing' })]));
     const [a, b] = (await persist.getClaudeReviewById(ctx, r, 1))!.findings;
     const t = await thread(prId, 'readback', '4242');
@@ -215,7 +215,7 @@ describe('ClaudeFinding.threadId — findings posted INSIDE a review', () => {
   });
 
   it('with no stored id, falls back to the thread whose root is ours, on the file, marked, and starts with the text', async () => {
-    const r = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-5', 1);
+    const r = await persist.insertQueuedReview(ctx, prId, 'c'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(
       ctx,
       r,
@@ -250,9 +250,9 @@ describe('ClaudeFinding.threadId — findings posted INSIDE a review', () => {
 describe('getLatestSucceededReviewId (what AI Fix builds from)', () => {
   it('skips a failed newer run, and is null when nothing succeeded', async () => {
     expect(await persist.getLatestSucceededReviewId(ctx, otherPrId, 1)).toBeNull();
-    const ok = await persist.insertQueuedReview(ctx, otherPrId, 'd'.repeat(40), 'claude-opus-5-5', 1);
+    const ok = await persist.insertQueuedReview(ctx, otherPrId, 'd'.repeat(40), 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, ok, success([]));
-    const bad = await persist.insertQueuedReview(ctx, otherPrId, 'e'.repeat(40), 'claude-opus-5-5', 1);
+    const bad = await persist.insertQueuedReview(ctx, otherPrId, 'e'.repeat(40), 'claude-opus-5-6', 1);
     await persist.markReviewFailed(ctx, bad, 'boom');
     expect(await persist.getLatestSucceededReviewId(ctx, otherPrId, 1)).toBe(ok);
     // Another account sees nothing.

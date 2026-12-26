@@ -34,7 +34,7 @@ export const robinSummary = (consent: boolean, headSha: string = HEAD): string =
     headSha,
     run: 'auto',
     pair: false,
-    runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }],
+    runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }],
     verdict: 'REQUEST_CHANGES',
     limnVersion: '0.1.180',
     liftConsent: consent,
@@ -183,7 +183,7 @@ export async function readerRun(
   judged: Array<{ id: number; status: string }>,
   o: { verdict?: 'COMMENT' | 'APPROVE'; findings?: Array<{ severity: string; title: string }>; head?: string } = {},
 ): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, o.head ?? HEAD, 'claude-opus-5-5' as any, 1, [], 'auto');
+  const id = await persist.insertQueuedReview(ctx, prId, o.head ?? HEAD, 'claude-opus-5-6' as any, 1, [], 'auto');
   await persist.saveReviewSuccess(ctx, id, {
     scope: 'diff_only',
     summary: 'Every earlier point is dealt with.',

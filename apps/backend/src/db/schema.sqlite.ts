@@ -4384,7 +4384,7 @@ export const sprintStory = sqliteTable(
 );
 
 // sprint_paths — THE SPRINT BUILDER'S CRITICAL PATHS (migration 0120 / pg 0107; docs/CLAUDE-REVIEW.md §
-// Sprint paths): ONE agentic Sonnet 5 pass after the theme pass writes up to 5 critical paths and 3
+// Sprint paths): ONE agentic Sonnet 5.6 pass after the theme pass writes up to 5 critical paths and 3
 // call-outs over a code-built map of the sprint (db/sprint-paths.ts). ONE row per (account, workspace),
 // holding the last stored answer (`paths_json` — ticket KEYS only; idents are resolved on read — with
 // `input_hash` + `paths_version`, its spend and `written_at`), the last ATTEMPT (`attempt_*`: when, for
@@ -4504,7 +4504,7 @@ export const sprintTicketRepos = sqliteTable(
   }),
 );
 
-// sprint_assessments — ONE row per "Check against code" run (local-only, Sonnet 5). `fingerprint` =
+// sprint_assessments — ONE row per "Check against code" run (local-only, Sonnet 5.6). `fingerprint` =
 // sha256(ticket text hash + sorted "repoId:defaultBranchHeadSha"), from SYNCED columns only, so
 // currency is a DB read; `repos_json` names the repos and the commits the checkout actually read.
 // `body_json` is the server-VALIDATED `submit_assessment` body (paths verified), set only on

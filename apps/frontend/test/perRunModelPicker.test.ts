@@ -52,12 +52,12 @@ function me(o: { def?: 'claude' | 'codex'; claude?: boolean; codex?: boolean; co
 
 describe('the per-run model menu', () => {
   it('one provider signed in ⇒ the menu it always was (that provider only)', () => {
-    const claudeOnly = resolveModelPick(me({ claude: true }), 'review', 'claude-opus-5-5', null);
-    expect(claudeOnly.picks.map((p) => p.label)).toEqual(['Claude Opus 5.5 (most thorough)', 'Claude Sonnet 5 (best value)']);
+    const claudeOnly = resolveModelPick(me({ claude: true }), 'review', 'claude-opus-5-6', null);
+    expect(claudeOnly.picks.map((p) => p.label)).toEqual(['Claude Opus 5.6 (most thorough)', 'Claude Sonnet 5.6 (best value)']);
     expect(claudeOnly.mixed).toBe(false);
-    expect(claudeOnly.chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5' });
+    expect(claudeOnly.chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6' });
 
-    const codexOnly = resolveModelPick(me({ def: 'codex', codex: true }), 'review', 'claude-opus-5-5', null);
+    const codexOnly = resolveModelPick(me({ def: 'codex', codex: true }), 'review', 'claude-opus-5-6', null);
     expect(codexOnly.picks.map((p) => p.label)).toEqual([
       'Codex · GPT-6.1 Sol (most thorough)',
       'Codex · GPT-6.1 Terra (best value)',
@@ -66,29 +66,29 @@ describe('the per-run model menu', () => {
   });
 
   it('both signed in ⇒ both providers listed, the default first, opening on its model', () => {
-    const both = resolveModelPick(me({ claude: true, codex: true }), 'review', 'claude-opus-5-5', null);
+    const both = resolveModelPick(me({ claude: true, codex: true }), 'review', 'claude-opus-5-6', null);
     expect(both.mixed).toBe(true);
     expect(both.picks.map((p) => p.value)).toEqual([
-      'claude:claude-opus-5-5',
-      'claude:claude-sonnet-5',
+      'claude:claude-opus-5-6',
+      'claude:claude-sonnet-5-6',
       'codex:gpt-6.1-sol',
       'codex:gpt-6.1-terra',
     ]);
-    expect(both.chosen.value).toBe('claude:claude-opus-5-5');
+    expect(both.chosen.value).toBe('claude:claude-opus-5-6');
     // The default is Codex: Codex leads and opens.
-    const codexFirst = resolveModelPick(me({ def: 'codex', claude: true, codex: true }), 'fix', 'claude-opus-5-5', null);
+    const codexFirst = resolveModelPick(me({ def: 'codex', claude: true, codex: true }), 'fix', 'claude-opus-5-6', null);
     expect(codexFirst.picks[0]!.provider).toBe('codex');
     expect(codexFirst.chosen.value).toBe('codex:gpt-6.1-sol');
   });
 
   it('a pick sticks while its provider is ready, and falls back to the opening choice when it is not', () => {
     const picked = 'codex:gpt-6.1-terra';
-    expect(resolveModelPick(me({ claude: true, codex: true }), 'review', 'claude-opus-5-5', picked).chosen).toMatchObject({
+    expect(resolveModelPick(me({ claude: true, codex: true }), 'review', 'claude-opus-5-6', picked).chosen).toMatchObject({
       provider: 'codex',
       model: 'gpt-6.1-terra',
     });
-    expect(resolveModelPick(me({ claude: true }), 'review', 'claude-opus-5-5', picked).chosen.value).toBe(
-      'claude:claude-opus-5-5',
+    expect(resolveModelPick(me({ claude: true }), 'review', 'claude-opus-5-6', picked).chosen.value).toBe(
+      'claude:claude-opus-5-6',
     );
   });
 
@@ -103,7 +103,7 @@ describe('the per-run model menu', () => {
   });
 
   it('nobody ready ⇒ the default provider’s own models (the gate shows its sign-in line)', () => {
-    const none = resolveModelPick(me({}), 'review', 'claude-opus-5-5', null);
+    const none = resolveModelPick(me({}), 'review', 'claude-opus-5-6', null);
     expect(none.picks.every((p) => p.provider === 'claude')).toBe(true);
   });
 });

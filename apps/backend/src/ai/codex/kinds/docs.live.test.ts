@@ -82,7 +82,7 @@ describe.skipIf(!LIVE)('stream (d) on Codex, live (LIMN_CODEX_LIVE=1)', () => {
     };
     const started = Date.now();
     const res = await runDiagramAgent({
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       cwd,
       roots: [checkout],
       systemPrompt: P.prDiagramSystemPrompt(),

@@ -82,7 +82,7 @@ export default function Page(): JSX.Element {
         </li>
         <li>
           At the top right of the tab, open the caret beside the run button. Under <Ui>Model</Ui> it lists each
-          signed-in provider's models, most thorough first, for example <Ui>Claude Opus 5.5 (most thorough)</Ui>; the
+          signed-in provider's models, most thorough first, for example <Ui>Claude Opus 5.6 (most thorough)</Ui>; the
           one ticked runs. With both Claude and Codex signed in, <Ui>Claude + Codex</Ui> is last in the list and is the
           default.
         </li>
@@ -225,7 +225,7 @@ export default function Page(): JSX.Element {
           A quick review of a small change can run one level lower, but never below what <Ui>Default</Ui> would use
           unless you pick a lower level.
         </li>
-        <li>Each review shows the effort it used beside its model, for example "Claude Opus 5.5 · high".</li>
+        <li>Each review shows the effort it used beside its model, for example "Claude Opus 5.6 · high".</li>
       </ul>
     </>
   );

@@ -204,7 +204,7 @@ describe('design diagrams on Codex (kind: diagram)', () => {
   };
   const run = (checkout: string, abortController = new AbortController(), onProgress?: (p: { recentActivity: string[] }) => void) =>
     Diag.runDiagramAgent({
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       cwd: work,
       roots: [checkout],
       systemPrompt: DiagPrompts.prDiagramSystemPrompt(),
@@ -320,7 +320,7 @@ describe('sprint critical paths on Codex (kind: sprint_paths)', () => {
   const run = (abortController = new AbortController()) =>
     Paths.runSprintPathsAgent({
       input,
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       systemPrompt: PathsPrompt.sprintPathsSystem(),
       prompt: PathsPrompt.sprintPathsPrompt(input, 'N0'),
       maxTurns: 6,

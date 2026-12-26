@@ -164,7 +164,7 @@ async function readySession(opts: { ident?: string; only?: 'api' | 'web'; stacke
     wantDiagram: false,
     wantDocs: false,
     provider: 'claude',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
   });
   const id = started.id;
   await P.updateStoryBuild(ctx, 1, id, {

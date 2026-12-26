@@ -206,7 +206,7 @@ const reviewArgs = (prompt: string, over: Partial<RunReviewArgs> = {}): RunRevie
   name: 'api',
   prNumber: 7,
   headSha: 'a'.repeat(40),
-  model: 'claude-sonnet-5',
+  model: 'claude-sonnet-5-6',
   mode: 'diff_only',
   systemPrompt:
     "# Environment\n- You have NO file-system or repository access: no Read, Glob, Grep, Bash, and no checked-out worktree. The ONLY tool available to you is submit_review.\n# Finishing\nWhen you are done, call the submit_review tool EXACTLY ONCE with:\n  { summary, verdict, scopeUsed, findings }",
@@ -259,7 +259,7 @@ describe('Claude Review on Codex', () => {
   });
 
   it('a deep (Opus) worktree run: deep model at the role’s effort, the checkout as its read root', async () => {
-    const res = await runReview(reviewArgs('REVIEWOK', { mode: 'worktree', model: 'claude-opus-5-5', systemPrompt: 'Explore the worktree.' }));
+    const res = await runReview(reviewArgs('REVIEWOK', { mode: 'worktree', model: 'claude-opus-5-6', systemPrompt: 'Explore the worktree.' }));
     expect(res.submitted).toBe(true);
     const [call] = calls();
     expect(model(call.argv)).toBe('gpt-6.1-sol');
@@ -274,7 +274,7 @@ describe('Claude Review on Codex', () => {
     const { setStoredAiEffort } = await import('../ai/effort.js');
     setStoredAiEffort('xhigh');
     try {
-      const deep = await runReview(reviewArgs('REVIEWOK', { mode: 'worktree', model: 'claude-opus-5-5', systemPrompt: 'Explore the worktree.' }));
+      const deep = await runReview(reviewArgs('REVIEWOK', { mode: 'worktree', model: 'claude-opus-5-6', systemPrompt: 'Explore the worktree.' }));
       expect(cfg(calls()[0].argv, 'model_reasoning_effort')).toBe('"xhigh"');
       expect(deep.ranOn).toEqual({ provider: 'codex', model: 'gpt-6.1-sol', effort: 'xhigh' });
       unlinkSync(T.log);
@@ -290,7 +290,7 @@ describe('Claude Review on Codex', () => {
     const res = await runReview(
       reviewArgs('REVIEWOK', {
         mode: 'worktree',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         systemPrompt: 'Explore the worktree.',
         peers: [
           { ref: 'X1', owner: 'acme', name: 'web', prNumber: 9, headSha: 'b'.repeat(40) },
@@ -349,7 +349,7 @@ describe('Claude Review on Codex', () => {
     const res = await runReview(
       reviewArgs('REVIEWOK', {
         mode: 'worktree',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         specialists: ['design', 'tests', 'impact', 'security', 'performance'],
         systemPrompt: (await import('./claude-review/prompts.js')).systemPromptForMode('worktree', ['design', 'tests', 'impact', 'security', 'performance'], null),
         allowSpecialistStart: (lens) => {
@@ -387,7 +387,7 @@ describe('the review chat on Codex', () => {
     name: 'api',
     prNumber: 7,
     headSha: 'a'.repeat(40),
-    model: 'claude-opus-5-5' as const,
+    model: 'claude-opus-5-6' as const,
     mode: 'diff_only' as const,
     systemPrompt: 'You are answering a developer’s questions about a code review you (Claude) wrote for one GitHub pull request.',
     prompt,
@@ -428,7 +428,7 @@ describe('the review chat on Codex', () => {
 
 describe('Check threads on Codex', () => {
   const tcArgs = (prompt: string, over: Record<string, unknown> = {}) => ({
-    model: 'claude-sonnet-5' as const,
+    model: 'claude-sonnet-5-6' as const,
     cwd: T.root,
     worktrees: [] as string[],
     systemPrompt: 'Call submit_threads EXACTLY ONCE with { threads }. Each entry: ref, validity, addressed, explanation (one or two sentences that name the code you checked), reason (ONE line, at most 120 characters), an optional draftReply, and an optional deferred. Do not write prose outside the tool call.',

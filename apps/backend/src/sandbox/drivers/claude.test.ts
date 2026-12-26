@@ -56,7 +56,7 @@ function setup() {
     runtime: fake,
     container: 'limn-s1-sandbox',
     cwd: '/Users/alex/Projects/home',
-    choice: { provider: 'claude' as const, model: 'claude-sonnet-5', effort: 'low' as const },
+    choice: { provider: 'claude' as const, model: 'claude-sonnet-5-6', effort: 'low' as const },
     env: { ANTHROPIC_BASE_URL: 'http://limn-proxy:8081', CLAUDE_CODE_OAUTH_TOKEN: 'limn-placeholder-x' },
     systemPromptFile: '/home/agent/.limn/seed.md',
     addDirs: ['/Users/alex/Projects/other'],
@@ -114,7 +114,7 @@ describe('the Claude driver', () => {
       ['story_build', 0.012746],
       ['story_build', 0.005491],
     ]);
-    expect(t.rows[0]).toMatchObject({ accountId: 1, repoId: 7, provider: 'claude', model: 'claude-sonnet-5', inputTokens: 2, outputTokens: 6 });
+    expect(t.rows[0]).toMatchObject({ accountId: 1, repoId: 7, provider: 'claude', model: 'claude-sonnet-5-6', inputTokens: 2, outputTokens: 6 });
     expect(t.rateLimits.length).toBe(1);
     expect(t.refreshed()).toBe(5);
 
@@ -146,7 +146,7 @@ describe('the Claude driver', () => {
     const flag = (f: string) => argv[argv.indexOf(f) + 1];
     expect(flag('--permission-mode')).toBe('plan');
     expect(argv).toContain('--allow-dangerously-skip-permissions');
-    expect(flag('--model')).toBe('claude-sonnet-5');
+    expect(flag('--model')).toBe('claude-sonnet-5-6');
     expect(flag('--effort')).toBe('low');
     expect(flag('--setting-sources')).toBe('user,project');
     expect(flag('--append-system-prompt-file')).toBe('/home/agent/.limn/seed.md');
@@ -160,7 +160,7 @@ describe('the Claude driver', () => {
   });
 
   it('a build session starts in bypassPermissions; text instead of a file uses --append-system-prompt', () => {
-    const argv = claudeSandboxArgv({ choice: { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' }, mode: 'build', systemPrompt: 'Seed.' });
+    const argv = claudeSandboxArgv({ choice: { provider: 'claude', model: 'claude-opus-5-6', effort: 'high' }, mode: 'build', systemPrompt: 'Seed.' });
     expect(argv[argv.indexOf('--permission-mode') + 1]).toBe('bypassPermissions');
     expect(argv[argv.indexOf('--append-system-prompt') + 1]).toBe('Seed.');
     expect(argv).not.toContain('--append-system-prompt-file');
@@ -169,7 +169,7 @@ describe('the Claude driver', () => {
   });
 
   it('an unattended fix passes the process-wide US$ cap; a zero or missing cap passes none', () => {
-    const choice = { provider: 'claude' as const, model: 'claude-sonnet-5', effort: 'medium' as const };
+    const choice = { provider: 'claude' as const, model: 'claude-sonnet-5-6', effort: 'medium' as const };
     const argv = claudeSandboxArgv({ choice, mode: 'build', maxTurns: 40, maxBudgetUsd: 5 });
     expect(argv[argv.indexOf('--max-budget-usd') + 1]).toBe('5');
     expect(argv[argv.indexOf('--max-turns') + 1]).toBe('40');
@@ -203,7 +203,7 @@ describe('the Claude driver', () => {
       runtime: fake,
       container: 'c',
       cwd: '/w',
-      choice: { provider: 'claude', model: 'claude-sonnet-5', effort: 'medium' },
+      choice: { provider: 'claude', model: 'claude-sonnet-5-6', effort: 'medium' },
       env: {},
       usage: { accountId: 1 },
       usageSink: { record: async () => {} },

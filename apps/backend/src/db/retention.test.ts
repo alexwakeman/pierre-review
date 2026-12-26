@@ -103,7 +103,7 @@ async function seedPr(tag: string, updatedAt: Date): Promise<number> {
   // row FKs BOTH the run and the finding, so the sweep must delete it first.
   const [review] = await db
     .insert(schema.claudeReviews)
-    .values({ accountId: 1, prId: pr.id, headSha: `sha_${tag}`, status: 'succeeded', model: 'claude-opus-5-5' })
+    .values({ accountId: 1, prId: pr.id, headSha: `sha_${tag}`, status: 'succeeded', model: 'claude-opus-5-6' })
     .returning()
     .execute();
   const [finding] = await db
@@ -125,7 +125,7 @@ async function seedPr(tag: string, updatedAt: Date): Promise<number> {
       headSha: `sha_${tag}`,
       card: { summary: 's', interfaces: [], criteria: [], looseEnds: [], changedFiles: [] },
       source: 'prepass',
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
     })
     .execute();
   // A stored tracker ticket (migration 0088 / pg 0075): no FK, so deletePrSubtree must take it.

@@ -242,7 +242,7 @@ function ReviewQueue({ onTouch, onFix }: { onTouch: () => void; onFix: () => voi
               <GroupMark group={open.group} /> {open.title}
             </b>
             <p className="mk-chips">
-              {[...open.kind.split(' · '), open.who ?? 'Claude Opus 5.5', open.mark, SAME_ISSUE.count(membersOf(open).length)]
+              {[...open.kind.split(' · '), open.who ?? 'Claude Opus 5.6', open.mark, SAME_ISSUE.count(membersOf(open).length)]
                 .filter(Boolean)
                 .map((c) => (
                   <span key={c} className="mk-chip">

@@ -798,7 +798,7 @@ describe('workspace_period_reports isolation', () => {
         ...PERIOD_ROW_BASE,
         accountId: 1,
         workspaceId: WS_A,
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
         narrativeMd: 'A sonnet narrative',
         generatedAt: new Date(),
       })
@@ -811,7 +811,7 @@ describe('workspace_period_reports isolation', () => {
     expect(rows.map((r: { model: string }) => r.model).sort()).toEqual([
       BACKFILL_MODEL,
       HAIKU,
-      'claude-sonnet-5',
+      'claude-sonnet-5-6',
     ]);
     expect(
       rows.find((r: { model: string }) => r.model === HAIKU).narrativeMd,
@@ -828,7 +828,7 @@ describe('workspace_period_reports isolation', () => {
           ...PERIOD_ROW_BASE,
           accountId: 1,
           workspaceId: WS_A,
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           narrativeMd: 'a duplicate',
           generatedAt: new Date(),
         })

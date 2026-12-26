@@ -24,7 +24,7 @@ export function alsoRaisedLabel(by: readonly Pick<ClaudeTeammatePoster, 'login' 
   return joinNames(['You', ...by.map(teammateName)]);
 }
 
-/** What ran it: "Claude + Codex", or the ONE run label ("Claude · Opus 5.5 · medium"); null when the
+/** What ran it: "Claude + Codex", or the ONE run label ("Claude · Opus 5.6 · medium"); null when the
  *  post carried no metadata (a legacy post). */
 export function teammateRunLabel(r: Pick<ClaudeTeammateReview, 'pair' | 'runs'>): string | null {
   if (r.pair) return PAIR_RUN_LABEL;
@@ -33,7 +33,7 @@ export function teammateRunLabel(r: Pick<ClaudeTeammateReview, 'pair' | 'runs'>)
   return aiRunLabel(run.provider, run.model, run.effort);
 }
 
-/** The meta line: "Posted on GitHub · abc1234 · Auto review · Claude · Opus 5.5". */
+/** The meta line: "Posted on GitHub · abc1234 · Auto review · Claude · Opus 5.6". */
 export function teammateReviewMeta(r: Pick<ClaudeTeammateReview, 'headSha' | 'run' | 'pair' | 'runs'>): string {
   const parts = ['Posted on GitHub', r.headSha.slice(0, 7)];
   if (r.run === 'auto') parts.push('Auto review');

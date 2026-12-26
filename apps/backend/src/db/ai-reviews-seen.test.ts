@@ -86,7 +86,7 @@ beforeAll(async () => {
   const run = async (key: string, prId: number, values: Record<string, unknown>): Promise<number> => {
     const [row] = await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha: `head_${key}`, status: 'succeeded', model: 'claude-opus-5-5', createdAt: new Date(now - 2 * DAY), ...values })
+      .values({ accountId: 1, prId, headSha: `head_${key}`, status: 'succeeded', model: 'claude-opus-5-6', createdAt: new Date(now - 2 * DAY), ...values })
       .returning()
       .execute();
     ids[key] = row.id;

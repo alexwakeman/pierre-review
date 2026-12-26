@@ -61,16 +61,16 @@ function me(o: { claude?: boolean; codex?: boolean }): MeResponse {
 
 describe('the AI Review menu', () => {
   it('offers "Claude + Codex" only while both can review', () => {
-    const both = resolveReviewModelPick(me({ claude: true, codex: true }), 'claude-opus-5-5', null);
+    const both = resolveReviewModelPick(me({ claude: true, codex: true }), 'claude-opus-5-6', null);
     expect(both.pairOffered).toBe(true);
     expect(both.picks.at(-1)).toMatchObject({ value: PAIR_PICK_VALUE, label: PAIR_PICK_LABEL });
     // Nothing picked yet: Claude + Codex is the default while both can review.
     expect(both.pair).toBe(true);
     expect(both.chosen.value).toBe(PAIR_PICK_VALUE);
     // A model picked from the menu runs alone.
-    expect(resolveReviewModelPick(me({ claude: true, codex: true }), 'claude-opus-5-5', 'claude:claude-opus-5-5').pair).toBe(false);
+    expect(resolveReviewModelPick(me({ claude: true, codex: true }), 'claude-opus-5-6', 'claude:claude-opus-5-6').pair).toBe(false);
     for (const one of [me({ claude: true }), me({ codex: true }), me({})]) {
-      const s = resolveReviewModelPick(one, 'claude-opus-5-5', null);
+      const s = resolveReviewModelPick(one, 'claude-opus-5-6', null);
       expect(s.pairOffered).toBe(false);
       expect(s.picks.some((p) => p.value === PAIR_PICK_VALUE)).toBe(false);
     }
@@ -80,23 +80,23 @@ describe('the AI Review menu', () => {
     const now = Date.parse('2026-11-11T12:00:00Z');
     const locked = me({ claude: true, codex: true });
     (locked.ai as any).providers.codex.usageLockedUntil = '2026-11-11T15:00:00Z';
-    const s = resolveReviewModelPick(locked, 'claude-opus-5-5', null, now);
+    const s = resolveReviewModelPick(locked, 'claude-opus-5-6', null, now);
     expect(s.pair).toBe(false);
     expect(s.pairOffered).toBe(true);
     expect(s.chosen.provider).toBe('claude');
     // Picked explicitly, it is still the pair (the server drops the locked half).
-    expect(resolveReviewModelPick(locked, 'claude-opus-5-5', PAIR_PICK_VALUE, now).pair).toBe(true);
+    expect(resolveReviewModelPick(locked, 'claude-opus-5-6', PAIR_PICK_VALUE, now).pair).toBe(true);
     // The lock is over: the pair is the default again.
-    expect(resolveReviewModelPick(locked, 'claude-opus-5-5', null, Date.parse('2026-11-11T16:00:00Z')).pair).toBe(true);
+    expect(resolveReviewModelPick(locked, 'claude-opus-5-6', null, Date.parse('2026-11-11T16:00:00Z')).pair).toBe(true);
   });
 
   it('picked, it is a pair on Claude’s default model; a sign-out falls back to the opening choice', () => {
-    const s = resolveReviewModelPick(me({ claude: true, codex: true }), 'claude-opus-5-5', PAIR_PICK_VALUE);
+    const s = resolveReviewModelPick(me({ claude: true, codex: true }), 'claude-opus-5-6', PAIR_PICK_VALUE);
     expect(s.pair).toBe(true);
-    expect(s.chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5', label: 'Claude + Codex' });
-    const gone = resolveReviewModelPick(me({ claude: true }), 'claude-opus-5-5', PAIR_PICK_VALUE);
+    expect(s.chosen).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6', label: 'Claude + Codex' });
+    const gone = resolveReviewModelPick(me({ claude: true }), 'claude-opus-5-6', PAIR_PICK_VALUE);
     expect(gone.pair).toBe(false);
-    expect(gone.chosen.value).toBe('claude:claude-opus-5-5');
+    expect(gone.chosen.value).toBe('claude:claude-opus-5-6');
   });
 });
 
@@ -104,7 +104,7 @@ const run = (id: number, o: Partial<ClaudeReviewSummary> = {}): ClaudeReviewSumm
   id,
   headSha: 'abcdef1234',
   status: 'succeeded',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   provider: 'claude',
   scope: 'diff_only',
   reviewMode: 'diff_only',
@@ -251,7 +251,7 @@ describe('the consolidated review (one view)', () => {
     pair: {
       pairId: 10, role: 'second', otherReviewId: 10, how: 'pass', failedHalf: null, verdict: 'REQUEST_CHANGES',
       halves: [
-        { reviewId: 10, provider: 'claude', model: 'claude-opus-5-5', effort: null, status: 'succeeded', costUsd: null, inputTokens: null, outputTokens: null },
+        { reviewId: 10, provider: 'claude', model: 'claude-opus-5-6', effort: null, status: 'succeeded', costUsd: null, inputTokens: null, outputTokens: null },
         { reviewId: 11, provider: 'codex', model: 'gpt-6.1-sol', effort: null, status: 'succeeded', costUsd: null, inputTokens: null, outputTokens: null },
       ],
     },

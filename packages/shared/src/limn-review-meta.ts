@@ -2,7 +2,7 @@
 //
 // Every review summary Limn posts to GitHub ends in ONE hidden HTML comment, the summary marker:
 //
-//   <!-- pierre:claude-review v=1 a=<nonce> h=<head sha> k=auto p=claude m=claude-opus-5-5 e=medium d=COMMENT lv=0.1.174 -->
+//   <!-- pierre:claude-review v=1 a=<nonce> h=<head sha> k=auto p=claude m=claude-opus-5-6 e=medium d=COMMENT lv=0.1.174 -->
 //
 // `v=1` and the `a=` per-attempt nonce are as before (review/post-seam.ts). The other keys say how
 // the review ran, so a TEAMMATE'S Limn can show it as a review in their AI Review tab:

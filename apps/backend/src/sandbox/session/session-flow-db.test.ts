@@ -525,7 +525,7 @@ describe('limits, teardown, restart and resume', () => {
   it('the restart reconcile keeps a session with patches (built, resumable) and fails one without; Resume boots it again with the patches', async () => {
     const { insertStoryBuild, upsertStoryBuildRepo, updateStoryBuild, updateStoryBuildRepo } = await import('../../coding/story-build/persist.js');
     const mk = async (ident: string, key: string) => {
-      const c = await insertStoryBuild(ctx, { accountId: 1, workspaceId: wsId, ident, ticketKey: key, ticketTitle: 'T', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-sonnet-5', session: { effort: 'medium', lastActiveAt: new Date() } });
+      const c = await insertStoryBuild(ctx, { accountId: 1, workspaceId: wsId, ident, ticketKey: key, ticketTitle: 'T', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-sonnet-5-6', session: { effort: 'medium', lastActiveAt: new Date() } });
       await updateStoryBuild(ctx, 1, c.id, { sessionPhase: 'building', status: 'building', sandboxRef: 'sb-gone' });
       return c.id;
     };

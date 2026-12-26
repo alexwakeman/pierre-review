@@ -27,7 +27,7 @@ function PickerPicture(): JSX.Element {
       <Group>☐ Style bot comments · 0 of 1</Group>
       <FindingRow chip="☐ Minor">Line too long (104 &gt; 100)</FindingRow>
       <p>
-        <span className="muted">4 ticked · all fit in one fix</span> <Chip>Model: Claude Opus 5.5</Chip>{' '}
+        <span className="muted">4 ticked · all fit in one fix</span> <Chip>Model: Claude Opus 5.6</Chip>{' '}
         <Chip>☐ Plan first</Chip> <Btn tone="go">Start fix</Btn>
       </p>
     </Illustration>

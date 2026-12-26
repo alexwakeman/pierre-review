@@ -121,7 +121,7 @@ import { peerLookupForPr } from '../peer-tools/for-pr.js';
 // and the outcome the replies point to (the newest row's `verdict`).
 
 // The STANDARD depth (Check threads' model): Codex resolves the role to its own standard model.
-export const REPLIES_CHECK_MODEL: ClaudeReviewModel = 'claude-sonnet-5';
+export const REPLIES_CHECK_MODEL: ClaudeReviewModel = 'claude-sonnet-5-6';
 const AUTO_MAX = 20;
 const MANUAL_MAX = 50;
 const ALL_RUNS = Number.MAX_SAFE_INTEGER;

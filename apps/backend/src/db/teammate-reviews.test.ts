@@ -124,7 +124,7 @@ const ROBIN_SUMMARY = `Two things to fix before this lands.\n\n_Posted automatic
   headSha: HEAD,
   run: 'auto',
   pair: false,
-  runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }],
+  runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }],
   verdict: 'REQUEST_CHANGES',
   limnVersion: '0.1.174',
 })}`;
@@ -186,7 +186,7 @@ describe("teammates' posted reviews", () => {
       trigger: 'manual',
       headSha: HEAD,
       provider: 'claude',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       effort: 'medium',
       verdict: 'REQUEST_CHANGES',
       summary: 'Two things to fix before this lands.\n\n_Posted automatically by Limn’s Claude review._',
@@ -208,7 +208,7 @@ describe("teammates' posted reviews", () => {
     expect(listed[0]).toMatchObject({
       poster: { login: 'robin-dev' },
       run: 'auto',
-      runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }],
+      runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }],
       githubUrl: 'https://github.com/acme/tm/pull/1#pullrequestreview-501',
     });
     expect(listed[0]!.findings[0]).toMatchObject({
@@ -249,7 +249,7 @@ describe("teammates' posted reviews", () => {
   });
 
   it("never imports the reader's own post, nor a replies-pass outcome", async () => {
-    const own = `Mine.\n\n${limnReviewMarker('bb22', { headSha: HEAD, run: 'manual', runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: null }] })}`;
+    const own = `Mine.\n\n${limnReviewMarker('bb22', { headSha: HEAD, run: 'manual', runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: null }] })}`;
     const replies = `Replies look fine.\n\n${limnReviewMarker('cc33', { headSha: HEAD, run: 'replies' })}`;
     await persist(
       gqlPr(3, {
@@ -270,7 +270,7 @@ describe("teammates' posted reviews", () => {
     await db.update(schema.claudeReviews).set({ trigger: 'auto', createdAt: new Date() }).where(eq(schema.claudeReviews.id, tm.id)).execute();
     const [own] = await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha: OLD, status: 'succeeded', model: 'claude-opus-5-5', trigger: 'auto', createdAt: new Date(), finishedAt: new Date('2026-10-01T12:00:00Z') })
+      .values({ accountId: 1, prId, headSha: OLD, status: 'succeeded', model: 'claude-opus-5-6', trigger: 'auto', createdAt: new Date(), finishedAt: new Date('2026-10-01T12:00:00Z') })
       .returning()
       .execute();
     const dayStartMs = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
@@ -318,7 +318,7 @@ describe("teammates' posted reviews", () => {
         prId,
         headSha: HEAD,
         status: 'succeeded',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         createdAt: new Date('2026-10-05T10:00:00Z'),
         finishedAt: new Date('2026-10-05T10:05:00Z'),
         followUp: { items: [{ priorFindingId: prLevel!.id, status: 'addressed' }] },
@@ -336,7 +336,7 @@ describe("teammates' posted reviews", () => {
       prId,
       headSha: HEAD,
       status: 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       createdAt: new Date('2026-10-05T10:00:00Z'),
       finishedAt: new Date('2026-10-05T10:05:00Z'),
       ...over,
@@ -375,8 +375,8 @@ describe("teammates' posted reviews", () => {
 describe('standing verdicts and posted judgements (real DB)', () => {
   const NOV3 = '2026-11-03T10:00:00Z';
   const NOV4 = '2026-11-04T10:00:00Z';
-  const aliceSummary = `Changes needed.\n\n${limnReviewMarker('ee55', { headSha: HEAD, run: 'auto', pair: true, runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: null }, { provider: 'codex', model: 'gpt-6.1', effort: null }], verdict: 'REQUEST_CHANGES' })}`;
-  const robinSummary = `Looks close.\n\n${limnReviewMarker('ff66', { headSha: HEAD, run: 'auto', runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: null }], verdict: 'COMMENT', judged: [{ commentId: '611', outcome: 'addressed' }] })}`;
+  const aliceSummary = `Changes needed.\n\n${limnReviewMarker('ee55', { headSha: HEAD, run: 'auto', pair: true, runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: null }, { provider: 'codex', model: 'gpt-6.1', effort: null }], verdict: 'REQUEST_CHANGES' })}`;
+  const robinSummary = `Looks close.\n\n${limnReviewMarker('ff66', { headSha: HEAD, run: 'auto', runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: null }], verdict: 'COMMENT', judged: [{ commentId: '611', outcome: 'addressed' }] })}`;
 
   async function seed203001(n: number, extraReviews: any[] = []): Promise<{ prId: number; ownId: number }> {
     await persist(
@@ -405,7 +405,7 @@ describe('standing verdicts and posted judgements (real DB)', () => {
           prId,
           headSha: HEAD,
           status: 'succeeded',
-          model: i === 0 ? 'claude-opus-5-5' : 'gpt-6.1',
+          model: i === 0 ? 'claude-opus-5-6' : 'gpt-6.1',
           provider: i === 0 ? 'claude' : 'codex',
           verdict: 'REQUEST_CHANGES',
           trigger: 'auto',
@@ -527,7 +527,7 @@ describe('standing verdicts and posted judgements (real DB)', () => {
     const [tmFinding] = await findingRows((await teammateRows(prId))[0].id);
     await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', followUp: { items: [{ priorFindingId: tmFinding.id, status: 'addressed' }] } })
+      .values({ accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', followUp: { items: [{ priorFindingId: tmFinding.id, status: 'addressed' }] } })
       .execute();
     expect(await loadStandingBlockAnchors(ctx, prId, 1)).toEqual([]);
   });
@@ -536,7 +536,7 @@ describe('standing verdicts and posted judgements (real DB)', () => {
     // robin's Limn commented at 13:04 (imported as a teammate review), then its replies pass APPROVED
     // at 14:04. A replies pass is never imported, so the standing reads the approval from the synced
     // review row, its commit from the marker.
-    const comment1 = `Not approved: a nit is open.\n\n${limnReviewMarker('jj10', { headSha: HEAD, run: 'auto', runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: null }], verdict: 'COMMENT' })}`;
+    const comment1 = `Not approved: a nit is open.\n\n${limnReviewMarker('jj10', { headSha: HEAD, run: 'auto', runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: null }], verdict: 'COMMENT' })}`;
     const approve = `Replies checked: the remaining points are settled.\n\n${limnReviewMarker('kk11', { headSha: HEAD, run: 'replies', verdict: 'APPROVE' })}`;
     await persist(
       gqlPr(25, {
@@ -623,7 +623,7 @@ describe('standing verdicts and posted judgements (real DB)', () => {
     await db.update(schema.pullRequests).set({ headSha: HEAD }).where(eq(schema.pullRequests.id, prId)).execute();
     await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', postedAt: new Date('2026-11-10T08:00:00Z') })
+      .values({ accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', postedAt: new Date('2026-11-10T08:00:00Z') })
       .execute();
     const me = await getAccountUserId(1);
     expect(me).not.toBeNull();

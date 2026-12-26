@@ -149,11 +149,11 @@ beforeAll(async () => {
     for (const f of (await persist.getClaudeReviewById(ctx, rid, 1))!.findings) ids.set(f.title, f.id);
   };
   // R1: LEGACY, posted.
-  const r1 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+  const r1 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
   await save(r1, [finding('Leaks the file handle')]);
   await persist.markFindingPosted(ctx, ids.get('Leaks the file handle')!, '103');
   // R2: its follow-up of R1 says nothing about LEGACY (the retired rule settled it on sight).
-  const r2 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+  const r2 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
   await save(r2, [finding('Unchecked input in sendMail', { severity: 'blocker' }), finding('Missing await on save')], {
     priorReviewId: r1, priorHeadSha: HEAD, headMoved: false, changesSinceShown: false, items: [],
   });
@@ -179,7 +179,7 @@ afterAll(async () => {
 });
 
 async function runToEnd(): Promise<ClaudeReview> {
-  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5');
+  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6');
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
     const r = await persist.getClaudeReviewById(ctx, started.reviewId, 1);

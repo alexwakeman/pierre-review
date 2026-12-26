@@ -9,8 +9,12 @@ describe('cheapRequestShape', () => {
     expect(cheapRequestShape('claude-haiku-5-5', 700)).toEqual({ maxTokens: 1724, effort: 'low' });
   });
 
+  it('gives Sonnet 5.6 (always thinking) medium effort and more headroom', () => {
+    expect(cheapRequestShape('claude-sonnet-5-6', 2_000)).toEqual({ maxTokens: 10_192, effort: 'medium' });
+  });
+
   it('leaves another model untouched', () => {
-    expect(cheapRequestShape('claude-sonnet-5', 700)).toEqual({ maxTokens: 700 });
+    expect(cheapRequestShape('claude-other', 700)).toEqual({ maxTokens: 700 });
   });
 });
 

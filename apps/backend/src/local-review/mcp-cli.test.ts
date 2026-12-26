@@ -31,7 +31,7 @@ const REVIEW: LocalReview = {
   completedAt: '2026-11-19T10:03:00.000Z',
   failureReason: null,
   review: {
-    reviewers: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium', status: 'succeeded', failureReason: null }],
+    reviewers: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium', status: 'succeeded', failureReason: null }],
     summary: 'One real bug.',
     verdict: 'REQUEST_CHANGES',
     findings: [{ id: 11, file: 'src/refund.ts', line: 12, severity: 'warning', title: 'Refund can go negative', body: 'Check the amount.', suggestion: null, raisedBy: ['claude', 'codex'], earlierFindingId: null }],

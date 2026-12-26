@@ -820,14 +820,14 @@ const REVIEWS: ReviewSeed[] = [
   { id: 27, prId: 114, author: 2, state: 'changes_requested', daysAgo: PRIYA_114_DAYS, databaseId: 'PRR_demo114priya', body: [
     'The node group cannot scale as written: `max_size` is below `min_size`, so `terraform plan` fails. The new variable is also never read.',
     '',
-    limnReviewMarker('demo114p', { headSha: hexSha('114head'), run: 'auto', pair: false, runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }], verdict: 'REQUEST_CHANGES', limnVersion: '0.1.173' }),
+    limnReviewMarker('demo114p', { headSha: hexSha('114head'), run: 'auto', pair: false, runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }], verdict: 'REQUEST_CHANGES', limnVersion: '0.1.173' }),
   ].join('\n') },
   //  • #111: Sam's Limn reviewed his OWN pull request at its first commit (an author may only
   //    comment). Morgan's later review follows up on it (seed-demo-agentic.ts, teammate-anchor.ts).
   { id: 28, prId: 111, author: 5, state: 'commented', daysAgo: 3.5, databaseId: 'PRR_demo111sam', body: [
     'The stream works, but every page of a large backfill sends a frame, and nothing tells the browser when the sync ends.',
     '',
-    limnReviewMarker('demo111s', { headSha: hexSha('111c1'), run: 'manual', pair: false, runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }], verdict: 'COMMENT', limnVersion: '0.1.171' }),
+    limnReviewMarker('demo111s', { headSha: hexSha('111c1'), run: 'manual', pair: false, runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }], verdict: 'COMMENT', limnVersion: '0.1.171' }),
   ].join('\n') },
   //  • #141: Lena posted with an OLD Limn — the bare legacy marker, no metadata: no model label,
   //    and the head is inferred from the commits.
@@ -1034,7 +1034,7 @@ await db
     prId: 113,
     headSha: hexSha('113head'),
     status: 'succeeded',
-    model: 'claude-sonnet-5',
+    model: 'claude-sonnet-5-6',
     scope: 'diff_only',
     summary: CLAUDE_113_SUMMARY,
     verdict: 'COMMENT',
@@ -2418,7 +2418,7 @@ if (existsSync(join(PRO_DIR, 'migrations'))) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
-      1, INFRA, 114, hexSha('114head'), 'succeeded', 'claude-sonnet-5', 'ci_analysis',
+      1, INFRA, 114, hexSha('114head'), 'succeeded', 'claude-sonnet-5-6', 'ci_analysis',
       'Corrected the inverted autoscaling bounds on `module.workers`: `min_size` back to 2 and `max_size` up to 8, keeping `desired_size = 4` inside the valid range. `terraform plan` validates cleanly with this patch applied.',
       'fix(eks): correct worker node-group autoscaling bounds (min 2, max 8)',
       [

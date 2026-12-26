@@ -64,7 +64,7 @@ async function seedFix(over: Record<string, unknown> = {}): Promise<number> {
       prId: pr.id,
       baseSha: 'h1',
       status: 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       seed: 'review',
       patch: 'diff --git a b',
       trigger: 'auto',

@@ -235,6 +235,10 @@ export default function Page(): JSX.Element {
           Zero data retention is something an organisation arranges with the provider. It is not the standard.
         </li>
         <li>
+          Claude Opus 5.6 needs 30-day retention. If your Anthropic organisation has zero data retention, pick Claude
+          Sonnet 5.6 in Settings &rarr; AI.
+        </li>
+        <li>
           OpenAI&rsquo;s help centre and policy pages could not be quoted here. Read them yourself at{' '}
           <ExtLink href="https://openai.com/policies">openai.com/policies</ExtLink>.
         </li>

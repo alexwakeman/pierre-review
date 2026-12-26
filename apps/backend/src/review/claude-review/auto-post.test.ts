@@ -101,7 +101,7 @@ async function run(
   followUp: any = null,
 ): Promise<number> {
   const id = await persist.insertQueuedReview(
-    ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], trigger === 'pressed' ? 'manual' : trigger,
+    ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], trigger === 'pressed' ? 'manual' : trigger,
     undefined, false, null, null, trigger === 'pressed',
   );
   await persist.saveReviewSuccess(ctx, id, {
@@ -415,7 +415,7 @@ describe('a manual "Review and post" run', () => {
 
   it('only a manual run is stored as "Review and post"', async () => {
     const pr = await makePr({ author: 'me' });
-    const id = await persist.insertQueuedReview(ctx, pr, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'auto', undefined, false, null, null, true);
+    const id = await persist.insertQueuedReview(ctx, pr, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'auto', undefined, false, null, null, true);
     expect((await persist.getClaudeReviewById(ctx, id, 1))?.postOnFinish).toBeUndefined();
   });
 });
@@ -1357,7 +1357,7 @@ describe('auto resolve', () => {
     trigger: 'auto' | 'manual' = 'auto',
     how: string | null = null,
   ) {
-    const id = await persist.insertQueuedReview(ctx, pr, 'abcdef1234567', 'claude-opus-5-5' as any, 1, [], trigger);
+    const id = await persist.insertQueuedReview(ctx, pr, 'abcdef1234567', 'claude-opus-5-6' as any, 1, [], trigger);
     await persist.saveReviewSuccess(ctx, id, {
       scope: 'diff_only',
       summary: 'Looks fixed.',
@@ -1528,7 +1528,7 @@ describe('auto resolve', () => {
     status: 'reply_accepted' | 'reply_disputed',
     o: { response?: string; acceptKind?: 'not_valid' | 'deferred'; trigger?: 'auto' | 'manual'; threadId?: number } = {},
   ) {
-    const id = await persist.insertQueuedReview(ctx, pr, 'abcdef1234567', 'claude-opus-5-5' as any, 1, [], o.trigger ?? 'auto');
+    const id = await persist.insertQueuedReview(ctx, pr, 'abcdef1234567', 'claude-opus-5-6' as any, 1, [], o.trigger ?? 'auto');
     await persist.saveReviewSuccess(ctx, id, {
       scope: 'diff_only', summary: 'ok', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [], findings: [],
@@ -2004,7 +2004,7 @@ describe("a teammate's verdict owed: posting under 'mine' (docs/TEAM-REVIEW.md Â
         prId,
         headSha,
         status: 'succeeded',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus-5-6',
         kind: 'teammate',
         sourceUserId: users[by],
         sourceReviewNodeId: `PRR_${prId}_${headSha}_${by}`,

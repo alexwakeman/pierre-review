@@ -392,7 +392,7 @@ describe('the peers of a deep review', () => {
 
   it('a deep run is handed every kind, and stores what it read: the review serves it as alsoRead', async () => {
     checkedOut = ['X1', 'X3'];
-    const started = await manager.startReview(ctx, 1, reviewedPr, 'claude-opus-5-5');
+    const started = await manager.startReview(ctx, 1, reviewedPr, 'claude-opus-5-6');
     if (!started.ok) throw new Error(started.reason);
     let r: ClaudeReview | null = null;
     for (let i = 0; i < 200; i++) {

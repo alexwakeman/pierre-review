@@ -2,7 +2,7 @@
 
 A workspace's reference material (PDF, Word, text, markdown, web pages, Confluence and Notion pages), turned into a markdown tree
 that an agent navigates by REASONING over contents, not by embedding search. CORE and agentic
-(registered by `registerAgenticRoutes`, absent under `ENSEMBLE_AI_DISABLED`). Sonnet 5
+(registered by `registerAgenticRoutes`, absent under `ENSEMBLE_AI_DISABLED`). Sonnet 5.6
 does the content building. Code: `apps/backend/src/reference-docs/`. Wire types:
 `packages/shared/src/reference-docs.ts`. Routes: [API.md](API.md) § Reference docs.
 
@@ -600,7 +600,7 @@ files. Where the bytes come from:
 
 ## The build (`manager.ts`, `agent.ts`, `build-judge.ts`)
 
-ONE Sonnet 5 agent run per document. **One build at a time per account** (FIFO), as a PEER of the
+ONE Sonnet 5.6 agent run per document. **One build at a time per account** (FIFO), as a PEER of the
 review queue's `REVIEW_CONCURRENCY` slots (`registerReviewSlotPeer`; it waits while a PR-review click
 is queued). Stages + percentage, persisted on the row (throttled to ~1.5s) and pushed to
 `GET /api/docs/:id/stream`:
@@ -735,7 +735,7 @@ terms are never set together. Back returns to the results.
 
 ## The chat (`chat.ts`)
 
-`POST /api/docs/chat {workspaceId?, conversationId?, question}` → ONE Sonnet 5 answer, synchronous (5
+`POST /api/docs/chat {workspaceId?, conversationId?, question}` → ONE Sonnet 5.6 answer, synchronous (5
 min cap; the REPLY socket's `close` aborts it — a POST's request `close` fires early). Read/Glob/Grep
 over the library only (path guard), `CHAT_SYSTEM_PROMPT` = the navigation block + "answer from the
 library only; say so when it does not cover it; when two documents disagree, cite both". The transcript
@@ -989,7 +989,7 @@ automatic, never on view. `registerAgenticRoutes` registers the two routes (docs
     the run `no_relevant_docs` with NO second call; a list that drops to nothing retries, then fails ("Claude
     could not pick the sections to read.") — never a false "nothing bears on it". (A skipped shortlist cannot
     end `no_relevant_docs`; a library where nothing bears ends `nothing_grounded` or with few points.)
-- **Step 2, the read** (`agent.ts`, Sonnet 5): ⚠ **THE SECTIONS' TEXT IS IN THE PROMPT**
+- **Step 2, the read** (`agent.ts`, Sonnet 5.6): ⚠ **THE SECTIONS' TEXT IS IN THE PROMPT**
   (`prompts.ts` `inlineSections`): each shortlisted section's body in its own `SECTION <link>` nonce fence,
   every body in the nonce-collision scan (`storyDocsUntrustedTexts`). ≤ `STORY_DOCS_INLINE_CHARS` in all: past
   that, a FAIR SHARE (short sections whole, the long ones clipped to an equal share of what is left, each ending

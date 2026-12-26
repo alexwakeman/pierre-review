@@ -34,7 +34,7 @@ const manualSummary = (consent = false, headSha: string = 'a'.repeat(40)): strin
     headSha,
     run: 'manual',
     pair: false,
-    runs: [{ provider: 'claude', model: 'claude-opus-5-5', effort: 'medium' }],
+    runs: [{ provider: 'claude', model: 'claude-opus-5-6', effort: 'medium' }],
     verdict: 'REQUEST_CHANGES',
     limnVersion: '0.1.180',
     liftConsent: consent,

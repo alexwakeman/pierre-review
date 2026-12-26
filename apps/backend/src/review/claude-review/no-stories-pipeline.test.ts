@@ -153,7 +153,7 @@ afterEach(() => {
 });
 
 async function runToEnd(): Promise<ClaudeReview> {
-  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5');
+  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6');
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
     const r = await persist.getClaudeReviewById(ctx, started.reviewId, 1);
@@ -181,7 +181,7 @@ describe('the PR review checks no story', () => {
 
   it('a POSTED legacy story finding is not followed up by the next run', async () => {
     // A legacy run: one ordinary finding and one story finding, both posted.
-    const legacy = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1, [{ title: 'Reset', description: null, acceptanceCriteria: null }]);
+    const legacy = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1, [{ title: 'Reset', description: null, acceptanceCriteria: null }]);
     const base = {
       path: 'src/mail.ts', line: 3, side: 'RIGHT' as const, body: 'b', suggestion: null, diffHunk: null,
       anchored: true, fileInDiff: true, severity: 'warning' as const,

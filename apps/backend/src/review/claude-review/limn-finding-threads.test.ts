@@ -95,7 +95,7 @@ async function seed(key: string, teammateAt: Date): Promise<Seeded> {
   const [r] = await db
     .insert(schema.claudeReviews)
     .values({
-      accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', provider: 'claude', trigger: 'auto',
+      accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', provider: 'claude', trigger: 'auto',
       kind: 'teammate', sourceUserId: robinId, sourceReviewNodeId: `RV_${key}`, summary: 'One thing.', verdict: 'COMMENT',
       postedAt: teammateAt, finishedAt: teammateAt, createdAt: teammateAt,
     })
@@ -127,7 +127,7 @@ async function ownReview(s: Seeded, finishedAt: Date, limn: ClaudeThreadAddresse
     await db
       .insert(schema.claudeReviews)
       .values({
-        accountId: 1, prId: s.prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', provider: 'claude', trigger: 'manual',
+        accountId: 1, prId: s.prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', provider: 'claude', trigger: 'manual',
         summary: 'Mine.', verdict: 'COMMENT', createdAt: new Date(finishedAt.getTime() - 60_000), finishedAt,
         threadAssessments: [assessment(s.limnThread, limn, 'robin-dev', true), assessment(s.personThread, 'not_addressed', 'alice-dev', false)],
       })
@@ -140,7 +140,7 @@ async function check(s: Seeded, startedAt: Date, completedAt: Date, limn: Claude
   await db
     .insert(schema.claudeThreadChecks)
     .values({
-      accountId: 1, workspaceId: 0, prId: s.prId, repoId: s.repoId, headSha: HEAD, status: 'succeeded', model: 'claude-sonnet-5',
+      accountId: 1, workspaceId: 0, prId: s.prId, repoId: s.repoId, headSha: HEAD, status: 'succeeded', model: 'claude-sonnet-5-6',
       provider: 'claude', createdAt: startedAt, startedAt, completedAt,
       threadAssessments: [assessment(s.limnThread, limn, 'robin-dev', true), assessment(s.personThread, 'not_addressed', 'alice-dev', false)],
     })
@@ -232,7 +232,7 @@ describe("a teammate's Limn finding thread", () => {
     const reviewId = await db
       .insert(schema.claudeReviews)
       .values({
-        accountId: 1, prId: s.prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', provider: 'claude', trigger: 'manual',
+        accountId: 1, prId: s.prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', provider: 'claude', trigger: 'manual',
         summary: 'Mine.', verdict: 'COMMENT', createdAt: at(1.5), finishedAt: at(2),
         threadAssessments: [assessment(s.personThread, 'not_addressed', 'alice-dev', false)],
       })

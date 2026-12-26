@@ -226,7 +226,7 @@ async function builtFix(o: { merge?: Record<string, unknown> | null; reviewItems
       prId,
       baseSha: 'h'.repeat(40),
       status: 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       provider: 'claude',
       seed: 'review',
       patch: PATCH,
@@ -457,7 +457,7 @@ describe("AI Fix's own review loop", () => {
   it('the PR’s earlier findings: every round judges them; the import keeps the closing round’s word as the PR follow-up', async () => {
     const { insertQueuedReview, saveReviewSuccess } = await import('../../review/claude-review/persist.js');
     const prHead = 'p'.repeat(40);
-    const prReview = await insertQueuedReview(ctx, prId, prHead, 'claude-opus-5-5' as any, 1, [], 'auto', 'claude');
+    const prReview = await insertQueuedReview(ctx, prId, prHead, 'claude-opus-5-6' as any, 1, [], 'auto', 'claude');
     await saveReviewSuccess(ctx, prReview, {
       usageRecorded: true, scope: null, summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null, numTurns: null, excludedFiles: [],
       findings: [{ path: 'a.ts', line: 3, side: 'RIGHT', severity: 'warning', title: 'Posted point', body: 'b', suggestion: null, diffHunk: null, anchored: true, fileInDiff: true, lens: null, included: true }],

@@ -28,7 +28,7 @@ process.env.DISABLE_SCHEDULER = 'true';
 vi.mock('./agent.js', async () => {
   const judge = await import('./build-judge.js');
   return {
-    DOCS_MODEL: 'claude-sonnet-5',
+    DOCS_MODEL: 'claude-sonnet-5-6',
     runBuildAgent: async (args: { mode: 'sections' | 'pdf'; expected: string[] }) => {
       const state = judge.newBuildState(args.mode, args.expected);
       judge.judgeRecord(state, { sections: args.expected.map((file) => ({ file, summary: `Summary of ${file}` })) }, []);

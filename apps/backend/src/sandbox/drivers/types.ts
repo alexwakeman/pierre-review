@@ -17,7 +17,7 @@ import type { SandboxRuntime } from '../runtime/types.js';
 /** What a session runs on: resolved ONCE at session start (drivers/index.ts). */
 export interface SandboxAgentChoice {
   provider: AiProviderId;
-  /** The provider's OWN model id (`claude-sonnet-5`, `gpt-6.1-sol`). */
+  /** The provider's OWN model id (`claude-sonnet-5-6`, `gpt-6.1-sol`). */
   model: string;
   effort: AiEffort;
 }

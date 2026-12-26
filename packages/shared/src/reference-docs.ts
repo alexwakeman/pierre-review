@@ -12,7 +12,7 @@ import type { RepoDocsOffers } from './reference-docs-offers.js';
 //   <slug>/sections/NN-<name>.md     the text itself, split along the document's own structure into
 //                                    sections small enough to read one at a time.
 //
-// Sonnet 5 does the content building (reads a PDF natively and transcribes it; writes the summaries
+// Sonnet 5.6 does the content building (reads a PDF natively and transcribes it; writes the summaries
 // and topics for every kind). The server converts Word and HTML, splits, validates and writes every
 // file a link can point at, so a link in the tree always resolves.
 import type { AiProviderId } from './types.js';

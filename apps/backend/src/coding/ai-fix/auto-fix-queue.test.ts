@@ -54,7 +54,7 @@ async function pr(o: { ciStatus?: string | null; head?: string } = {}): Promise<
 async function aiReview(prId: number, o: { status?: string; trigger?: string; head?: string; pairId?: number; pairRole?: 'first' | 'second' } = {}): Promise<number> {
   const [row] = await db
     .insert(schema.claudeReviews)
-    .values({ accountId: 1, prId, headSha: o.head ?? 'h1', status: o.status ?? 'succeeded', model: 'claude-opus-5-5', trigger: o.trigger ?? 'auto', pairId: o.pairId ?? null, pairRole: o.pairRole ?? null })
+    .values({ accountId: 1, prId, headSha: o.head ?? 'h1', status: o.status ?? 'succeeded', model: 'claude-opus-5-6', trigger: o.trigger ?? 'auto', pairId: o.pairId ?? null, pairRole: o.pairRole ?? null })
     .returning()
     .execute();
   return row.id;
@@ -69,7 +69,7 @@ async function pair(prId: number, first: string, second: string): Promise<{ firs
 }
 
 async function ciReview(prId: number, status = 'succeeded'): Promise<void> {
-  await db.insert(schema.ciReviews).values({ accountId: 1, workspaceId: wsId, prId, repoId, headSha: 'h1', status, model: 'claude-opus-5-5', trigger: 'auto' }).execute();
+  await db.insert(schema.ciReviews).values({ accountId: 1, workspaceId: wsId, prId, repoId, headSha: 'h1', status, model: 'claude-opus-5-6', trigger: 'auto' }).execute();
 }
 
 let own = true;
@@ -318,7 +318,7 @@ describe('the auto fix queue', () => {
     const id = await pr({ ciStatus: 'success' });
     const { firstId } = await pair(id, 'succeeded', 'failed');
     // The cover (a `kind = 'replies'` row, no pair_id) runs: only the in-process fact says so.
-    await db.insert(schema.claudeReviews).values({ accountId: 1, prId: id, headSha: 'h1', status: 'running', model: 'claude-opus-5-5', trigger: 'auto', kind: 'replies' }).execute();
+    await db.insert(schema.claudeReviews).values({ accountId: 1, prId: id, headSha: 'h1', status: 'running', model: 'claude-opus-5-6', trigger: 'auto', kind: 'replies' }).execute();
     busyPairs.add(firstId);
     expect(await decide(id, NOW, 'sweep')).toMatchObject({ status: 'waiting', reason: 'review_running', until: null });
     expect(starts).toEqual([]);
