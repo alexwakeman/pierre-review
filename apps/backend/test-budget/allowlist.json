@@ -15,6 +15,11 @@
       "fileMs": 12000,
       "reason": "70 cases on one throwaway database, none slow alone (the slowest 355ms). Measured 5.7s for the file."
     },
+    "src/sandbox/session/fix-session-flow-db.test.ts": {
+      "testMs": 5000,
+      "fileMs": 12000,
+      "reason": "26 whole AI Fix sessions (routes, manager, session machine) on one throwaway database, with a fake sandbox runtime; one case runs several sessions in turn. Measured 6.5s for the file and 2.4s for that case on a CI runner."
+    },
     "src/db/pending-card-source.test.ts": {
       "testMs": 6000,
       "fileMs": 10000,
