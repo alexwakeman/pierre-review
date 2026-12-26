@@ -39,7 +39,7 @@ vi.mock('./replies-check-agent.js', () => ({
     agentCalls.push(args);
     return {
       submitted: true,
-      ranOn: { provider: args.provider, model: args.provider === 'codex' ? 'gpt-6.1-terra' : 'claude-sonnet-5', effort: 'medium' },
+      ranOn: { provider: args.provider, model: args.provider === 'codex' ? 'gpt-6.1-terra' : 'claude-sonnet-5-6', effort: 'medium' },
       replies: script(args).replies,
       aborted: false,
       costUsd: null,
@@ -166,7 +166,7 @@ async function reviewed(
   rows: Array<{ title: string; replies: string[] }>,
   opts: { provider?: 'claude' | 'codex'; trigger?: 'auto' | 'manual' } = {},
 ): Promise<Map<string, number>> {
-  const reviewId = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], opts.trigger ?? 'auto', opts.provider ?? 'claude', false, null);
+  const reviewId = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], opts.trigger ?? 'auto', opts.provider ?? 'claude', false, null);
   await persist.saveReviewSuccess(ctx, reviewId, {
     scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
     numTurns: 1, excludedFiles: [],

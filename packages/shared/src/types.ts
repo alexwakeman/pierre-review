@@ -6761,26 +6761,39 @@ export interface TimelineQuery {
 // STORED with one keeps its id string — the `claude_reviews.model` / `ai_fixes.model`
 // columns are plain text, `ClaudeReview.model` and `AiFix.model` are typed `string`, and the SPA
 // prints a stored run's model raw, never through the labels — and both generate routes 400 it.
-export type ClaudeReviewModel = 'claude-opus-5-5' | 'claude-sonnet-5';
+export type ClaudeReviewModel = 'claude-opus-5-6' | 'claude-sonnet-5-6';
 
 // The OFFERED list: what the picker shows and what `POST /api/prs/:id/claude-review` accepts.
 // A real runtime value, read by the SPA AND the plugin's route schema (shared is vendored into
-// the release, so both halves read this one spelling). DEFAULT FIRST: Opus 5.5 is the most
-// thorough reviewer and the default; Sonnet 5 is the best-value option. Sonnet 4.6 and Haiku 4.5
-// were dropped from the list (and so from this type): a run stored with either keeps its id and
-// prints it raw, a new run on either is a 400, and the review chat falls back to the default for
-// one (`chatModelFor`). AI Fix reuses this list and opens on DEFAULT_AI_FIX_MODEL (below).
-export const CLAUDE_REVIEW_MODELS: ClaudeReviewModel[] = ['claude-opus-5-5', 'claude-sonnet-5'];
+// the release, so both halves read this one spelling). DEFAULT FIRST: Opus 5.6 is the most
+// thorough reviewer and the default; Sonnet 5.6 is the best-value option. Opus 5.5, Sonnet 5, Sonnet 4.6 and
+// Haiku 4.5 were dropped from the list (and so from this type): a run stored with any of them keeps its id and
+// prints it raw, a new run on one is a 400, and the review chat runs on its successor
+// (`REPLACED_CLAUDE_MODELS` below) or, with none, the default (`chatModelFor`). AI Fix reuses this list and opens on DEFAULT_AI_FIX_MODEL (below).
+export const CLAUDE_REVIEW_MODELS: ClaudeReviewModel[] = ['claude-opus-5-6', 'claude-sonnet-5-6'];
 
 // The model a Claude Review run uses when the request names none, and the picker's opening
 // value. Always `CLAUDE_REVIEW_MODELS[0]` (a test pins it).
-export const DEFAULT_CLAUDE_REVIEW_MODEL: ClaudeReviewModel = 'claude-opus-5-5';
+export const DEFAULT_CLAUDE_REVIEW_MODEL: ClaudeReviewModel = 'claude-opus-5-6';
+
+// Claude ids the app used to OFFER as a model of the same family → the one offered now. A new run asked
+// for by a STORED id (a run profile, a chat on an old review, a resumed session) runs on this one, so an
+// upgrade keeps the reader's depth and settings. Never applied to what a finished run says it ran on.
+export const REPLACED_CLAUDE_MODELS: Readonly<Record<string, ClaudeReviewModel>> = {
+  'claude-opus-5-5': 'claude-opus-5-6',
+  'claude-sonnet-5': 'claude-sonnet-5-6',
+};
+
+/** The id to ask for now, given a stored one: a replaced id's successor, any other id as it is. */
+export function currentClaudeModel(id: string): string {
+  return Object.hasOwn(REPLACED_CLAUDE_MODELS, id) ? REPLACED_CLAUDE_MODELS[id]! : id;
+}
 
 // Friendly labels (with a short cost/quality hint) for the two model pickers. A stored run's
 // model is printed raw, never looked up here, so a retired id needs no label.
 export const CLAUDE_REVIEW_MODEL_LABELS: Record<ClaudeReviewModel, string> = {
-  'claude-opus-5-5': 'Claude Opus 5.5 (most thorough)',
-  'claude-sonnet-5': 'Claude Sonnet 5 (best value)',
+  'claude-opus-5-6': 'Claude Opus 5.6 (most thorough)',
+  'claude-sonnet-5-6': 'Claude Sonnet 5.6 (best value)',
 };
 
 export type ClaudeReviewStatus =
@@ -9522,9 +9535,9 @@ export type AiFixModel = ClaudeReviewModel;
 // The model an AI Fix run uses when the request names none, and the fixer picker's opening
 // value — ONE spelling, read by the picker (AiFixTab) and the core start route. The constant carries
 // no effort of its own: the fixer runs at Settings → AI → Effort (Default = Claude medium, Codex by
-// depth; ai-effort.ts), always with adaptive thinking on Opus 5.5. Only the FIXER reads it: the
+// depth; ai-effort.ts), always with adaptive thinking. Only the FIXER reads it: the
 // pane's summary is a separate, cheap Haiku call.
-export const DEFAULT_AI_FIX_MODEL: AiFixModel = 'claude-opus-5-5';
+export const DEFAULT_AI_FIX_MODEL: AiFixModel = 'claude-opus-5-6';
 
 
 // GET /api/storage/clones — what Limn's clone cache holds on disk (Settings → AI → Disk space;

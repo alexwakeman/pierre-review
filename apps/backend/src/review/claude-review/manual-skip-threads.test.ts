@@ -87,7 +87,7 @@ afterAll(() => {
 });
 
 async function runToEnd(provider: 'claude' | 'codex' = 'claude'): Promise<string> {
-  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', provider);
+  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', provider);
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
     const r = await persist.getClaudeReviewById(ctx, started.reviewId, 1);

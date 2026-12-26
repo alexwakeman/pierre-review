@@ -510,7 +510,7 @@ I would pick a preference for auto-review in settings."
   re-review, the follow-up) and AI Fix (+ Plan first) list the models of EVERY provider that is set
   up, signed in and can run the kind (`aiRunnableProviders`: `me.ai.providers.claude.runtime/auth`,
   `me.ai.providers.codex.runtime/kinds`), the default's first, each labelled by `aiModelChoiceLabel`
-  ("Claude Opus 5.5 (most thorough)", "Codex · GPT-6.1 Sol (most thorough)"). Codex offers the depths
+  ("Claude Opus 5.6 (most thorough)", "Codex · GPT-6.1 Sol (most thorough)"). Codex offers the depths
   Claude's menu offers (`CODEX_PICKER_MODELS`: astra = deep, sol = standard; luna is not offered on
   these surfaces). One provider ready ⇒ the menu reads as it did. `AiRunGate anyProvider` is ready
   when ANY provider can run the kind; its `provider` is the pick, whose budget the meter and the
@@ -607,7 +607,7 @@ nothing of each other, and the pair is the DEFAULT wherever both providers can r
   `merging`, "Merging the two reviews…"), and every read shows the pair as running (`isPairMerging`).
   - **Both succeeded ⇒ ONE QUICK PASS**, chosen over "the last runner merges" so neither agent run
     changes: one text-only one-shot through the provider seam (`ctx.llm.complete` = `cheapComplete`,
-    the STANDARD role on the DEFAULT provider: Sonnet 5 / Terra; no agent, no files). Shown both
+    the STANDARD role on the DEFAULT provider: Sonnet 5.6 / Terra; no agent, no files). Shown both
     halves' findings (id, provider, severity, `path:line`, title, a 300-character body) and both
     summaries and model verdicts, each in a nonce fence as untrusted data; capped at
     `PAIR_MERGE_INPUT_CAP` (24k characters — over it, no call); 90 s timeout. It answers strict JSON:
@@ -944,7 +944,7 @@ Default, Low, Medium, High, Extra high, Max.
   sends exactly the level it sent before. Diagrams and chats keep their fixed depth.
 
 - **The map is the identity** (`packages/shared/src/ai-effort.ts`). Claude's Agent SDK `effort` and
-  Codex's `model_reasoning_effort` both take `low | medium | high | xhigh | max`: Opus 5.5 and Sonnet 5
+  Codex's `model_reasoning_effort` both take `low | medium | high | xhigh | max`: Opus 5.6 and Sonnet 5.6
   accept all five with adaptive thinking; the Codex CLI 0.164.0 enum is `none | minimal | low | medium
   | high | xhigh | max | ultra` (read from the binary), with Sol and Terra taking low … ultra and Luna
   low … max. `none`, `minimal` and `ultra` have no Claude counterpart and are not offered. So "High"
@@ -968,10 +968,10 @@ Default, Low, Medium, High, Extra high, Max.
   diff-only review on both providers, at Default too. ⚠ **Both env vars reach EXACTLY what the
   control reaches** (the review, AI Fix, Plan first, the workspace session) — `defaultRunEffort` reads no environment, so the
   CI review, ticket review, diagrams, Check threads and chats keep their fixed
-  depth (Opus 5.5 medium, as under the old pin). Before 2026-10-26 these two variables also moved
+  depth (Opus medium, as under the old pin). Before 2026-10-26 these two variables also moved
   Sonnet on every Claude kind; that was dropped so the label under the control is the whole story.
-- ⚠ **The Opus 5.5 pin (`PINNED_EFFORT`) is GONE.** What stays fixed is real: Opus 5.5 always gets
-  `thinking: {type: 'adaptive'}` and is never sent disabled thinking, a thinking budget or a forced
+- ⚠ **The Opus 5.5 pin (`PINNED_EFFORT`) is GONE.** What stays fixed is real: both models always get
+  `thinking: {type: 'adaptive'}` and are never sent disabled thinking, a thinking budget or a forced
   tool choice.
 - **No turn limit**: a WORKTREE review has no turn limit on either provider (Codex never had one; the
   owner removed Claude's on 2026-10-26 so the two compare fairly) unless `REVIEW_MAX_TURNS` is set
@@ -980,7 +980,7 @@ Default, Low, Medium, High, Extra high, Max.
   scaled by effort.
 - **Stored and labelled**: the run stamps the effort it SENT with its provider and model
   (`AiRanOn.effort` → `claude_reviews.effort`, `ai_fixes.effort` / `plan_effort`), and
-  `aiRunLabel(provider, model, effort)` adds it: "Claude Opus 5.5 · high", "Codex · GPT-6.1 Sol ·
+  `aiRunLabel(provider, model, effort)` adds it: "Claude Opus 5.6 · high", "Codex · GPT-6.1 Sol ·
   extra high". A NULL (older row, queued run) reads as before.
 
 ### The review tab's history
@@ -1384,25 +1384,33 @@ praise comment already on GitHub is still Ensemble's own comment. The ticket rev
 
 ## Models
 
-- **Claude Opus 5.5 (`claude-opus-5-5`) is the DEFAULT and the first offered model**
+- **Claude Opus 5.6 (`claude-opus-5-6`) is the DEFAULT and the first offered model**
   (`CLAUDE_REVIEW_MODELS[0] === DEFAULT_CLAUDE_REVIEW_MODEL`, pinned by a test). The picker always
   opens on it — it is NOT seeded from the stored run, or every already-reviewed PR would keep
   reopening on its old model. A request with no `model` runs it.
+- **Opus 5.5 and Sonnet 5 were REPLACED by Opus 5.6 and Sonnet 5.6 (2026-12-26).** They left the union as
+  Opus 4.8 did, but a STORED id maps to its successor (shared `REPLACED_CLAUDE_MODELS` /
+  `currentClaudeModel`) wherever a new run is asked for by it: the run profiles' validator (⚠ the boot
+  drops a WHOLE stored object it refuses, so an unmapped id would lose every AI setting the reader
+  made) and `requestModelOf` (a chat, an auto fix or a resumed session on an old run keeps its depth).
+  Finished runs keep the id that ran. **Replacing an offered model means adding a row there.**
+- ⚠ **Opus 5.6 needs 30-day data retention**: an API organisation on zero data retention gets a 400.
+  Sonnet 5.6 does not need it.
 - **Opus 4.8 (`claude-opus-4-8`) is REMOVED, not just unoffered.** It is gone from the
   `ClaudeReviewModel` union, `CLAUDE_REVIEW_MODEL_LABELS`, the price table (`review/pricing.ts`
   `RATES`) and `EFFORT_CAPABLE_MODELS`. `claude_reviews.model` has NO drizzle `enum:` — it was always
   plain `text` (no CHECK), so no migration —
   and `ClaudeReview.model` / `ClaudeReviewSummary.model` are typed `string`. Stored 4.8 rows
   therefore read back verbatim and the SPA prints the raw id (labels are looked up only for the
-  offered list). Nothing re-prices a stored run; an id outside `RATES` falls back to Sonnet 5 rates
+  offered list). Nothing re-prices a stored run; an id outside `RATES` falls back to Sonnet 5.6 rates
   in the live estimate. Both generate routes (Claude Review and AI Fix) answer 400 for it.
   Retiring a model is now a shared-types + pricing + model-options edit, never a schema edit.
-- **Opus 5.5's effort is no longer pinned** (2026-10-26, § The effort setting): every run is sent
+- **Opus's effort is no longer pinned** (2026-10-26, § The effort setting): every run is sent
   an explicit effort (never the API default) — the run profile's effort (§ The run profiles) for the
   review and AI Fix, else the Default (medium; diff-only medium on Opus, low on Sonnet); `REVIEW_EFFORT` /
-  `REVIEW_DIFF_ONLY_EFFORT` move both models alike, on the review and AI Fix only. It always gets
+  `REVIEW_DIFF_ONLY_EFFORT` move both models alike, on the review and AI Fix only. Both models always get
   `thinking: { type: 'adaptive' }`, which overrides any `MAX_THINKING_TOKENS=0` the environment
-  might carry. ⚠ **Opus 5.5 400s on `thinking: {type:'disabled'}`, on a thinking budget
+  might carry. ⚠ **Opus 5.6 and Sonnet 5.6 400 on `thinking: {type:'disabled'}`, on a thinking budget
   (`budget_tokens` / `maxThinkingTokens`) and on a forced `tool_choice`** — nothing in the review,
   coding or llm paths sends any of them (the review relies on the model CHOOSING `submit_review`).
   One table, `review/model-options.ts`, holds the effort-capable and adaptive sets for both
@@ -1410,27 +1418,29 @@ praise comment already on GitHub is still Ensemble's own comment. The ticket rev
 - ⚠ **The Agent SDK BUNDLES ITS OWN Claude Code, and the API gates new models on THAT version** —
   the user's own `claude` CLI being current is irrelevant. SDK `0.3.N` ships Claude Code `2.1.N`;
   on 0.3.162 every Opus 5.5 run failed with `400 Claude Code 2.1.162 does not support this model;
-  version 2.1.280 or newer is required`. It is now `^0.3.283`. A new model in the picker needs a
-  matching SDK bump (regenerate `pnpm-lock.yaml` under the pinned pnpm) and a restart of the
+  version 2.1.280 or newer is required`. It is now `^0.3.358` (Claude Code
+  2.1.358), for Opus 5.6 and Sonnet 5.6. A new model in the picker needs a
+  matching SDK bump (regenerate `pnpm-lock.yaml` under the pinned pnpm, and move the sandbox
+  Dockerfile's `CLAUDE_CODE_VERSION` with it) and a restart of the
   backend — a running `tsx watch` keeps the old SDK loaded.
-- **AI Fix inherits the offered list and opens on `DEFAULT_AI_FIX_MODEL` = `claude-opus-5-5`**
+- **AI Fix inherits the offered list and opens on `DEFAULT_AI_FIX_MODEL` = `claude-opus-5-6`**
   (`packages/shared`, ONE spelling), read by the fixer picker (`AiFixTab`) and the core start route (`coding/ai-fix/routes.ts`). Its
   effort is Settings → AI → AI Fix's effort (§ The run profiles; Default medium), decided by the fix manager and carried to
   `coding/agent.ts`; the constant carries no effort of its own. `POST /api/pro/prs/:id/ai-fix` checks `model` IN THE HANDLER — there is no ajv
   body schema, because `removeAdditional` would strip `seed`/`reviewText`/`commentTargets`: absent or
   null → the default; a string in `CLAUDE_REVIEW_MODELS` → that model; anything else →
   `400 {error:'ModelNotOffered'}`. No stored fix row's model is ever re-run. Only the FIXER moved:
-  the pane's summary stays on Haiku. Opus 5.5 is about 1.33× Sonnet 5's
-  per-token price, so `aiFixBudgetUsd` went from $3 to **$5**: the heaviest succeeded Sonnet 5 fix
+  the pane's summary stays on Haiku. Opus 5.5 was about 1.33× Sonnet 5's
+  per-token price (Opus 5.6 is 2× Sonnet 5.6's), so `aiFixBudgetUsd` went from $3 to **$5**: the heaviest succeeded Sonnet 5 fix
   in the dev DB cost $2.34, about $3.12 at Opus 5.5 rates for the same tokens. An explicit
   `AI_FIX_BUDGET_USD` still beats the default. Pinned by `review/claude-review-ticket.test.ts`,
   `coding/ai-fix/routes.test.ts` and `apps/frontend/test/aiFixModelDefault.test.ts`.
-- Price (live estimate only; the recorded cost is the SDK's own): Opus 5.5 is $4 in / $20 out per
-  MTok, cache write $5, cache read $0.20.
-- **THE OFFERED LIST IS TWO MODELS: Opus 5.5 and Sonnet 5.** Sonnet 4.6 and Haiku 4.5 went the
+- Price (live estimate only; the recorded cost is the SDK's own): Opus 5.6 is $4 in / $20 out per
+  MTok, cache write $5, cache read $0.20; Sonnet 5.6 is $2 / $10, cache write $2.50, cache read $0.10.
+- **THE OFFERED LIST IS TWO MODELS: Opus 5.6 and Sonnet 5.6.** Sonnet 4.6 and Haiku 4.5 went the
   way of Opus 4.8 — out of the `ClaudeReviewModel` union, the labels, `RATES` and
   `EFFORT_CAPABLE_MODELS` (and the Haiku-only turn multiplier, `REVIEW_HAIKU_TURN_MULTIPLIER`, is
-  deleted). Nothing stores a model as a SETTING, so there was nothing to migrate: stored runs and
+  deleted). Nothing stored a model as a SETTING then (the run profiles do now, above): stored runs and
   fixes keep their id and print it raw, both generate routes 400 the two ids, and the review chat's
   `chatModelFor` already falls back to the default for a stored run on an unoffered model.
 - The story report, once the one agentic run on Haiku 5.5, was REMOVED 2026-10-18 (§ Story report).
@@ -1905,7 +1915,7 @@ JUST the replies, cheaply, at the current head. Pure half `claude-review/replies
   the chain, or a PR-level finding's owner; `threadCheckProvider`: the owner's when it is switched ON in
   Settings → AI → Review and can still run, else Review's one vendor — never a vendor switched off); one agent run
   per provider group, Claude first, one after the other in the ONE shared review slot. STANDARD depth
-  (`claude-sonnet-5`; Codex resolves the role to Terra), that vendor's Review effort (§ The run profiles; `agenticRunEffort`),
+  (`claude-sonnet-5-6`; Codex resolves the role to Terra), that vendor's Review effort (§ The run profiles; `agenticRunEffort`),
   read-only: Read/Glob/Grep in the PR's read-only worktree behind the path guard (no checkout ⇒ the
   finding's hunk), Bash denied (`repliesCheckToolPolicy`), connectors isolated. Per thread the prompt
   carries the finding (severity, title, body, path:line), the code around that line AT THE CURRENT
@@ -2138,7 +2148,7 @@ CODE, not by prompt:
   its place (`startThreadCheckBesideManualReview`, from `manager.ts`): every manual run gets its
   threads judged. Diff-only and deep runs judge them themselves. Auto runs unchanged
   (`manual-skip-threads.test.ts`).
-- **THE RUN:** Sonnet 5; Read/Glob/Grep in the PR's read-only worktree behind the PATH GUARD (the
+- **THE RUN:** Sonnet 5.6; Read/Glob/Grep in the PR's read-only worktree behind the PATH GUARD (the
   diff alone when no checkout can be made); `Bash`, the write/web tools and the dispatch tools
   DENIED; connectors isolated; ONE tool `submit_threads` whose item is the review's. The prompt is
   `pushReviewThreadsSection` (nonce-fenced) + the fenced title. Reconcile is the review's
@@ -2413,7 +2423,7 @@ CURRENT head — an earlier commit's is hidden whether the head is green or red
 
 A SEPARATE agentic process (`src/review/diagrams/`), never inside the PR review, the ticket review or
 the CI review: own table, own claim, own lane, own cap, own budget. Routes in `registerAgenticRoutes`; the SPA
-gates on `me.ai`. **Sonnet 5 always** (`DIAGRAM_MODEL`); nothing on
+gates on `me.ai`. **Sonnet 5.6 always** (`DIAGRAM_MODEL`); nothing on
 the wire picks the model. Wire contract: [API.md](API.md) § Design diagrams. It REPLACED the Mermaid
 sequence diagrams (2026-10-17): those were stack-trace detailed (12 participants, 5000px wide); a
 design is the stages, layers and patterns used to deliver the change, readable without zooming. The
@@ -2878,7 +2888,7 @@ route strips a stale `ticket`/`tickets` key. Wire contract: [API.md](API.md) § 
     (`validateRunCards`: unknown refs, card members, repeats and empty cards dropped) and stored with
     `source 'story_check'`.
   - **The PRE-PASS** (`prepass.ts`): when more than 4 members lack a card (the first run on a big
-    ticket), the overflow gets a card BEFORE the main run — Sonnet 5, diff-only (only
+    ticket), the overflow gets a card BEFORE the main run — Sonnet 5.6, diff-only (only
     `submit_pr_card`; Read/Glob/Grep, `Bash`, writes, web and dispatch denied; the path guard pinned to
     an empty scratch dir), nonce-fenced title/diff/criteria, diff capped at 60k chars,
     `TICKET_CARD_BUDGET_USD` ($0.40) per card, 3 at a time, `source 'prepass'` with its own `cost_usd`.
@@ -5952,7 +5962,7 @@ keeps tickets with a pull request plus the Not started ones judged "code".
 
 ## Sprint paths (This Sprint, the sprint builder)
 
-ONE agentic Sonnet 5 run per changed sprint — the SPRINT BUILDER — that picks up to 5 **CRITICAL PATHS**
+ONE agentic Sonnet 5.6 run per changed sprint — the SPRINT BUILDER — that picks up to 5 **CRITICAL PATHS**
 (ordered ticket chains, ranked by risk to the sprint, each with a ≤ 40-character title, ONE sentence of
 advice and a risk level) and up to 3 **CALL-OUTS** (a title + the tickets worth a look). It REPLACED the
 Haiku sprint story (2026-10-17): `review/sprint-story/`, `db/sprint-story.ts` and `SprintStoryStrip` are

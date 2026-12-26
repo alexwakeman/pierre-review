@@ -142,17 +142,17 @@ afterAll(async () => {
 describe('a Claude review and a Codex review of the same head', () => {
   it('a queued run is labelled by the provider it will run on; the run stamps what ran', async () => {
     // Claude (auto, no Codex sign-in): the Claude model, as asked.
-    claudeRun = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+    claudeRun = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
     let row = (await db.select().from(schema.claudeReviews).where(eq(schema.claudeReviews.id, claudeRun)).execute())[0];
-    expect(row).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5' });
+    expect(row).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6' });
     // Both at Settings → AI → Effort = High: the run stores the effort it sent.
-    await persist.markReviewRanOn(ctx, claudeRun, { provider: 'claude', model: 'claude-opus-5-5', effort: 'high' });
+    await persist.markReviewRanOn(ctx, claudeRun, { provider: 'claude', model: 'claude-opus-5-6', effort: 'high' });
     await succeed(claudeRun, [assessment(1, { addressed: 'not_addressed' }), assessment(2)], 'claude finding');
 
     // Settings → AI switched to Codex: the next run of the SAME head is allowed and labelled Codex
     // from the queue on — the Codex model of the same depth, never "Opus".
     setting.setStoredAiProviderSetting('codex');
-    codexRun = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+    codexRun = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
     row = (await db.select().from(schema.claudeReviews).where(eq(schema.claudeReviews.id, codexRun)).execute())[0];
     expect(row).toMatchObject({ provider: 'codex', model: 'gpt-6.1-sol' });
     await persist.markReviewRanOn(ctx, codexRun, { provider: 'codex', model: 'gpt-6.1-sol', effort: 'high' });
@@ -163,13 +163,13 @@ describe('a Claude review and a Codex review of the same head', () => {
   it('both runs stay in the history and each is viewable, labelled by what ran', async () => {
     const history = await persist.listClaudeReviewHistory(ctx, prId, 1);
     const byId = new Map(history.map((h) => [h.id, h]));
-    expect(byId.get(claudeRun)).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5', status: 'succeeded' });
+    expect(byId.get(claudeRun)).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6', status: 'succeeded' });
     expect(byId.get(codexRun)).toMatchObject({ provider: 'codex', model: 'gpt-6.1-sol', status: 'succeeded' });
-    expect(aiRunLabel(byId.get(claudeRun)!.provider, byId.get(claudeRun)!.model)).toBe('Claude Opus 5.5');
+    expect(aiRunLabel(byId.get(claudeRun)!.provider, byId.get(claudeRun)!.model)).toBe('Claude Opus 5.6');
     expect(aiRunLabel(byId.get(codexRun)!.provider, byId.get(codexRun)!.model)).toBe('Codex · GPT-6.1 Sol');
     // The effort each stored, in the history row and the label.
     expect(byId.get(claudeRun)!.effort).toBe('high');
-    expect(aiRunLabel(byId.get(claudeRun)!.provider, byId.get(claudeRun)!.model, byId.get(claudeRun)!.effort)).toBe('Claude Opus 5.5 · high');
+    expect(aiRunLabel(byId.get(claudeRun)!.provider, byId.get(claudeRun)!.model, byId.get(claudeRun)!.effort)).toBe('Claude Opus 5.6 · high');
     expect(aiRunLabel(byId.get(codexRun)!.provider, byId.get(codexRun)!.model, byId.get(codexRun)!.effort)).toBe('Codex · GPT-6.1 Sol · high');
 
     const claude = await persist.getClaudeReviewById(ctx, claudeRun, 1);
@@ -206,7 +206,7 @@ describe('a Claude review and a Codex review of the same head', () => {
         repoId,
         headSha: HEAD,
         status: 'succeeded',
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
         provider: 'claude',
         threadAssessments: [assessment(1, { addressed: 'partly_addressed' })],
         startedAt: later,
@@ -291,7 +291,7 @@ describe('a run never carries the other provider’s thread judgements', () => {
     ]);
     expect(codex.get(9)!.provider).toBe('codex');
     const claude = judgements.findingJudgementsFromFollowUps([
-      { id: 1, headSha: HEAD, followUp: fu, provider: null, model: 'claude-opus-5-5' },
+      { id: 1, headSha: HEAD, followUp: fu, provider: null, model: 'claude-opus-5-6' },
     ]);
     expect(claude.get(9)!.provider).toBe('claude');
   });

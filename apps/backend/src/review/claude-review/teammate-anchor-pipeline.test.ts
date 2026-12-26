@@ -71,7 +71,7 @@ async function teammateReview(prId: number, posterId: number, at: Date): Promise
   const [r] = await db
     .insert(schema.claudeReviews)
     .values({
-      accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-5', provider: 'claude',
+      accountId: 1, prId, headSha: HEAD, status: 'succeeded', model: 'claude-opus-5-6', provider: 'claude',
       trigger: 'manual', kind: 'teammate', sourceUserId: posterId, sourceReviewNodeId: `RV_${prId}_${posterId}`,
       summary: 'Two things.', verdict: 'REQUEST_CHANGES', postedAt: at, finishedAt: at, createdAt: at,
     })
@@ -97,7 +97,7 @@ async function teammateReview(prId: number, posterId: number, at: Date): Promise
 }
 
 async function runToEnd(prId: number): Promise<ClaudeReview> {
-  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'claude', {});
+  const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'claude', {});
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
     const r = await persist.getClaudeReviewById(ctx, started.reviewId, 1);
@@ -176,7 +176,7 @@ describe("the PR author's own posted review", () => {
 
   it("carries the reader's own older review, so nothing drops out of the chain", async () => {
     const prId = await newPr('carry', carolId);
-    const r0 = await persist.insertQueuedReview(ctx, prId, OLD, 'claude-opus-5-5', 1);
+    const r0 = await persist.insertQueuedReview(ctx, prId, OLD, 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r0, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [],
@@ -230,7 +230,7 @@ describe("a re-raise of the author's point", () => {
     const tm = await teammateReview(prId, carolId, new Date(T0 + 60_000));
     // The reader's run at a moved head re-raises the author's inline Warning as an INCLUDED,
     // unposted finding chained to it.
-    const r0 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-5', 1);
+    const r0 = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r0, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [],
@@ -261,7 +261,7 @@ describe('auto review is still due', () => {
     await queries.ensureRepoMemberships(1);
     await teammateReview(first, carolId, new Date(T0 + 60_000));
     // `moved`: the reader reviewed the OLD head; the author's review is at the current one.
-    const r0 = await persist.insertQueuedReview(ctx, moved, OLD, 'claude-opus-5-5', 1);
+    const r0 = await persist.insertQueuedReview(ctx, moved, OLD, 'claude-opus-5-6', 1);
     await persist.saveReviewSuccess(ctx, r0, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null, numTurns: 1, excludedFiles: [], findings: [],
     } as any);

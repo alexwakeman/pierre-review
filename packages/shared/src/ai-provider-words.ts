@@ -24,7 +24,7 @@ export function findingSourceLabel(source: ClaudeFindingSource): string {
   return aiProviderName(source);
 }
 
-/** The models that ran a pair, first half then second: "Claude Opus 5.5 + Codex · GPT-6.1 Sol". */
+/** The models that ran a pair, first half then second: "Claude Opus 5.6 + Codex · GPT-6.1 Sol". */
 export function pairModelsLabel(
   halves: ReadonlyArray<{ provider?: string | null; model?: string | null; effort?: string | null }>,
 ): string {

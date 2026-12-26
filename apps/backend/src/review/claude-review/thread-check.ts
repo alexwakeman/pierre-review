@@ -58,7 +58,7 @@ import { PEER_LOOKUP_RULES } from './prompts.js';
 // same-head review can never disagree about what is new. Everything else is carried; the WHOLE set
 // is stored, so the newest row is complete. Nothing changed ⇒ refused, no model.
 //
-// THE RUN: Sonnet 5, Read/Glob/Grep in the PR's read-only worktree behind the path guard (or the
+// THE RUN: Sonnet 5.6, Read/Glob/Grep in the PR's read-only worktree behind the path guard (or the
 // diff alone when no checkout can be made), Bash denied, connectors isolated, ONE tool
 // (`submit_threads`, the review's thread item). Every thread is nonce-fenced (threads.ts). The
 // reconcile is the review's (`reconcileThreads`): never invents "addressed", locks `addressed` at
@@ -69,7 +69,7 @@ import { PEER_LOOKUP_RULES } from './prompts.js';
 // first; an automatic check waits for the PR-review lanes to empty. In-memory state is a process
 // singleton; the boot reconcile fails any run a restart orphaned.
 
-export const THREAD_CHECK_MODEL: ClaudeReviewModel = 'claude-sonnet-5';
+export const THREAD_CHECK_MODEL: ClaudeReviewModel = 'claude-sonnet-5-6';
 const AUTO_MAX = 20;
 const MANUAL_MAX = 50;
 

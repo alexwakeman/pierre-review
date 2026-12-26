@@ -289,7 +289,7 @@ const run = (id: number, over: Partial<ClaudeReviewSummary> = {}): ClaudeReviewS
   id,
   headSha: SHA_A,
   status: 'succeeded',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   provider: 'claude',
   scope: 'diff_only',
   reviewMode: 'diff_only',

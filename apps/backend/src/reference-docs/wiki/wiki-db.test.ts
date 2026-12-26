@@ -28,13 +28,13 @@ const agentCalls: Array<{ expected: string[]; prompt: string }> = [];
 vi.mock('../agent.js', async () => {
   const judge = await import('../build-judge.js');
   return {
-    DOCS_MODEL: 'claude-sonnet-5',
+    DOCS_MODEL: 'claude-sonnet-5-6',
     runBuildAgent: async (args: { mode: 'sections' | 'pdf'; expected: string[]; prompt: string }) => {
       agentCalls.push({ expected: [...args.expected], prompt: args.prompt });
       const state = judge.newBuildState(args.mode, args.expected);
       judge.judgeRecord(state, { sections: args.expected.map((file) => ({ file, summary: `Summary #${agentCalls.length} of ${file}` })) }, []);
       const f = judge.judgeFinish(state, { summary: `Handbook, build ${agentCalls.length}.`, topics: ['payments'] }, []);
-      return { state, finish: 'accepted' in f ? f.accepted : null, aborted: false, costUsd: 0.01, inputTokens: 10, outputTokens: 5, numTurns: 2, provider: 'claude', model: 'claude-sonnet-5' };
+      return { state, finish: 'accepted' in f ? f.accepted : null, aborted: false, costUsd: 0.01, inputTokens: 10, outputTokens: 5, numTurns: 2, provider: 'claude', model: 'claude-sonnet-5-6' };
     },
     runDocsChatAgent: async () => ({ ok: true, text: 'x', aborted: false, costUsd: 0, inputTokens: 0, outputTokens: 0, numTurns: 1 }),
   };

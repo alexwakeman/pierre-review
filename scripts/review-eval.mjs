@@ -6,7 +6,7 @@
 // posted to GitHub (a manual run never posts). Each run becomes that PR's latest review in the app.
 //
 //   node scripts/review-eval.mjs --cases ~/.limn/review-eval/cases.json --runs 3 \
-//        --provider claude --model claude-opus-5-5 --label baseline
+//        --provider claude --model claude-opus-5-6 --label baseline
 //   node scripts/review-eval.mjs --cases … --runs 3 --pair --label pair      # Claude + Codex, merged
 //   node scripts/review-eval.mjs --cases … --score ~/.limn/review-eval/results/<file>.json   # re-score only
 //

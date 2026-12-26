@@ -368,7 +368,7 @@ export function outcomeOf(result: AgentResultMessage): AgentOutcome {
 // ⚠ THE DEFAULT MODEL THINKS UNLESS TOLD OTHERWISE. Its adaptive thinking is on by default and its
 // thinking tokens count toward `max_tokens`, so a small cap tuned for the previous Haiku could stop
 // after a thinking block with no text at all. Every call to it therefore goes out at effort 'low'
-// (it may skip thinking entirely on a simple prompt) with THINKING_HEADROOM added to the cap. It
+// (it may skip thinking entirely on a simple prompt) with headroom added to the cap (CHEAP_SHAPES). It
 // also 400s on a non-default temperature/top_p/top_k and on an assistant prefill: send neither.
 //
 // ⚠ ONE CREDENTIAL LADDER (ai/credentials.ts), the same one every agent run uses:
@@ -376,19 +376,22 @@ export function outcomeOf(result: AgentResultMessage): AgentOutcome {
 //      turn, with ANTHROPIC_API_KEY hidden from it so the login pays rather than a meter;
 //   2. else ANTHROPIC_API_KEY from the environment → the Anthropic API directly (`@anthropic-ai/sdk`).
 
-// Models given the low-effort, headroom-padded shape above. A caller passing another model id (a
-// stored per-account override, say) gets the plain request it always got.
-const ADAPTIVE_CHEAP_MODELS: ReadonlySet<string> = new Set(['claude-haiku-5-5']);
-const THINKING_HEADROOM = 1024;
+// The effort and thinking headroom per model. Sonnet 5.6 (the pair review's merge) always thinks, and
+// merging findings is worth its thinking, so it gets 'medium' and more room: the headroom is a ceiling,
+// not a spend. A caller passing another model id (a stored per-account override, say) gets the plain
+// request it always got.
+const CHEAP_SHAPES: Readonly<Record<string, { effort: 'low' | 'medium'; headroom: number }>> = {
+  'claude-haiku-5-5': { effort: 'low', headroom: 1024 },
+  'claude-sonnet-5-6': { effort: 'medium', headroom: 8192 },
+};
 
 /** The model-dependent request shape for one cheap completion (exported for the test). */
 export function cheapRequestShape(
   model: string,
   maxTokens: number,
-): { maxTokens: number; effort?: 'low' } {
-  return ADAPTIVE_CHEAP_MODELS.has(model)
-    ? { maxTokens: maxTokens + THINKING_HEADROOM, effort: 'low' }
-    : { maxTokens };
+): { maxTokens: number; effort?: 'low' | 'medium' } {
+  const shape = CHEAP_SHAPES[model];
+  return shape ? { maxTokens: maxTokens + shape.headroom, effort: shape.effort } : { maxTokens };
 }
 
 /** Which path one cheap completion takes (exported for the test): the login → the Agent SDK. */

@@ -11,7 +11,7 @@
 # by hand: docker build -t limn-sandbox:dev apps/backend/sandbox-image
 FROM node:22-bookworm-slim
 
-ARG CLAUDE_CODE_VERSION=2.1.295
+ARG CLAUDE_CODE_VERSION=2.1.358
 ARG CODEX_VERSION=0.164.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

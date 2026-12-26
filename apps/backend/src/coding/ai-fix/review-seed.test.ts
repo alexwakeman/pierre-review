@@ -136,7 +136,7 @@ const review = (over: Partial<ClaudeReview> = {}): ClaudeReview =>
     prId: 2,
     headSha: 'h',
     status: 'succeeded',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     summary: 'Overall fine.',
     userBody: null,
     findings: [],

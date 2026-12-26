@@ -68,7 +68,7 @@ const record: ClaudeCiFailuresRecord = {
 async function run(headSha: string, status = 'succeeded'): Promise<number> {
   const [row] = await db
     .insert(schema.claudeReviews)
-    .values({ accountId: 1, prId, headSha, status, model: 'claude-opus-5-5', createdAt: new Date() })
+    .values({ accountId: 1, prId, headSha, status, model: 'claude-opus-5-6', createdAt: new Date() })
     .returning()
     .execute();
   return row.id;

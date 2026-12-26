@@ -113,7 +113,8 @@ jobs:
       # hono / shell-quote / brace-expansion advisories no direct bump could reach). 2026-11-02:
       # fastify→5.12, @modelcontextprotocol/sdk→1.32 (which brings express 5.3 with the fixed
       # body-parser and proxy-addr), zod→4.6, and an `adm-zip` override for onnxruntime-node's
-      # CUDA-download script (it only opens a zip and reads entries).
+      # CUDA-download script (it only opens a zip and reads entries). 2026-12-26:
+      # hast-util-raw→9.2.2, the first release built for parse5 8, and parse5→8.1.1.
       #
       # `--prod` scopes it to what actually ships or runs the service; a dev-only tool's advisory
       # should not block a product PR. `|| true` is deliberately ABSENT — an audit that cannot

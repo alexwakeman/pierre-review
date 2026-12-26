@@ -18,12 +18,12 @@ const base = {
   headSha: 'abcdef1234567890',
   run: 'auto' as const,
   pair: false,
-  runs: [{ provider: 'claude' as const, model: 'claude-opus-5-5', effort: 'medium' }],
+  runs: [{ provider: 'claude' as const, model: 'claude-opus-5-6', effort: 'medium' }],
 };
 
 describe('teammate review words', () => {
   it('says it is on GitHub, the commit, an auto run and what ran it', () => {
-    expect(teammateReviewMeta(base)).toBe('Posted on GitHub · abcdef1 · Auto review · Claude Opus 5.5 · medium');
+    expect(teammateReviewMeta(base)).toBe('Posted on GitHub · abcdef1 · Auto review · Claude Opus 5.6 · medium');
   });
 
   it('labels a pair as one review and says nothing about a legacy post’s model', () => {

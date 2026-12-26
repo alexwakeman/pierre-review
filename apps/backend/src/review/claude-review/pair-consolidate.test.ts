@@ -60,7 +60,7 @@ async function half(
   pair: { role: 'first' } | { role: 'second'; pairId: number },
   o: { verdict?: 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES'; fail?: string; head?: string } = {},
 ): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, o.head ?? 'HEAD', 'claude-opus-5-5' as any, 1, [], 'manual', provider, false, pair);
+  const id = await persist.insertQueuedReview(ctx, prId, o.head ?? 'HEAD', 'claude-opus-5-6' as any, 1, [], 'manual', provider, false, pair);
   if (provider === 'codex') await persist.markReviewRanOn(ctx, id, { provider: 'codex', model: 'gpt-6.1-sol' });
   if (o.fail != null) {
     await persist.markReviewFailed(ctx, id, o.fail);

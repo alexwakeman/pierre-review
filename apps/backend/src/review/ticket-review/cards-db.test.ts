@@ -92,7 +92,7 @@ const write = (prId: number, headSha: string, summary: string, source: 'story_ch
   card: body(summary),
   changedFiles: ['src/a.ts'],
   source,
-  model: 'claude-sonnet-5',
+  model: 'claude-sonnet-5-6',
   costUsd: source === 'prepass' ? 0.12 : null,
 });
 

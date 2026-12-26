@@ -81,7 +81,7 @@ export function registerAgenticRoutes(app: FastifyInstance): AgentContext | null
   // REPORTS → DOWNLOAD REPORT's commentary: one Haiku completion per slide on the reader's press,
   // grounded by the shared gate (docs/AI-ADOPTION-REPORT.md). The figures route is core (app.ts).
   registerAdoptionReportRoutes(app, ctx);
-  // THE REFERENCE DOCS LIBRARY (Activity → Docs): upload / URL → a Sonnet 5 build into a markdown
+  // THE REFERENCE DOCS LIBRARY (Activity → Docs): upload / URL → a Sonnet 5.6 build into a markdown
   // tree (INDEX → CONTENTS → sections) + the docs chat. Agentic and local-only, so here and nowhere else.
   registerReferenceDocsRoutes(app, ctx);
   // CHECK A STORY AGAINST THE DOCS: on a click only, a Haiku shortlist of library sections, then a

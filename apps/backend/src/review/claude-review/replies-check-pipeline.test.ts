@@ -36,7 +36,7 @@ vi.mock('./replies-check-agent.js', () => ({
     agentCalls.push(args);
     return {
       submitted: true,
-      ranOn: { provider: args.provider, model: args.provider === 'codex' ? 'gpt-6.1-terra' : 'claude-sonnet-5', effort: 'medium' },
+      ranOn: { provider: args.provider, model: args.provider === 'codex' ? 'gpt-6.1-terra' : 'claude-sonnet-5-6', effort: 'medium' },
       replies: script(args).replies,
       aborted: false,
       costUsd: null,
@@ -148,7 +148,7 @@ async function reviewed(
     ctx,
     pr,
     HEAD,
-    'claude-opus-5-5',
+    'claude-opus-5-6',
     1,
     [],
     opts.trigger ?? 'auto',
@@ -283,7 +283,7 @@ describe('a manual pass', () => {
     await settleFor(pr);
     expect(agentCalls).toHaveLength(1);
     // The standard depth, on the provider that OWNS the threads (the full review's: Claude).
-    expect(agentCalls[0]).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5', worktrees: [] });
+    expect(agentCalls[0]).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-6', worktrees: [] });
     const prompt: string = agentCalls[0].prompt;
     expect(prompt).toContain(DEFER);
     expect(prompt).toContain(EXPLAIN);
@@ -347,7 +347,7 @@ describe('a manual pass', () => {
     expect(prior!.reviewId).toBe(full);
     expect(prior!.findings.map((f) => f.title).sort()).toEqual(['Drops the error', 'Naming']);
 
-    const started = await manager.startReview(ctx, 1, pr, 'claude-opus-5-5');
+    const started = await manager.startReview(ctx, 1, pr, 'claude-opus-5-6');
     expect(started.ok).toBe(true);
     await settleFor(pr);
     const latest = (await persist.getLatestClaudeReview(ctx, pr, 1))!;
@@ -391,7 +391,7 @@ describe('when it does not run', () => {
     await reviewed(pr, [{ title: 'Leaks a handle', severity: 'warning', replies: [{ by: 'alice', body: 'Closed in the finally block.' }] }]);
     let release!: () => void;
     fullReviewGate = new Promise((r) => (release = r));
-    const started = await manager.startReview(ctx, 1, pr, 'claude-opus-5-5');
+    const started = await manager.startReview(ctx, 1, pr, 'claude-opus-5-6');
     expect(started.ok).toBe(true);
     const r = await rc.startRepliesCheck(ctx, { accountId: 1, prId: pr, trigger: 'manual' });
     expect(r).toEqual({ outcome: 'refused', reason: 'review_in_progress' });
@@ -614,7 +614,7 @@ describe('the provider of the run that owns each thread', () => {
       rp.setStoredAiRunProfiles({ review: { claude: { enabled: false } } });
       expect(rc.threadCheckProvider('claude', ok, undefined, free)).toBe('codex');
       // Both on: each thread stays with its owner.
-      rp.setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-5' } } });
+      rp.setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-6' } } });
       expect(rc.threadCheckProvider('codex', ok, undefined, free)).toBe('codex');
     } finally {
       rp.setStoredAiRunProfiles(null);
@@ -729,7 +729,7 @@ describe('review fixes: pair coverage, the outcome anchor, the daily cap', () =>
     const pr = await makePr();
     await reviewed(pr, [{ title: 'Unchecked input', severity: 'warning', replies: [{ by: 'alice', body: EXPLAIN }] }]);
     // The reader pressed Review and stopped it: a newer cancelled full row at the same head.
-    const stopped = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], 'manual', 'claude');
+    const stopped = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], 'manual', 'claude');
     await persist.markReviewCancelled(ctx, stopped);
     script = () => ({ replies: [{ ref: 'T1', status: 'reply_accepted', acceptKind: 'not_valid', reply: 'Fair.' }] });
     expect((await rc.startRepliesCheck(ctx, { accountId: 1, prId: pr, trigger: 'auto' })).outcome).toBe('queued');
@@ -755,7 +755,7 @@ describe('review fixes: pair coverage, the outcome anchor, the daily cap', () =>
     const onManual = await computeRepliesOutcome(ctx, 1, pr, items, HEAD);
     expect(onManual.restsOnAuto).toBe(false);
     // An AUTO replies pass row at the head (as the pass stores it).
-    const passId = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-sonnet-5', 1, [], 'auto', 'claude');
+    const passId = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-sonnet-5-6', 1, [], 'auto', 'claude');
     await db
       .update(schema.claudeReviews)
       .set({ kind: 'replies', status: 'succeeded', finishedAt: new Date() })
@@ -785,11 +785,11 @@ describe('review fixes: pair coverage, the outcome anchor, the daily cap', () =>
       (await q.getAutoReviewCandidates(1, wsId, { openedSinceMs: 0, dayStartMs: Date.now() - HOUR, limit: 0 }))!.autoToday;
     const before = await read();
     const pr = await makePr();
-    const first = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], 'auto', 'claude', false, { role: 'first' });
-    await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], 'auto', 'codex', false, { role: 'second', pairId: first });
+    const first = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], 'auto', 'claude', false, { role: 'first' });
+    await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], 'auto', 'codex', false, { role: 'second', pairId: first });
     expect(await read()).toBe(before + 1);
     // An ordinary auto run still counts.
-    await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], 'auto', 'claude');
+    await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], 'auto', 'claude');
     expect(await read()).toBe(before + 2);
   });
 });
@@ -806,7 +806,7 @@ describe('the other provider’s open findings', () => {
 
   beforeAll(async () => {
     pr = await makePr();
-    codexRun = await persist.insertQueuedReview(ctx, pr, OLD, 'claude-opus-5-5', 1, [], 'auto', 'codex');
+    codexRun = await persist.insertQueuedReview(ctx, pr, OLD, 'claude-opus-5-6', 1, [], 'auto', 'codex');
     await persist.saveReviewSuccess(ctx, codexRun, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [],
@@ -824,12 +824,12 @@ describe('the other provider’s open findings', () => {
     ]);
     await persist.markFindingPosted(ctx, ids.get('Handle the stored-value refusal')!, '88001', 'pr_comment');
     // The pair at the current head: Claude's half succeeded (no findings), Codex's failed.
-    pairFirst = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], 'auto', 'claude', false, { role: 'first' });
+    pairFirst = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], 'auto', 'claude', false, { role: 'first' });
     await persist.saveReviewSuccess(ctx, pairFirst, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [], findings: [],
     });
-    const second = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-5', 1, [], 'auto', 'codex', false, { role: 'second', pairId: pairFirst });
+    const second = await persist.insertQueuedReview(ctx, pr, HEAD, 'claude-opus-5-6', 1, [], 'auto', 'codex', false, { role: 'second', pairId: pairFirst });
     await persist.markReviewFailed(ctx, second, "Codex could not finish: You've hit your usage limit");
   });
 
@@ -900,7 +900,7 @@ describe('the other provider’s open findings', () => {
 
   it('a reply on a Codex comment after a Claude-only run is judged by the replies pass', async () => {
     const pr2 = await makePr();
-    const cx = await persist.insertQueuedReview(ctx, pr2, OLD, 'claude-opus-5-5', 1, [], 'manual', 'codex');
+    const cx = await persist.insertQueuedReview(ctx, pr2, OLD, 'claude-opus-5-6', 1, [], 'manual', 'codex');
     await persist.saveReviewSuccess(ctx, cx, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [], findings: [finding('Unchecked input', 'warning', 2)],
@@ -908,7 +908,7 @@ describe('the other provider’s open findings', () => {
     const fid = (await persist.getClaudeReviewById(ctx, cx, 1))!.findings[0]!.id;
     await persist.markFindingPosted(ctx, fid, String(1000 + fid));
     // A Claude-only run since (it read no follow-up), then the reply.
-    const cl = await persist.insertQueuedReview(ctx, pr2, HEAD, 'claude-opus-5-5', 1, [], 'manual', 'claude');
+    const cl = await persist.insertQueuedReview(ctx, pr2, HEAD, 'claude-opus-5-6', 1, [], 'manual', 'claude');
     await persist.saveReviewSuccess(ctx, cl, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null,
       numTurns: 1, excludedFiles: [], findings: [],
@@ -947,7 +947,7 @@ describe('the other provider’s chain over many runs', () => {
       cover?: 'claude' | 'codex';
     } = {},
   ): Promise<number> {
-    const id = await persist.insertQueuedReview(ctx, pr, at, 'claude-opus-5-5', 1, [], 'auto', provider, false, o.pair ?? null, o.kind);
+    const id = await persist.insertQueuedReview(ctx, pr, at, 'claude-opus-5-6', 1, [], 'auto', provider, false, o.pair ?? null, o.kind);
     if (o.failed) {
       await persist.markReviewFailed(ctx, id, 'Codex could not finish: usage limit');
       return id;

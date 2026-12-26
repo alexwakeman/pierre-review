@@ -96,7 +96,7 @@ async function seedRun(
       prId,
       headSha: `head_${key}`,
       status: 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       trigger,
       createdAt: new Date(finishedAt - HOUR / 2),
       finishedAt: new Date(finishedAt),

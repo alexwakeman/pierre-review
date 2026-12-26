@@ -40,7 +40,7 @@ const chatArgs: ReviewChatArgs[] = [];
 // Which providers the fake pre-flight calls signed in.
 const signedIn = { claude: true, codex: true };
 
-const CODEX_MODEL: Record<string, string> = { 'claude-opus-5-5': 'gpt-6.1-sol', 'claude-sonnet-5': 'gpt-6.1-terra' };
+const CODEX_MODEL: Record<string, string> = { 'claude-opus-5-6': 'gpt-6.1-sol', 'claude-sonnet-5-6': 'gpt-6.1-terra' };
 
 beforeAll(async () => {
   for (const s of ['', '-shm', '-wal']) rmSync(DB_PATH + s, { force: true });
@@ -136,7 +136,7 @@ afterAll(async () => {
   for (const s of ['', '-shm', '-wal']) rmSync(DB_PATH + s, { force: true });
 });
 
-async function runToEnd(provider: 'claude' | 'codex', model: 'claude-opus-5-5' | 'claude-sonnet-5' = 'claude-opus-5-5'): Promise<ClaudeReview> {
+async function runToEnd(provider: 'claude' | 'codex', model: 'claude-opus-5-6' | 'claude-sonnet-5-6' = 'claude-opus-5-6'): Promise<ClaudeReview> {
   const started = await manager.startReview(ctx, 1, prId, model, provider);
   if (!started.ok) throw new Error(`not started: ${started.reason}`);
   for (let i = 0; i < 200; i++) {
@@ -172,13 +172,13 @@ describe('a manual run on the provider it names', () => {
   });
 
   it('a Claude run next follows up the Codex run’s open finding, as Codex’s', async () => {
-    claudeSecond = await runToEnd('claude', 'claude-sonnet-5');
+    claudeSecond = await runToEnd('claude', 'claude-sonnet-5-6');
     expect(runArgs[1]!.provider).toBe('claude');
     // No Claude run yet: the Codex run anchors the follow-up, and its finding is checked as Codex's.
     expect(runArgs[1]!.prompt).toContain('## Previous review');
     expect(runArgs[1]!.prompt).toContain('codex finding 1');
     expect(runArgs[1]!.prompt).toContain('(raised by Codex in an earlier review');
-    expect(claudeSecond).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5' });
+    expect(claudeSecond).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-6' });
     expect(claudeSecond.followUp?.priorReviewId).toBe(codexFirst.id);
     expect(claudeSecond.followUp?.items.map((i) => [i.title, i.raisedBy ?? null])).toEqual([['codex finding 1', 'codex']]);
     await postAll(claudeSecond.id);
@@ -199,7 +199,7 @@ describe('a manual run on the provider it names', () => {
   });
 
   it('a queued row is labelled by the provider it was asked to run on, not the default', async () => {
-    const id = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-sonnet-5', 1, [], 'manual', 'codex');
+    const id = await persist.insertQueuedReview(ctx, prId, HEAD, 'claude-sonnet-5-6', 1, [], 'manual', 'codex');
     const row = (await db.select().from(schema.claudeReviews).where(eq(schema.claudeReviews.id, id)).execute())[0];
     expect(row).toMatchObject({ provider: 'codex', model: 'gpt-6.1-terra' });
     await persist.markReviewCancelled(ctx, id);

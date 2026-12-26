@@ -606,7 +606,7 @@ describe('refusals, unattended runs, teardown, restart and resume', () => {
   it('an UNATTENDED fix (an auto fix) closes after its one build turn; Stop on one cancels it (a person wins)', async () => {
     extractAnswer = (path) => (path.endsWith('/api') ? out(PATCH, ['src/a.ts'], '') : out('', [], ''));
     reportAnswer = JSON.stringify({ summary: 'Done.', commitMessage: 'fix: c', changes: [{ path: 'src/a.ts', summary: 'C.', refs: [] }] });
-    const r = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Fix the failing check.', trigger: 'auto' });
+    const r = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Fix the failing check.', trigger: 'auto' });
     expect(r.status).toBe('queued');
     const f = await until(prC, (x) => x.session?.phase === 'built' && !x.session.live, 'closed after its turn');
     expect(f.status).toBe('succeeded');
@@ -622,7 +622,7 @@ describe('refusals, unattended runs, teardown, restart and resume', () => {
 
     let release: () => void = () => {};
     gate = new Promise<void>((res) => (release = res));
-    const r2 = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Again.', trigger: 'auto' });
+    const r2 = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Again.', trigger: 'auto' });
     expect(r2.status).toBe('queued');
     const id2 = (r2 as { fixId: number }).fixId;
     const end = Date.now() + 5_000;
@@ -639,7 +639,7 @@ describe('refusals, unattended runs, teardown, restart and resume', () => {
     reportAnswer = JSON.stringify({ summary: 'Done.', commitMessage: 'fix: c', changes: [{ path: 'src/a.ts', summary: 'C.', refs: [] }] });
     let release: () => void = () => {};
     gate = new Promise<void>((res) => (release = res));
-    const r = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Once more.', trigger: 'auto' });
+    const r = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Once more.', trigger: 'auto' });
     expect(r.status).toBe('queued');
     const id = (r as { fixId: number }).fixId;
     const end = Date.now() + 5_000;
@@ -675,7 +675,7 @@ describe('refusals, unattended runs, teardown, restart and resume', () => {
       extractAnswer = (path) => (path.endsWith('/api') ? out(PATCH, ['src/a.ts'], '') : out('', [], ''));
       reportAnswer = JSON.stringify({ summary: 'Done.', commitMessage: 'fix: own', changes: [{ path: 'src/a.ts', summary: 'C.', refs: [] }] });
       const before = { argvs: claudeArgvs.length, pushes: pushes.length };
-      const r = await AF.startFix(ctx, { accountId: 1, prId: pr.id, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Fix it.', trigger: 'auto' });
+      const r = await AF.startFix(ctx, { accountId: 1, prId: pr.id, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Fix it.', trigger: 'auto' });
       expect(r.status).toBe('queued');
       const fixId = (r as { fixId: number }).fixId;
       const f = await until(pr.id, (x) => x.session?.phase === 'pushed' && x.pushing === false, 'pushed automatically');
@@ -718,7 +718,7 @@ describe('refusals, unattended runs, teardown, restart and resume', () => {
     try {
       extractAnswer = (path) => (path.endsWith('/api') ? out(PATCH, ['src/a.ts'], '') : out('', [], ''));
       reportAnswer = JSON.stringify({ summary: 'Done.', commitMessage: 'fix: own', changes: [{ path: 'src/a.ts', summary: 'C.', refs: [] }] });
-      const r = await AF.startFix(ctx, { accountId: 1, prId: pr.id, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Fix it.', trigger: 'auto' });
+      const r = await AF.startFix(ctx, { accountId: 1, prId: pr.id, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Fix it.', trigger: 'auto' });
       expect(r.status).toBe('queued');
       const fixId = (r as { fixId: number }).fixId;
       const end = Date.now() + 10_000;
@@ -832,13 +832,13 @@ describe('refusals, unattended runs, teardown, restart and resume', () => {
   it('the restart reconcile: a live fix with a patch is built (resumable), one without failed; a NULL-phase row is the old reconcile', async () => {
     const { insertQueuedFix, updateFixSession } = await import('../../coding/ai-fix/persist.js');
     const mk = async (patch: string | null) => {
-      const id = await insertQueuedFix(ctx, { accountId: 1, repoId: api, prId: prB, baseSha: HEAD, model: 'claude-sonnet-5', seed: 'plain', sourceReviewId: null, prompt: 'x', session: { workspaceId: wsId, unattended: false, effort: 'medium' } });
+      const id = await insertQueuedFix(ctx, { accountId: 1, repoId: api, prId: prB, baseSha: HEAD, model: 'claude-sonnet-5-6', seed: 'plain', sourceReviewId: null, prompt: 'x', session: { workspaceId: wsId, unattended: false, effort: 'medium' } });
       await updateFixSession(ctx, 1, id, { sessionPhase: 'building', status: 'running', sandboxRef: 'fx-gone', patch });
       return id;
     };
     const kept = await mk(PATCH);
     const lost = await mk(null);
-    const legacy = await insertQueuedFix(ctx, { accountId: 1, repoId: api, prId: prB, baseSha: HEAD, model: 'claude-sonnet-5', seed: 'plain', sourceReviewId: null, prompt: 'x' });
+    const legacy = await insertQueuedFix(ctx, { accountId: 1, repoId: api, prId: prB, baseSha: HEAD, model: 'claude-sonnet-5-6', seed: 'plain', sourceReviewId: null, prompt: 'x' });
     await AF.reconcileFixesOnStartup(ctx);
     expect(await rowOf(kept)).toMatchObject({ sessionPhase: 'built', status: 'succeeded', sandboxRef: null, error: `${M.RESTART_LINE} ${M.KEPT_LINE}` });
     expect(await rowOf(lost)).toMatchObject({ sessionPhase: 'failed', status: 'failed', error: `${M.RESTART_LINE} ${M.GONE_LINE}` });
@@ -943,7 +943,7 @@ describe("AI Fix's own review loop, through the real session (coding/ai-fix/loop
           verdict: first ? 'REQUEST_CHANGES' : 'APPROVE',
           findings: first ? [{ path: 'src/a.ts', line: 1, side: 'RIGHT', severity: 'warning', title: 'Check the input', body: 'It may be empty.', suggestion: null, diffHunk: null, anchored: true, fileInDiff: true, priorFindingId: null, lens: null }] : [],
           followUp: null,
-          ranOn: { provider: 'claude', model: 'claude-opus-5-5', effort: null },
+          ranOn: { provider: 'claude', model: 'claude-opus-5-6', effort: null },
           costUsd: 0.1,
           inputTokens: 1,
           outputTokens: 1,
@@ -1083,7 +1083,7 @@ describe('the repositories and documents of a fix (Settings → Sandbox → "AI 
       sandboxSettings = null;
 
       // DEPENDENCY AUTOMATION's fix keeps the narrow set (and no documents), with the switch ON.
-      const d = await AF.startFix(ctx, { accountId: 1, prId: pr.id, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Bump.', trigger: 'auto', narrow: true });
+      const d = await AF.startFix(ctx, { accountId: 1, prId: pr.id, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Bump.', trigger: 'auto', narrow: true });
       expect(d.status).toBe('queued');
       const dep = await until(pr.id, (x) => x.id === (d as { fixId: number }).fixId && x.session != null && x.session.repos.length > 0, 'dependency fix booted');
       expect(dep.session!.repos.map((x) => x.fullName)).toEqual(['acme/api', 'acme/web']);
@@ -1168,7 +1168,7 @@ describe('the repositories and documents of a fix (Settings → Sandbox → "AI 
 
       // Dependency automation's narrow fix: default branches, no sibling heads.
       const before2 = G.prepared.length;
-      const d = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Bump.', trigger: 'auto', narrow: true });
+      const d = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Bump.', trigger: 'auto', narrow: true });
       const depId = (d as { fixId: number }).fixId;
       await until(prC, (x) => x.id === depId && !AF.isFixRunning(prC), 'dependency fix closed (sibling)');
       expect(G.prepared.slice(before2).find((p) => p.name === 'web')).toMatchObject({ baseRef: 'HEAD', baseSha: null });
@@ -1324,7 +1324,7 @@ describe('the repositories and documents of a fix (Settings → Sandbox → "AI 
       const same = await post(`/api/pro/prs/${p3}/ai-fix`, { seed: 'plain', instruction: 'Same repo.' });
       expect(same.json()).toMatchObject({ status: 'queued' });
       // An AUTO fix of #62 (acme/web: it reads #61 in acme/api) always waits; Start now refuses it, clearly.
-      const auto = await AF.startFix(ctx, { accountId: 1, prId: p2, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Auto.', trigger: 'auto' });
+      const auto = await AF.startFix(ctx, { accountId: 1, prId: p2, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Auto.', trigger: 'auto' });
       expect(auto).toMatchObject({ status: 'waiting' });
       const refused = await post(`/api/pro/prs/${p2}/ai-fix/start-now`);
       expect(refused.statusCode).toBe(409);
@@ -1408,7 +1408,7 @@ describe('the repositories and documents of a fix (Settings → Sandbox → "AI 
 
       // A dependency fix: no docs step, whatever the library holds.
       const before = asked.length;
-      const d = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5', seed: 'plain', instruction: 'Bump.', trigger: 'auto', narrow: true });
+      const d = await AF.startFix(ctx, { accountId: 1, prId: prC, model: 'claude-sonnet-5-6', seed: 'plain', instruction: 'Bump.', trigger: 'auto', narrow: true });
       const depId = (d as { fixId: number }).fixId;
       const dep = await until(prC, (x) => x.id === depId && !AF.isFixRunning(prC), 'dependency fix closed (docs)');
       expect(dep.session!.boot.some((b) => b.key === 'docs')).toBe(false);

@@ -89,7 +89,7 @@ async function run(
   trigger: 'auto' | 'manual' = 'auto',
   extra: { threadAssessments?: any[] } = {},
 ): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, headSha, 'claude-opus-5-5' as any, 1, [], trigger);
+  const id = await persist.insertQueuedReview(ctx, prId, headSha, 'claude-opus-5-6' as any, 1, [], trigger);
   await persist.saveReviewSuccess(ctx, id, {
     ...extra,
     scope: 'diff_only',

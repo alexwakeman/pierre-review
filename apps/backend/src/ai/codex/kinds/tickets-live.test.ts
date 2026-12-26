@@ -27,7 +27,7 @@ vi.hoisted(() => {
 });
 
 const LIVE = process.env.LIMN_CODEX_LIVE === '1';
-const LIVE_MODEL = 'claude-haiku-4-5' as unknown as 'claude-sonnet-5';
+const LIVE_MODEL = 'claude-haiku-4-5' as unknown as 'claude-sonnet-5-6';
 
 describe.skipIf(!LIVE)('stream (c) on Codex, live (LIMN_CODEX_LIVE=1)', () => {
   let dir = '';

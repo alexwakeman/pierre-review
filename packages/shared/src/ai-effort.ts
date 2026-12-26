@@ -4,12 +4,12 @@
 //
 // THE MAP (Limn level → what each provider is sent) is the IDENTITY, because both providers accept the
 // same five words:
-//   • Claude (Agent SDK `effort`): Opus 5.5 and Sonnet 5 take low | medium | high | xhigh | max, all
-//     with adaptive thinking (Opus 5.5's thinking cannot be switched off; effort is its only control).
+//   • Claude (Agent SDK `effort`): Opus 5.6 and Sonnet 5.6 take low | medium | high | xhigh | max, all
+//     with adaptive thinking (neither one's thinking can be switched off; effort is its only control).
 //   • Codex (`model_reasoning_effort`, @openai/codex 0.164.0): the enum is none | minimal | low | medium
 //     | high | xhigh | max | ultra; GPT-6 Astra and GPT-6.1 Sol take low … ultra, GPT-6 Luna low … max.
 //     `none` / `minimal` (below Claude's floor) and `ultra` (no Claude counterpart) are NOT offered.
-// So "High" is `high` on both, and a run label ("Claude Opus 5.5 · high", "Codex · GPT-6 Astra · high")
+// So "High" is `high` on both, and a run label ("Claude Opus 5.6 · high", "Codex · GPT-6 Astra · high")
 // names the word the provider was actually sent.
 //
 // NULL (never chosen) is DEFAULT: today's behaviour, which is NOT one level — Claude runs medium, Codex
@@ -37,7 +37,7 @@ export const AI_EFFORT_LABELS: Readonly<Record<AiEffort, string>> = {
   max: 'Max',
 };
 
-/** The run label's word ("Claude Opus 5.5 · high"); null for a value Limn does not know. */
+/** The run label's word ("Claude Opus 5.6 · high"); null for a value Limn does not know. */
 export function aiEffortWord(effort: string | null | undefined): string | null {
   if (!isAiEffort(effort)) return null;
   return effort === 'xhigh' ? 'extra high' : effort;

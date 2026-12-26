@@ -82,7 +82,7 @@ const check = (statuses: Array<'met' | 'not_met' | 'unclear'>): TicketReview => 
   originPrId: null,
   trigger: 'manual',
   status: 'succeeded',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   costUsd: null,
   error: null,
   refused: null,

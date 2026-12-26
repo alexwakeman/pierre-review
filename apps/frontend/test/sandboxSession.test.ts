@@ -38,7 +38,7 @@ function session(o: Partial<StoryBuildSession> = {}): StoryBuildSession {
     runtime: 'docker',
     runtimeNote: null,
     provider: 'claude',
-    model: 'claude-sonnet-5',
+    model: 'claude-sonnet-5-6',
     effort: null,
     agentState: 'ready',
     mode: 'chat',

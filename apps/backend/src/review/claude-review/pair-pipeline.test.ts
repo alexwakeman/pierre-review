@@ -51,7 +51,7 @@ let coverAnswer: 'not_addressed' | 'fails' = 'not_addressed';
 vi.mock('./replies-check-agent.js', () => ({
   runRepliesCheckAgent: async (args: any) => {
     coverCalls.push({ provider: args.provider, autoPostsSoFar: autoPostCalls.length });
-    const base = { ranOn: { provider: args.provider, model: 'claude-sonnet-5', effort: 'medium' }, aborted: false, costUsd: null, inputTokens: 1, outputTokens: 1, numTurns: 1 };
+    const base = { ranOn: { provider: args.provider, model: 'claude-sonnet-5-6', effort: 'medium' }, aborted: false, costUsd: null, inputTokens: 1, outputTokens: 1, numTurns: 1 };
     if (coverAnswer === 'fails') return { ...base, submitted: false, failureReason: 'The check failed.' };
     return { ...base, submitted: true, replies: [{ ref: 'P1', status: 'not_addressed', explanation: 'Still unbounded.', how: 'Bound it.' }] };
   },
@@ -226,7 +226,7 @@ describe('a manual pair', () => {
     const prId = await newPr();
     let open!: () => void;
     claudeGate = new Promise((r) => (open = r));
-    const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'codex', { pair: true });
+    const started = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'codex', { pair: true });
     expect(started.ok).toBe(true);
     for (let i = 0; i < 300 && calls.length < 2; i++) await new Promise((r) => setTimeout(r, 10));
     // Both started; Codex ENDED while Claude is still held open.
@@ -276,7 +276,7 @@ describe('a manual pair', () => {
       return orig(args);
     };
     try {
-      await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'claude', { pair: true });
+      await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'claude', { pair: true });
       for (let i = 0; i < 300 && (await persist.listClaudeReviewHistory(ctx, prId, 1)).filter((h) => h.status === 'failed').length === 0; i++) {
         await new Promise((r) => setTimeout(r, 10));
       }
@@ -310,7 +310,7 @@ describe('a manual pair', () => {
       return orig(args);
     };
     try {
-      await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'claude', { pair: true });
+      await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'claude', { pair: true });
       for (let i = 0; i < 300 && calls.length < 1; i++) await new Promise((r) => setTimeout(r, 10));
       for (let i = 0; i < 100 && (await persist.listClaudeReviewHistory(ctx, prId, 1)).length < 2; i++) await new Promise((r) => setTimeout(r, 10));
       expect(manager.requestReviewCancel(prId, 1)).toBe(true);
@@ -325,7 +325,7 @@ describe('a manual pair', () => {
   it('a failed first half: the second still succeeds alone', async () => {
     const prId = await newPr();
     claudeFails = true;
-    await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'claude', { pair: true });
+    await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'claude', { pair: true });
     const [first, second] = await settled(prId, 2);
     expect(first).toMatchObject({ status: 'failed', provider: 'claude' });
     expect(second!.error ?? null).toBeNull();
@@ -341,7 +341,7 @@ describe('a manual pair', () => {
   it('one provider signed in ⇒ that one alone, no pair', async () => {
     const prId = await newPr();
     signedIn.claude = false;
-    await manager.startReview(ctx, 1, prId, 'claude-opus-5-5', 'claude', { pair: true });
+    await manager.startReview(ctx, 1, prId, 'claude-opus-5-6', 'claude', { pair: true });
     const runs = await settled(prId, 1);
     expect(runs).toHaveLength(1);
     expect(runs[0]).toMatchObject({ provider: 'codex', status: 'succeeded' });
@@ -396,7 +396,7 @@ describe('an auto pair', () => {
 // carries what it left (`cover`), so the verdict cannot approve over it.
 describe('an auto pair whose Codex half fails, with an earlier Codex warning open', () => {
   async function earlierCodexWarning(prId: number): Promise<void> {
-    const id = await persist.insertQueuedReview(ctx, prId, 'd'.repeat(40), 'claude-opus-5-5', 1, [], 'auto', 'codex');
+    const id = await persist.insertQueuedReview(ctx, prId, 'd'.repeat(40), 'claude-opus-5-6', 1, [], 'auto', 'codex');
     await persist.saveReviewSuccess(ctx, id, {
       scope: 'diff_only', summary: 's', verdict: 'COMMENT', costUsd: null, inputTokens: null, outputTokens: null, numTurns: 1,
       excludedFiles: [], findings: [finding('Retry loop never stops', 5)],
@@ -499,7 +499,7 @@ describe('a usage limit is a lockout (ai/usage-lockout.ts)', () => {
     const { noteProviderFailure } = await import('../../ai/usage-lockout.js');
     noteProviderFailure('codex', 'You’ve hit your usage limit. Try again in 40 minutes.', Date.now());
     const prId = await newPr();
-    const r = await manager.startReview(ctx, 1, prId, 'claude-opus-5-5' as any, 'codex');
+    const r = await manager.startReview(ctx, 1, prId, 'claude-opus-5-6' as any, 'codex');
     expect(r.ok).toBe(true);
     const runs = await settled(prId, 1);
     expect(runs[0]).toMatchObject({ provider: 'codex', trigger: 'manual' });

@@ -40,8 +40,8 @@ describe('NULL profiles = today', () => {
     setStoredAiEffort('high');
     expect(reviewDefaultProvider(both)).toBe(activeProviderId());
     expect(reviewProvidersEnabled()).toEqual(['claude', 'codex']);
-    expect(reviewRunModel('claude')).toBe('claude-opus-5-5');
-    expect(reviewRunModel('codex')).toBe('claude-opus-5-5');
+    expect(reviewRunModel('claude')).toBe('claude-opus-5-6');
+    expect(reviewRunModel('codex')).toBe('claude-opus-5-6');
     expect(fixChoice(both, 'fix', free)).toEqual({ provider: activeProviderId(), model: null, configured: false, fellBack: false });
     expect(buildChoice(both, 'story_build', free)).toEqual({ provider: activeProviderId(), model: null, configured: false, fellBack: false });
     for (const surface of ['review', 'fix', 'build'] as const) {
@@ -61,10 +61,10 @@ describe('NULL profiles = today', () => {
 
 describe('the review profile', () => {
   it('each vendor its own model and effort (the halves may differ)', () => {
-    setStoredAiRunProfiles({ review: { claude: { model: 'claude-sonnet-5', effort: 'max' }, codex: { effort: 'low' } } });
-    expect(reviewProfileFor('claude')).toEqual({ enabled: true, model: 'claude-sonnet-5', effort: 'max' });
-    expect(reviewRunModel('claude')).toBe('claude-sonnet-5');
-    expect(reviewRunModel('codex')).toBe('claude-opus-5-5');
+    setStoredAiRunProfiles({ review: { claude: { model: 'claude-sonnet-5-6', effort: 'max' }, codex: { effort: 'low' } } });
+    expect(reviewProfileFor('claude')).toEqual({ enabled: true, model: 'claude-sonnet-5-6', effort: 'max' });
+    expect(reviewRunModel('claude')).toBe('claude-sonnet-5-6');
+    expect(reviewRunModel('codex')).toBe('claude-opus-5-6');
     expect(agenticRunEffort('claude', { role: 'standard' }, 'worktree', NO_ENV)).toBe('max');
     expect(agenticRunEffort('codex', { role: 'deep' }, 'worktree', NO_ENV)).toBe('low');
   });
@@ -113,7 +113,7 @@ describe('the review profile', () => {
 describe('AI Fix / Implement story', () => {
   it('the stored vendor, model and effort', () => {
     setStoredAiRunProfiles({ fix: { provider: 'codex', model: 'gpt-6.1-terra', effort: 'xhigh' } });
-    expect(fixChoice(both, 'fix', free)).toEqual({ provider: 'codex', model: 'claude-sonnet-5', configured: true, fellBack: false });
+    expect(fixChoice(both, 'fix', free)).toEqual({ provider: 'codex', model: 'claude-sonnet-5-6', configured: true, fellBack: false });
     expect(agenticRunEffort('codex', { role: 'standard' }, 'worktree', NO_ENV, 'fix')).toBe('xhigh');
   });
 
@@ -125,9 +125,9 @@ describe('AI Fix / Implement story', () => {
   });
 
   it('over its usage limit ⇒ the other vendor too; neither can run ⇒ the stored one (its pre-flight says why)', () => {
-    setStoredAiRunProfiles({ fix: { provider: 'claude', model: 'claude-sonnet-5' } });
+    setStoredAiRunProfiles({ fix: { provider: 'claude', model: 'claude-sonnet-5-6' } });
     expect(fixChoice(both, 'fix', (p) => p === 'claude').provider).toBe('codex');
-    expect(fixChoice(() => ({ status: 'none' }), 'fix', free)).toEqual({ provider: 'claude', model: 'claude-sonnet-5', configured: true, fellBack: false });
+    expect(fixChoice(() => ({ status: 'none' }), 'fix', free)).toEqual({ provider: 'claude', model: 'claude-sonnet-5-6', configured: true, fellBack: false });
   });
 
   it('a manual pick of the OTHER vendor runs at that vendor\'s Default', () => {
@@ -181,6 +181,21 @@ describe('the validator', () => {
     expect(parseAiRunProfiles({ fix: { rounds: 0 } })).toEqual({ ok: false, message: 'fix.rounds must be a whole number from 1 to 6.' });
     expect(parseAiRunProfiles({ fix: { rounds: 7 } }).ok).toBe(false);
     expect(parseAiRunProfiles({ fix: { rounds: 2.5 } }).ok).toBe(false);
+  });
+
+  it('a stored model that was replaced reads as its successor, and nothing else is lost', () => {
+    const old = {
+      review: { claude: { model: 'claude-opus-5-5', effort: 'high' }, codex: { enabled: false } },
+      fix: { provider: 'claude', model: 'claude-sonnet-5', rounds: 3 },
+    };
+    expect(parseAiRunProfiles(old)).toEqual({
+      ok: true,
+      value: {
+        review: { claude: { model: 'claude-opus-5-6', effort: 'high' }, codex: { enabled: false } },
+        fix: { provider: 'claude', model: 'claude-sonnet-5-6', rounds: 3 },
+      },
+    });
+    expect(parseAiRunProfiles({ review: { claude: { model: 'claude-opus-4-8' } } }).ok).toBe(false);
   });
 
   it('compacts empty blocks and keeps an explicit null effort', () => {

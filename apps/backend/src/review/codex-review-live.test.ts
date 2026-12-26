@@ -94,7 +94,7 @@ describe.skipIf(!LIVE)('the review stream on Codex, live (LIMN_CODEX_LIVE=1)', (
       name: 'api',
       prNumber: 1,
       headSha: 'a'.repeat(40),
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       mode: 'diff_only',
       systemPrompt: systemPromptForMode('diff_only'),
       prompt,
@@ -140,7 +140,7 @@ describe.skipIf(!LIVE)('the review stream on Codex, live (LIMN_CODEX_LIVE=1)', (
     const worktree = join(dir, 'repo');
     const steps: string[] = [];
     const res = await runThreadCheckAgent({
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
       cwd: mkdtempSync(join(dir, 'scratch-')),
       worktrees: [worktree],
       systemPrompt: THREAD_CHECK_SYSTEM_PROMPT,

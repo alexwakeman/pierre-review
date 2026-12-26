@@ -10,7 +10,7 @@
 //      CONTENTS.md when nothing scores). Every entry is server-checked (strict library grammar, a
 //      section of a BUILT document of THIS workspace, on disk). An empty shortlist ends the run as
 //      `no_relevant_docs` — no second model call.
-//   2. READ (Sonnet 5, at low effort on Claude): the shortlisted sections' TEXT is in the prompt (fenced,
+//   2. READ (Sonnet 5.6, at low effort on Claude): the shortlisted sections' TEXT is in the prompt (fenced,
 //      ≤ STORY_DOCS_INLINE_CHARS), so it answers in one turn; Read/Glob/Grep stay, confined read-only
 //      to ONLY the shortlisted documents' folders, for a section the budget cut. It submits a verdict on
 //      the whole story, 2-3 sentences, actionable bullets, an OPTIONAL note per acceptance criterion
@@ -35,7 +35,7 @@ import type { ReferenceDocCitation } from './reference-docs.js';
 // ---- models + version ----
 
 export const STORY_DOCS_SHORTLIST_MODEL = 'claude-haiku-5-5';
-export const STORY_DOCS_ALIGNMENT_MODEL = 'claude-sonnet-5';
+export const STORY_DOCS_ALIGNMENT_MODEL = 'claude-sonnet-5-6';
 /** Bump when the prompts, the validator or the result shape change what a run produces for the same
  *  inputs: every stored run then reads "Out of date" once. Folded into the fingerprint.
  *  3 (2026-12): with no check's criteria, the read derives them from the WHOLE story, not the description. */

@@ -166,7 +166,7 @@ describe('team claims in the auto lane', () => {
   });
 
   it('a manual run never claims', async () => {
-    await m.startReview(ctx, 1, 50, 'claude-opus-5-5');
+    await m.startReview(ctx, 1, 50, 'claude-opus-5-6');
     await flush();
     expect(claimCalls).toEqual([]);
     runs.shift()!.release();
@@ -249,13 +249,13 @@ describe('a manual Claude + Codex review with one provider over its usage limit'
     const ul = await import('../../ai/usage-lockout.js');
     ul.noteProviderFailure('codex', "You've hit your usage limit. Try again in 3 hours.", Date.now());
     try {
-      await m.startReview(ctx, 1, 70, 'claude-opus-5-5', 'claude', { pair: true });
+      await m.startReview(ctx, 1, 70, 'claude-opus-5-6', 'claude', { pair: true });
       await flush();
       expect(insertedRuns).toEqual([{ prId: 70, provider: 'claude', pair: null }]);
       runs.shift()!.release();
       await flush();
       ul.noteProviderFailure('claude', 'usage limit reached', Date.now());
-      await m.startReview(ctx, 1, 71, 'claude-opus-5-5', 'claude', { pair: true });
+      await m.startReview(ctx, 1, 71, 'claude-opus-5-6', 'claude', { pair: true });
       await flush();
       expect(insertedRuns[1]).toEqual({ prId: 71, provider: 'claude', pair: { role: 'first' } });
       for (const r of runs.splice(0)) r.release();

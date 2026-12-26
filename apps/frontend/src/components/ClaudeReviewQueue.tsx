@@ -50,7 +50,7 @@ import { QueueGroupHeading, QueueGroupMark, QueueRow, cx, FOCUS_RING } from './u
 export interface ReviewQueueEntry extends QueueItem {
   // "AI finding · Blocker · Impact", "Reviewer thread · 3 comments": drawn as chips on the open item.
   kindLine: string;
-  // WHO RAISED IT, for the open item's one chip: the model for the reader's own run ("Claude Opus 5.5",
+  // WHO RAISED IT, for the open item's one chip: the model for the reader's own run ("Claude Opus 5.6",
   // "Claude + Codex"), else a person or a bot. Absent ⇒ `who`.
   by?: string | null;
   // The open item's body: the item's existing card, in its pane form.

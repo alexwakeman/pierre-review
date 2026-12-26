@@ -31,7 +31,7 @@ function StartPicture(): JSX.Element {
         The agent also gets 23 memories from 2 projects, your CLAUDE.md and 3 project skills. ⓘ <u>Change</u>
       </p>
       <p>
-        <Chip>Model: Claude Opus 5.5 (most thorough)</Chip> <Btn tone="go">Start</Btn>
+        <Chip>Model: Claude Opus 5.6 (most thorough)</Chip> <Btn tone="go">Start</Btn>
       </p>
     </Illustration>
   );

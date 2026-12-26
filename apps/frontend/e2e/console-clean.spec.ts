@@ -63,7 +63,7 @@ const REVIEW: ClaudeReview = {
   prId: PR_ID,
   headSha: 'a'.repeat(40),
   status: 'succeeded',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   scope: null,
   reviewMode: null,
   routeReason: null,

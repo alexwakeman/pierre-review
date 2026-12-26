@@ -683,7 +683,7 @@ describe('ticket checks and the change token', () => {
     };
     const [run] = await db
       .insert(schema.ticketReviews)
-      .values({ accountId: 1, workspaceId: ownWs, ticketIdent: id('ENG-1'), status: 'succeeded', model: 'claude-opus-5-5', assessment, completedAt: new Date('2026-10-19T10:00:00Z') })
+      .values({ accountId: 1, workspaceId: ownWs, ticketIdent: id('ENG-1'), status: 'succeeded', model: 'claude-opus-5-6', assessment, completedAt: new Date('2026-10-19T10:00:00Z') })
       .returning({ id: schema.ticketReviews.id })
       .execute();
     await db
@@ -694,7 +694,7 @@ describe('ticket checks and the change token', () => {
       ])
       .execute();
     // Another tenant's run on the same ident is never read.
-    await db.insert(schema.ticketReviews).values({ accountId: 2, workspaceId: foreignWs, ticketIdent: id('ENG-1'), status: 'running', model: 'claude-opus-5-5' }).execute();
+    await db.insert(schema.ticketReviews).values({ accountId: 2, workspaceId: foreignWs, ticketIdent: id('ENG-1'), status: 'running', model: 'claude-opus-5-6' }).execute();
     const g1 = await graphOf();
     const n1 = g1.nodes.find((x: any) => x.key === 'ENG-1');
     expect(n1.check).toEqual({ met: 1, metOutsideCode: 0, partlyMet: 1, notMet: 1, unsettled: 0, total: 3, reviewId: run!.id, checkedAt: '2026-10-19T10:00:00.000Z', stale: false });
@@ -712,7 +712,7 @@ describe('ticket checks and the change token', () => {
     expect((await tokenOf()).changeToken).toBe(g2.changeToken);
 
     // A queued run reads as running.
-    await db.insert(schema.ticketReviews).values({ accountId: 1, workspaceId: ownWs, ticketIdent: id('ENG-2'), status: 'queued', model: 'claude-opus-5-5' }).execute();
+    await db.insert(schema.ticketReviews).values({ accountId: 1, workspaceId: ownWs, ticketIdent: id('ENG-2'), status: 'queued', model: 'claude-opus-5-6' }).execute();
     expect((await graphOf()).nodes.find((x: any) => x.key === 'ENG-2').checkRunning).toBe(true);
   });
 

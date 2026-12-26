@@ -28,7 +28,7 @@ const CHECK: TicketReview = {
   originPrId: P1.id,
   trigger: 'manual',
   status: 'succeeded',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   costUsd: 0.3,
   error: null,
   refused: null,

@@ -13,7 +13,7 @@ import { extractCitations } from './chat-quotes.js';
 import { conversationRows, insertChatTurn, listDocRows, toChatMessage, type DocRow } from './store.js';
 
 // THE DOCS CHAT (docs/REFERENCE-DOCS.md § The chat). Ad hoc questions about a workspace's library,
-// answered by Sonnet 5 reading the markdown tree with Read/Glob/Grep (no shell, no writes, the path
+// answered by Sonnet 5.6 reading the markdown tree with Read/Glob/Grep (no shell, no writes, the path
 // guard on the library folder), told to start at INDEX.md and read only what is relevant.
 //
 //   • THE TRANSCRIPT IS SERVER-REBUILT from stored rows every turn. The client sends only the new
@@ -149,7 +149,7 @@ export async function askDocs(ctx: AgentContext, a: AskArgs): Promise<ReferenceD
           accountId: a.accountId,
           seam: 'agent',
           feature: 'reference_docs_chat',
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           costUsd: res.costUsd,
           inputTokens: res.inputTokens,
           outputTokens: res.outputTokens,

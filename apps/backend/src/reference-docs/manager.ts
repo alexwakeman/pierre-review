@@ -56,7 +56,7 @@ import { UrlFetchError, defaultPagePolicy, fetchPage, type FetchedPage } from '.
 import { WikiIdle, WikiRefusal, readWikiForBuild, type WikiRead } from './wiki/build.js';
 import { automaticRunAllowed } from '../review/budget-gate.js';
 
-// THE REFERENCE-DOCS BUILD QUEUE (docs/REFERENCE-DOCS.md § The build). One Sonnet 5 agent run per
+// THE REFERENCE-DOCS BUILD QUEUE (docs/REFERENCE-DOCS.md § The build). One Sonnet 5.6 agent run per
 // document, and:
 //
 //   ONE BUILD AT A TIME PER ACCOUNT. The rest wait FIFO (an upload of five files builds them in turn).
@@ -542,7 +542,7 @@ async function runBuild(job: Job, controller: AbortController): Promise<void> {
           accountId,
           seam: 'agent',
           feature: 'reference_docs_build',
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           costUsd: res.costUsd,
           inputTokens: res.inputTokens,
           outputTokens: res.outputTokens,

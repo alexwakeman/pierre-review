@@ -98,7 +98,7 @@ interface F {
   priorFindingId?: number | null;
 }
 async function run(prId: number, findings: F[]): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], 'auto');
+  const id = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], 'auto');
   await persist.saveReviewSuccess(ctx, id, {
     scope: 'diff_only',
     summary: 'The change looks sound.',

@@ -71,7 +71,7 @@ const item = (m: MeResponse, s?: ClaudeReviewPrState, extra: { starting?: boolea
 
 describe('Start review: the choice', () => {
   it('is the AI Review tab’s opening choice: Claude + Codex while both can review', () => {
-    expect(defaultReviewChoice(me({ claude: true, codex: true }))).toEqual({ pair: true, model: 'claude-opus-5-5', provider: 'claude' });
+    expect(defaultReviewChoice(me({ claude: true, codex: true }))).toEqual({ pair: true, model: 'claude-opus-5-6', provider: 'claude' });
   });
   it('else the default provider’s model at the usual depth', () => {
     expect(defaultReviewChoice(me({ claude: true }))).toMatchObject({ pair: false, provider: 'claude' });

@@ -27,7 +27,7 @@ import { providerName } from '../../ai/prompt-tools.js';
 // THE DESIGN-DIAGRAM API (CORE, free, LOCAL ONLY; paths keep "sequence-diagrams") — docs/API.md § Design diagrams. Registered by
 // `registerAgenticRoutes` (review/agentic.ts), so absent in cloud and under LIMN_AI_DISABLED; the
 // AGENTIC_AI_ENABLED checks are the second guard. Every read is the STORED rows (no model, no GitHub,
-// no tracker call); the two Redraw POSTs queue ONE Sonnet 5 run each.
+// no tracker call); the two Redraw POSTs queue ONE Sonnet 5.6 run each.
 //
 //   GET  /api/prs/:id/sequence-diagrams            the PR's diagram + its tickets' story diagrams → read
 //   POST /api/prs/:id/sequence-diagrams/redraw     queue the PR's diagram                       → ai + ai_hourly

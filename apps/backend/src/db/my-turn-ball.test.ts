@@ -366,7 +366,7 @@ beforeAll(async () => {
           prId,
           headSha: `head_${key}`,
           status: 'succeeded',
-          model: 'claude-sonnet-5',
+          model: 'claude-sonnet-5-6',
           createdAt: new Date(MY_ACTION),
           finishedAt: new Date(MY_ACTION),
         })

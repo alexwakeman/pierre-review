@@ -445,7 +445,7 @@ describe('the late SonarCloud post', () => {
     const now = Date.now();
     await db.update(schema.pullRequests).set({ headSha: H4 }).where(eq(schema.pullRequests.id, prA)).execute();
     const reviewAt = async (head: string, trigger: 'auto' | 'manual', finishedAt: Date) => {
-      const id = await persist.insertQueuedReview(ctx, prA, head, 'claude-opus-5-5', 1, [], trigger, 'claude', false, null);
+      const id = await persist.insertQueuedReview(ctx, prA, head, 'claude-opus-5-6', 1, [], trigger, 'claude', false, null);
       await db.update(schema.claudeReviews).set({ status: 'succeeded', finishedAt }).where(eq(schema.claudeReviews.id, id)).execute();
     };
     const listed = async (at = now) => (await lateSonarCandidates(ctx, at)).filter((c) => c.prId === prA);

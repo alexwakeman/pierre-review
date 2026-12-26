@@ -49,7 +49,7 @@ afterAll(() => {
 const row = (o: Partial<LedgerRowIn>): LedgerRowIn => ({
   feature: 'claude_review',
   provider: 'claude',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   cost: 1,
   inputTokens: 1000,
   outputTokens: 100,
@@ -65,7 +65,7 @@ const review = (o: Partial<ReviewRowIn>): ReviewRowIn => ({
   trigger: 'manual',
   kind: null,
   provider: 'claude',
-  model: 'claude-opus-5-5',
+  model: 'claude-opus-5-6',
   cost: 1,
   inputTokens: 10_000,
   outputTokens: 1000,
@@ -212,13 +212,13 @@ describe('foldAiUsageReport', () => {
 
   it('compares the deepest model with the standard one on the workspace’s own runs', () => {
     const deep = [1, 2, 3].map((i) => review({ createdAtMs: FROM + DAY + i, cost: 3, inputTokens: 30_000, outputTokens: 0 }));
-    const std = [1, 2, 3].map((i) => review({ prId: 2, createdAtMs: FROM + DAY + i, model: 'claude-sonnet-5', cost: 1, inputTokens: 10_000, outputTokens: 0 }));
+    const std = [1, 2, 3].map((i) => review({ prId: 2, createdAtMs: FROM + DAY + i, model: 'claude-sonnet-5-6', cost: 1, inputTokens: 10_000, outputTokens: 0 }));
     const out = m.foldAiUsageReport(base({ reviews: [...deep, ...std] }));
     const s = out.suggestions.find((x) => x.kind === 'deep_model')!;
     expect(s.saving.tokens).toBe(60_000);
     expect(s.saving.claudeCost).toBeCloseTo(6);
     expect(s.setting).toBe('ai-effort');
-    expect(out.insights.find((i) => i.kind === 'model_mix')?.text).toBe('75% of code review tokens went to the deepest model (Opus 5.5).');
+    expect(out.insights.find((i) => i.kind === 'model_mix')?.text).toBe('75% of code review tokens went to the deepest model (Opus 5.6).');
   });
 
   it('flags pull requests reviewed by hand more than three times', () => {
@@ -273,7 +273,7 @@ describe('getAiUsageReport (the read)', () => {
     const pMine = await mkPr(rMine);
     const pOther = await mkPr(rOther);
     const at = new Date(FROM + DAY);
-    const usage = (o: Record<string, unknown>) => ({ accountId: 1, seam: 'agent', feature: 'claude_review', model: 'claude-opus-5-5', costUsd: 2, inputTokens: 1000, outputTokens: 0, occurredAt: at, provider: 'claude', ...o });
+    const usage = (o: Record<string, unknown>) => ({ accountId: 1, seam: 'agent', feature: 'claude_review', model: 'claude-opus-5-6', costUsd: 2, inputTokens: 1000, outputTokens: 0, occurredAt: at, provider: 'claude', ...o });
     await db
       .insert(aiUsage)
       .values([

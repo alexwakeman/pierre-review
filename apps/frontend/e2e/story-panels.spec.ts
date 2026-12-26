@@ -88,7 +88,7 @@ async function open(page: Page, opts: { chats?: StoryChatSummary[]; workSummary?
                 error: null,
                 costUsd: null,
                 provider: 'claude',
-                model: 'claude-opus-5-5',
+                model: 'claude-opus-5-6',
                 createdAt: '2026-12-01T10:00:00.000Z',
                 finishedAt: '2026-12-01T10:05:00.000Z',
               },

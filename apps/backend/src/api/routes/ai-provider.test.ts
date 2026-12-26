@@ -177,11 +177,11 @@ const putProfiles = (payload: unknown) => app.inject({ method: 'PUT', url: '/api
 describe('the run profiles', () => {
   it('start from today: both review vendors on at the usual models, the old level, rounds 5', async () => {
     const p = (await me()).runProfiles;
-    expect(p.review.claude).toEqual({ enabled: true, model: 'claude-opus-5-5', effort: null });
+    expect(p.review.claude).toEqual({ enabled: true, model: 'claude-opus-5-6', effort: null });
     expect(p.review.codex).toEqual({ enabled: true, model: 'gpt-6.1-sol', effort: null });
     // AI Fix's own review rounds (its loop) default to 5 too.
-    expect(p.fix).toEqual({ provider: 'claude', model: 'claude-opus-5-5', effort: null, rounds: 5 });
-    expect(p.build).toEqual({ provider: 'claude', model: 'claude-opus-5-5', effort: null, rounds: 5 });
+    expect(p.fix).toEqual({ provider: 'claude', model: 'claude-opus-5-6', effort: null, rounds: 5 });
+    expect(p.build).toEqual({ provider: 'claude', model: 'claude-opus-5-6', effort: null, rounds: 5 });
     expect(p.effortSource).toBe('settings');
   });
 
@@ -190,8 +190,8 @@ describe('the run profiles', () => {
       {},
       { profiles: { review: { gemini: {} } } },
       { profiles: { review: { claude: { model: 'gpt-6.1-sol' } } } },
-      { profiles: { fix: { provider: 'codex', model: 'claude-opus-5-5' } } },
-      { profiles: { fix: { model: 'claude-opus-5-5' } } },
+      { profiles: { fix: { provider: 'codex', model: 'claude-opus-5-6' } } },
+      { profiles: { fix: { model: 'claude-opus-5-6' } } },
       { profiles: { build: { effort: 'ultra' } } },
       { profiles: { build: { rounds: 7 } } },
       { profiles: { build: { rounds: 0 } } },
@@ -206,17 +206,17 @@ describe('the run profiles', () => {
 
   it('stores the whole object, holds it for the next run, reports it and reads it back at boot', async () => {
     const profiles = {
-      review: { claude: { enabled: true, model: 'claude-sonnet-5', effort: 'high' }, codex: { enabled: false, effort: 'low' } },
+      review: { claude: { enabled: true, model: 'claude-sonnet-5-6', effort: 'high' }, codex: { enabled: false, effort: 'low' } },
       fix: { provider: 'codex', model: 'gpt-6.1-terra', effort: 'xhigh', rounds: 2 },
-      build: { provider: 'claude', model: 'claude-opus-5-5', effort: null, rounds: 3 },
+      build: { provider: 'claude', model: 'claude-opus-5-6', effort: null, rounds: 3 },
     };
     const res = await putProfiles({ profiles });
     expect(res.statusCode).toBe(200);
     const p = res.json().runProfiles;
-    expect(p.review.claude).toEqual({ enabled: true, model: 'claude-sonnet-5', effort: 'high' });
+    expect(p.review.claude).toEqual({ enabled: true, model: 'claude-sonnet-5-6', effort: 'high' });
     expect(p.review.codex).toEqual({ enabled: false, model: 'gpt-6.1-sol', effort: 'low' });
     expect(p.fix).toEqual({ provider: 'codex', model: 'gpt-6.1-terra', effort: 'xhigh', rounds: 2 });
-    expect(p.build).toEqual({ provider: 'claude', model: 'claude-opus-5-5', effort: null, rounds: 3 });
+    expect(p.build).toEqual({ provider: 'claude', model: 'claude-opus-5-6', effort: null, rounds: 3 });
     expect((await me()).runProfiles).toEqual(p);
     expect(effort.agenticRunEffort('claude', { role: 'deep' }, 'worktree')).toBe('high');
     expect(effort.agenticRunEffort('codex', { role: 'deep' }, 'worktree', process.env, 'fix')).toBe('xhigh');

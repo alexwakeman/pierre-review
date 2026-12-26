@@ -11,7 +11,7 @@ const detectWith =
     ready[p] ? { status: 'ok' } : { status: 'none', message: `${p} is not signed in` };
 
 const opts = (ready: Partial<Record<AiProviderId, boolean>>, def: AiProviderId = 'claude') => ({
-  defaultModel: 'claude-opus-5-5' as const,
+  defaultModel: 'claude-opus-5-6' as const,
   detect: detectWith(ready),
   defaultProvider: () => def,
 });
@@ -20,40 +20,40 @@ describe('resolveManualRunChoice', () => {
   const both = { claude: true, codex: true };
 
   it('nothing named ⇒ the default provider at the default depth', () => {
-    expect(resolveManualRunChoice({}, 'review', opts(both))).toEqual({ ok: true, provider: 'claude', model: 'claude-opus-5-5' });
-    expect(resolveManualRunChoice({}, 'review', opts(both, 'codex'))).toEqual({ ok: true, provider: 'codex', model: 'claude-opus-5-5' });
+    expect(resolveManualRunChoice({}, 'review', opts(both))).toEqual({ ok: true, provider: 'claude', model: 'claude-opus-5-6' });
+    expect(resolveManualRunChoice({}, 'review', opts(both, 'codex'))).toEqual({ ok: true, provider: 'codex', model: 'claude-opus-5-6' });
   });
 
   it('THE RUN PROFILE opens the run: nothing named ⇒ its vendor at ITS model; a picked model (the override) wins for that run', () => {
     // The surface's profile (ai/run-profile.ts): Codex on Terra; the other vendor at the usual depth.
     const profiled = {
       ...opts(both, 'codex'),
-      defaultModel: (p: AiProviderId) => (p === 'codex' ? ('claude-sonnet-5' as const) : ('claude-opus-5-5' as const)),
+      defaultModel: (p: AiProviderId) => (p === 'codex' ? ('claude-sonnet-5-6' as const) : ('claude-opus-5-6' as const)),
     };
-    expect(resolveManualRunChoice({}, 'fix', profiled)).toEqual({ ok: true, provider: 'codex', model: 'claude-sonnet-5' });
-    expect(resolveManualRunChoice({ provider: 'claude' }, 'fix', profiled)).toEqual({ ok: true, provider: 'claude', model: 'claude-opus-5-5' });
-    expect(resolveManualRunChoice({ provider: 'codex', model: 'gpt-6.1-sol' }, 'fix', profiled)).toEqual({ ok: true, provider: 'codex', model: 'claude-opus-5-5' });
+    expect(resolveManualRunChoice({}, 'fix', profiled)).toEqual({ ok: true, provider: 'codex', model: 'claude-sonnet-5-6' });
+    expect(resolveManualRunChoice({ provider: 'claude' }, 'fix', profiled)).toEqual({ ok: true, provider: 'claude', model: 'claude-opus-5-6' });
+    expect(resolveManualRunChoice({ provider: 'codex', model: 'gpt-6.1-sol' }, 'fix', profiled)).toEqual({ ok: true, provider: 'codex', model: 'claude-opus-5-6' });
   });
 
   it('a named provider wins over the default; a Codex model maps to the Claude model of its depth', () => {
     expect(resolveManualRunChoice({ provider: 'codex', model: 'gpt-6.1-terra' }, 'fix', opts(both))).toEqual({
       ok: true,
       provider: 'codex',
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
     });
-    expect(resolveManualRunChoice({ provider: 'claude', model: 'claude-sonnet-5' }, 'fix', opts(both, 'codex'))).toEqual({
+    expect(resolveManualRunChoice({ provider: 'claude', model: 'claude-sonnet-5-6' }, 'fix', opts(both, 'codex'))).toEqual({
       ok: true,
       provider: 'claude',
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
     });
   });
 
   it('a Codex model with no provider runs on Codex; a Claude model with none runs on the default', () => {
     expect(resolveManualRunChoice({ model: 'gpt-6.1-sol' }, 'review', opts(both))).toMatchObject({ provider: 'codex' });
     // The Open PRs table sends Claude's default model and no provider: the DEFAULT provider runs it.
-    expect(resolveManualRunChoice({ model: 'claude-opus-5-5' }, 'review', opts(both, 'codex'))).toMatchObject({
+    expect(resolveManualRunChoice({ model: 'claude-opus-5-6' }, 'review', opts(both, 'codex'))).toMatchObject({
       provider: 'codex',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
     });
   });
 
@@ -84,7 +84,7 @@ describe('resolveManualRunChoice', () => {
   it('asks the pre-flight for the NAMED provider and the run kind', () => {
     const asked: Array<[AiProviderId, string]> = [];
     resolveManualRunChoice({ provider: 'codex' }, 'plan', {
-      defaultModel: 'claude-opus-5-5',
+      defaultModel: 'claude-opus-5-6',
       defaultProvider: () => 'claude',
       detect: (p, k) => {
         asked.push([p, k]);

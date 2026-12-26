@@ -61,7 +61,7 @@ import { withWorktreeOwner } from '../worktree-owner.js';
 // (claude-review/manager.ts), the ticket review's and the CI review's: its own rows, its own claim,
 // its own lane, so a review, a story check, a CI check and a diagram can run on the same PR at once.
 //
-//   MODEL    Sonnet 5, always (DIAGRAM_MODEL). Nothing on the wire picks it.
+//   MODEL    Sonnet 5.6, always (DIAGRAM_MODEL). Nothing on the wire picks it.
 //   CLAIM    `${accountId}:${kind}:${subject}` — at most one queued-or-running diagram per subject,
 //            claimed SYNCHRONOUSLY before the first await.
 //   LANE     one FIFO. A Redraw click ('manual') goes ahead of every review-started item; at most
@@ -88,7 +88,7 @@ import { withWorktreeOwner } from '../worktree-owner.js';
 // ⚠ NEVER BLOCKS OR FAILS A REVIEW: the review's manager reaches this module only through a
 // fire-and-forget `import()` AFTER its run is saved (trigger.ts).
 
-export const DIAGRAM_MODEL: ClaudeReviewModel = 'claude-sonnet-5';
+export const DIAGRAM_MODEL: ClaudeReviewModel = 'claude-sonnet-5-6';
 const REVIEW_MAX = 20;
 const MANUAL_MAX = 20;
 

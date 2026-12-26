@@ -85,7 +85,7 @@ beforeAll(async () => {
     prId: pr.id,
     headSha,
     status: 'succeeded',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     trigger: 'auto',
     createdAt: hAgo(20),
     finishedAt: hAgo(20),

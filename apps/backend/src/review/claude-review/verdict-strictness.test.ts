@@ -251,7 +251,7 @@ async function run(
   pair: { role: 'first' } | { role: 'second'; pairId: number } | null = null,
   trigger: 'auto' | 'manual' = 'auto',
 ): Promise<number> {
-  const id = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-5' as any, 1, [], trigger, provider, false, pair);
+  const id = await persist.insertQueuedReview(ctx, prId, 'HEAD', 'claude-opus-5-6' as any, 1, [], trigger, provider, false, pair);
   if (provider === 'codex') await persist.markReviewRanOn(ctx, id, { provider: 'codex', model: 'gpt-6.1-sol' });
   await persist.saveReviewSuccess(ctx, id, {
     scope: 'diff_only', summary, verdict, costUsd: null, inputTokens: null, outputTokens: null, numTurns: 1, excludedFiles: [],

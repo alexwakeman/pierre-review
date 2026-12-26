@@ -15,7 +15,7 @@ import { runSprintBriefPass } from './manager.js';
 //      changed;
 //   3. the "NEEDS CODE" pass (../sprint-code/, the brief model, batched), which judges only not-started
 //      tickets with no pull request whose text changed since their last judgement;
-//   4. the SPRINT BUILDER (../sprint-paths/, Sonnet 5, agentic), which reads the themes and runs only when
+//   4. the SPRINT BUILDER (../sprint-paths/, Sonnet 5.6, agentic), which reads the themes and runs only when
 //      the map it is sent changed.
 // A brief pass that did not finish ('busy', or stopped by a missing runtime) starts nothing after it: the
 // running one re-runs and its own caller continues the chain. (The Haiku sprint STORY pass that used to

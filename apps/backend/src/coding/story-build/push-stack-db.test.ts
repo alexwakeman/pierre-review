@@ -204,7 +204,7 @@ async function builtStack(specs: StackSpec[], o: { stackedOnPrId?: number | null
   const { api, web } = repo[1]!;
   const idOf = (r: 'api' | 'web'): number => (r === 'api' ? api : web);
   for (const r of await P.listStoryBuildRowsFor(ctx, 1, ws[1]!, IDENT)) if (r.status !== 'discarded') await P.updateStoryBuild(ctx, 1, r.id, { status: 'discarded' });
-  const started = await P.insertStoryBuild(ctx, { accountId: 1, workspaceId: ws[1]!, ident: IDENT, ticketKey: KEY, ticketTitle: 'Refunds by card', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-sonnet-5' });
+  const started = await P.insertStoryBuild(ctx, { accountId: 1, workspaceId: ws[1]!, ident: IDENT, ticketKey: KEY, ticketTitle: 'Refunds by card', wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-sonnet-5-6' });
   const id = started.id;
   await P.updateStoryBuild(ctx, 1, id, {
     status: 'ready',

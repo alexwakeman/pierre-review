@@ -235,7 +235,7 @@ async function seedRun(
       prId: pr,
       headSha,
       status: 'running',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       trigger: 'manual',
       kind: opts.kind ?? null,
       createdAt: new Date(),

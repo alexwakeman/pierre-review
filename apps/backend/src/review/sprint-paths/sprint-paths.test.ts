@@ -383,7 +383,7 @@ describe('runSprintPathsPass', () => {
     expect(calls.runs).toBe(1);
     expect(calls.store).toHaveLength(1);
     expect(calls.attempts).toEqual([[input.inputHash, null]]);
-    expect(ctx.recordAiUsage).toHaveBeenCalledWith(expect.objectContaining({ feature: 'sprint_paths', seam: 'agent', model: 'claude-sonnet-5', costUsd: 0.12 }));
+    expect(ctx.recordAiUsage).toHaveBeenCalledWith(expect.objectContaining({ feature: 'sprint_paths', seam: 'agent', model: 'claude-sonnet-5-6', costUsd: 0.12 }));
   });
 
   it('current, backed off and capped inputs never call Claude', async () => {

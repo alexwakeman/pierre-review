@@ -1342,7 +1342,7 @@ check('getPrMlLabels(B.pr, A) returns null (IDOR blocked)', (await getPrMlLabels
       prId: A.prId,
       headSha: 'push_summary_head',
       status: 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       trigger: 'manual',
       pushSummary: 'A only.',
       createdAt: new Date(),
@@ -3571,7 +3571,7 @@ check(
   });
   const checkFor = async (accountId: number, ws: number, prId: number, repoId: number) => {
     const id = await tcp.insertQueuedThreadCheck(cctx, {
-      accountId, workspaceId: ws, prId, repoId, headSha: SHA, trigger: 'auto', model: 'claude-sonnet-5', commentsThrough: null,
+      accountId, workspaceId: ws, prId, repoId, headSha: SHA, trigger: 'auto', model: 'claude-sonnet-5-6', commentsThrough: null,
     });
     await tcp.saveThreadCheckSuccess(cctx, accountId, id, { assessments: [judged(accountId * 100)] });
     return id;
@@ -4422,7 +4422,7 @@ check(
         headSha: null,
         members: null,
         trigger: 'review',
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
       });
       await dp.saveDiagramSuccess(dc, acct, id, {
         title: `T${acct}`,
@@ -4770,7 +4770,7 @@ check(
   const dc = { db, schema: schema as unknown as Record<string, any> };
   const IDENT = 'jira:https://acme.atlassian.net#ISOBUILD-1';
   const open = async (acct: number, ws: number) =>
-    sbp.insertStoryBuild(dc, { accountId: acct, workspaceId: ws, ident: IDENT, ticketKey: 'ISOBUILD-1', ticketTitle: `T${acct}`, wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-opus-5-5' });
+    sbp.insertStoryBuild(dc, { accountId: acct, workspaceId: ws, ident: IDENT, ticketKey: 'ISOBUILD-1', ticketTitle: `T${acct}`, wantDiagram: false, wantDocs: false, provider: 'claude', model: 'claude-opus-5-6' });
   const a = (await open(1, defaultA)).id;
   const b = (await open(2, defaultB)).id;
   await sbp.updateStoryBuild(dc, 2, b, { status: 'plan_ready' });

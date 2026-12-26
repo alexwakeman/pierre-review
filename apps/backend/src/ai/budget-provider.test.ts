@@ -39,7 +39,7 @@ beforeAll(async () => {
   await db.insert(schema.accounts).values({ id: 7, githubUserId: 'U7', githubLogin: 'me7', isLocal: false }).onConflictDoNothing().execute();
   B = await import('./budget.js');
   U = await import('../db/usage.js');
-  await U.recordAiUsage({ accountId: 7, seam: 'agent', feature: 'claude_review', model: 'claude-opus-5-5', costUsd: 2, inputTokens: 10, outputTokens: 5 });
+  await U.recordAiUsage({ accountId: 7, seam: 'agent', feature: 'claude_review', model: 'claude-opus-5-6', costUsd: 2, inputTokens: 10, outputTokens: 5 });
   await U.recordAiUsage({ accountId: 7, seam: 'agent', feature: 'claude_review', model: 'x', costUsd: 9, provider: 'codex', sharePct: 1.5 });
 });
 

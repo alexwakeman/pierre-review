@@ -90,7 +90,7 @@ async function fix(
       prId,
       baseSha: over.baseSha ?? 'h1',
       status: over.status ?? 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
       seed: 'review',
       patch: over.patch === undefined ? 'diff --git a b' : over.patch,
       pushedAt: over.pushedAt ?? null,
@@ -182,7 +182,7 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
-  seed = { headSha: 'h1', model: 'claude-sonnet-5', items: [item('F1', 'Null deref')] };
+  seed = { headSha: 'h1', model: 'claude-sonnet-5-6', items: [item('F1', 'Null deref')] };
   running = false;
   started = [];
   startAnswer = { status: 'queued', fixId: 77 };
@@ -198,7 +198,7 @@ describe('maybeStartAutoFix — the author gate', () => {
         accountId: 1,
         prId,
         reviewId: 501,
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
         trigger: 'auto',
         // The workspace's "Always include" sections — the defaults here (style bots off).
         include: AUTO_FIX_DEFAULT_INCLUDE,
@@ -218,15 +218,15 @@ describe('maybeStartAutoFix — the author gate', () => {
 
   it('⚠ NO AI Fix profile stored ⇒ the review\'s model, as before; ONE stored ⇒ the profile\'s model', async () => {
     const rp = await import('../../ai/run-profile.js');
-    rp.setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-5' } } });
+    rp.setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-6' } } });
     try {
       // A review block alone changes nothing for the fix: it still inherits the review's depth.
       await go(await seedPr(viewerId));
-      expect(started[0].model).toBe('claude-sonnet-5');
+      expect(started[0].model).toBe('claude-sonnet-5-6');
       started = [];
-      rp.setStoredAiRunProfiles({ fix: { provider: 'claude', model: 'claude-opus-5-5' } });
+      rp.setStoredAiRunProfiles({ fix: { provider: 'claude', model: 'claude-opus-5-6' } });
       await go(await seedPr(viewerId));
-      expect(started[0].model).toBe('claude-opus-5-5');
+      expect(started[0].model).toBe('claude-opus-5-6');
     } finally {
       rp.setStoredAiRunProfiles(null);
     }
@@ -240,7 +240,7 @@ describe('maybeStartAutoFix — the author gate', () => {
       // Codex signed in: Codex at the stored model's depth (Terra = the standard depth).
       (ctx as any).llm = { detectAuth: () => ({ status: 'ok' }), detectProviderAuth: () => ({ status: 'ok' }) };
       await go(await seedPr(viewerId));
-      expect(started[0]).toMatchObject({ provider: 'codex', model: 'claude-sonnet-5' });
+      expect(started[0]).toMatchObject({ provider: 'codex', model: 'claude-sonnet-5-6' });
       started = [];
       // Codex signed out: the other vendor at ITS usual model (AI Fix's default), not the stored depth.
       (ctx as any).llm = {
@@ -248,7 +248,7 @@ describe('maybeStartAutoFix — the author gate', () => {
         detectProviderAuth: (p: string) => (p === 'codex' ? { status: 'none', message: 'no' } : { status: 'ok' }),
       };
       await go(await seedPr(viewerId));
-      expect(started[0]).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5' });
+      expect(started[0]).toMatchObject({ provider: 'claude', model: 'claude-opus-5-6' });
     } finally {
       (ctx as any).llm = llm;
       rp.setStoredAiRunProfiles(null);
@@ -258,7 +258,7 @@ describe('maybeStartAutoFix — the author gate', () => {
   it('a retired review model falls back to the fixer’s default', async () => {
     seed!.model = 'claude-opus-4-1';
     await go(await seedPr(viewerId));
-    expect(started[0].model).toBe('claude-opus-5-5');
+    expect(started[0].model).toBe('claude-opus-5-6');
   });
 });
 
@@ -522,7 +522,7 @@ describe('maybeStartAutoFix — the skips', () => {
   it('the review cannot be read ⇒ review_unavailable; a throw ⇒ error (the message to the log only)', async () => {
     seed = null;
     expect(await go(await seedPr(viewerId))).toMatchObject({ status: 'skipped', reason: 'review_unavailable' });
-    seed = { headSha: 'h1', model: 'claude-sonnet-5', items: [item('F1', 'Null deref')] };
+    seed = { headSha: 'h1', model: 'claude-sonnet-5-6', items: [item('F1', 'Null deref')] };
     const warned: string[] = [];
     const loud = { ...ctx, log: { ...ctx.log, warn: (m: string) => warned.push(m) } } as any;
     const throwing = { ...deps(), startReviewFix: (async () => { throw new Error('boom at 0xdead'); }) as any };
@@ -546,7 +546,7 @@ describe('ticket items in the review seed', () => {
     const other = await seedPr(viewerId);
     const [rv] = await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId, headSha: 'h1', status: 'succeeded', model: 'claude-opus-5-5', summary: 's' })
+      .values({ accountId: 1, prId, headSha: 'h1', status: 'succeeded', model: 'claude-opus-5-6', summary: 's' })
       .returning()
       .execute();
     const run = async (createdAt: number): Promise<number> =>
@@ -555,7 +555,7 @@ describe('ticket items in the review seed', () => {
           .insert(schema.ticketReviews)
           .values({
             accountId: 1, workspaceId: 1, ticketIdent: 'jira:https://x#ENG-1', ticketKey: 'ENG-1', ticketTitle: 'Export',
-            status: 'succeeded', model: 'claude-opus-5-5', createdAt: new Date(createdAt),
+            status: 'succeeded', model: 'claude-opus-5-6', createdAt: new Date(createdAt),
           })
           .returning()
           .execute()

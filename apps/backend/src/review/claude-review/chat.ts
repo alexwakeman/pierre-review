@@ -250,7 +250,8 @@ export function chatModeFor(review: Pick<ClaudeReview, 'reviewMode'>): ChatMode 
 }
 
 /**
- * The review's own model, or the default when that model has been retired. A review Codex ran stored
+ * The review's own model — its successor when it was replaced (Sonnet 5 → Sonnet 5.6), or the default
+ * when it was retired with none. A review Codex ran stored
  * its Codex id: the chat keeps its DEPTH (`requestModelOf`: gpt-6.1-sol → Opus, gpt-6.1-terra → Sonnet).
  */
 export function chatModelFor(stored: string): ClaudeReviewModel {

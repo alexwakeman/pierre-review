@@ -963,7 +963,7 @@ describe('the retry rule\'s "current provider"', () => {
     const rp = await import('../../ai/run-profile.js');
     _setAutoProviderForTest(null);
     try {
-      rp.setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-5' } } });
+      rp.setStoredAiRunProfiles({ review: { claude: { model: 'claude-opus-5-6' } } });
       const llm = (claude: boolean) => ({
         llm: {
           detectAuth: () => ({ status: 'ok' }),

@@ -322,7 +322,7 @@ async function seedAccount(accountId: number, login: string): Promise<void> {
       prId: pr.id,
       headSha: `head-${accountId}`,
       status: 'succeeded',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus-5-6',
     })
     .returning()
     .execute()) as any[];

@@ -102,11 +102,11 @@ describe('Slack event signals', () => {
       INSERT INTO users VALUES (1, 'alice'), (2, 'bob');
       INSERT INTO pull_requests VALUES (100, 1, 10, 12, 'Fix <!channel> login', 1, 2), (200, 2, 20, 3, 'Theirs', 1, 2);
       INSERT INTO claude_reviews VALUES
-        (5, 1, 100, 'succeeded', 'REQUEST_CHANGES', 'Two bugs in the token refresh.', 'worktree', 'claude-opus-5-5', 'auto'),
-        (6, 1, 100, 'succeeded', 'COMMENT', 'Nothing to review.', 'skip', 'claude-opus-5-5', 'auto'),
-        (7, 1, 100, 'failed', NULL, NULL, 'worktree', 'claude-opus-5-5', 'auto'),
+        (5, 1, 100, 'succeeded', 'REQUEST_CHANGES', 'Two bugs in the token refresh.', 'worktree', 'claude-opus-5-6', 'auto'),
+        (6, 1, 100, 'succeeded', 'COMMENT', 'Nothing to review.', 'skip', 'claude-opus-5-6', 'auto'),
+        (7, 1, 100, 'failed', NULL, NULL, 'worktree', 'claude-opus-5-6', 'auto'),
         (8, 1, 100, 'succeeded', 'COMMENT', 'One nit.', 'worktree', 'gpt-6-astra', 'auto'),
-        (9, 1, 100, 'succeeded', 'APPROVE', 'Looks fine.', 'worktree', 'claude-opus-5-5', 'manual');
+        (9, 1, 100, 'succeeded', 'APPROVE', 'Looks fine.', 'worktree', 'claude-opus-5-6', 'manual');
     `);
     sqlite.exec(migrationSql('0030_workspace_slack_targets.sql'));
     sqlite.exec(migrationSql('0033_slack_target_bot_digest.sql'));

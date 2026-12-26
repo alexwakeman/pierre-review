@@ -140,7 +140,7 @@ async function hotfixSession(o: { mainPatch?: string | null; port?: import('@pie
     wantDiagram: false,
     wantDocs: false,
     provider: 'claude',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     hotfix: true,
   });
   const id = started.id;

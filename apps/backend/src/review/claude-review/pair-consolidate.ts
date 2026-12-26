@@ -59,7 +59,7 @@ export const PAIR_MERGE_SUMMARY_MAX = 2_000;
 /** How long the pass may take before the fallback stands. */
 export const PAIR_MERGE_TIMEOUT_MS = 90_000;
 /** The model the pass asks for on Claude (the STANDARD role); Codex resolves the role to its own. */
-export const PAIR_MERGE_CLAUDE_MODEL = 'claude-sonnet-5';
+export const PAIR_MERGE_CLAUDE_MODEL = 'claude-sonnet-5-6';
 export const PAIR_MERGE_FEATURE = 'claude_review_merge';
 
 const SEVERITY_RANK: Record<ClaudeFindingSeverity, number> = { blocker: 0, warning: 1, question: 2, nit: 3, praise: 4 };

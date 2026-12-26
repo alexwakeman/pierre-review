@@ -117,8 +117,8 @@ export default function Page(): JSX.Element {
         Implement story open on these, and can pick another model for one run. A run picked that way keeps the effort set
         here for its vendor. A vendor that is not signed in shows its sign-in line instead.
       </p>
-      <Illustration label="The Review block: Claude on with Claude Opus 5.5 at High, Codex on with GPT-6.1 Sol at Default." caption="The Review block, one row per vendor.">
-        <SettingsRow label="Claude" hint="On · Claude Opus 5.5 (most thorough)" control={<Pill tone="grey">High</Pill>} />
+      <Illustration label="The Review block: Claude on with Claude Opus 5.6 at High, Codex on with GPT-6.1 Sol at Default." caption="The Review block, one row per vendor.">
+        <SettingsRow label="Claude" hint="On · Claude Opus 5.6 (most thorough)" control={<Pill tone="grey">High</Pill>} />
         <SettingsRow label="Codex" hint="On · Codex · GPT-6.1 Sol (most thorough)" control={<Pill tone="grey">Default</Pill>} />
       </Illustration>
       <H3 id="review">Review</H3>

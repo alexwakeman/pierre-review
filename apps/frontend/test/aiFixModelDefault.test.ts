@@ -1,7 +1,7 @@
 // THE AI FIX PANE'S START BUTTONS OPEN ON ONE MODEL, AND ITS PUSH IS AS-IS.
 //
 // The pane's one entry point (the fix picker's "Start fix"; the instruction box was removed) has
-// one model picker, which opens on ONE constant, `DEFAULT_AI_FIX_MODEL` in packages/shared (Opus 5.5, at
+// one model picker, which opens on ONE constant, `DEFAULT_AI_FIX_MODEL` in packages/shared (Opus 5.6, at
 // Settings → AI → Effort, Default medium: apps/backend/src/ai/effort.ts) — the same constant the start route falls
 // back to (apps/backend/src/coding/ai-fix/routes.test.ts). The CI card's "Fix it" went with the
 // card.
@@ -21,7 +21,7 @@ const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8');
 const code = (src: string): string =>
   src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 
-// Any quoted Claude model id: 'claude-opus-5-5', "claude-sonnet-5", `claude-haiku-4-5`, …
+// Any quoted Claude model id: 'claude-opus-5-6', "claude-sonnet-5-6", `claude-haiku-4-5`, …
 const MODEL_LITERAL = /['"`]claude-[a-z0-9.-]+['"`]/;
 
 const tab = code(read('components/AiFixTab.tsx'));
@@ -41,7 +41,7 @@ describe('the AI Fix pane starts fixes on the shared default', () => {
   });
 
   it('the literal scan is not vacuous', () => {
-    expect(`startFix.mutate({ model: 'claude-sonnet-5', seed: 'plain' })`).toMatch(MODEL_LITERAL);
+    expect(`startFix.mutate({ model: 'claude-sonnet-5-6', seed: 'plain' })`).toMatch(MODEL_LITERAL);
   });
 });
 

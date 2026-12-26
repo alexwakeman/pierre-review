@@ -61,7 +61,7 @@ import { buildToolShapes } from './schema.js';
 //   chat    no result tool: Codex's final message is the answer, exactly as Claude's result text is.
 // Codex records its own ledger row (`usageRecord`), so the callers record none for a Codex run.
 
-export const DOCS_MODEL: ClaudeReviewModel = 'claude-sonnet-5';
+export const DOCS_MODEL: ClaudeReviewModel = 'claude-sonnet-5-6';
 export const DOCS_TOOLS = {
   record: 'mcp__docs__record_sections',
   progress: 'mcp__docs__progress',

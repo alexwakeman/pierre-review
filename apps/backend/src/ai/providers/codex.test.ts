@@ -480,7 +480,7 @@ function repo(): string {
 
 const spec = (prompt: string, over: Record<string, unknown> = {}): any => ({
   kind: 'review',
-  model: P.claudeModelChoice('claude-opus-5-5'),
+  model: P.claudeModelChoice('claude-opus-5-6'),
   effort: 'worktree',
   prompt,
   system: 'SYS',
@@ -699,7 +699,7 @@ describe('runAgentUnchecked() — a write run', () => {
 describe('models and prices', () => {
   it('maps roles to the pinned models, and ignores a Claude id', () => {
     expect(C.CODEX_MODEL_FOR_ROLE).toEqual({ deep: 'gpt-6.1-sol', standard: 'gpt-6.1-terra', fast: 'gpt-6-luna' });
-    expect(C.resolveCodexModel({ role: 'standard', id: 'claude-sonnet-5' })).toBe('gpt-6.1-terra');
+    expect(C.resolveCodexModel({ role: 'standard', id: 'claude-sonnet-5-6' })).toBe('gpt-6.1-terra');
     expect(C.resolveCodexModel({ role: 'standard', id: 'gpt-6-sol' })).toBe('gpt-6-sol');
   });
   it('a login is never priced; an API key is priced from the table, US$ 0 while a price is unknown', () => {

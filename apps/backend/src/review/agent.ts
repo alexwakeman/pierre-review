@@ -84,7 +84,7 @@ const WORKTREE_TOOLS = ['Read', 'Glob', 'Grep', 'mcp__review__submit_review'];
 // repository to explore, so submit_review is the only tool it gets.
 const DIFF_ONLY_TOOLS = ['mcp__review__submit_review'];
 // Per-model effort + thinking options live in ./model-options.ts (ONE table, shared with
-// coding/agent.ts). ⚠ Opus 5.5 400s on disabled thinking, a thinking budget and a forced
+// coding/agent.ts). ⚠ Both models 400 on disabled thinking, a thinking budget and a forced
 // tool_choice — none of which this run sends.
 // Deny list. `Bash` is denied OUTRIGHT rather than by command pattern — see WORKTREE_TOOLS
 // above for why a per-command blocklist is not a security boundary when the model's input is

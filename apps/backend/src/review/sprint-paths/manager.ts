@@ -24,7 +24,7 @@ import { validateSprintPaths } from './validate.js';
 // the theme pass by the sprint read's after-read chain (review/sprint-briefs/index.ts), which only
 // `registerAgenticRoutes` sets (cloud: never). Never on a view.
 //
-//   • ONE agentic Sonnet 5 run (agent.ts) over the code-built map (db/sprint-paths.ts), whose ONE tool
+//   • ONE agentic Sonnet 5.6 run (agent.ts) over the code-built map (db/sprint-paths.ts), whose ONE tool
 //     validates the answer; validated AGAIN here before it is stored. Spend recorded (`recordAiUsage`,
 //     seam 'agent', feature 'sprint_paths').
 //   • RUNS ONLY WHEN THE INPUT HASH CHANGED (everything sent but the day facts + SPRINT_PATHS_VERSION).

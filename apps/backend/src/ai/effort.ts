@@ -22,14 +22,14 @@
 //
 // A worktree run sends the level. A diff-only review runs ONE STEP LOWER, but never below what Default
 // runs it at — unless the chosen level is itself below that, when it runs at the chosen level
-// (`diffOnlyEffortAt`). So picking Medium, which is what Default runs Opus 5.5 at, never drops its quick
+// (`diffOnlyEffortAt`). So picking Medium, which is what Default runs Opus 5.6 at, never drops its quick
 // reviews to low. REVIEW_DIFF_ONLY_EFFORT, when set, decides every diff-only review on both providers,
 // at Default too.
 //
 // DEFAULT = today's behaviour, exactly:
-//   • Claude: worktree medium; diff-only medium on Opus 5.5 (the old pin), low on Sonnet 5.
+//   • Claude: worktree medium; diff-only medium on Opus 5.6 (the old pin), low on Sonnet 5.6.
 //   • Codex: by depth (deep = high, standard = medium, fast = low), one step lower diff-only.
-// ⚠ Opus 5.5 is no longer PINNED on the review and AI Fix: a chosen level or REVIEW_EFFORT moves it like
+// ⚠ Opus 5.6 is no longer PINNED on the review and AI Fix: a chosen level or REVIEW_EFFORT moves it like
 // any model. Every other kind still runs it at medium. What stays fixed everywhere is adaptive thinking
 // (review/model-options.ts).
 import { AI_EFFORTS, isAiEffort, stepDownEffort, type AiEffort, type AiEffortSettingStatus, type AiRunSurface } from '@pierre-review/shared';

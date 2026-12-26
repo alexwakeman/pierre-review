@@ -244,7 +244,7 @@ describe("the board's first-landing fields", () => {
     const otherPr = await insertPr(firstRepo, aliceId, now - DAY, { headSha: 'ccc' });
     await db
       .insert(schema.claudeReviews)
-      .values({ accountId: 1, prId: otherPr, headSha: 'ccc', status: 'failed', model: 'claude-sonnet-5' })
+      .values({ accountId: 1, prId: otherPr, headSha: 'ccc', status: 'failed', model: 'claude-sonnet-5-6' })
       .execute();
     expect((await buildPendingBoard(1, wsMine, { live: true, now })).reviewSuggestion).toBeNull();
   });

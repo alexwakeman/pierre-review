@@ -52,20 +52,20 @@ interface FeatureShape {
 }
 
 const SHAPES: FeatureShape[] = [
-  { feature: 'claude_review', seam: 'agent', input: 32_000, output: 2_400, weight: 10, onPr: true, claudeModel: 'claude-opus-5-5', codexModel: 'gpt-6.1-sol' },
-  { feature: 'replies_check', seam: 'agent', input: 6_000, output: 500, weight: 3, onPr: true, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'thread_check', seam: 'agent', input: 8_000, output: 700, weight: 2, onPr: true, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'ticket_review', seam: 'agent', input: 18_000, output: 1_600, weight: 3, onPr: true, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'ci_review', seam: 'agent', input: 14_000, output: 1_200, weight: 2, onPr: true, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'ai_fix', seam: 'agent', input: 42_000, output: 5_000, weight: 2, onPr: true, claudeModel: 'claude-opus-5-5', codexModel: 'gpt-6.1-sol' },
-  { feature: 'ai_fix_plan', seam: 'agent', input: 20_000, output: 1_800, weight: 1, onPr: true, claudeModel: 'claude-opus-5-5', codexModel: 'gpt-6.1-sol' },
-  { feature: 'claude_review_chat', seam: 'agent', input: 9_000, output: 800, weight: 3, onPr: true, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'sequence_diagram', seam: 'agent', input: 12_000, output: 1_500, weight: 1, onPr: true, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'ai_resolve', seam: 'agent', input: 22_000, output: 2_600, weight: 0.5, onPr: true, claudeModel: 'claude-opus-5-5', codexModel: 'gpt-6.1-sol' },
+  { feature: 'claude_review', seam: 'agent', input: 32_000, output: 2_400, weight: 10, onPr: true, claudeModel: 'claude-opus-5-6', codexModel: 'gpt-6.1-sol' },
+  { feature: 'replies_check', seam: 'agent', input: 6_000, output: 500, weight: 3, onPr: true, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'thread_check', seam: 'agent', input: 8_000, output: 700, weight: 2, onPr: true, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'ticket_review', seam: 'agent', input: 18_000, output: 1_600, weight: 3, onPr: true, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'ci_review', seam: 'agent', input: 14_000, output: 1_200, weight: 2, onPr: true, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'ai_fix', seam: 'agent', input: 42_000, output: 5_000, weight: 2, onPr: true, claudeModel: 'claude-opus-5-6', codexModel: 'gpt-6.1-sol' },
+  { feature: 'ai_fix_plan', seam: 'agent', input: 20_000, output: 1_800, weight: 1, onPr: true, claudeModel: 'claude-opus-5-6', codexModel: 'gpt-6.1-sol' },
+  { feature: 'claude_review_chat', seam: 'agent', input: 9_000, output: 800, weight: 3, onPr: true, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'sequence_diagram', seam: 'agent', input: 12_000, output: 1_500, weight: 1, onPr: true, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'ai_resolve', seam: 'agent', input: 22_000, output: 2_600, weight: 0.5, onPr: true, claudeModel: 'claude-opus-5-6', codexModel: 'gpt-6.1-sol' },
   { feature: 'sprint_briefs', seam: 'summary', input: 3_500, output: 400, weight: 3, onPr: false, claudeModel: 'claude-haiku-5-5', codexModel: 'gpt-6-luna' },
-  { feature: 'sprint_paths', seam: 'agent', input: 11_000, output: 900, weight: 1, onPr: false, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'reference_docs_build', seam: 'agent', input: 24_000, output: 3_000, weight: 0.4, onPr: false, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
-  { feature: 'story_docs_alignment', seam: 'agent', input: 10_000, output: 900, weight: 0.6, onPr: false, claudeModel: 'claude-sonnet-5', codexModel: 'gpt-6.1-terra' },
+  { feature: 'sprint_paths', seam: 'agent', input: 11_000, output: 900, weight: 1, onPr: false, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'reference_docs_build', seam: 'agent', input: 24_000, output: 3_000, weight: 0.4, onPr: false, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
+  { feature: 'story_docs_alignment', seam: 'agent', input: 10_000, output: 900, weight: 0.6, onPr: false, claudeModel: 'claude-sonnet-5-6', codexModel: 'gpt-6.1-terra' },
   { feature: 'flow_pointers', seam: 'summary', input: 4_000, output: 500, weight: 1, onPr: false, claudeModel: 'claude-haiku-5-5', codexModel: 'gpt-6-luna' },
 ];
 
@@ -148,7 +148,7 @@ export async function seedDemoAiUsage(c: AiUsageSeedCtx): Promise<{ ledger: numb
     ];
     for (const k of clones) {
       const at = new Date(base116 - k.hoursBefore * HOUR);
-      const model = 'claude-sonnet-5';
+      const model = 'claude-sonnet-5-6';
       const costUsd = usd(model, k.input, k.output);
       await db
         .insert(cr)

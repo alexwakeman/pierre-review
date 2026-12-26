@@ -60,8 +60,8 @@ describe('the active provider’s name', () => {
   });
 
   it('the model pickers name the Codex model a pick runs, and Claude’s labels are unchanged', () => {
-    const opus = 'claude-opus-5-5' as const;
-    const sonnet = 'claude-sonnet-5' as const;
+    const opus = 'claude-opus-5-6' as const;
+    const sonnet = 'claude-sonnet-5-6' as const;
     expect(aiModelChoiceLabel(opus, 'claude')).toBe(CLAUDE_REVIEW_MODEL_LABELS[opus]);
     expect(aiModelChoiceLabel(opus, 'codex')).toBe('Codex · GPT-6.1 Sol (most thorough)');
     expect(aiModelChoiceLabel(sonnet, 'codex')).toBe('Codex · GPT-6.1 Terra (best value)');
@@ -71,13 +71,13 @@ describe('the active provider’s name', () => {
 describe('a stored run names the provider it ran on', () => {
   it('from its provider when the row has one, else from its model id', () => {
     expect(aiProviderOfModel('gpt-6.1-sol')).toBe('codex');
-    expect(aiProviderOfModel('claude-opus-5-5')).toBe('claude');
+    expect(aiProviderOfModel('claude-opus-5-6')).toBe('claude');
     expect(aiProviderOfModel('opus')).toBe('claude');
     expect(aiProviderOfModel(null)).toBe('claude');
     expect(aiRunProviderName({ model: 'gpt-6.1-terra' })).toBe('Codex');
-    expect(aiRunProviderName({ model: 'claude-opus-5-5' })).toBe('Claude');
+    expect(aiRunProviderName({ model: 'claude-opus-5-6' })).toBe('Claude');
     // A row that carries its provider wins over the model it names.
-    expect(aiRunProviderName({ model: 'claude-opus-5-5', provider: 'codex' })).toBe('Codex');
+    expect(aiRunProviderName({ model: 'claude-opus-5-6', provider: 'codex' })).toBe('Codex');
     expect(aiProviderName(undefined)).toBe('Claude');
   });
 

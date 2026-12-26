@@ -244,7 +244,7 @@ async function startReady(): Promise<{ id: number; sid: string }> {
     ticketKey: `CLN-${n}`,
     ticketTitle: 'T',
     action: 'implement',
-    choice: { provider: 'claude', model: 'claude-sonnet-5', effort: 'medium' } as any,
+    choice: { provider: 'claude', model: 'claude-sonnet-5-6', effort: 'medium' } as any,
   });
   if (r.outcome !== 'started') throw new Error(`not started: ${r.outcome}`);
   const row = await until(() => rowOf(r.id), (x) => x.sessionPhase === 'ready' || x.sessionPhase === 'failed', 'ready');
@@ -318,7 +318,7 @@ describe('every end removes the sandbox', () => {
       },
     });
     n += 1;
-    const r = await M.startSession(ctx, { accountId: 1, workspaceId: wsId, memberRepoIds: [repoId], ident: `jira:https://acme.atlassian.net#CLN-${n}`, ticketKey: `CLN-${n}`, ticketTitle: 'T', action: 'implement', choice: { provider: 'claude', model: 'claude-sonnet-5', effort: 'medium' } as any });
+    const r = await M.startSession(ctx, { accountId: 1, workspaceId: wsId, memberRepoIds: [repoId], ident: `jira:https://acme.atlassian.net#CLN-${n}`, ticketKey: `CLN-${n}`, ticketTitle: 'T', action: 'implement', choice: { provider: 'claude', model: 'claude-sonnet-5-6', effort: 'medium' } as any });
     if (r.outcome !== 'started') throw new Error('not started');
     await until(() => rowOf(r.id), (x) => x.sessionPhase === 'failed', 'failed');
     const made = fake.calls.filter((c) => c.method === 'createNetwork').at(-1)!.args[0] as { sessionId: string };
@@ -435,7 +435,7 @@ describe('every end removes the sandbox', () => {
     const networksBefore = fake.calls.filter((c) => c.method === 'createNetwork').length;
     n += 1;
     process.env.LIMN_SANDBOX_MAX_SESSIONS = '2';
-    const r = await M.startSession(ctx, { accountId: 1, workspaceId: wsId, memberRepoIds: [repoId], ident: `jira:https://acme.atlassian.net#CLN-${n}`, ticketKey: `CLN-${n}`, ticketTitle: 'T', action: 'implement', choice: { provider: 'claude', model: 'claude-sonnet-5', effort: 'medium' } as any });
+    const r = await M.startSession(ctx, { accountId: 1, workspaceId: wsId, memberRepoIds: [repoId], ident: `jira:https://acme.atlassian.net#CLN-${n}`, ticketKey: `CLN-${n}`, ticketTitle: 'T', action: 'implement', choice: { provider: 'claude', model: 'claude-sonnet-5-6', effort: 'medium' } as any });
     expect(r.outcome).toBe('started');
     await new Promise((res) => setTimeout(res, 50));
     expect(fake.calls.filter((c) => c.method === 'createNetwork').length).toBe(networksBefore);

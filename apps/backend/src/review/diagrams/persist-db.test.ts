@@ -130,7 +130,7 @@ const queue = (accountId: number, prId: number, fingerprint: string, trigger: 'r
     headSha: fingerprint === 'fp2' ? HEAD2 : HEAD,
     members: null,
     trigger,
-    model: 'claude-sonnet-5',
+    model: 'claude-sonnet-5-6',
   });
 
 describe('storage', () => {
@@ -206,7 +206,7 @@ describe('storage', () => {
         { prId: 99, repo: 'acme/web', number: 2, title: 'b', state: 'merged', headSha: HEAD2 },
       ],
       trigger: 'review',
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-6',
     });
     expect(await persist.subjectDrawHistory(ctx, 1, 'story', 'jira:x#S-1', 0)).toEqual({ drawsToday: 1, drawnBefore: true, lastMemberIds: [prA, 99] });
   });
@@ -227,7 +227,7 @@ describe('storage', () => {
     expect(await persist.latestDiagram(ctx, 1, 'pr', '9999')).toBeNull();
     // A design-era run on the same subject shows, with the old rows still ignored beneath it.
     const id = await persist.insertQueuedDiagram(ctx, {
-      accountId: 1, kind: 'pr', subject: '9999', prId: 9999, ticketKey: null, fingerprint: 'new', headSha: HEAD, members: null, trigger: 'manual', model: 'claude-sonnet-5',
+      accountId: 1, kind: 'pr', subject: '9999', prId: 9999, ticketKey: null, fingerprint: 'new', headSha: HEAD, members: null, trigger: 'manual', model: 'claude-sonnet-5-6',
     });
     const queued = await slotFor(ctx, 1, 'pr', '9999', 'new');
     expect(queued.diagram).toBeNull();
@@ -246,7 +246,7 @@ describe('storage', () => {
     const old = await slotFor(ctx, 1, 'pr', '9998', 'g');
     expect(old.diagram).toMatchObject({ status: 'succeeded', flow: null, design: GRID });
     const id = await persist.insertQueuedDiagram(ctx, {
-      accountId: 1, kind: 'pr', subject: '9998', prId: 9998, ticketKey: null, fingerprint: 'g2', headSha: HEAD, members: null, trigger: 'manual', model: 'claude-sonnet-5',
+      accountId: 1, kind: 'pr', subject: '9998', prId: 9998, ticketKey: null, fingerprint: 'g2', headSha: HEAD, members: null, trigger: 'manual', model: 'claude-sonnet-5-6',
     });
     await persist.markDiagramRefused(ctx, 1, id, 'no_flow', { costUsd: 0.02 }, 'this change only renames helpers');
     const after = await slotFor(ctx, 1, 'pr', '9998', 'g2');
@@ -309,7 +309,7 @@ describe('delete paths', () => {
         headSha: null,
         members: members as any,
         trigger: 'review',
-        model: 'claude-sonnet-5',
+        model: 'claude-sonnet-5-6',
       });
     const named = await story(1, 'jira:https://acme.atlassian.net#ABC-1', [member(prA), member(999_001)]);
     const unrelated = await story(1, 'jira:https://acme.atlassian.net#ABC-2', [member(999_001), member(999_002)]);

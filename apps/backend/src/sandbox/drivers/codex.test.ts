@@ -158,7 +158,7 @@ describe('the Codex driver', () => {
   it('needs the sandbox auth file, and runs Codex only', async () => {
     const t = setup();
     await expect(startCodexDriver({ ...t.opts, codexAuthJson: null })).rejects.toThrow(/not signed in/);
-    await expect(startCodexDriver({ ...t.opts, choice: { provider: 'claude', model: 'claude-sonnet-5', effort: 'low' } })).rejects.toThrow(/Codex only/);
+    await expect(startCodexDriver({ ...t.opts, choice: { provider: 'claude', model: 'claude-sonnet-5-6', effort: 'low' } })).rejects.toThrow(/Codex only/);
   });
 });
 

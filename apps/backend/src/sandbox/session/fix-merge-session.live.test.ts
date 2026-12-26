@@ -199,7 +199,7 @@ describe.skipIf(!daemon)('an AI Fix session that resolves a merge conflict, live
     const start = await app.inject({
       method: 'POST',
       url: `/api/pro/prs/${prId}/ai-fix`,
-      payload: { provider: 'claude', model: 'claude-sonnet-5', seed: 'review', include: ['conflict:merge'] },
+      payload: { provider: 'claude', model: 'claude-sonnet-5-6', seed: 'review', include: ['conflict:merge'] },
     });
     expect(start.statusCode).toBe(202);
     const built = await until((f) => f.session?.phase === 'built', 'built', 15 * 60_000);

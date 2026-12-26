@@ -17,7 +17,7 @@ function review(id: number, headSha: string, at: string, summary: string, verdic
     prId: PR_ID,
     headSha,
     status: 'succeeded',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     scope: null,
     reviewMode: null,
     routeReason: null,
